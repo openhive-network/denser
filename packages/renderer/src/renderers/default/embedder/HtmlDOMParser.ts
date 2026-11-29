@@ -39,7 +39,8 @@ export class HtmlDOMParser {
         this.options = options;
         this.localization = localization;
         this.linkSanitizer = new LinkSanitizer({
-            baseUrl: this.options.baseUrl
+            baseUrl: this.options.baseUrl,
+            disableLinks: this.options.disableLinks
         });
 
         this.embedder = new AssetEmbedder(

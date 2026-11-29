@@ -258,6 +258,37 @@ describe('DefaultRender', () => {
         expect(rendered).to.be.equal('<p>test\ntest</p>');
     });
 
+    [
+        `[Claim Rewards](https://t.co/IG04Mvq8bL)`,
+        `Claim here https://t.co/IG04Mvq8bL now`,
+        `<a href="HTTPS://T.CO/IG04Mvq8bL">Claim Rewards</a>`,
+        `<a href="https://claim-hive%2Eblog/rewards">Claim Rewards</a>`,
+        `<a href="https://claim-hive\u3002blog/rewards">Claim Rewards</a>`
+    ].forEach((raw) => {
+        it(`Should render a listed domain as text, not a link (${raw})`, () => {
+            const renderer = new DefaultRenderer(defaultOptions);
+            const rendered = renderer.render(raw).trim();
+            expect(rendered).to.not.contain('<a ');
+            expect(rendered).to.contain('class="phishy"');
+        });
+    });
+
+    it('Should render every link as text if doNotShowLinks option is set to true', () => {
+        const renderer = new DefaultRenderer({...defaultOptions, doNotShowLinks: true});
+        const rendered = renderer
+            .render(`[Claim Rewards](https://example.com/rewards) see https://example.org/x and <a href="https://hive.blog/@user">here</a>`)
+            .trim();
+        expect(rendered).to.not.contain('<a ');
+        expect(rendered).to.contain('https://example.com/rewards');
+        expect(rendered).to.contain('https://example.org/x');
+    });
+
+    it('Should keep links if doNotShowLinks option is not set', () => {
+        const renderer = new DefaultRenderer(defaultOptions);
+        const rendered = renderer.render(`[Docs](https://example.com/docs)`).trim();
+        expect(rendered).to.contain('<a href="https://example.com/docs"');
+    });
+
     it('Should add <pre> tag to hide images if doNotShowImages option is set to true', () => {
         const renderer = new DefaultRenderer({...defaultOptions, doNotShowImages: true});
         const rendered = renderer.render(`![img.jpg](https://img.jpg)`).trim();

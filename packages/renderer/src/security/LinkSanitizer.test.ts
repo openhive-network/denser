@@ -26,13 +26,43 @@ describe('LinkSanitizer', () => {
         expect(sanitizedLink).to.equal(false);
     });
 
-    // TODO: Fix phishing domain detection - see #801
-    it.skip(`should prevent phishing domain`, () => {
+    it(`should prevent phishing domain`, () => {
         const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
 
-        const sanitizedLink = linkSanitizer.sanitizeLink('https://stemit.com/', 'https://stemit.com/');
+        const sanitizedLink = linkSanitizer.sanitizeLink('https://stemitwallet.com/', 'https://stemitwallet.com/');
 
         expect(sanitizedLink).to.equal(false);
+    });
+
+    it('should never link t.co, with or without protocol', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        expect(linkSanitizer.sanitizeLink('https://t.co/IG04Mvq8bL', 'Claim Rewards')).to.equal(false);
+        expect(linkSanitizer.sanitizeLink('t.co/IG04Mvq8bL', 't.co/IG04Mvq8bL')).to.equal(false);
+    });
+
+    it('should prevent links whose title names the site but whose host is another one', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        expect(linkSanitizer.sanitizeLink('https://hive.blog.evil.com/x', 'https://hive.blog/x')).to.equal(false);
+        expect(linkSanitizer.sanitizeLink('https://hive.blog@evil.com/x', 'hive.blog')).to.equal(false);
+        expect(linkSanitizer.sanitizeLink('https://peakd.com/@user/hive.blog-review', 'hive.blog review')).to.equal(false);
+    });
+
+    it('should allow links to the site, its subdomains and relative links whose title names the site', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        expect(linkSanitizer.sanitizeLink('https://HIVE.BLOG/@user', 'hive.blog/@user')).to.equal('https://HIVE.BLOG/@user');
+        expect(linkSanitizer.sanitizeLink('https://images.hive.blog/x.png', 'hive.blog image')).to.equal('https://images.hive.blog/x.png');
+        expect(linkSanitizer.sanitizeLink('/@user/post', 'my post on hive.blog')).to.equal('/@user/post');
+    });
+
+    it('should turn every link into text when links are disabled', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/', disableLinks: true});
+
+        expect(linkSanitizer.sanitizeLink('https://hive.blog/@user', '@user')).to.equal(false);
+        expect(linkSanitizer.sanitizeLink('https://example.com/', 'example')).to.equal(false);
+        expect(linkSanitizer.sanitizeLink('/@user/post', 'post')).to.equal(false);
     });
 });
 

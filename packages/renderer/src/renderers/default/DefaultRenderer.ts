@@ -57,7 +57,8 @@ export class DefaultRenderer {
                 imageProxyFn: this.options.imageProxyFn,
                 hashtagUrlFn: this.options.hashtagUrlFn,
                 usertagUrlFn: this.options.usertagUrlFn,
-                hideImages: this.options.doNotShowImages
+                hideImages: this.options.doNotShowImages,
+                disableLinks: this.options.doNotShowLinks
             },
             localization
         );
@@ -220,6 +221,7 @@ export class DefaultRenderer {
         ow(o.cssClassForInternalLinks, 'RendererOptions.cssClassForInternalLinks', ow.optional.string);
         ow(o.cssClassForExternalLinks, 'RendererOptions.cssClassForExternalLinks', ow.optional.string);
         ow(o.doNotShowImages, 'RendererOptions.doNotShowImages', ow.boolean);
+        ow(o.doNotShowLinks, 'RendererOptions.doNotShowLinks', ow.optional.boolean);
         ow(o.ipfsPrefix, 'RendererOptions.ipfsPrefix', ow.optional.string);
         ow(o.assetsWidth, 'RendererOptions.assetsWidth', ow.number.integer.positive);
         ow(o.assetsHeight, 'RendererOptions.assetsHeight', ow.number.integer.positive);
@@ -253,6 +255,8 @@ export interface RendererOptions {
     cssClassForExternalLinks?: string;
     /** Disable image rendering */
     doNotShowImages: boolean;
+    /** Render every link as plain text (content of accounts listed as compromised) */
+    doNotShowLinks?: boolean;
     /** IPFS gateway prefix */
     ipfsPrefix?: string;
     /** Default width for embedded assets */
