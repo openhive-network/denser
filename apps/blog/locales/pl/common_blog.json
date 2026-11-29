@@ -50,7 +50,8 @@
       "a_month": " miesiąc",
       "years": " lat_a",
       "a_year": " rok"
-    }
+    },
+    "compromised_account_note": "To konto zostało zgłoszone jako przejęte. Jego linki i obrazy są wyłączone. Nigdy nie podawaj swoich kluczy na stronie, którą wskazuje."
   },
   "navigation": {
     "main_nav_bar": {
@@ -226,7 +227,8 @@
       "reason_community_type": "niedozwolone w tej społeczności",
       "reason_parent_muted": "treść nadrzędna jest wyciszona",
       "reason_low_reputation": "niska reputacja",
-      "reason_community_role": "wyciszony w społeczności"
+      "reason_community_role": "wyciszony w społeczności",
+      "reason_compromised": "przejęte konto"
     }
   },
   "amount_hover_card": {

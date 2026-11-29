@@ -50,7 +50,8 @@
       "a_month": " a month",
       "years": " years",
       "a_year": " a year"
-    }
+    },
+    "compromised_account_note": "Questo account è stato segnalato come compromesso. I suoi link e le sue immagini sono disattivati. Non inserire mai le tue chiavi su un sito che indica."
   },
   "navigation": {
     "main_nav_bar": {
@@ -224,7 +225,8 @@
       "reason_community_type": "non consentito in questa comunità",
       "reason_parent_muted": "il contenuto genitore è silenziato",
       "reason_low_reputation": "reputazione bassa",
-      "reason_community_role": "silenziato nella comunità"
+      "reason_community_role": "silenziato nella comunità",
+      "reason_compromised": "account compromesso"
     }
   },
   "amount_hover_card": {

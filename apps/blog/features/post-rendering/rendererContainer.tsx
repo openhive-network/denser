@@ -42,13 +42,9 @@ const RendererContainer = ({
 
   const handleClick = (e: Event) => {
     e.preventDefault();
-    const anchor = e.target as HTMLAnchorElement;
-    let href = anchor.href;
-    if (!href) {
-      const parent = anchor.parentElement as HTMLAnchorElement;
-      href = parent.href;
-    }
-    setLink(href);
+    // currentTarget is the <a> the listener was added to; target may be a <b> or <img> inside it.
+    const anchor = e.currentTarget as HTMLAnchorElement;
+    setLink(anchor.href);
     setOpen(true);
   };
 

@@ -2,6 +2,7 @@ import { DefaultRenderer, TablePlugin, InstagramResizePlugin, TwitterMessageResi
 import { proxifyImageSrc } from '@ui/lib/proxify-images';
 
 import imageUserBlocklist from '@hive/ui/config/lists/image-user-blocklist';
+import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
 
 import { configuredSiteDomain, configuredImagesEndpoint } from '@hive/ui/config/public-vars';
 
@@ -64,7 +65,17 @@ const rendererNoImages = new DefaultRenderer({
   doNotShowImages: true
 });
 
+// Compromised accounts: no images, every link as plain text.
+const rendererCompromised = new DefaultRenderer({
+  ...renderDefaultOptions,
+  doNotShowImages: true,
+  doNotShowLinks: true
+});
+
 export function getRenderer(author: string = ''): DefaultRenderer {
+  if (!!author && compromisedAccounts.includes(author)) {
+    return rendererCompromised;
+  }
   if (!!author && imageUserBlocklist.includes(author)) {
     return rendererNoImages;
   } else {
@@ -81,6 +92,9 @@ export function getPreviewRenderer(token: string, author: string = ''): DefaultR
     ...renderDefaultOptions,
     imageProxyFn: (url: string) => proxifyImageSrc(url, 1536, 0, 'match', token),
   };
+  if (!!author && compromisedAccounts.includes(author)) {
+    return new DefaultRenderer({ ...options, doNotShowImages: true, doNotShowLinks: true });
+  }
   if (!!author && imageUserBlocklist.includes(author)) {
     return new DefaultRenderer({ ...options, doNotShowImages: true });
   }

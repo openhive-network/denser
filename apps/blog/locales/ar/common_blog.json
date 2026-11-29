@@ -50,7 +50,8 @@
       "a_month": " شهر واحد",
       "years": " سنة",
       "a_year": " سنة واحدة"
-    }
+    },
+    "compromised_account_note": "تم الإبلاغ عن هذا الحساب على أنه مخترق. تم تعطيل روابطه وصوره. لا تُدخل مفاتيحك أبدًا في موقع يشير إليه."
   },
   "navigation": {
     "main_nav_bar": {
@@ -231,7 +232,8 @@
       "reason_community_type": "غير مسموح في هذا المجتمع",
       "reason_parent_muted": "المحتوى الأصلي مكتوم",
       "reason_low_reputation": "سمعة منخفضة",
-      "reason_community_role": "مكتوم في المجتمع"
+      "reason_community_role": "مكتوم في المجتمع",
+      "reason_compromised": "حساب مخترق"
     }
   },
   "alert_dialog_reblog": {

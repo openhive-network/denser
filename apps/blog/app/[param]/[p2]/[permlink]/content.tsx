@@ -54,6 +54,8 @@ import dmcaList from '@ui/config/lists/dmca-list';
 import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
+import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import CompromisedAccountNote from '@/blog/features/post-rendering/compromised-account-note';
 import { handleError } from '@ui/lib/handle-error';
 import parseDate from '@ui/lib/parse-date';
 import { buildSafePath } from '@ui/lib/sanitize-url';
@@ -625,6 +627,8 @@ const PostContent = () => {
                 ) : copyRightCheck || userFromDMCA ? (
                   <div className="px-2 py-6">{t('post_content.body.copyright')}</div>
                 ) : (
+                  <>
+                  {postData.author && compromisedAccounts.includes(postData.author) ? <CompromisedAccountNote /> : null}
                   <PostBodySection
                     body={postData.body}
                     author={postData.author}
@@ -635,6 +639,7 @@ const PostContent = () => {
                     mutedReasons={postData.stats?.muted_reasons}
                     onShowMutedContent={handleShowMutedContent}
                   />
+                  </>
                 )}
                 {/* Tags Section */}
                 <div className="clear-both mt-6 border-t border-border pt-5">

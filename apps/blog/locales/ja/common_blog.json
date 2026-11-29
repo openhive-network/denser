@@ -50,7 +50,8 @@
       "a_month": " a month",
       "years": " years",
       "a_year": " a year"
-    }
+    },
+    "compromised_account_note": "このアカウントは乗っ取られたと報告されています。リンクと画像は無効になっています。このアカウントが示すサイトで鍵を入力しないでください。"
   },
   "navigation": {
     "main_nav_bar": {
@@ -224,7 +225,8 @@
       "reason_community_type": "このコミュニティでは許可されていません",
       "reason_parent_muted": "親コンテンツがミュートされています",
       "reason_low_reputation": "低い評価",
-      "reason_community_role": "コミュニティでミュート"
+      "reason_community_role": "コミュニティでミュート",
+      "reason_compromised": "乗っ取られたアカウント"
     }
   },
   "amount_hover_card": {

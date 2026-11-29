@@ -50,7 +50,8 @@
       "a_month": " a month",
       "years": " years",
       "a_year": " a year"
-    }
+    },
+    "compromised_account_note": "Ce compte a été signalé comme compromis. Ses liens et ses images sont désactivés. Ne saisissez jamais vos clés sur un site qu'il indique."
   },
   "navigation": {
     "main_nav_bar": {
@@ -224,7 +225,8 @@
       "reason_community_type": "non autorisé dans cette communauté",
       "reason_parent_muted": "le contenu parent est masqué",
       "reason_low_reputation": "réputation faible",
-      "reason_community_role": "masqué dans la communauté"
+      "reason_community_role": "masqué dans la communauté",
+      "reason_compromised": "compte compromis"
     }
   },
   "amount_hover_card": {

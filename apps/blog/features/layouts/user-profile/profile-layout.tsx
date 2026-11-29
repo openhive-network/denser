@@ -22,6 +22,8 @@ import { Icons } from '@hive/ui/components/icons';
 import { dateToShow } from '@ui/lib/parse-date';
 import { convertToHP, numberWithCommas } from '@ui/lib/utils';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
+import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import CompromisedAccountNote from '@/blog/features/post-rendering/compromised-account-note';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import { convertStringToBig } from '@ui/lib/helpers';
 import { getUserLevel, getLevelIconPath, getLevelDisplayName } from '@ui/lib/user-level';
@@ -166,6 +168,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
   const userLevel = getUserLevel(userVests);
 
   const legalBlockedUser = userIllegalContent.includes(username);
+  const compromisedAccount = compromisedAccounts.includes(username);
   if (userFromGDPRList) {
     return <CustomError />;
   }
@@ -243,7 +246,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                         />
                       </Link>
                     ) : null}
-                    {twitterData && isSafeExternalUrl(twitterData.twitter_profile) ? (
+                    {twitterData && !compromisedAccount && isSafeExternalUrl(twitterData.twitter_profile) ? (
                       <Link
                         href={twitterData.twitter_profile}
                         title={t('user_profile.twitter_badge_title')}
@@ -265,6 +268,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                         (157 < profileData.profile.about.length ? '...' : '')}
                     </p>
                   ) : null}
+                  {compromisedAccount ? <CompromisedAccountNote className="max-w-md" /> : null}
                 </div>
               </div>
 
@@ -351,7 +355,12 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                         <span data-testid="user-location">{profileData.profile.location}</span>
                       </div>
                     ) : null}
-                    {profileData?.profile?.website ? (
+                    {profileData?.profile?.website && compromisedAccount ? (
+                      <div className="flex items-center gap-1">
+                        <Icons.globe2 className="h-4 w-4" />
+                        <span>{profileData.profile.website}</span>
+                      </div>
+                    ) : profileData?.profile?.website ? (
                       <div className="flex items-center gap-1">
                         <Icons.globe2 className="h-4 w-4" />
                         <Link

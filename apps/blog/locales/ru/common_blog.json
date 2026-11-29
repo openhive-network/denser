@@ -50,7 +50,8 @@
       "a_month": " a month",
       "years": " years",
       "a_year": " a year"
-    }
+    },
+    "compromised_account_note": "Об этом аккаунте сообщили как о взломанном. Его ссылки и изображения отключены. Никогда не вводите свои ключи на сайтах, на которые он указывает."
   },
   "navigation": {
     "main_nav_bar": {
@@ -224,7 +225,8 @@
       "reason_community_type": "не разрешено в этом сообществе",
       "reason_parent_muted": "родительский контент заглушен",
       "reason_low_reputation": "низкая репутация",
-      "reason_community_role": "заглушен в сообществе"
+      "reason_community_role": "заглушен в сообществе",
+      "reason_compromised": "взломанный аккаунт"
     }
   },
   "amount_hover_card": {

@@ -50,7 +50,8 @@
       "a_month": " a month",
       "years": " years",
       "a_year": " a year"
-    }
+    },
+    "compromised_account_note": "此账户已被报告为被盗用。其链接和图片已被禁用。切勿在其指向的网站上输入您的密钥。"
   },
   "navigation": {
     "main_nav_bar": {
@@ -224,7 +225,8 @@
       "reason_community_type": "不允许在此社区发帖",
       "reason_parent_muted": "父级内容已被静音",
       "reason_low_reputation": "声誉低",
-      "reason_community_role": "在社区中被静音"
+      "reason_community_role": "在社区中被静音",
+      "reason_compromised": "被盗用的账户"
     }
   },
   "amount_hover_card": {
