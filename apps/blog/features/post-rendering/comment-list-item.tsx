@@ -14,6 +14,7 @@ import { Badge } from '@ui/components/badge';
 import LiteAuthorBadge from '../lite-account/lite-author-badge';
 import { isLiteDid } from '../lite-account/lite-did';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
+import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
 import { CircleSpinner } from '@ui/components/circle-spinner';
 import ChangeTitleDialog from '../community-profile/change-title-dialog';
 import { AlertDialogFlag } from './alert-window-flag';
@@ -62,9 +63,10 @@ const CommentListItem = memo(function CommentListItem({
   const isMutedByViewer = mutedList?.some((x) => x.name === comment.author);
   const isGrayedByStats = comment.stats?.gray;
   const isBlacklisted = comment.blacklists && comment.blacklists.length > 0;
+  const isCompromised = compromisedAccounts.includes(comment.author);
   // Gray/muted comments always start collapsed/dimmed regardless of the list-level filter;
   // the filter (comment-list.tsx) only decides whether they are rendered at all.
-  const isOriginallyHidden = !!(isGrayedByStats || isMutedByViewer);
+  const isOriginallyHidden = !!(isGrayedByStats || isMutedByViewer || isCompromised);
   const [hiddenComment, setHiddenComment] = useState(isOriginallyHidden);
   const [openState, setOpenState] = useState<string>(isOriginallyHidden ? '' : 'item-1');
   const [tempraryHidden, setTemporaryHidden] = useState(false);
@@ -73,11 +75,11 @@ const CommentListItem = memo(function CommentListItem({
   const parentFromGDPR = gdprUserList.some((e) => e === comment.parent_author);
 
   useEffect(() => {
-    const shouldBeHidden = !!(comment.stats?.gray || isMutedByViewer);
+    const shouldBeHidden = !!(comment.stats?.gray || isMutedByViewer || isCompromised);
     setHiddenComment(shouldBeHidden);
     setOpenState(shouldBeHidden ? '' : 'item-1');
-    setTemporaryHidden(!!comment.stats?.gray);
-  }, [comment.stats?.gray, isMutedByViewer]);
+    setTemporaryHidden(!!comment.stats?.gray || isCompromised);
+  }, [comment.stats?.gray, isMutedByViewer, isCompromised]);
   const currentDepth = comment.depth - parent_depth;
 
   const repliesText = `${comment.children} ${
@@ -237,7 +239,13 @@ const CommentListItem = memo(function CommentListItem({
                                   : t('cards.comment_card.hide_comment')}
                                 {hiddenComment && (
                                   <span className="ml-1 text-muted-foreground">
-                                    ({t(getCommentMuteReasonKey(comment.stats?.muted_reasons, isMutedByViewer, isBlacklisted))})
+                                    (
+                                    {t(
+                                      isCompromised
+                                        ? 'cards.comment_card.reason_compromised'
+                                        : getCommentMuteReasonKey(comment.stats?.muted_reasons, isMutedByViewer, isBlacklisted)
+                                    )}
+                                    )
                                   </span>
                                 )}
                               </span>

@@ -91,6 +91,8 @@ export interface AssetEmbedderOptions {
     width: number;
     height: number;
     hideImages: boolean;
+    /** Render every link as plain text (content of accounts listed as compromised) */
+    disableLinks?: boolean;
     baseUrl: string;
     imageProxyFn: (url: string) => string;
     hashtagUrlFn: (hashtag: string) => string;

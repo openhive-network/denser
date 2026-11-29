@@ -47,6 +47,7 @@ translate the terms below. Status values and how to use this file:
 | check before active-key operations | unreviewed | The safe-storage setting asking for the password or passkey before every operation that needs the active or owner key (`active_check.*`, #1513). |
 | This session (key badge) | unreviewed | Marks the keys the signed-in session signs with. |
 | recovery account | unreviewed | |
+| potentially compromised account | unreviewed | An account on the hand-kept compromised list (`compromised_account*`, `reason_compromised`, #1793). |
 
 ## Register
 

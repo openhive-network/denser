@@ -1,6 +1,6 @@
 import ow from 'ow';
 import {Log} from '../Log';
-import {Phishing} from './Phishing';
+import {Phishing, urlHost} from './Phishing';
 
 // Private IPv4 ranges per RFC 1918 and special addresses
 const PRIVATE_IPV4_PATTERNS = [
@@ -45,6 +45,11 @@ export class LinkSanitizer {
      */
     public sanitizeLink(url: string, urlTitle: string): string | false {
         url = this.prependUnknownProtocolLink(url);
+
+        if (this.options.disableLinks) {
+            Log.log().debug('LinkSanitizer#sanitizeLink', 'links disabled for this content', url);
+            return false;
+        }
 
         // Commented out: broken log that doesn't display url/urlTitle, just noise
         // Log.log().debug('LinkSanitizer#sanitizeLink', {url, urlTitle});
@@ -158,7 +163,8 @@ export class LinkSanitizer {
      * @returns The URL string with 'https://' prepended if no valid protocol was found
      */
     private prependUnknownProtocolLink(url: string): string {
-        if (!/^((#)|(\/(?!\/))|(((hive|https?):)?\/\/))/.test(url)) {
+        // Schemes are case-insensitive: "HTTPS://x" must not become "https://HTTPS://x".
+        if (!/^((#)|(\/(?!\/))|(((hive|https?):)?\/\/))/i.test(url)) {
             url = 'https://' + url;
         }
         return url;
@@ -180,28 +186,23 @@ export class LinkSanitizer {
      */
     private isPseudoLocalUrl(url: string, urlTitle: string): boolean {
         if (url.indexOf('#') === 0) return false;
-        url = url.toLowerCase();
-        urlTitle = urlTitle.toLowerCase();
+        if (urlTitle.toLowerCase().indexOf(this.topLevelsBaseDomain) === -1) return false;
 
-        try {
-            const urlTitleContainsBaseDomain = urlTitle.indexOf(this.topLevelsBaseDomain) !== -1;
-            const urlContainsBaseDomain = url.indexOf(this.topLevelsBaseDomain) !== -1;
-            if (urlTitleContainsBaseDomain && !urlContainsBaseDomain) {
-                return true;
-            }
-        } catch (error) {
-            if (error instanceof TypeError) {
-                return false; // if url is invalid it is ok
-            } else throw error;
-        }
-        return false;
+        // Compare the host the browser will open, not the URL text: "https://hive.blog.evil.com"
+        // and "https://hive.blog@evil.com" contain the base domain but lead elsewhere.
+        const host = urlHost(url, this.baseUrl.href);
+        if (host === null) return true;
+        return host !== this.topLevelsBaseDomain && !host.endsWith(`.${this.topLevelsBaseDomain}`);
     }
 
     private validate(o: LinkSanitizerOptions) {
         ow(o, 'LinkSanitizerOptions', ow.object);
         ow(o.baseUrl, 'LinkSanitizerOptions.baseUrl', ow.string.nonEmpty);
+        ow(o.disableLinks, 'LinkSanitizerOptions.disableLinks', ow.optional.boolean);
     }
 }
 export interface LinkSanitizerOptions {
     baseUrl: string;
+    /** Render every link as plain text (content of accounts listed as compromised) */
+    disableLinks?: boolean;
 }

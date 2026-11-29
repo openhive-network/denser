@@ -2,6 +2,7 @@ import { Entry } from '@hive/common-hiveio-packages/wax';
 import { getUserAvatarUrl } from '@ui/lib/avatar-utils';
 import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import imageUserBlocklist from '@ui/config/lists/image-user-blocklist';
+import compromisedAccounts from '@ui/config/lists/compromised-accounts';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import { customEndsWith } from '@/blog/lib/ends-with';
@@ -91,6 +92,7 @@ export function isCardImageRestricted(post: TrimmedEntry): boolean {
     post.blacklists.length > 0 ||
     dmcaUserList.includes(post.author) ||
     imageUserBlocklist.includes(post.author) ||
+    compromisedAccounts.includes(post.author) ||
     userIllegalContent.includes(post.author)
   );
 }

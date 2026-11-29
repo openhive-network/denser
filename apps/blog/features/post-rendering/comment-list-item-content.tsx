@@ -10,6 +10,7 @@ import { StorageTTL } from '@ui/lib/storage-with-ttl';
 import { handleError } from '@ui/lib/handle-error';
 import dmcaUserList from '@hive/ui/config/lists/dmca-user-list';
 import userIllegalContent from '@hive/ui/config/lists/user-illegal-content';
+import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
 import type { Entry } from '@hive/common-hiveio-packages/wax';
 import { selectIsLoggedIn, selectUsername, useUserSelect } from '@smart-signer/lib/auth/use-user-select';
 import { useTranslation } from '@/blog/i18n/client';
@@ -24,6 +25,7 @@ import { commentClassName } from './comment-class-name';
 import { CommentFooterStats } from './comment-footer-stats';
 import { PostDeleteDialog } from './post-delete-dialog';
 import RendererContainer from './rendererContainer';
+import CompromisedAccountNote from './compromised-account-note';
 import { useDeleteCommentMutation } from './hooks/use-comment-mutations';
 import MutePostDialog from './mute-post-dialog';
 
@@ -172,6 +174,7 @@ const CommentListItemContent = memo(function CommentListItemContent({
           />
         ) : (
           <CardDescription data-testid="comment-card-description">
+            {compromisedAccounts.includes(comment.author) ? <CompromisedAccountNote /> : null}
             <RendererContainer
               body={comment.body}
               author={comment.author}

@@ -53,7 +53,8 @@
     "fetching_data_failed": "حدثت مشكلة أثناء جلب البيانات.",
     "check_permlink_or_node": "تحقق من صحة الرابط الدائم أو من أن العقدة تعمل بشكل صحيح.",
     "unexpected_error": "حدث خطأ غير متوقع. حاول مرة أخرى.",
-    "page_load_failed": "تعذر تحميل هذه الصفحة. حاول مرة أخرى."
+    "page_load_failed": "تعذر تحميل هذه الصفحة. حاول مرة أخرى.",
+    "compromised_account_note": "هذا الحساب مدرج في قائمة الحسابات التي يُحتمل أنها مخترقة. احذر من التصيد الاحتيالي والاحتيال: تم تعطيل روابطه وصوره، ولا تُدخل مفاتيحك أبدًا في موقع يشير إليه."
   },
   "navigation": {
     "main_nav_bar": {
@@ -301,6 +302,7 @@
       "reason_parent_muted": "المحتوى الأصلي مكتوم",
       "reason_low_reputation": "سمعة منخفضة",
       "reason_community_role": "مكتوم في المجتمع",
+      "reason_compromised": "حساب يُحتمل أنه مخترق",
       "collapse_comment": "طي التعليق",
       "expand_comment": "توسيع التعليق",
       "expand_comment_with_replies": "توسيع التعليق، {{replies}}"
@@ -711,7 +713,8 @@
       "leave_this_app": "أنت على وشك مغادرة هذا التطبيق.",
       "the_link_youve_clicked": "سيؤدي الرابط الذي نقرت عليه إلى موقع الويب التالي:",
       "we_are_just_verifying": "نحن فقط نتحقق معك من أنك تريد المتابعة.",
-      "open_link": "فتح الرابط"
+      "open_link": "فتح الرابط",
+      "content_hidden_compromised": "تم إخفاء المحتوى: هذا الحساب مدرج في قائمة الحسابات التي يُحتمل أنها مخترقة. احذر من التصيد الاحتيالي والاحتيال."
     },
     "footer": {
       "and_more": "و{{value}} أكثر",
@@ -817,7 +820,8 @@
       "cancel": "إلغاء"
     },
     "cross_posted_banner": "أعاد <author>{{author}}</author> نشر <post>هذه المشاركة</post> في <community>{{community}}</community>",
-    "authored_by": "(بقلم <author>@{{author}}</author>)"
+    "authored_by": "(بقلم <author>@{{author}}</author>)",
+    "compromised_account": "حساب يُحتمل أنه مخترق: احذر من التصيد الاحتيالي والاحتيال"
   },
   "submit_page": {
     "log_in_to_post": "تسجيل الدخول لنشر مشاركة.",

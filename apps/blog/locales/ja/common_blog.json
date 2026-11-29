@@ -43,7 +43,8 @@
     "fetching_data_failed": "データの取得中に問題が発生しました。",
     "check_permlink_or_node": "パーマリンクが正しいか、ノードが正常に動作しているか確認してください。",
     "unexpected_error": "予期しないエラーが発生しました。もう一度お試しください。",
-    "page_load_failed": "このページを読み込めませんでした。もう一度お試しください。"
+    "page_load_failed": "このページを読み込めませんでした。もう一度お試しください。",
+    "compromised_account_note": "このアカウントは乗っ取られた可能性のあるアカウントのリストに載っています。フィッシングや詐欺に注意してください。リンクと画像は無効になっています。このアカウントが示すサイトで鍵を入力しないでください。"
   },
   "navigation": {
     "main_nav_bar": {
@@ -291,6 +292,7 @@
       "reason_parent_muted": "親コンテンツがミュートされています",
       "reason_low_reputation": "低い評価",
       "reason_community_role": "コミュニティでミュート",
+      "reason_compromised": "乗っ取られた可能性のあるアカウント",
       "collapse_comment": "コメントを折りたたむ",
       "expand_comment": "コメントを展開",
       "expand_comment_with_replies": "コメントを展開、{{replies}}"
@@ -671,7 +673,8 @@
       "leave_this_app": "このアプリから離れようとしています。",
       "the_link_youve_clicked": "クリックしたリンクは次のウェブサイトに移動します:",
       "we_are_just_verifying": "続行してよいか確認させてください。",
-      "open_link": "リンクを開く"
+      "open_link": "リンクを開く",
+      "content_hidden_compromised": "コンテンツは非表示です。このアカウントは乗っ取られた可能性のあるアカウントのリストに載っています。フィッシングや詐欺に注意してください。"
     },
     "footer": {
       "and_more": "他{{value}}件",
@@ -777,7 +780,8 @@
       "cancel": "キャンセル"
     },
     "cross_posted_banner": "<author>{{author}}</author> が<post>この投稿</post>を<community>{{community}}</community>にクロス投稿しました",
-    "authored_by": "（作成者: <author>@{{author}}</author>）"
+    "authored_by": "（作成者: <author>@{{author}}</author>）",
+    "compromised_account": "乗っ取られた可能性のあるアカウント：フィッシングや詐欺に注意してください"
   },
   "submit_page": {
     "log_in_to_post": "投稿するにはログインしてください。",

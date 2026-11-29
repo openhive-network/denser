@@ -22,6 +22,8 @@ import { Icons } from '@hive/ui/components/icons';
 import { formatMonthYear, formatNumber } from '@ui/lib/locale-format';
 import { convertToHP, netDelegatedVests } from '@ui/lib/utils';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
+import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import CompromisedAccountNote from '@/blog/features/post-rendering/compromised-account-note';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import { convertStringToBig } from '@ui/lib/helpers';
 import { getUserLevel, getLevelIconPath, getLevelDisplayName } from '@ui/lib/user-level';
@@ -167,6 +169,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
   const userLevel = getUserLevel(userVests);
 
   const legalBlockedUser = userIllegalContent.includes(username);
+  const compromisedAccount = compromisedAccounts.includes(username);
   if (userFromGDPRList) {
     return <CustomError />;
   }
@@ -246,7 +249,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                         />
                       </Link>
                     ) : null}
-                    {!hasOnChainX && twitterData && isSafeExternalUrl(twitterData.twitter_profile) ? (
+                    {!hasOnChainX && twitterData && !compromisedAccount && isSafeExternalUrl(twitterData.twitter_profile) ? (
                       <Link
                         href={twitterData.twitter_profile}
                         title={t('user_profile.twitter_badge_title')}
@@ -256,7 +259,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                         <Icons.twitter fill="#1da1f2" className="h-5 w-5" />
                       </Link>
                     ) : null}
-                    {!legalBlockedUser ? <ProfileSocialLinks links={socialLinks} /> : null}
+                    {!legalBlockedUser && !compromisedAccount ? <ProfileSocialLinks links={socialLinks} /> : null}
                   </div>
 
                   {/* Bio */}
@@ -270,6 +273,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                     </p>
                   ) : null}
                   <LiteGatewayNote username={username} />
+                  {compromisedAccount ? <CompromisedAccountNote className="max-w-md" /> : null}
                 </div>
               </div>
 
@@ -354,7 +358,12 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
                         <span data-testid="user-location">{profileData.profile.location}</span>
                       </div>
                     ) : null}
-                    {profileData?.profile?.website ? (
+                    {profileData?.profile?.website && compromisedAccount ? (
+                      <div className="flex items-center gap-1">
+                        <Icons.globe2 className="h-4 w-4" />
+                        <span>{profileData.profile.website}</span>
+                      </div>
+                    ) : profileData?.profile?.website ? (
                       <div className="flex items-center gap-1">
                         <Icons.globe2 className="h-4 w-4" />
                         <Link
