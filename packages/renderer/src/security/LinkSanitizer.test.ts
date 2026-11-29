@@ -26,6 +26,13 @@ describe('LinkSanitizer', () => {
         expect(sanitizedLink).to.equal(false);
     });
 
+    it('should keep an upper-case scheme instead of prepending another one', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        expect(linkSanitizer.sanitizeLink('HTTPS://example.com/x', 'example')).to.equal('HTTPS://example.com/x');
+        expect(linkSanitizer.sanitizeLink('HTTPS://T.CO/IG04Mvq8bL', 'Claim Rewards')).to.equal(false);
+    });
+
     it(`should prevent phishing domain`, () => {
         const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
 

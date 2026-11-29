@@ -163,7 +163,8 @@ export class LinkSanitizer {
      * @returns The URL string with 'https://' prepended if no valid protocol was found
      */
     private prependUnknownProtocolLink(url: string): string {
-        if (!/^((#)|(\/(?!\/))|(((hive|https?):)?\/\/))/.test(url)) {
+        // Schemes are case-insensitive: "HTTPS://x" must not become "https://HTTPS://x".
+        if (!/^((#)|(\/(?!\/))|(((hive|https?):)?\/\/))/i.test(url)) {
             url = 'https://' + url;
         }
         return url;
