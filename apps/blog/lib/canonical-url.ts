@@ -9,8 +9,8 @@ export interface ICanonicalPost {
 const CANONICAL_URL_PATTERN = /^(hive|https)?:\/\//;
 const APP_PATTERN = /^([^/]+)\/[^/]+$/;
 
-// `url_scheme` of condenser's reciprocating apps, as listed in @hiveio/hivescript's
-// apps.json (a dependency of @hive/ui only, so inlined here). `hive` and `steempeak` are
+// `url_scheme` of condenser's reciprocating apps, copied from the apps.json of the
+// @hiveio/hivescript package (not a dependency of this project). `hive` and `steempeak` are
 // in condenser's whitelist too, but apps.json gives them no url_scheme.
 const APP_URL_SCHEMES: ReadonlyMap<string, string> = new Map([
   ['hiveblog', 'https://hive.blog/{category}/@{username}/{permlink}'],

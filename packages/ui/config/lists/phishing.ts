@@ -1,36 +1,38 @@
-import BadDomains from '@hiveio/hivescript/bad-domains.json';
-import GoodDomains from '@hiveio/hivescript/good-domains.json';
+import goodDomainList from './good-domains.ts';
 
-/**
- * Does this URL look like a phishing attempt?
- *
- * Use toLowerCase() instead of toLocaleLowerCase() for consistent behavior
- * regardless of server locale. toLocaleLowerCase() with Turkish locale
- * converts 'I' to 'ı' (dotless i), not 'i', which could allow phishing
- * domains to bypass detection.
- *
- * @param {string} questionableUrl
- * @returns {boolean}
- */
-export const looksPhishy = (questionableUrl: string) => {
-  const lowercaseUrl = questionableUrl.toLowerCase();
-  for (const domain of BadDomains) {
-    if (lowercaseUrl.indexOf(domain) > -1) return true;
+// Host matching as in the renderer (packages/renderer/src/security/Phishing.ts), which this package
+// does not depend on: compare the host the browser will open, never the URL text.
+
+/** Host the browser opens for an absolute URL (lowercase, IDNA, no trailing dot), or null. */
+const urlHost = (url: string): string | null => {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/\.+$/, '');
+  } catch {
+    return null;
+  }
+};
+
+const goodDomains = new Set(
+  goodDomainList.map((domain) => urlHost(`https://${domain.trim()}/`)).filter((host): host is string => !!host)
+);
+
+/** Is the host one of the domains, or a subdomain of one of them? */
+const hostInList = (host: string, domains: ReadonlySet<string>): boolean => {
+  let candidate = host;
+  while (candidate) {
+    if (domains.has(candidate)) return true;
+    const dot = candidate.indexOf('.');
+    if (dot === -1) return false;
+    candidate = candidate.slice(dot + 1);
   }
   return false;
 };
 
-export const isUrlWhitelisted = (url: string) => {
-  // Use toLowerCase() for consistent locale-independent behavior
-  const cleanUrl = url.toLowerCase().replace(/^https?:\/\//, '');
-
-  for (let di = 0; di < GoodDomains.length; di += 1) {
-    const domain = GoodDomains[di].toLowerCase();
-
-    if (cleanUrl.startsWith(domain)) {
-      return true;
-    }
-  }
-
-  return false;
+/**
+ * May this absolute URL open without the "you are leaving" dialog?
+ * "https://hive.blog.evil.com" and "https://hive.blog@evil.com" are not hive.blog.
+ */
+export const isUrlWhitelisted = (url: string): boolean => {
+  const host = urlHost(url);
+  return host !== null && hostInList(host, goodDomains);
 };

@@ -47,7 +47,8 @@
     "fetching_data_failed": "Si è verificato un problema durante il recupero dei dati.",
     "check_permlink_or_node": "Controlla che il permlink sia corretto o che il nodo funzioni correttamente.",
     "unexpected_error": "Si è verificato un errore imprevisto. Riprova.",
-    "page_load_failed": "Impossibile caricare questa pagina. Riprova."
+    "page_load_failed": "Impossibile caricare questa pagina. Riprova.",
+    "compromised_account_note": "Questo account è nell'elenco degli account potenzialmente compromessi. Attenzione a phishing e truffe: i suoi link e le sue immagini sono disattivati, e non inserire mai le tue chiavi su un sito che indica."
   },
   "navigation": {
     "main_nav_bar": {
@@ -295,6 +296,7 @@
       "reason_parent_muted": "il contenuto genitore è silenziato",
       "reason_low_reputation": "reputazione bassa",
       "reason_community_role": "silenziato nella comunità",
+      "reason_compromised": "account potenzialmente compromesso",
       "collapse_comment": "Comprimi commento",
       "expand_comment": "Espandi commento",
       "expand_comment_with_replies": "Espandi commento, {{replies}}"
@@ -687,7 +689,8 @@
       "leave_this_app": "Stai per lasciare questa app.",
       "the_link_youve_clicked": "Il link su cui hai cliccato ti porterà al seguente sito web:",
       "we_are_just_verifying": "Vogliamo solo verificare che tu voglia continuare.",
-      "open_link": "Apri link"
+      "open_link": "Apri link",
+      "content_hidden_compromised": "Contenuto nascosto: questo account è nell'elenco degli account potenzialmente compromessi. Attenzione a phishing e truffe."
     },
     "footer": {
       "and_more": "e altri {{value}}",
@@ -793,7 +796,8 @@
       "cancel": "Annulla"
     },
     "cross_posted_banner": "<author>{{author}}</author> ha condiviso <post>questo post</post> in <community>{{community}}</community>",
-    "authored_by": "(scritto da <author>@{{author}}</author>)"
+    "authored_by": "(scritto da <author>@{{author}}</author>)",
+    "compromised_account": "Account potenzialmente compromesso: attenzione a phishing e truffe"
   },
   "submit_page": {
     "log_in_to_post": "Accedi per pubblicare.",

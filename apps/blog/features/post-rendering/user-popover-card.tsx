@@ -7,6 +7,7 @@ import { AlertTriangle } from 'lucide-react';
 import LiteAccountCard from '../lite-account/lite-account-card';
 import LiteDidBadge from '../lite-account/lite-did-badge';
 import { authorDisplayName, isLiteDid } from '../lite-account/lite-did';
+import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
 
 export interface UserPopoverCardProps {
   author: string;
@@ -23,6 +24,10 @@ export function UserPopoverCard({
 }: UserPopoverCardProps) {
   const { t } = useTranslation('common_blog');
   const isLite = isLiteDid(author);
+  // Accounts on the compromised list get the same warning as blacklisted ones, with their own text.
+  const warnings = compromisedAccounts.includes(author)
+    ? [t('post_content.compromised_account'), ...(blacklist || [])]
+    : blacklist;
 
   return (
     <Popover>
@@ -40,8 +45,8 @@ export function UserPopoverCard({
             ({accountReputation(author_reputation)})
           </span>
           {isLite ? <LiteDidBadge /> : null}
-          {blacklist && blacklist[0] ? (
-            <span title={blacklist[0]}>
+          {warnings && warnings[0] ? (
+            <span title={warnings[0]}>
               <AlertTriangle className="ml-1 h-4 w-4 text-destructive" />
             </span>
           ) : null}
@@ -51,7 +56,7 @@ export function UserPopoverCard({
         {isLite ? (
           <LiteAccountCard author={author} />
         ) : (
-          <PopoverCardData author={author} blacklist={blacklist} authorReputation={author_reputation} />
+          <PopoverCardData author={author} blacklist={warnings} authorReputation={author_reputation} />
         )}
       </PopoverContent>
     </Popover>

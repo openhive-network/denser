@@ -43,7 +43,8 @@
     "fetching_data_failed": "获取数据时出现问题。",
     "check_permlink_or_node": "请检查永久链接是否正确，或节点是否正常运行。",
     "unexpected_error": "发生意外错误。请重试。",
-    "page_load_failed": "无法加载此页面。请重试。"
+    "page_load_failed": "无法加载此页面。请重试。",
+    "compromised_account_note": "此账户在可能被盗用的账户名单上。谨防网络钓鱼和诈骗：其链接和图片已被禁用，切勿在其指向的网站上输入你的密钥。"
   },
   "navigation": {
     "main_nav_bar": {
@@ -291,6 +292,7 @@
       "reason_parent_muted": "父级内容已被静音",
       "reason_low_reputation": "声誉低",
       "reason_community_role": "在社区中被静音",
+      "reason_compromised": "可能被盗用的账户",
       "collapse_comment": "折叠评论",
       "expand_comment": "展开评论",
       "expand_comment_with_replies": "展开评论，{{replies}}"
@@ -671,7 +673,8 @@
       "leave_this_app": "你即将离开此应用。",
       "the_link_youve_clicked": "你点击的链接将带你前往以下网站：",
       "we_are_just_verifying": "我们只是想确认你是否要继续。",
-      "open_link": "打开链接"
+      "open_link": "打开链接",
+      "content_hidden_compromised": "内容已隐藏：此账户在可能被盗用的账户名单上。谨防网络钓鱼和诈骗。"
     },
     "footer": {
       "and_more": "以及另外 {{value}} 个",
@@ -777,7 +780,8 @@
       "cancel": "取消"
     },
     "cross_posted_banner": "<author>{{author}}</author> 将<post>此帖子</post>转帖到 <community>{{community}}</community>",
-    "authored_by": "（作者：<author>@{{author}}</author>）"
+    "authored_by": "（作者：<author>@{{author}}</author>）",
+    "compromised_account": "可能被盗用的账户：谨防网络钓鱼和诈骗"
   },
   "submit_page": {
     "log_in_to_post": "登录后才能发布帖子。",

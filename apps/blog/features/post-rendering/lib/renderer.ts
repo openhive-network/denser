@@ -5,6 +5,7 @@ import { RENDERER_PLUGINS } from './renderer-plugins';
 import { isLinkSafe } from './link-safety';
 
 import imageUserBlocklist from '@hive/ui/config/lists/image-user-blocklist';
+import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
 
 import { configuredSiteDomain } from '@hive/ui/config/public-vars';
 
@@ -53,11 +54,21 @@ const rendererNoImages = new DefaultRenderer({
   doNotShowImages: true
 });
 
+// Compromised accounts: no images, every link as plain text.
+const rendererCompromised = new DefaultRenderer({
+  ...renderDefaultOptions,
+  doNotShowImages: true,
+  doNotShowLinks: true
+});
+
 /**
  * @param mainPost - the page's main post: its first body image is the LCP candidate,
  *   so it loads eagerly at high priority instead of lazily
  */
 export function getRenderer(author: string = '', mainPost = false): DefaultRenderer {
+  if (!!author && compromisedAccounts.includes(author)) {
+    return rendererCompromised;
+  }
   if (!!author && imageUserBlocklist.includes(author)) {
     return rendererNoImages;
   }
@@ -74,6 +85,9 @@ export function getPreviewRenderer(token: string, author: string = ''): DefaultR
     imageProxyFn: (url: string) => proxifyImageSrc(url, 1536, 0, 'match', token),
     imageSrcSetFn: (url: string) => getBodyImageSrcSet(url, token),
   };
+  if (!!author && compromisedAccounts.includes(author)) {
+    return new DefaultRenderer({ ...options, doNotShowImages: true, doNotShowLinks: true });
+  }
   if (!!author && imageUserBlocklist.includes(author)) {
     return new DefaultRenderer({ ...options, doNotShowImages: true });
   }

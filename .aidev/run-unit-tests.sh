@@ -105,6 +105,7 @@ run_with_junit_fallback "$junit" ui node --test \
     packages/ui/lib/month-year.test.ts packages/ui/lib/pseudo-locale.test.ts \
     packages/ui/lib/session-time.test.ts packages/ui/lib/user-cancelled.test.ts \
     packages/ui/config/chat.test.ts packages/ui/config/api-sets.test.ts packages/ui/config/hiveauth.test.ts \
+    packages/ui/config/lists/phishing.test.ts packages/ui/config/lists/compromised-accounts.test.ts \
     packages/ui/lib/passkey-signers.test.ts packages/ui/lib/sanitize-url.test.ts \
     packages/ui/lib/html-escape-json.test.ts packages/ui/lib/reputation.test.ts \
     packages/ui/lib/i18n-interpolation.test.ts packages/ui/lib/i18n-fallback-report.test.ts \
