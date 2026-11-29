@@ -51,7 +51,7 @@
       "years": " years",
       "a_year": " a year"
     },
-    "compromised_account_note": "Questo account è stato segnalato come compromesso. I suoi link e le sue immagini sono disattivati. Non inserire mai le tue chiavi su un sito che indica."
+    "compromised_account_note": "Questo account è nell'elenco degli account potenzialmente compromessi. Attenzione a phishing e truffe: i suoi link e le sue immagini sono disattivati, e non inserire mai le tue chiavi su un sito che indica."
   },
   "navigation": {
     "main_nav_bar": {
@@ -226,7 +226,7 @@
       "reason_parent_muted": "il contenuto genitore è silenziato",
       "reason_low_reputation": "reputazione bassa",
       "reason_community_role": "silenziato nella comunità",
-      "reason_compromised": "account compromesso"
+      "reason_compromised": "account potenzialmente compromesso"
     }
   },
   "amount_hover_card": {
@@ -430,7 +430,8 @@
       "leave_this_app": "You are about to leave this app.",
       "the_link_youve_clicked": "The link you've clicked on will lead you to the following website:",
       "we_are_just_verifying": "We are just verifying with you that you want to continue.",
-      "open_link": "Open Link"
+      "open_link": "Open Link",
+      "content_hidden_compromised": "Contenuto nascosto: questo account è nell'elenco degli account potenzialmente compromessi. Attenzione a phishing e truffe."
     },
     "footer": {
       "and_more": "and {{value}} more",
@@ -489,7 +490,8 @@
       "community_rules": "Regole della comunità",
       "cancel": "Annulla",
       "ok": "OK"
-    }
+    },
+    "compromised_account": "Account potenzialmente compromesso: attenzione a phishing e truffe"
   },
   "submit_page": {
     "log_in_to_post": "Accedi per pubblicare.",

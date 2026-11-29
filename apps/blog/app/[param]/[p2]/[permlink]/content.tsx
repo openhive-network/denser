@@ -55,7 +55,6 @@ import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
 import compromisedAccounts from '@ui/config/lists/compromised-accounts';
-import CompromisedAccountNote from '@/blog/features/post-rendering/compromised-account-note';
 import { handleError } from '@ui/lib/handle-error';
 import parseDate from '@ui/lib/parse-date';
 import { buildSafePath } from '@ui/lib/sanitize-url';
@@ -171,7 +170,8 @@ const PostContent = () => {
       handleError(error, { method: 'getPost', params: { author, permlink, observer } });
     }
   });
-  const [mutedPost, setMutedPost] = useState<boolean>(postData?.stats?.gray || false);
+  const compromisedAuthor = !!postData?.author && compromisedAccounts.includes(postData.author);
+  const [mutedPost, setMutedPost] = useState<boolean>(postData?.stats?.gray || compromisedAuthor);
   // Single reblog query shared by header and footer ReblogTrigger components
   const { data: isReblogged } = useRebloggedByQuery(
     postData?.author ?? '',
@@ -453,8 +453,8 @@ const PostContent = () => {
   };
 
   useEffect(() => {
-    setMutedPost(postData?.stats?.gray ?? false);
-  }, [postData?.stats?.gray]);
+    setMutedPost((postData?.stats?.gray ?? false) || compromisedAuthor);
+  }, [postData?.stats?.gray, compromisedAuthor]);
 
   // Reset comments pagination when the post changes
   useEffect(() => {
@@ -627,8 +627,6 @@ const PostContent = () => {
                 ) : copyRightCheck || userFromDMCA ? (
                   <div className="px-2 py-6">{t('post_content.body.copyright')}</div>
                 ) : (
-                  <>
-                  {postData.author && compromisedAccounts.includes(postData.author) ? <CompromisedAccountNote /> : null}
                   <PostBodySection
                     body={postData.body}
                     author={postData.author}
@@ -637,9 +635,9 @@ const PostContent = () => {
                     crossPostBody={crossPostData?.body}
                     mutedPost={mutedPost}
                     mutedReasons={postData.stats?.muted_reasons}
+                    compromised={compromisedAuthor}
                     onShowMutedContent={handleShowMutedContent}
                   />
-                  </>
                 )}
                 {/* Tags Section */}
                 <div className="clear-both mt-6 border-t border-border pt-5">

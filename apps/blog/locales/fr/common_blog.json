@@ -51,7 +51,7 @@
       "years": " years",
       "a_year": " a year"
     },
-    "compromised_account_note": "Ce compte a été signalé comme compromis. Ses liens et ses images sont désactivés. Ne saisissez jamais vos clés sur un site qu'il indique."
+    "compromised_account_note": "Ce compte figure sur la liste des comptes potentiellement compromis. Méfiez-vous du phishing et des arnaques : ses liens et ses images sont désactivés, et ne saisissez jamais vos clés sur un site qu'il indique."
   },
   "navigation": {
     "main_nav_bar": {
@@ -226,7 +226,7 @@
       "reason_parent_muted": "le contenu parent est masqué",
       "reason_low_reputation": "réputation faible",
       "reason_community_role": "masqué dans la communauté",
-      "reason_compromised": "compte compromis"
+      "reason_compromised": "compte potentiellement compromis"
     }
   },
   "amount_hover_card": {
@@ -430,7 +430,8 @@
       "leave_this_app": "You are about to leave this app.",
       "the_link_youve_clicked": "The link you've clicked on will lead you to the following website:",
       "we_are_just_verifying": "We are just verifying with you that you want to continue.",
-      "open_link": "Open Link"
+      "open_link": "Open Link",
+      "content_hidden_compromised": "Contenu masqué : ce compte figure sur la liste des comptes potentiellement compromis. Méfiez-vous du phishing et des arnaques."
     },
     "footer": {
       "and_more": "and {{value}} more",
@@ -489,7 +490,8 @@
       "community_rules": "Règles de la communauté",
       "cancel": "Annuler",
       "ok": "OK"
-    }
+    },
+    "compromised_account": "Compte potentiellement compromis : méfiez-vous du phishing et des arnaques"
   },
   "submit_page": {
     "log_in_to_post": "Connectez-vous pour publier.",

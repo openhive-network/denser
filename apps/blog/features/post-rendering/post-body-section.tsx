@@ -8,6 +8,7 @@ import ImageGallery from './image-gallery';
 import RendererContainer from './rendererContainer';
 import { postClassName } from '@/blog/features/post-editor/lib/utils';
 import { getPostHiddenMessageKey } from '@/blog/lib/muted-reasons';
+import CompromisedAccountNote from './compromised-account-note';
 
 interface PostBodySectionProps {
   body: string;
@@ -17,6 +18,8 @@ interface PostBodySectionProps {
   crossPostBody?: string;
   mutedPost: boolean;
   mutedReasons?: number[];
+  /** Author is on the compromised-accounts list */
+  compromised?: boolean;
   onShowMutedContent: () => void;
 }
 
@@ -32,6 +35,7 @@ const PostBodySection = memo(function PostBodySection({
   crossPostBody,
   mutedPost,
   mutedReasons,
+  compromised = false,
   onShowMutedContent
 }: PostBodySectionProps) {
   const { t } = useTranslation('common_blog');
@@ -41,7 +45,7 @@ const PostBodySection = memo(function PostBodySection({
       <>
         <Separator />
         <div className="my-8 flex items-center justify-between text-destructive">
-          {t(getPostHiddenMessageKey(mutedReasons))}
+          {t(compromised ? 'post_content.body.content_hidden_compromised' : getPostHiddenMessageKey(mutedReasons))}
           <Button variant="outlineRed" onClick={onShowMutedContent}>
             {t('post_content.body.show')}
           </Button>
@@ -52,6 +56,7 @@ const PostBodySection = memo(function PostBodySection({
 
   return (
     <ImageGallery>
+      {compromised ? <CompromisedAccountNote /> : null}
       <RendererContainer
         mainPost={mainPost}
         body={crossPostBody ?? body}

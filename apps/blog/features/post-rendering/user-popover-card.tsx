@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@ui/components/popover'
 import PopoverCardData from './popover-card-data';
 import { useTranslation } from '@/blog/i18n/client';
 import { AlertTriangle } from 'lucide-react';
+import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
 
 export interface UserPopoverCardProps {
   author: string;
@@ -19,6 +20,10 @@ export function UserPopoverCard({
   withImage = false
 }: UserPopoverCardProps) {
   const { t } = useTranslation('common_blog');
+  // Accounts on the compromised list get the same warning as blacklisted ones, with their own text.
+  const warnings = compromisedAccounts.includes(author)
+    ? [t('post_content.compromised_account'), ...(blacklist || [])]
+    : blacklist;
 
   return (
     <Popover>
@@ -33,15 +38,15 @@ export function UserPopoverCard({
           >
             ({accountReputation(author_reputation)})
           </span>
-          {blacklist && blacklist[0] ? (
-            <span title={blacklist[0]}>
+          {warnings && warnings[0] ? (
+            <span title={warnings[0]}>
               <AlertTriangle className="ml-1 h-4 w-4 text-destructive" />
             </span>
           ) : null}
         </button>
       </PopoverTrigger>
       <PopoverContent className="w-80 border border-border bg-background p-0 shadow-lg" data-testid="user-popover-card-content">
-        <PopoverCardData author={author} blacklist={blacklist} authorReputation={author_reputation} />
+        <PopoverCardData author={author} blacklist={warnings} authorReputation={author_reputation} />
       </PopoverContent>
     </Popover>
   );

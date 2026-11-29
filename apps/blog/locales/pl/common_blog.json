@@ -51,7 +51,7 @@
       "years": " lat_a",
       "a_year": " rok"
     },
-    "compromised_account_note": "To konto zostało zgłoszone jako przejęte. Jego linki i obrazy są wyłączone. Nigdy nie podawaj swoich kluczy na stronie, którą wskazuje."
+    "compromised_account_note": "To konto jest na liście potencjalnie przejętych kont. Uważaj na phishing i oszustwa: jego linki i obrazy są wyłączone, a swoich kluczy nigdy nie podawaj na stronie, którą wskazuje."
   },
   "navigation": {
     "main_nav_bar": {
@@ -228,7 +228,7 @@
       "reason_parent_muted": "treść nadrzędna jest wyciszona",
       "reason_low_reputation": "niska reputacja",
       "reason_community_role": "wyciszony w społeczności",
-      "reason_compromised": "przejęte konto"
+      "reason_compromised": "potencjalnie przejęte konto"
     }
   },
   "amount_hover_card": {
@@ -435,7 +435,8 @@
       "leave_this_app": "Przechodzenia na stronę zewnętrznych.",
       "the_link_youve_clicked": "Link, na który kliknąłeś, przeniesie Cię na następującą stronę internetową:",
       "we_are_just_verifying": "Właśnie sprawdzamy, czy chcesz kontynuować.",
-      "open_link": "Otwórz Link"
+      "open_link": "Otwórz Link",
+      "content_hidden_compromised": "Treść ukryta: to konto jest na liście potencjalnie przejętych kont. Uważaj na phishing i oszustwa."
     },
     "footer": {
       "and_more": "i {{value}} więcej",
@@ -494,7 +495,8 @@
       "community_rules": "Zasady społeczności",
       "cancel": "Anuluj",
       "ok": "OK"
-    }
+    },
+    "compromised_account": "Potencjalnie przejęte konto: uważaj na phishing i oszustwa"
   },
   "submit_page": {
     "log_in_to_post": "Zaloguj się, aby opublikować post.",

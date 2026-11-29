@@ -51,7 +51,7 @@
       "years": " years",
       "a_year": " a year"
     },
-    "compromised_account_note": "Esta cuenta ha sido reportada como comprometida. Sus enlaces e imágenes están desactivados. Nunca introduzcas tus claves en un sitio que indique."
+    "compromised_account_note": "Esta cuenta está en la lista de cuentas potencialmente comprometidas. Cuidado con el phishing y las estafas: sus enlaces e imágenes están desactivados, y nunca introduzcas tus claves en un sitio que indique."
   },
   "navigation": {
     "main_nav_bar": {
@@ -226,7 +226,7 @@
       "reason_parent_muted": "el contenido padre está silenciado",
       "reason_low_reputation": "reputación baja",
       "reason_community_role": "silenciado en la comunidad",
-      "reason_compromised": "cuenta comprometida"
+      "reason_compromised": "cuenta potencialmente comprometida"
     }
   },
   "amount_hover_card": {
@@ -430,7 +430,8 @@
       "leave_this_app": "You are about to leave this app.",
       "the_link_youve_clicked": "The link you've clicked on will lead you to the following website:",
       "we_are_just_verifying": "We are just verifying with you that you want to continue.",
-      "open_link": "Open Link"
+      "open_link": "Open Link",
+      "content_hidden_compromised": "Contenido oculto: esta cuenta está en la lista de cuentas potencialmente comprometidas. Cuidado con el phishing y las estafas."
     },
     "footer": {
       "and_more": "and {{value}} more",
@@ -489,7 +490,8 @@
       "community_rules": "Reglas de la comunidad",
       "cancel": "Cancelar",
       "ok": "Aceptar"
-    }
+    },
+    "compromised_account": "Cuenta potencialmente comprometida: cuidado con el phishing y las estafas"
   },
   "submit_page": {
     "log_in_to_post": "Inicia sesión para publicar.",

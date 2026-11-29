@@ -51,7 +51,7 @@
       "years": " years",
       "a_year": " a year"
     },
-    "compromised_account_note": "This account is reported as compromised. Its links and images are disabled. Never enter your keys on a site it points to."
+    "compromised_account_note": "This account is on the list of potentially compromised accounts. Beware of phishing and scams: its links and images are disabled, and never enter your keys on a site it points to."
   },
   "navigation": {
     "main_nav_bar": {
@@ -248,7 +248,7 @@
       "reason_parent_muted": "parent content is muted",
       "reason_low_reputation": "low reputation",
       "reason_community_role": "muted in community",
-      "reason_compromised": "compromised account"
+      "reason_compromised": "potentially compromised account"
     }
   },
   "alert_dialog_reblog": {
@@ -534,7 +534,8 @@
       "leave_this_app": "You are about to leave this app.",
       "the_link_youve_clicked": "The link you've clicked on will lead you to the following website:",
       "we_are_just_verifying": "We are just verifying with you that you want to continue.",
-      "open_link": "Open Link"
+      "open_link": "Open Link",
+      "content_hidden_compromised": "Content hidden: this account is on the list of potentially compromised accounts. Beware of phishing and scams."
     },
     "footer": {
       "and_more": "and {{value}} more",
@@ -594,7 +595,8 @@
       "community_rules": "Community rules",
       "cancel": "Cancel",
       "ok": "OK"
-    }
+    },
+    "compromised_account": "Potentially compromised account: beware of phishing and scams"
   },
   "submit_page": {
     "log_in_to_post": "Log in to make a post.",
