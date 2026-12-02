@@ -474,7 +474,7 @@
       "you_dont_have_any_subscriptions": "ようこそ！まだ購読しているコミュニティはありません。"
     },
     "notifications_tab": {
-      "voted_on_your_post": "@{{username}} があなたの投稿に投票しました {{amount}}",
+      "voted_on_your_post": "@{{username}} があなたの投稿に投票しました（{{amount}}）",
       "replied_on_your_post": "@{{username}} があなたの投稿に返信しました",
       "replied_to_your_comment": "@{{username}} があなたのコメントに返信しました",
       "reblogged_on_your_post": "@{{username}} があなたの投稿をReblogしました",

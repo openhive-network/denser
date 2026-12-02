@@ -6,6 +6,7 @@ import { getUserAvatarUrl, Link } from '@hive/ui';
 import { cn } from '@ui/lib/utils';
 import { getImageSrc } from '@ui/lib/path-utils';
 import { useTranslation } from '@/blog/i18n/client';
+import { useLocale } from '@ui/components/locale-context';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import LiteDidBadge from '@/blog/features/lite-account/lite-did-badge';
 import { authorDisplayName, isLiteDid } from '@/blog/features/lite-account/lite-did';
@@ -64,9 +65,10 @@ const NotificationListItem = ({
   isOwner
 }: IAccountNotification & { lastRead: Date; isOwner: boolean }) => {
   const { t } = useTranslation('common_blog');
+  const { locale } = useLocale();
 
   const source = notificationSource(msg);
-  const translated = source ? translateNotificationMessage(source.text, t) : null;
+  const translated = source ? translateNotificationMessage(source.text, t, locale) : null;
   const notificationDate = new Date(date);
   const { icon, color } = getNotificationIcon(type);
   const fixedUrl = url.startsWith('c') ? url.replace('c', 'trending') : url;

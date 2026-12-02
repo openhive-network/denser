@@ -474,7 +474,7 @@
       "you_dont_have_any_subscriptions": "환영합니다! 아직 구독한 커뮤니티가 없습니다."
     },
     "notifications_tab": {
-      "voted_on_your_post": "@{{username}} 님이 내 게시물에 보팅했습니다 {{amount}}",
+      "voted_on_your_post": "@{{username}} 님이 내 게시물에 보팅했습니다 ({{amount}})",
       "replied_on_your_post": "@{{username}} 님이 내 게시물에 답글을 남겼습니다",
       "replied_to_your_comment": "@{{username}} 님이 내 댓글에 답글을 남겼습니다",
       "reblogged_on_your_post": "@{{username}} 님이 내 게시물을 리블로그했습니다",

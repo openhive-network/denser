@@ -484,7 +484,7 @@
       "you_dont_have_any_subscriptions": "¡Bienvenido! Aún no tienes ninguna suscripción."
     },
     "notifications_tab": {
-      "voted_on_your_post": "@{{username}} votó tu publicación {{amount}}",
+      "voted_on_your_post": "@{{username}} votó tu publicación ({{amount}})",
       "replied_on_your_post": "@{{username}} respondió a tu publicación",
       "replied_to_your_comment": "@{{username}} respondió a tu comentario",
       "reblogged_on_your_post": "@{{username}} reblogueó tu publicación",
