@@ -40,7 +40,7 @@ export class StaticConfig {
             },
             {
                 // eslint-disable-next-line security/detect-unsafe-regex
-                re: /^(https?:)?\/\/player.vimeo.com\/video\/.*/i,
+                re: /^(https?:)?\/\/player\.vimeo\.com\/video\/.*/i,
                 fn: (src: string) => {
                     // <iframe src="https://player.vimeo.com/video/179213493" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>
                     if (!src) {
@@ -55,13 +55,13 @@ export class StaticConfig {
             },
             {
                 // eslint-disable-next-line security/detect-unsafe-regex
-                re: /^(https?:)?\/\/www.youtube.com\/embed\/.*/i,
+                re: /^(https?:)?\/\/www\.youtube\.com\/embed\/.*/i,
                 fn: (src: string) => {
                     return src.replace(/\?.+$/, ''); // strip query string (yt: autoplay=1,controls=0,showinfo=0, etc)
                 }
             },
             {
-                re: /^https:\/\/w.soundcloud.com\/player\/.*/i,
+                re: /^https:\/\/w\.soundcloud\.com\/player\/.*/i,
                 fn: (src: string) => {
                     if (!src) {
                         return null;
@@ -76,7 +76,7 @@ export class StaticConfig {
             },
             {
                 // eslint-disable-next-line security/detect-unsafe-regex
-                re: /^(https?:)?\/\/player.twitch.tv\/.*/i,
+                re: /^(https?:)?\/\/player\.twitch\.tv\/.*/i,
                 fn: (src: string) => {
                     // <iframe src="https://player.twitch.tv/?channel=ninja" frameborder="0" allowfullscreen="true" scrolling="no" height="378" width="620">
                     return src;

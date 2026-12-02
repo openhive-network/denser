@@ -85,4 +85,40 @@ describe('TagTransformingSanitizer', () => {
             expect(sanitized).to.equal('<img src="https://proxy.test/a.jpg" loading="lazy" decoding="async" />');
         });
     });
+
+    describe('iframe', () => {
+        const iframeSrc = (html: string) => {
+            const match = html.match(/<iframe[^>]* src="([^"]*)"/);
+            return match ? match[1].replace(/&amp;/g, '&') : null;
+        };
+
+        [
+            ['https://www.youtube.com/embed/KOnk7Nbqkhs', 'https://www.youtube.com/embed/KOnk7Nbqkhs'],
+            ['https://player.twitch.tv/?channel=tfue', 'https://player.twitch.tv/?channel=tfue'],
+            ['https://player.vimeo.com/video/179213493', 'https://player.vimeo.com/video/179213493'],
+            ['https://3speak.online/embed?v=threespeak/iaarkpvf', 'https://play.3speak.tv/watch?v=threespeak/iaarkpvf&mode=iframe&layout=desktop']
+        ].forEach(([src, expected]) => {
+            it(`should keep a player iframe: ${src}`, () => {
+                const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
+                expect(iframeSrc(sanitizer.sanitize(`<iframe src="${src}"></iframe>`))).to.equal(expected);
+            });
+        });
+
+        [
+            'https://www-youtube.com/embed/abc',
+            'https://wwwqyoutube.com/embed/abc',
+            'https://player-twitch.tv/?channel=abc',
+            'https://playerqvimeo.com/video/123',
+            'https://wqsoundcloud.com/player/?url=x&a=b',
+            'https://example.org/frame?u=https://www.reddit.com/r/a/comments/b/c',
+            'https://example.org/https://twitter.com/a/status/1'
+        ].forEach((src) => {
+            it(`should not keep an iframe from another host: ${src}`, () => {
+                const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
+                const sanitized = sanitizer.sanitize(`<iframe src="${src}"></iframe>`);
+                expect(sanitized).not.to.contain('<iframe');
+                expect(sanitized).to.contain('(Unsupported ');
+            });
+        });
+    });
 });
