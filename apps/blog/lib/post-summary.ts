@@ -6,6 +6,9 @@ const MAX_SUMMARY_LENGTH = 200;
 // Ends a block in a way that already separates it from the next: sentence punctuation (ASCII or
 // full-width) or a comma, optionally followed by closing quotes or brackets.
 const SENTENCE_END = /[.!?:;…,。！？：；，]['"’”)\]」』]*$/;
+// An image or link whose `(url` has no closing parenthesis, which markdown leaves as literal text;
+// the URL must run to whitespace, a block break or the end, so a closed one (in a code span) stays.
+const UNCLOSED_IMAGE_OR_LINK = /(!?)\[([^\]\n]*)\]\([^\s)\u001e]*(?=[\s\u001e]|$)/g;
 
 function extractBodySummary(body: string, stripQuotes = false) {
   let desc = body;
@@ -15,6 +18,7 @@ function extractBodySummary(body: string, stripQuotes = false) {
   desc = remarkableStripper.render(desc); // render markdown to html
   desc = sanitize(desc, { allowedTags: [] }); // remove all html, leaving text
   desc = unescapeSanitizedText(desc);
+  desc = desc.replace(UNCLOSED_IMAGE_OR_LINK, (_match, bang: string, text: string) => (bang ? '' : text));
 
   // Strip any raw URLs from preview text
   desc = desc.replace(/https?:\/\/[^\s]+/g, '');

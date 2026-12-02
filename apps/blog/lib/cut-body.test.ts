@@ -49,7 +49,7 @@ describe('dropUnfinishedMarkup', () => {
   it('leaves a post cut inside its opening image with no summary, not a markdown fragment', () => {
     const body = cut('![20191028_185309.jpg](https://cdn.steemitimages.com/DQmYhU9TXdXnBJMoFwv9yMC7TftGNrierzmtMcz9Lpu4UhM/20191028_185309.jpg)');
 
-    assert.match(getPostSummary(metadata, body), /!\[20191028_185309\.jpg\]/);
+    assert.equal(getPostSummary(metadata, body), '');
     assert.equal(getPostSummary(metadata, dropUnfinishedMarkup(body, CUT_LENGTH)), '');
   });
 });

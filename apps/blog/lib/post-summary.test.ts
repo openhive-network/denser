@@ -88,6 +88,30 @@ describe('getPostSummary', () => {
     assert.equal(getPostSummary(metadata({}), body), 'Title. Text');
   });
 
+  it('drops an unclosed image after closed ones and starts with the text', () => {
+    const body = [
+      '![](https://i.ecency.com/DQmA/1000210411.jpg)',
+      '![](https://i.ecency.com/DQmB/1000210412.jpg)',
+      '![](https://i.ecency.com/DQmP3Zn/1000210420.jpg',
+      '',
+      '有点生气，今天的午饭。'
+    ].join('\n');
+    assert.equal(getPostSummary(metadata({}), body), '有点生气，今天的午饭。');
+  });
+
+  it('drops an unclosed image with alt text', () => {
+    assert.equal(getPostSummary(metadata({}), '![my photo](https://x.com/a.png\n\nText'), 'Text');
+  });
+
+  it('keeps the text of an unclosed link in mid-text', () => {
+    const body = 'See [the docs](https://example.com/docs and more';
+    assert.equal(getPostSummary(metadata({}), body), 'See the docs and more');
+  });
+
+  it('keeps a closed link written in a code span', () => {
+    assert.equal(getPostSummary(metadata({}), 'Write `[a](b)` for links'), 'Write [a](b) for links');
+  });
+
   it('separates the blocks of a malformed description', () => {
     const description = '# Heading\n\nFirst paragraph';
     assert.equal(getPostSummary(metadata({ description }), BODY), 'Heading. First paragraph');
