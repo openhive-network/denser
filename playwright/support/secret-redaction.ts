@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { readZipEntries, writeZip } from './zip-archive.ts';
+import { UnsupportedZipError, readZipEntries, writeZip } from './zip-archive.ts';
 
 export const REDACTED = '[redacted]';
 
@@ -73,19 +73,42 @@ export function redactFileData(name: string, data: Buffer, secrets: string[]): B
   return redacted === text ? null : Buffer.from(redacted, 'latin1');
 }
 
-/** Rewrites `file` without its secrets; true when it had any. */
-export async function redactFile(file: string, secrets: string[]): Promise<boolean> {
-  const redacted = redactFileData(file, await fs.promises.readFile(file), secrets);
+/**
+ * Rewrites `file` without its secrets; true when it had any. Synchronous, so
+ * that a reporter's onTestEnd, which Playwright does not await, finishes it
+ * before the run goes on.
+ */
+export function redactFile(file: string, secrets: string[]): boolean {
+  const redacted = redactFileData(file, fs.readFileSync(file), secrets);
   if (!redacted) return false;
-  await fs.promises.writeFile(file, redacted);
+  fs.writeFileSync(file, redacted);
   return true;
 }
 
+/**
+ * Redacts `file`, or removes it when it is an archive it cannot read: that
+ * could hold a secret, so it is dropped rather than shipped. Nothing when the
+ * file is gone.
+ */
+export function redactFileOrRemove(file: string, secrets: string[]): void {
+  if (!fs.existsSync(file)) return;
+  try {
+    redactFile(file, secrets);
+  } catch (error) {
+    if (!(error instanceof UnsupportedZipError)) throw error;
+    fs.rmSync(file, { force: true });
+    process.stderr.write(`secret-redaction: removed ${file}, an archive it cannot read (${error.message})\n`);
+  }
+}
+
 /** Every regular file under `dir`; none when it does not exist. */
-export async function listFiles(dir: string): Promise<string[]> {
-  const entries = await fs.promises.readdir(dir, { recursive: true, withFileTypes: true }).catch((error) => {
-    if (error.code === 'ENOENT') return [];
+export function listFiles(dir: string): string[] {
+  let entries: fs.Dirent[];
+  try {
+    entries = fs.readdirSync(dir, { recursive: true, withFileTypes: true });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return [];
     throw error;
-  });
+  }
   return entries.filter((entry) => entry.isFile()).map((entry) => path.join(entry.parentPath, entry.name));
 }

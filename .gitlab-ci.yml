@@ -569,6 +569,14 @@ flake-report-unit-tests:
   - public-runner-docker
   - $RUNNER_TRUST
 
+# Redacts typed keys from the e2e artifacts again after the run. after_script
+# also runs when the job times out or is cancelled, which kills Playwright
+# before its redaction reporter's end-of-run pass
+# (playwright/support/secret-redaction-reporter.ts).
+.redact_test_artifacts:
+  after_script:
+  - node playwright/support/redact-artifacts.ts ".${TURBO_APP_PATH}/test-results" ".${TURBO_APP_PATH}/playwright-report" ".${TURBO_APP_PATH}/blob-report"
+
 .e2e_tests_template:
   extends: .node-job
   image: ${NODE_TEST_TOOLS_IMAGE}
@@ -587,6 +595,7 @@ flake-report-unit-tests:
     cd .$TURBO_APP_PATH
     npx playwright test --project=$PROJECT --shard=$SHARD_INDEX/$SHARD_TOTAL
     echo -e "\e[0Ksection_end:$(date +%s):tests\r\e[0K"
+  after_script: !reference [.redact_test_artifacts, after_script]
   artifacts:
     paths:
     - .${TURBO_APP_PATH}/playwright-report/

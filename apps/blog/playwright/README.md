@@ -30,8 +30,12 @@ therefore lists `playwright/support/secret-redaction-reporter.ts` first among it
 WIF-shaped key or master password, and the value of every `*_WIF_*` and `*PASSWORD*` variable,
 in step titles, errors and the files under `test-results/`, before the other reporters write
 anything. A new config, or a `--reporter` given on the command line, must keep it first.
+It rewrites each test's files as that test ends, so a run killed later (a job timeout or cancel,
+which never reaches the reporters' end) keeps no key in the tests it finished; the live e2e jobs'
+`after_script` runs the same redaction over `test-results/`, `playwright-report/` and
+`blob-report/` (`playwright/support/redact-artifacts.ts`) before the artifacts upload.
 `playwright/support/secret-redaction.test.ts` (in AIDEV's `unit` suite) fails a sign-in on
-purpose and checks that no copy of its key is left.
+purpose, also in a run killed before its end, and checks that no copy of its key is left.
 
 ### Fixture shards
 
