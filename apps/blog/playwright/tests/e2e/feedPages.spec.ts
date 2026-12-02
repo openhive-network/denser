@@ -99,41 +99,25 @@ test.describe('Feed pages tests', () => {
   });
 
   // @flaky kept (#964): CI flaky 2026-09-29 (page.goto 60s timeout on /created, job 3291560); 10/10 locally.
-  test('@flaky created feed displays posts sorted by time', async ({ page, request, browserName }) => {
-    test.skip(browserName === 'firefox', 'API validation timing issues on Firefox');
-    test.skip(!isApiEndpointConfigured(), 'REACT_APP_API_ENDPOINT not configured');
-
+  test('@flaky created feed displays posts sorted by time', async ({ page }) => {
     await page.goto('/created');
-    await page.waitForSelector('[data-testid="post-list-item"]', { timeout: TIMEOUTS.SEARCH_RESULTS });
-
-    const url = getApiEndpoint();
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_ranked_posts',
-        params: { sort: 'created', start_author: '', start_permlink: '', limit: 20, tag: '', observer: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    await expect(homePage.getMainTimeLineOfPosts).toHaveCount(PAGINATION.INITIAL_POSTS_COUNT, {
+      timeout: TIMEOUTS.SEARCH_RESULTS
     });
 
-    const apiData = await response.json();
+    // Read the order from the page's own list: a second live API call races
+    // the stream of new posts and drifts from what the UI fetched.
+    const dateTimes = await homePage.getMainTimeLineOfPosts
+      .locator('[data-testid="post-card-timestamp"] time')
+      .evaluateAll((times) => times.map((time) => time.getAttribute('datetime')));
 
-    const firstPostAuthor = await homePage.getFirstPostAuthor.textContent();
-    const firstPostTitle = await homePage.getFirstPostTitle.textContent();
-
-    // The /created feed is a live stream of newest posts, so between the
-    // UI fetching its data and the test issuing its API call, fresh posts
-    // can land on top — leaving the UI's first item one or two slots behind
-    // the API's first item. Validate that the UI's first post still appears
-    // in the API's top-5 instead of demanding strict equality with index 0.
-    const apiTop = apiData.result.slice(0, 5);
-    const apiTopAuthors = apiTop.map((p: { author: string }) => p.author);
-    const apiTopTitles = apiTop.map((p: { title: string }) => p.title);
-    expect(apiTopAuthors).toContain(firstPostAuthor);
-    expect(apiTopTitles).toContain(firstPostTitle);
+    expect(dateTimes).toHaveLength(PAGINATION.INITIAL_POSTS_COUNT);
+    const timestamps = dateTimes.map((dateTime) => Date.parse(dateTime ?? ''));
+    for (const timestamp of timestamps) {
+      expect(timestamp).not.toBeNaN();
+    }
+    const newestFirst = [...timestamps].sort((a, b) => b - a);
+    expect(timestamps).toEqual(newestFirst);
   });
 
   // @flaky kept (#964): CI flaky 2026-09-29 (page.goto 60s timeout on /created, job 3291560); 10/10 locally.
