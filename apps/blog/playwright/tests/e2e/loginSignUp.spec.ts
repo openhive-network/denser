@@ -90,6 +90,7 @@ test.describe('Login and Sign Up tests', () =>{
     await loginFormDefaut.passwordInput.fill(user.password);
     await loginFormDefaut.wifInput.fill(user.keys[0].private); // Posting Key
     await loginFormDefaut.saveSignInButton.click();
+    await loginFormDefaut.expectSignedInWithPostingKey(homePage.profileAvatarButton);
     await homePage.profileAvatarButton.click();
     // Validate User is logged in
     await page.waitForSelector(locatorSelector(profileMenu.profileMenuContent));
@@ -108,6 +109,7 @@ test.describe('Login and Sign Up tests', () =>{
     await loginFormDefaut.passwordInput.fill(user.password);
     await loginFormDefaut.wifInput.fill(user.keys[0].private); // Posting Key
     await loginFormDefaut.saveSignInButton.click();
+    await loginFormDefaut.expectSignedInWithPostingKey(homePage.profileAvatarButton);
     await homePage.profileAvatarButton.click();
     // Validate User is logged in
     await page.waitForSelector(locatorSelector(profileMenu.profileMenuContent));
@@ -131,6 +133,7 @@ test.describe('Login and Sign Up tests', () =>{
     await loginForm.passwordInput.fill(user.password);
     await loginForm.wifInput.fill(user.keys[0].private); // Posting Key
     await loginForm.saveSignInButton.click();
+    await loginForm.expectSignedInWithPostingKey(homePage.profileAvatarButton);
     await homePage.profileAvatarButton.click();
     // Validate User is logged in
     await page.waitForSelector(locatorSelector(profileMenu.profileMenuContent));
@@ -175,6 +178,7 @@ test.describe('Login and Sign Up tests', () =>{
     // Click submit button
     await loginForm.postingPrivateKeySubmitButton.click();
     // Validate User is logged in
+    await loginForm.expectSignedInWithPostingKey(homePage.profileAvatarButton);
     await homePage.profileAvatarButton.click();
     await page.waitForSelector(locatorSelector(profileMenu.profileMenuContent));
     await profileMenu.validateUserProfileManuIsOpen();
