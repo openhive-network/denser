@@ -1,6 +1,7 @@
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -82,6 +83,34 @@ describe('redactFileData', () => {
   });
 });
 
+describe('redact-artifacts.ts', () => {
+  it('redacts the files under the directories it is given and skips a missing one', () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'redact-artifacts-'));
+    try {
+      const wif = dummyWif();
+      const file = path.join(root, 'test-results', 'sign-in', 'error-context.md');
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, `- textbox "WIF": ${wif}\n- textbox "Password": hunter22 pass\n`);
+      const run = spawnSync(
+        process.execPath,
+        [
+          path.join(import.meta.dirname, 'redact-artifacts.ts'),
+          path.join(root, 'test-results'),
+          path.join(root, 'blob-report')
+        ],
+        { env: { ...process.env, CHECK_SAFE_STORAGE_PASSWORD: 'hunter22 pass' }, encoding: 'utf8' }
+      );
+      assert.equal(run.status, 0, run.stderr);
+      assert.equal(
+        fs.readFileSync(file, 'utf8'),
+        `- textbox "WIF": ${REDACTED}\n- textbox "Password": ${REDACTED}\n`
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 /** The places under `dir` (files, zip entries, the HTML report's embedded zip) holding one of `needles`. */
 async function findCopies(dir: string, needles: string[]): Promise<string[]> {
   const found: string[] = [];
@@ -96,7 +125,7 @@ async function findCopies(dir: string, needles: string[]): Promise<string[]> {
       scan(`${where}!embedded.zip`, Buffer.from(match[1], 'base64'));
     }
   };
-  for (const file of await listFiles(dir)) scan(path.relative(dir, file), await fs.promises.readFile(file));
+  for (const file of listFiles(dir)) scan(path.relative(dir, file), await fs.promises.readFile(file));
   return found;
 }
 
@@ -116,8 +145,7 @@ describe('artifacts of failed sign-in tests', () => {
     fs.rmSync(root, { recursive: true, force: true });
   });
 
-  function runFailingSignIn(name: string, redacted: boolean): string {
-    const dir = path.join(root, name);
+  function signInEnv(dir: string, redacted: boolean): NodeJS.ProcessEnv {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
       SECRET_CHECK_DIR: dir,
@@ -126,10 +154,16 @@ describe('artifacts of failed sign-in tests', () => {
     };
     delete env.CI;
     delete env.SECRET_CHECK_UNREDACTED;
+    delete env.SECRET_CHECK_HANG;
     if (!redacted) env.SECRET_CHECK_UNREDACTED = '1';
+    return env;
+  }
+
+  function runFailingSignIn(name: string, redacted: boolean): string {
+    const dir = path.join(root, name);
     const run = spawnSync(process.execPath, [cli, 'test', '--config', config], {
       cwd: path.dirname(config),
-      env,
+      env: signInEnv(dir, redacted),
       encoding: 'utf8',
       timeout: 120 * 1000
     });
@@ -137,6 +171,54 @@ describe('artifacts of failed sign-in tests', () => {
     assert.equal(run.status, 1, `the run fails its two tests and nothing else:\n${output}`);
     assert.match(output, /2 failed/);
     assert.ok(!output.includes(wif) && !output.includes(password), 'the console output holds no secret');
+    return dir;
+  }
+
+  /**
+   * Runs the failing sign-ins and a third test that hangs, and SIGKILLs the
+   * whole run (Playwright, its worker and the browser, as a job timeout does)
+   * once the list reporter has reported the second failure: after both tests
+   * ended, before any reporter's onEnd.
+   */
+  async function runKilledAfterFailingSignIn(name: string, redacted: boolean): Promise<string> {
+    const dir = path.join(root, name);
+    const run = spawn(process.execPath, [cli, 'test', '--config', config], {
+      cwd: path.dirname(config),
+      env: { ...signInEnv(dir, redacted), SECRET_CHECK_HANG: '1' },
+      detached: true,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    const exited = once(run, 'exit');
+    let output = '';
+    const secondFailure = new Promise<void>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error(`the second failure was never reported:\n${output}`)),
+        120 * 1000
+      );
+      const onData = (chunk: Buffer) => {
+        output += chunk.toString('utf8');
+        if (/✘.*a sign-in that throws leaves the page snapshot/.test(output)) {
+          clearTimeout(timer);
+          resolve();
+        }
+      };
+      run.stdout.on('data', onData);
+      run.stderr.on('data', onData);
+      run.on('exit', () => {
+        clearTimeout(timer);
+        reject(new Error(`the run ended before it was killed:\n${output}`));
+      });
+    });
+    try {
+      await secondFailure;
+    } finally {
+      if (run.pid && run.exitCode === null) process.kill(-run.pid, 'SIGKILL');
+      await exited;
+    }
+    assert.ok(!output.includes(wif) && !output.includes(password), 'the console output holds no secret');
+    const files = listFiles(dir).map((file) => path.relative(dir, file));
+    assert.ok(!files.includes(path.join('playwright-report', 'index.html')), 'no onEnd ran');
+    assert.equal(files.filter((file) => file.endsWith('error-context.md')).length, 2, files.join('\n'));
     return dir;
   }
 
@@ -151,7 +233,7 @@ describe('artifacts of failed sign-in tests', () => {
     const dir = runFailingSignIn('redacted', true);
     assert.deepEqual(await findCopies(dir, [wif, password]), []);
 
-    const files = (await listFiles(dir)).map((file) => path.relative(dir, file));
+    const files = listFiles(dir).map((file) => path.relative(dir, file));
     const contexts = files.filter((file) => file.endsWith('error-context.md'));
     assert.equal(contexts.length, 2, files.join('\n'));
     for (const context of contexts) {
@@ -170,5 +252,17 @@ describe('artifacts of failed sign-in tests', () => {
       events?.data.toString('utf8').includes(`"title":"Fill \\"${REDACTED}\\""`),
       'the fill steps are kept with the value redacted'
     );
+  });
+
+  it('a run killed before onEnd without redaction leaves the typed key', async () => {
+    const dir = await runKilledAfterFailingSignIn('killed-unredacted', false);
+    const copies = await findCopies(dir, [wif, password]);
+    assert.ok(copies.some((where) => where.endsWith('error-context.md')), copies.join('\n'));
+    assert.ok(copies.some((where) => where.includes('trace.zip!')), copies.join('\n'));
+  });
+
+  it('a run killed after its failing sign-ins, before onEnd, leaves no copy of the key or the password', async () => {
+    const dir = await runKilledAfterFailingSignIn('killed-redacted', true);
+    assert.deepEqual(await findCopies(dir, [wif, password]), []);
   });
 });

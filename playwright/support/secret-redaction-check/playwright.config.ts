@@ -3,7 +3,8 @@
  * password, with every reporter CI uses and DOM snapshots in the trace, into
  * SECRET_CHECK_DIR. ../secret-redaction.test.ts drives it and scans the result.
  * SECRET_CHECK_UNREDACTED=1 leaves out the redaction, to show the scan finds
- * what it looks for.
+ * what it looks for. SECRET_CHECK_HANG=1 makes a third test hang, for the
+ * check to kill the run after the failures and before the reporters' onEnd.
  */
 import path from 'path';
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';

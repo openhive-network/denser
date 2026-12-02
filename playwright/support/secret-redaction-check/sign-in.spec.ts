@@ -30,3 +30,9 @@ test('a sign-in that throws leaves the page snapshot', async ({ page }) => {
   await typeCredentials(page);
   throw new Error('sign-in did not finish');
 });
+
+test('a later test runs until the job is killed', async () => {
+  test.skip(!process.env.SECRET_CHECK_HANG, 'only the killed-run check hangs here');
+  test.setTimeout(0);
+  await new Promise(() => {});
+});
