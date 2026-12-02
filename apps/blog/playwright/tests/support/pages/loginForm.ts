@@ -2,6 +2,9 @@ import { Locator, Page, expect } from '@playwright/test';
 import { timed } from '../../../../../../playwright/support/timeouts';
 import { locatorSelector } from '../locatorSelector';
 
+// The key check's refusal, under the key field or in the WIF prompt, of a key outside the account's posting authority
+const POSTING_AUTHORITY_REFUSAL = "This key doesn't have posting authority. Blog sign-in requires the posting key.";
+
 export class LoginForm {
   readonly page: Page;
   readonly loginDialog: Locator;
@@ -36,6 +39,7 @@ export class LoginForm {
   readonly passwordErrorMessage: Locator;
   readonly wifInputErrorMessage: Locator;
   readonly passwordErrorMessageEnterYourWifKey: Locator;
+  readonly postingAuthorityRefusal: Locator;
 
   readonly enterYourPasswordForm: Locator;
   readonly headerEnterYourPassword: Locator;
@@ -84,6 +88,7 @@ export class LoginForm {
     this.passwordErrorMessage = page.getByTestId('password-error-message');
     this.wifInputErrorMessage = page.getByTestId('wif-input-error-message');
     this.passwordErrorMessageEnterYourWifKey = page.getByTestId('password-form-error-message');
+    this.postingAuthorityRefusal = page.getByText(POSTING_AUTHORITY_REFUSAL);
 
     this.enterYourPasswordForm = page.getByTestId('enter-password-to-unlock-key');
     this.headerEnterYourPassword = page.getByText('Enter your password');
@@ -109,6 +114,22 @@ export class LoginForm {
       await this.biometricPromptNotNowButton.click();
     } catch {
       // Prompt not shown — nothing to dismiss.
+    }
+  }
+
+  /**
+   * Waits for `signedIn` after a posting key was submitted. Fails at once, instead of at a later
+   * step's timeout, when the form refuses the key for lacking posting authority: the test user's
+   * key in the environment is no longer on chain.
+   */
+  async expectSignedInWithPostingKey(signedIn: Locator) {
+    await timed('sign-in-outcome', 30000, (timeout) =>
+      expect(signedIn.or(this.postingAuthorityRefusal).first()).toBeVisible({ timeout })
+    );
+    if (await this.postingAuthorityRefusal.isVisible()) {
+      throw new Error(
+        `CI test key lacks posting authority: the sign-in form refused it with "${POSTING_AUTHORITY_REFUSAL}"`
+      );
     }
   }
 

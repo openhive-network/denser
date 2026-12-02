@@ -66,9 +66,9 @@ export async function loginAndOpenEditor(page: Page) {
   // DialogLogin for a link to /submit.html (closing the dialog) and leaves the
   // reader on the page. The editor form renders only once the submit page
   // reads a logged-in user, so each stage fails on its own.
-  await expect(loginForm.loginDialog).toBeHidden();
   const pencilLink = page.locator('a[href="/submit.html"][data-testid="nav-pencil"]');
-  await expect(pencilLink).toBeVisible();
+  await loginForm.expectSignedInWithPostingKey(pencilLink);
+  await expect(loginForm.loginDialog).toBeHidden();
   await pencilLink.click();
   await expect(page).toHaveURL(/\/submit\.html(?:$|\?)/);
   await postEditorPage.validateDefaultPostEditorIsLoaded();
