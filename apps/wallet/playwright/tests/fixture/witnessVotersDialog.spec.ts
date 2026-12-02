@@ -23,6 +23,7 @@ const HYDRATION_TIMEOUT = 30_000;
 const DESKTOP = { width: 1280, height: 900 };
 const PHONE = { width: 390, height: 844 };
 const ROW_HEIGHT = 40;
+const WRAPPED_ROW_FACTOR = 1.5;
 
 let stub: Server;
 
@@ -74,11 +75,15 @@ const columnCount = (rows: Locator, count: number) =>
     count
   );
 
-/** The heights of the rows other than ROW_HEIGHT, i.e. rows that wrapped. */
-const rowHeightsOtherThan = (rows: Locator, height: number) =>
+/**
+ * The heights of the rows that wrapped. A wrapped row is about twice ROW_HEIGHT tall, while a one-line row
+ * measures ROW_HEIGHT only up to the host's font rendering and scaling (39.41 px on some hosts), so the
+ * check flags a row only above WRAPPED_ROW_FACTOR times ROW_HEIGHT.
+ */
+const wrappedRowHeights = (rows: Locator) =>
   rows.evaluateAll(
-    (items, expected) => items.map((item) => item.getBoundingClientRect().height).filter((h) => Math.round(h) !== expected),
-    height
+    (items, maxHeight) => items.map((item) => item.getBoundingClientRect().height).filter((h) => h > maxHeight),
+    ROW_HEIGHT * WRAPPED_ROW_FACTOR
   );
 
 /** The weights and shares among the first `count` rows that their column cuts off with an ellipsis or wraps. */
@@ -130,7 +135,7 @@ test.describe('Witness voters dialog', () => {
     await expect(dialog.getByTestId('voters-bar-label')).toHaveText(/^\d+ others · [\d.]+%$/);
 
     expect(await columnCount(rows, 6)).toBe(3);
-    expect(await rowHeightsOtherThan(rows, ROW_HEIGHT)).toEqual([]);
+    expect(await wrappedRowHeights(rows)).toEqual([]);
     expect(hafbeRequests).toHaveLength(1);
   });
 
@@ -216,7 +221,7 @@ test.describe('Witness voters dialog', () => {
     await expect(rows.first().getByTestId('voter-values-dialog')).toHaveText(/^[\d,]+M HP \+[\d,]+M z proxy$/);
     expect((await dialog.boundingBox())?.width).toBe(PHONE.width);
     expect(await columnCount(rows, 3)).toBe(1);
-    expect(await rowHeightsOtherThan(rows, ROW_HEIGHT)).toEqual([]);
+    expect(await wrappedRowHeights(rows)).toEqual([]);
     const overflow = await dialog.evaluate((element) => element.scrollWidth - element.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
 
@@ -237,7 +242,7 @@ test.describe('Witness voters dialog', () => {
 
       expect(await columnCount(rows, 6)).toBe(3);
       expect(await clippedTexts(rows, 60)).toEqual([]);
-      expect(await rowHeightsOtherThan(rows, ROW_HEIGHT)).toEqual([]);
+      expect(await wrappedRowHeights(rows)).toEqual([]);
     });
   }
 });
