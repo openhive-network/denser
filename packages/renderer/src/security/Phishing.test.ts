@@ -59,6 +59,7 @@ describe('Phishing', () => {
             expect(Phishing.looksPhishy('https://claim-hive%2Eblog/rewards')).to.equal(true);
             expect(Phishing.looksPhishy('https://claim-hive。blog/rewards')).to.equal(true);
             expect(Phishing.looksPhishy('https://claim-hive.blog./rewards')).to.equal(true);
+            expect(Phishing.looksPhishy('https://get-hive.blog/airdrop/')).to.equal(true);
             expect(Phishing.looksPhishy('https://stemitwallet.com/')).to.equal(true);
         });
 

@@ -9,6 +9,7 @@
  * plus:
  * - t.co: X's link shortener; it hides the destination and is used for phishing comments on Hive.
  * - claim-hive.blog: phishing site seen behind such t.co links.
+ * - get-hive.blog: phishing site linked directly from the same kind of comments.
  */
 const badDomains = `
 aba.ae
@@ -124,6 +125,7 @@ fotoy.gq
 fotoy.ml
 fotoy.tk
 galaxy5.co.nf
+get-hive.blog
 goodjobz.cf
 goodjobz.co.nf
 goodjobz.ga
