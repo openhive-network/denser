@@ -489,7 +489,7 @@
       "you_dont_have_any_subscriptions": "Добро пожаловать! У вас пока нет подписок."
     },
     "notifications_tab": {
-      "voted_on_your_post": "@{{username}} проголосовал за ваш пост {{amount}}",
+      "voted_on_your_post": "@{{username}} проголосовал за ваш пост ({{amount}})",
       "replied_on_your_post": "@{{username}} ответил на ваш пост",
       "replied_to_your_comment": "@{{username}} ответил на ваш комментарий",
       "reblogged_on_your_post": "@{{username}} сделал репост вашего поста",

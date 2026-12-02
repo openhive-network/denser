@@ -499,7 +499,7 @@
       "you_dont_have_any_subscriptions": "مرحبا! ليس لديك أي اشتراكات حتى الآن."
     },
     "notifications_tab": {
-      "voted_on_your_post": "@{{username}} صوت على مشاركتك {{amount}}",
+      "voted_on_your_post": "@{{username}} صوت على مشاركتك ({{amount}})",
       "replied_on_your_post": "@{{username}} رد على مشاركتك",
       "replied_to_your_comment": "@{{username}} رد على تعليقك",
       "reblogged_on_your_post": "@{{username}} أعاد نشر مشاركتك",
