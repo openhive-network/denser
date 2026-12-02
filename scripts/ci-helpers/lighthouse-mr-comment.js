@@ -2,6 +2,7 @@
 /**
  * Post Lighthouse results as a GitLab MR comment
  * Removes previous Lighthouse comments before posting new one
+ * When the API refuses the token (401/403) it warns, posts nothing and exits 0
  *
  * Required env vars:
  *   CI_API_V4_URL, CI_PROJECT_ID, CI_JOB_TOKEN
@@ -18,6 +19,7 @@ const http = require('http');
 const path = require('path');
 
 const COMMENT_MARKER = '<!-- lighthouse-metrics-comment -->';
+const AUTH_REFUSED_STATUSES = [401, 403];
 const thresholds = JSON.parse(
   fs.readFileSync(path.join(__dirname, 'lighthouse-thresholds.json'), 'utf8')
 );
@@ -140,6 +142,17 @@ function buildComment(blogData, walletData) {
   return parts.join('\n');
 }
 
+class ApiError extends Error {
+  constructor(message, statusCode) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+function isAuthRefusal(err) {
+  return err instanceof ApiError && AUTH_REFUSED_STATUSES.includes(err.statusCode);
+}
+
 function apiRequest(method, path, body = null) {
   return new Promise((resolve, reject) => {
     const url = new URL(`${CI_API_V4_URL}${path}`);
@@ -164,7 +177,7 @@ function apiRequest(method, path, body = null) {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(data ? JSON.parse(data) : null);
         } else {
-          reject(new Error(`API ${method} ${path} failed: ${res.statusCode} ${data}`));
+          reject(new ApiError(`API ${method} ${path} failed: ${res.statusCode} ${data}`, res.statusCode));
         }
       });
     });
@@ -197,6 +210,7 @@ async function findMergeRequestIid() {
     console.log('No open MR found for this branch');
     return null;
   } catch (err) {
+    if (isAuthRefusal(err)) throw err;
     console.warn('Failed to find MR:', err.message);
     return null;
   }
@@ -217,6 +231,7 @@ async function deleteOldComments(mrIid) {
       }
     }
   } catch (err) {
+    if (isAuthRefusal(err)) throw err;
     console.warn('Failed to delete old comments:', err.message);
   }
 }
@@ -250,6 +265,10 @@ async function main() {
 }
 
 main().catch((err) => {
+  if (isAuthRefusal(err)) {
+    console.warn(`The GitLab API refused the token, posting no comment: ${err.message}`);
+    process.exit(0);
+  }
   console.error('Error:', err);
   process.exit(1);
 });
