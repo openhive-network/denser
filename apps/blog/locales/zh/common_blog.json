@@ -474,7 +474,7 @@
       "you_dont_have_any_subscriptions": "欢迎！你还没有订阅任何社区。"
     },
     "notifications_tab": {
-      "voted_on_your_post": "@{{username}} 为你的帖子投票 ({{amount}})",
+      "voted_on_your_post": "@{{username}} 为你的帖子投票（{{amount}}）",
       "replied_on_your_post": "@{{username}} 回复了你的帖子",
       "replied_to_your_comment": "@{{username}} 回复了你的评论",
       "reblogged_on_your_post": "@{{username}} 转发了你的帖子",
