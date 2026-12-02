@@ -1,4 +1,4 @@
-import { expect, Locator, Page, test } from '@playwright/test';
+import { expect, Locator, Page, Request, test } from '@playwright/test';
 import { PostPage } from '../support/pages/postPage';
 import { TIMEOUTS } from '../support/constants';
 import { chromiumOnly, assertDefined } from '../support/testHelpers';
@@ -127,11 +127,26 @@ test.describe('Clicking image inside external link in comment regression (issue 
   // length so the byte-counted text rows of the inline RSC payload stay valid.
   const listedHost = 'engage.hivechain.app';
   const unlistedHost = 'engage.unlisted.test';
-  const rewrittenResourceTypes = new Set(['document', 'fetch', 'xhr']);
+  const commentPagePath = `/@${worldmappinComment.author}/${worldmappinComment.permlink}`;
+  const commentApiCall = /"method"\s*:\s*"(bridge|condenser_api)\./;
+
+  // Only the post page document and the API reads that return the comment are rewritten; every
+  // other request (hivesense-api, images, scripts) goes on untouched.
+  const canCarryComment = (request: Request) => {
+    switch (request.resourceType()) {
+      case 'document':
+        return new URL(request.url()).pathname.includes(commentPagePath);
+      case 'fetch':
+      case 'xhr':
+        return commentApiCall.test(request.postData() ?? '') || request.url().includes('/hivemind-api/');
+      default:
+        return false;
+    }
+  };
 
   const serveCommentWithUnlistedLinkHost = async (page: Page) => {
     await page.route('**/*', async (route) => {
-      if (!rewrittenResourceTypes.has(route.request().resourceType())) return route.fallback();
+      if (!canCarryComment(route.request())) return route.fallback();
       const response = await route.fetch();
       const body = await response.text();
       if (!body.includes(listedHost)) return route.fulfill({ response });
@@ -145,6 +160,11 @@ test.describe('Clicking image inside external link in comment regression (issue 
 
   test.beforeEach(async ({ page }) => {
     postPage = new PostPage(page);
+  });
+
+  // A rewritten request still in flight when the test ends would reject in route.fetch and fail it.
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
   });
 
   test('clicking image inside external link opens leave-page dialog instead of crashing', async ({
