@@ -192,6 +192,7 @@ default:
     when: always # This ensures artifacts are created even if job fails
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 mirrornet-haf-binaries-extraction:
   extends: .job-defaults
@@ -210,6 +211,7 @@ mirrornet-haf-binaries-extraction:
     - '${BINARY_CACHE_PATH}'
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # helper job just to prepare extended version of production image additionally holding .env file specific to test environment
 .docker-build-testenv-image:
@@ -264,6 +266,7 @@ mirrornet-haf-binaries-extraction:
     when: always # This ensures artifacts are created even if job fails
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # Blog builds - separate for main (prod) and develop (dev) with different env vars
 docker-build-blog:
@@ -383,6 +386,7 @@ library_extraction:
     - '${BINARY_CACHE_PATH}'
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 extended_block_log_creation:
   rules:
@@ -409,6 +413,7 @@ extended_block_log_creation:
     LD_LIBRARY_PATH: '${BINARY_PATH}'
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 block-log-extraction:
   rules:
@@ -424,6 +429,7 @@ block-log-extraction:
   script: scripts/ci-helpers/block-log-extraction.sh
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
   - data-cache-storage
   - fast
 
@@ -449,6 +455,7 @@ block_log_processing:
     - 'block_log_data.env'
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
   - data-cache-storage
   - fast
 
@@ -476,6 +483,7 @@ mirrornet-haf-node-replay:
     HIVE_API_NODE_VERSION: ${API_NODE_VERSION}
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
   - data-cache-storage
   - fast
 
@@ -511,6 +519,7 @@ mirrornet-haf-node-replay:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # Reports (allowed to fail) when the committed pnpm-workspace.yaml lacks the ccc
 # catalogs the submodule's develop tip has: re-run
@@ -524,6 +533,7 @@ pnpm_catalog_check:
   interruptible: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 renderer-unit-tests:
   extends: .node-job
@@ -537,6 +547,7 @@ renderer-unit-tests:
     echo -e "\e[0Ksection_end:$(date +%s):renderer-tests\r\e[0K"
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # The weekly flake report posts to an issue; its tests guard against a change that
 # lets test titles @-mention users or posts a report without data. The script
@@ -556,6 +567,7 @@ flake-report-unit-tests:
   - node --test scripts/ci/flake-report.test.mjs
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 .e2e_tests_template:
   extends: .node-job
@@ -598,6 +610,7 @@ mirrornet-replay-data-copy:
   - mirrornet-haf-node-replay
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
   - data-cache-storage
   - fast
 
@@ -684,6 +697,7 @@ mirrornet-based-tests:
       junit: 'apps/blog/junit/results.xml'
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
   - data-cache-storage
   - fast
 
@@ -885,6 +899,7 @@ smoke-tests-blog:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # The blog build the fixture shards test: docker-build-blog-testenv's /app (the
 # Next standalone tree with its static files and public/), exported without a
@@ -913,6 +928,7 @@ blog-fixture-standalone:
     expire_in: 1 day
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # One of 4 shards of the fixture suite, against blog-fixture-standalone's build
 # instead of its own. playwright.fixture.config.ts picks the shard's spec files
@@ -949,6 +965,7 @@ blog-fixture-tests:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 # The @basepath specs against a build served under /blog, as subdirectory
 # deployments serve it. Builds its own: no image is built with a base path on
@@ -978,6 +995,7 @@ blog-fixture-basepath-tests:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 wallet-fixture-tests:
   extends: .node-job
@@ -1004,6 +1022,7 @@ wallet-fixture-tests:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 .e2e_report_aggregate_template:
   extends: .node-job
@@ -1137,6 +1156,7 @@ e2e-update-snapshots-blog:
     expire_in: 1 week
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 lighthouse-metrics-blog:
   extends: .lighthouse_metrics_template
@@ -1222,6 +1242,7 @@ lighthouse-mr-comment:
   allow_failure: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 publish:
   image:
@@ -1258,6 +1279,7 @@ publish:
     allow_failure: true
   tags:
   - public-runner-docker
+  - $RUNNER_TRUST
 
 .deploy_template:
   extends: .job-defaults
