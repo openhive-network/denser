@@ -237,8 +237,9 @@ const CommentListItem = memo(function CommentListItem({
                                 {hiddenComment
                                   ? t('cards.comment_card.reveal_comment')
                                   : t('cards.comment_card.hide_comment')}
+                                {hiddenComment && ' '}
                                 {hiddenComment && (
-                                  <span className="ml-1 text-muted-foreground">
+                                  <span className="text-muted-foreground">
                                     (
                                     {t(
                                       isCompromised
