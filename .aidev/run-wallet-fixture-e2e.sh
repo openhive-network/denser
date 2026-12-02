@@ -41,7 +41,7 @@ i18n_results="$PWD/test-results/wallet-fixture/i18n"
 cd apps/wallet
 status=0
 PLAYWRIGHT_JUNIT_OUTPUT_NAME="$junit" run_with_junit_fallback "$junit" wallet_fixture \
-    sh -c 'NEXT_PUBLIC_BASE_PATH=/wallet pnpm build < /dev/null && date -u +%Y-%m-%dT%H:%M:%SZ > .next/aidev-build-complete && pnpm exec playwright test --config=playwright.fixture.config.ts --reporter=list,junit "$@" < /dev/null' sh "$@" \
+    sh -c 'NEXT_PUBLIC_BASE_PATH=/wallet pnpm build < /dev/null && date -u +%Y-%m-%dT%H:%M:%SZ > .next/aidev-build-complete && pnpm exec playwright test --config=playwright.fixture.config.ts --reporter=../../playwright/support/secret-redaction-reporter.ts,list,junit "$@" < /dev/null' sh "$@" \
     || status=$?
 if [ "$#" -eq 0 ] && [ -f .next/aidev-build-complete ]; then
     run_i18n_checks "$i18n_results" --config=playwright.fixture.config.ts --output=test-results/i18n

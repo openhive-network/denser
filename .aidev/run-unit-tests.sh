@@ -5,8 +5,9 @@
 # integration site's upkeep check (stack/integration/test-upkeep.sh: bash with stand-ins
 # for docker, git, df and curl): the `baseline` slot and the `unit` suite of the quick,
 # full and canary slots.
-# No I/O, no server. Each package writes junit (mocha's built-in xunit reporter)
-# to test-results/unit/, the per-test evidence AIDEV reads from the binding's
+# No server, no network: playwright/support/secret-redaction.test.ts runs a small
+# Playwright suite on a page it sets itself, in the image's Chromium.
+# Each package writes junit (mocha's built-in xunit reporter) to test-results/unit/, the per-test evidence AIDEV reads from the binding's
 # `artifacts:` path; the exit code is the verdict.
 set -euo pipefail
 
@@ -86,7 +87,8 @@ junit="$PWD/test-results/unit/playwright-support.xml"
 run_with_junit_fallback "$junit" playwright-support node --test \
     --test-reporter=spec --test-reporter-destination=stdout \
     --test-reporter=junit --test-reporter-destination="$junit" \
-    playwright/support/timeouts.test.ts playwright/support/broadcast/operations.test.ts < /dev/null || status=1
+    playwright/support/timeouts.test.ts playwright/support/broadcast/operations.test.ts \
+    playwright/support/secret-redaction.test.ts < /dev/null || status=1
 
 echo "== node --test packages/ui" >&2
 junit="$PWD/test-results/unit/ui.xml"

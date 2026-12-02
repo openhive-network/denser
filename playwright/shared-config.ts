@@ -5,8 +5,25 @@
  * Everything that reads process.env is a function: a config loads its dotenv
  * files after its imports run, and must see those values.
  */
-import { devices, type PlaywrightTestConfig, type Project } from '@playwright/test';
+import path from 'path';
+import {
+  devices,
+  type PlaywrightTestConfig,
+  type Project,
+  type ReporterDescription
+} from '@playwright/test';
 import { testTimeout } from './support/timeouts';
+
+const SECRET_REDACTION_REPORTER = path.join(__dirname, 'support/secret-redaction-reporter.ts');
+
+/**
+ * `reporter` led by the reporter that keeps typed keys and passwords out of
+ * the reports, traces and test-results (support/secret-redaction-reporter.ts).
+ * It must come first: it redacts what the reporters after it read.
+ */
+export function withSecretRedaction(reporters: ReporterDescription[]): ReporterDescription[] {
+  return [[SECRET_REDACTION_REPORTER], ...reporters];
+}
 
 /** Test and expect() timeouts, and the test.only guard on CI. */
 export function baseConfig() {
@@ -66,18 +83,20 @@ export function e2eConfig(localBaseURL: string) {
     retries: process.env.CI ? 2 : 0,
     /* Use 2 workers on CI for better test parallelism within each shard */
     workers: process.env.CI ? 2 : undefined,
-    reporter: process.env.CI
-      ? [
-          ['html', { open: 'never', outputFolder: `playwright-report/${shardDir}` }],
-          ['junit', { outputFile: `junit/${shardDir}/results.xml` }],
-          // junit has no notion of "passed on retry"; the JSON report does, and
-          // scripts/ci/flake-report.mjs reads it from the job artifacts (#971).
-          ['json', { outputFile: `junit/${shardDir}/results.json` }],
-          // e2e-report-aggregate-* merges the shards' blobs into one HTML report.
-          ['blob', { outputDir: 'blob-report' }],
-          ['list', { printSteps: false }]
-        ]
-      : 'html',
+    reporter: withSecretRedaction(
+      process.env.CI
+        ? [
+            ['html', { open: 'never', outputFolder: `playwright-report/${shardDir}` }],
+            ['junit', { outputFile: `junit/${shardDir}/results.xml` }],
+            // junit has no notion of "passed on retry"; the JSON report does, and
+            // scripts/ci/flake-report.mjs reads it from the job artifacts (#971).
+            ['json', { outputFile: `junit/${shardDir}/results.json` }],
+            // e2e-report-aggregate-* merges the shards' blobs into one HTML report.
+            ['blob', { outputDir: 'blob-report' }],
+            ['list', { printSteps: false }]
+          ]
+        : [['html']]
+    ),
     use: {
       ...browserUse(!process.env.CI),
       baseURL: process.env.CI ? process.env.DENSER_URL : localBaseURL
@@ -95,7 +114,7 @@ export function localE2eOverrides(baseURL: string) {
   return {
     /* Opt out of parallel tests on CI. */
     workers: process.env.CI ? 1 : undefined,
-    reporter: 'html',
+    reporter: withSecretRedaction([['html']]),
     use: {
       // Fixed: 0 is no limit, which no load can need stretched.
       actionTimeout: 0,

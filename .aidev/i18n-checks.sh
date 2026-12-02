@@ -43,7 +43,7 @@ run_i18n_checks() {
     log="$results/log.txt"
     echo "== i18n checks (advisory, #1696): ${I18N_PROJECTS[*]}" >&2
     DENSER_I18N_CHECKS=1 PLAYWRIGHT_JSON_OUTPUT_NAME="$results/playwright.json" \
-        pnpm exec playwright test --reporter=list,json "${I18N_PROJECTS[@]/#/--project=}" "$@" < /dev/null 2>&1 \
+        pnpm exec playwright test --reporter=../../playwright/support/secret-redaction-reporter.ts,list,json "${I18N_PROJECTS[@]/#/--project=}" "$@" < /dev/null 2>&1 \
         | tee "$log" || status=${PIPESTATUS[0]}
     if [ "$status" -eq 0 ]; then
         echo "i18n checks (advisory): passed" >&2

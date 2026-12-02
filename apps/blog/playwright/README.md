@@ -21,6 +21,18 @@ Writing fixture specs for the blog: see [tests/fixture/CLAUDE.md](tests/fixture/
 
 Each job publishes its junit as a GitLab test report.
 
+### Keys and passwords in the artifacts
+
+GitLab masks CI variables in the job log only, and the artifacts of a failed test (the page
+snapshot in `error-context.md`, the trace, the reports) hold whatever the test typed. Every config
+therefore lists `playwright/support/secret-redaction-reporter.ts` first among its reporters
+(`withSecretRedaction()` in `playwright/shared-config.ts`). It replaces with `[redacted]` every
+WIF-shaped key or master password, and the value of every `*_WIF_*` and `*PASSWORD*` variable,
+in step titles, errors and the files under `test-results/`, before the other reporters write
+anything. A new config, or a `--reporter` given on the command line, must keep it first.
+`playwright/support/secret-redaction.test.ts` (in AIDEV's `unit` suite) fails a sign-in on
+purpose and checks that no copy of its key is left.
+
 ### Fixture shards
 
 `blog-fixture-tests` runs as 4 jobs on the `/app` tree `blog-fixture-standalone` exports from

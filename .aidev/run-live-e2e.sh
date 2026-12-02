@@ -170,7 +170,7 @@ run_app() { # APP JUNIT_FILE
         cd "apps/$app"
         CI=1 DENSER_URL=$url PLAYWRIGHT_JUNIT_OUTPUT_NAME="$file" \
             pnpm exec playwright test --config=playwright.config.ts --project=chromium \
-            --repeat-each="$repeat_each" --retries=0 --reporter=list,junit "${app_spec_list[@]}" < /dev/null
+            --repeat-each="$repeat_each" --retries=0 --reporter=../../playwright/support/secret-redaction-reporter.ts,list,junit "${app_spec_list[@]}" < /dev/null
     ) || status=$?
     [ -s "$file" ] || report_to "$file" failure "live_e2e run" "playwright exited $status without a report"
     echo "live_e2e: $app: advisory; playwright exited $status" >&2

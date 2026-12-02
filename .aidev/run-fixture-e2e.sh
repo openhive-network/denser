@@ -144,7 +144,7 @@ run_playwright() {
     shift 3
     log="$(mktemp)"
     PLAYWRIGHT_JUNIT_OUTPUT_NAME="$junit" PLAYWRIGHT_JSON_OUTPUT_NAME="$json" \
-        pnpm exec playwright test --reporter=list,junit,json "$@" < /dev/null 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
+        pnpm exec playwright test --reporter=../../playwright/support/secret-redaction-reporter.ts,list,junit,json "$@" < /dev/null 2>&1 | tee "$log" || status=${PIPESTATUS[0]}
     if [ "$status" -ne 0 ]; then
         if grep -q "$miss_error" "$log"; then
             junit_add_unreported_failure "$junit" "$suite" "fixture MISS baseline" "$log" "$status" "$miss_error"
