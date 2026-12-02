@@ -1,4 +1,4 @@
-import { expect, Locator, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
 import { PostPage } from '../support/pages/postPage';
 import { TIMEOUTS } from '../support/constants';
 import { chromiumOnly, assertDefined } from '../support/testHelpers';
@@ -122,6 +122,24 @@ test.describe('Clicking image inside external link in comment regression (issue 
     author: 'worldmappin',
     permlink: 're-1736330799406'
   };
+  // hivechain.app is on the good-domains list, so its links open without the leave-page dialog.
+  // The browser gets the comment with a host on no list instead; the replacement keeps the
+  // length so the byte-counted text rows of the inline RSC payload stay valid.
+  const listedHost = 'engage.hivechain.app';
+  const unlistedHost = 'engage.unlisted.test';
+  const rewrittenResourceTypes = new Set(['document', 'fetch', 'xhr']);
+
+  const serveCommentWithUnlistedLinkHost = async (page: Page) => {
+    await page.route('**/*', async (route) => {
+      if (!rewrittenResourceTypes.has(route.request().resourceType())) return route.fallback();
+      const response = await route.fetch();
+      const body = await response.text();
+      if (!body.includes(listedHost)) return route.fulfill({ response });
+      // The fetched body is already decoded, so the encoding and length headers no longer apply.
+      const { 'content-encoding': _encoding, 'content-length': _length, ...headers } = response.headers();
+      await route.fulfill({ response, headers, body: body.replaceAll(listedHost, unlistedHost) });
+    });
+  };
 
   let postPage: PostPage;
 
@@ -134,6 +152,7 @@ test.describe('Clicking image inside external link in comment regression (issue 
     browserName
   }) => {
     chromiumOnly(browserName);
+    await serveCommentWithUnlistedLinkHost(page);
 
     await postPage.gotoPostPage(
       worldmappinComment.community,
@@ -157,7 +176,7 @@ test.describe('Clicking image inside external link in comment regression (issue 
     await expect(leaveDialog, 'Leave-page dialog should open after clicking image link').toBeVisible();
 
     // Dialog should display the target URL
-    const targetUrl = page.getByText('engage.hivechain.app');
+    const targetUrl = page.getByText(unlistedHost);
     await expect(targetUrl, 'Dialog should show the external URL').toBeVisible();
   });
 
@@ -166,6 +185,7 @@ test.describe('Clicking image inside external link in comment regression (issue 
     browserName
   }) => {
     chromiumOnly(browserName);
+    await serveCommentWithUnlistedLinkHost(page);
 
     await postPage.gotoPostPage(
       worldmappinComment.community,
