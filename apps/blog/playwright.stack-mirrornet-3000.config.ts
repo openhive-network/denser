@@ -1,5 +1,10 @@
 import { defineConfig } from '@playwright/test';
-import { DESKTOP_BROWSER_PROJECTS, baseConfig, browserUse } from '../../playwright/shared-config';
+import {
+  DESKTOP_BROWSER_PROJECTS,
+  baseConfig,
+  browserUse,
+  withSecretRedaction
+} from '../../playwright/shared-config';
 import { testTimeout } from '../../playwright/support/timeouts';
 require('dotenv').config({ path: '../../stack/mirrornet-stack.env' });
 require('dotenv').config({ path: '../.env.local' });
@@ -24,13 +29,15 @@ const mirrornet = defineConfig({
   retries: process.env.CI ? 2 : 0,
   /* Opt out of parallel tests. */
   workers: 1,
-  reporter: process.env.CI
-    ? [
-        ['html', { open: 'never', outputFolder: `playwright-report/` }],
-        ['junit', { outputFile: `junit/results.xml` }],
-        ['list', { printSteps: false }]
-      ]
-    : 'html',
+  reporter: withSecretRedaction(
+    process.env.CI
+      ? [
+          ['html', { open: 'never', outputFolder: `playwright-report/` }],
+          ['junit', { outputFile: `junit/results.xml` }],
+          ['list', { printSteps: false }]
+        ]
+      : [['html']]
+  ),
   use: {
     ...browserUse(!process.env.CI),
     baseURL: process.env.DENSER_URL || `https://${process.env.PUBLIC_HOSTNAME}:${process.env.BLOG_PORT}/`,

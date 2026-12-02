@@ -1,5 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
-import { baseConfig, ownWebServerOptions, standaloneServerCommand } from '../../playwright/shared-config';
+import {
+  baseConfig,
+  ownWebServerOptions,
+  standaloneServerCommand,
+  withSecretRedaction
+} from '../../playwright/shared-config';
 import { FIXTURE_API_PORT } from './playwright/tests/support/apiStub';
 import { FIXTURE_BLOG_URL, WALLET_BASE_PATH } from './playwright/tests/support/basePath';
 import { FIXTURE_COOKIE_PASSWORD } from '../blog/playwright/tests/support/fixture-auth/constants';
@@ -48,13 +53,15 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   workers: 1,
   // Under CI also write junit (GitLab test report) and JSON (flake report), as the blog's does.
-  reporter: process.env.CI
-    ? [
-        ['list'],
-        ['junit', { outputFile: 'junit/fixture/results.xml' }],
-        ['json', { outputFile: 'junit/fixture/results.json' }]
-      ]
-    : [['list']],
+  reporter: withSecretRedaction(
+    process.env.CI
+      ? [
+          ['list'],
+          ['junit', { outputFile: 'junit/fixture/results.xml' }],
+          ['json', { outputFile: 'junit/fixture/results.json' }]
+        ]
+      : [['list']]
+  ),
   use: {
     baseURL: `http://localhost:${PORT}`
   },

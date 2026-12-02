@@ -6,7 +6,8 @@ import {
   browserUse,
   ownWebServerOptions,
   prebuiltStandaloneServerCommand,
-  standaloneServerCommand
+  standaloneServerCommand,
+  withSecretRedaction
 } from '../../playwright/shared-config';
 import {
   FIXTURE_APP_NAME,
@@ -232,13 +233,15 @@ export default defineConfig<FixtureAuthTestFixtures, FixtureProxyWorkerFixtures>
   workers: 1,
   // Under CI also write junit (GitLab test report) and JSON (flake report,
   // scripts/ci/flake-report.mjs) next to each other, as the e2e configs do.
-  reporter: process.env.CI
-    ? [
-        ['list'],
-        ['junit', { outputFile: 'junit/fixture/results.xml' }],
-        ['json', { outputFile: 'junit/fixture/results.json' }]
-      ]
-    : [['list']],
+  reporter: withSecretRedaction(
+    process.env.CI
+      ? [
+          ['list'],
+          ['junit', { outputFile: 'junit/fixture/results.xml' }],
+          ['json', { outputFile: 'junit/fixture/results.json' }]
+        ]
+      : [['list']]
+  ),
   use: {
     ...browserUse(true),
     baseURL: `http://localhost:3000${BASE_PATH}`,

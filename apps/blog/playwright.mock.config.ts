@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { baseConfig, browserUse } from '../../playwright/shared-config';
+import { baseConfig, browserUse, withSecretRedaction } from '../../playwright/shared-config';
 require('dotenv').config({ path: './.env.local' });
 
 /**
@@ -23,7 +23,7 @@ export default defineConfig({
   fullyParallel: false,
   retries: 0,
   workers: 1,
-  reporter: 'html',
+  reporter: withSecretRedaction([['html']]),
   use: {
     ...browserUse(true),
     baseURL: process.env.CI ? process.env.DENSER_URL : 'http://localhost:3000'
