@@ -3,6 +3,7 @@ import { Trans, useSharedTranslation } from '@ui/lib/i18n-client';
 import { getLogger } from '@ui/lib/logging';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import { removePasskeyUnlock } from '@smart-signer/lib/passkey-unlock/passkey-unlock-store';
+import { ACCOUNT_FIELD_NOTE_ATTRIBUTE } from './use-linked-passkey-unlock';
 
 const logger = getLogger('app');
 
@@ -11,6 +12,8 @@ type Props = {
   username: string;
   /** "Set up again": the next password sign-in of `username` asks for its passkey at once */
   onSetUpAgain: () => void;
+  /** Whether the form set `username` up again: its hint stays until the password sign-in or an account change */
+  settingUpAgain: boolean;
 };
 
 type State = 'offered' | 'turned-off' | 'set-up-again' | 'failed';
@@ -21,6 +24,8 @@ const STATE_KEYS: Record<Exclude<State, 'offered'>, string> = {
   failed: 'passkey_unlock.turn_off_failed'
 };
 
+const NOTE = { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '' };
+
 const LINK = 'cursor-pointer text-blue-600 underline-offset-2 hover:underline dark:text-blue-400';
 
 /**
@@ -30,42 +35,38 @@ const LINK = 'cursor-pointer text-blue-600 underline-offset-2 hover:underline da
  * `username` alone, signalling nothing to the provider; setting up again leaves the record until
  * the password sign-in replaces it.
  */
-export default function PasskeyTroubleLink({ username, onSetUpAgain }: Props) {
+export default function PasskeyTroubleLink({ username, onSetUpAgain, settingUpAgain }: Props) {
   const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
-  const [state, setState] = useState<State>('offered');
+  const [turnOffState, setTurnOffState] = useState<Exclude<State, 'set-up-again'>>('offered');
+  const state: State = settingUpAgain ? 'set-up-again' : turnOffState;
 
   const turnOff = async () => {
     try {
       await removePasskeyUnlock(username);
-      setState('turned-off');
+      setTurnOffState('turned-off');
     } catch (error) {
       logger.error(error, 'Turning off the passkey unlock of %s failed', username);
-      setState('failed');
+      setTurnOffState('failed');
     }
-  };
-
-  const setUpAgain = () => {
-    onSetUpAgain();
-    setState('set-up-again');
   };
 
   if (state !== 'offered') {
     return (
-      <p className="text-xs text-muted-foreground" role="status" data-testid="passkey-trouble-link" data-state={state}>
+      <p className="text-xs text-muted-foreground" role="status" {...NOTE} data-testid="passkey-trouble-link" data-state={state}>
         {t(STATE_KEYS[state])}
       </p>
     );
   }
 
   return (
-    <p className="text-xs text-muted-foreground" data-testid="passkey-trouble-link" data-state={state}>
+    <p className="text-xs text-muted-foreground" {...NOTE} data-testid="passkey-trouble-link" data-state={state}>
       <Trans
         t={t}
         ns={SMART_SIGNER_NAMESPACE}
         i18nKey="login_form.passkey_prompt.unlock_trouble"
         components={{
           turnOff: <button type="button" className={LINK} onClick={turnOff} data-testid="passkey-trouble-turn-off" />,
-          setUp: <button type="button" className={LINK} onClick={setUpAgain} data-testid="passkey-trouble-set-up" />
+          setUp: <button type="button" className={LINK} onClick={onSetUpAgain} data-testid="passkey-trouble-set-up" />
         }}
       />
     </p>
