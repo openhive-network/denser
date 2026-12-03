@@ -592,11 +592,13 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                         autoComplete="username"
                         data-testid="username-input"
                         {...field}
-                        onBlur={() => {
+                        onBlur={(event) => {
                           field.onBlur();
+                          passkeyUnlock.onAccountFieldBlur(event);
                           // A stored account signs in with the key safe storage holds: the key field is hidden
                           if (!form.getValues().userFound) keyCheck.checkEnteredKey();
                         }}
+                        onKeyDown={passkeyUnlock.onAccountFieldKeyDown}
                       />
                       {authUsers.length ? (
                         <DropdownMenu>
