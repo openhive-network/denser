@@ -352,8 +352,8 @@
     "use_keychain": "Use Keychain",
     "use_peakvault": "Use PeakVault",
     "username_placeholder": "Enter your username",
-    "other_signin_options": "Other sign in options",
-    "other_signin_description": "Enter your username and select a sign in method",
+    "other_signin_options": "Other sign-in options",
+    "other_signin_description": "Enter your username and select a sign-in method",
     "google_password_placeholder": "Password to unlock Google Drive wallet",
     "google_tooltip": "Sign in using a Hive wallet stored in your Google Drive. Create one at auth.openhive.network",
     "google_wallet_not_found_title": "Google Drive Wallet Not Found",
@@ -363,7 +363,7 @@
     "google_key_not_found_description": "No stored Hive {{keyType}} key found for user {{username}} in Google Drive wallet.",
     "go_to_hive_bridge": "Go to Hive Bridge",
     "completing_google_auth": "Completing Google authorization...",
-    "dialog_title": "Sign In",
+    "dialog_title": "Sign in",
     "dialog_description": "Sign in to your account using your posting key."
   },
   "user_profile": {

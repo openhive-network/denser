@@ -32,7 +32,8 @@ import {
  * this device, which the next password sign-in offers again, and on, reusing the account's passkey.
  * Any passkey request that ended without unlocking, a cancel included (the browser answers a passkey
  * it no longer reaches alike), leaves a quiet link on the password form to turn the unlock off on
- * this device or set it up again; nothing is counted, and a count an earlier build stored is
+ * this device or set it up again, whose hint stays, asking no passkey, until the password sign-in
+ * or an account change; nothing is counted, and a count an earlier build stored is
  * removed when a page loads. Closing the form after changing its account asks no
  * passkey. Typing an account name asks no passkey of a linked account among its prefixes, a pause
  * on one included, only of the name the field settles on, or at once on Tab or Enter. Coming back to the form from "Add new key" asks no passkey again. A record
@@ -729,6 +730,49 @@ test.describe('Safe-storage passkey unlock', () => {
     // A passkey sign-in that unlocks closes the form, leaving no link
     await signInWithPasskeyAlone(page, next);
     await expect(troubleLinkOf(next)).toHaveCount(0);
+  });
+
+  test('BLOG-SAFE-STORAGE-PASSKEY-21 — "set it up again" keeps its hint, asking no passkey, until the password sign-in', async ({
+    page
+  }) => {
+    const { cdp, authenticatorId } = await addPlatformAuthenticator(page);
+    const { loginForm, prompt } = await signInWithPassword(page);
+    await enableByCreating(loginForm, prompt);
+
+    await signOut(page);
+    const requests = await spyOnPasskeyRequests(page);
+    await requests.cancel(true);
+    const next = await openSignIn(page);
+    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expectTroubleLink(next);
+    const link = troubleLinkOf(next);
+    const hint = 'Sign in with your password to set up biometric unlock again.';
+    await link.getByTestId('passkey-trouble-set-up').click();
+    await expect(link).toHaveText(hint);
+
+    // An account change replaces the hint. Back on the account, its passkey waits for the field to settle when the link is clicked
+    await next.usernameInput.fill(OTHER_ACCOUNT);
+    await expect(link).toHaveCount(0);
+    await next.usernameInput.fill(ACCOUNT);
+    await expectTroubleLink(next);
+    const asked = await requests.made();
+    await link.getByTestId('passkey-trouble-set-up').click();
+    await expect(link).toHaveAttribute('data-state', 'set-up-again');
+    await expect(link).toHaveText(hint);
+    await next.passwordInput.click();
+    await page.waitForTimeout(CLOSED_FORM_SETTLE_MS);
+    await expect(link).toHaveAttribute('data-state', 'set-up-again');
+    await expect(link).toHaveText(hint);
+    expect(await requests.made()).toBe(asked);
+
+    // The password sign-in replaces it, asking the passkey at once
+    await requests.cancel(false);
+    await next.passwordInput.fill(SAFE_STORAGE_PASSWORD);
+    await next.signInButton.click();
+    await expect(next.loginDialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(page.getByTestId('passkey-prompt-enable')).toHaveCount(0);
+    expect(await passkeyCount(cdp, authenticatorId)).toBe(1);
+    expect(await hasPasskeyRecord(page, ACCOUNT)).toBe(true);
   });
 
   test('BLOG-SAFE-STORAGE-PASSKEY-14 — the quiet link\'s turn off removes the record and signals nothing', async ({ page }) => {

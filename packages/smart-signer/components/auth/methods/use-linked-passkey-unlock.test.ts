@@ -36,10 +36,11 @@ Object.assign(globalThis, {
   window: dom.window,
   document: dom.window.document,
   Node: dom.window.Node,
+  Element: dom.window.Element,
   IS_REACT_ACT_ENVIRONMENT: true
 });
 const { createRoot } = await import('react-dom/client');
-const { useLinkedPasskeyUnlock } = await import('./use-linked-passkey-unlock.ts');
+const { useLinkedPasskeyUnlock, ACCOUNT_FIELD_NOTE_ATTRIBUTE } = await import('./use-linked-passkey-unlock.ts');
 
 const ACCOUNT_SETTLE_MS = 1500;
 const KEYSTROKE_MS = 250;
@@ -62,6 +63,7 @@ describe('useLinkedPasskeyUnlock', () => {
         onBlur: hook.onAccountFieldBlur,
         onKeyDown: hook.onAccountFieldKeyDown
       }),
+      createElement('p', { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '' }, createElement('button', { id: 'note', type: 'button' })),
       createElement('input', { id: 'password', type: 'password' })
     );
   }
@@ -151,6 +153,16 @@ describe('useLinkedPasskeyUnlock', () => {
     assert.deepEqual(asked, []);
     advance(ACCOUNT_SETTLE_MS);
     assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('waits for the field to settle when focus moves into a note on the account, as the passkey trouble link', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('note').focus());
+    assert.deepEqual(asked, []);
+    // "Set up again" drops the ask waiting
+    act(() => hook.abortOtherThan('guest4test'));
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, []);
   });
 
   it('asks nothing on blur or Enter for an account already asked', () => {

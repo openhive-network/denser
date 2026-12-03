@@ -43,6 +43,12 @@ let openRequest: AbortController | null = null;
 const ACCOUNT_SETTLE_MS = 1500;
 
 /**
+ * Marks a note on the account the field reads, as the passkey trouble link under it: focus moving
+ * into one is the user acting on the account's last request, not settling the field
+ */
+export const ACCOUNT_FIELD_NOTE_ATTRIBUTE = 'data-account-field-note';
+
+/**
  * The passkey unlock a safe-storage sign-in starts with, one prompt at a time: starting another,
  * for an account the user changed to, aborts the one open; closing the form aborts it and asks no
  * other. A cancel leaves the account's record in place. `failure` is why the last one failed, which a password sign-in of the account relinks.
@@ -95,11 +101,13 @@ export function useLinkedPasskeyUnlock() {
 
   /**
    * Focus moving from the account field on to the rest of its form, Tab or a tap on the password
-   * field, settles the field; focus leaving the form, as the dialog closes, waits as typing does
+   * field, settles the field; focus leaving the form, as the dialog closes, or moving into a note on
+   * the account, waits as typing does
    */
   function onAccountFieldBlur(event: FocusEvent<HTMLInputElement>) {
     const next = event.relatedTarget;
-    if (next instanceof Node && event.currentTarget.form?.contains(next)) askSettledNow();
+    if (!(next instanceof Element) || next.closest(`[${ACCOUNT_FIELD_NOTE_ATTRIBUTE}]`)) return;
+    if (event.currentTarget.form?.contains(next)) askSettledNow();
   }
 
   /** Enter in the account field settles it */

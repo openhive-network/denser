@@ -55,7 +55,7 @@ export class LoginForm {
     this.otherSignInOptionsButton = page.getByTestId('other-sign-in-options-button');
     this.closeDialog = page.getByTestId('close-dialog');
 
-    this.otherSignInOptionsHeader = page.getByText('Other sign in options');
+    this.otherSignInOptionsHeader = page.getByText('Other sign-in options');
     this.otherSignInOptionsDescription = page.getByTestId('other-signin-options-description');
     this.otherSignInOptionsErrorMessage = page.getByTestId('other-signin-options-error-msg');
     this.otherSignInOptionsUsernameInput = page.getByTestId('other-signin-options-username-input');
@@ -107,7 +107,7 @@ export class LoginForm {
   async validateDefaultOtherSignInOptionsFormIsLoaded() {
     await this.page.waitForSelector(locatorSelector(this.otherSignInOptionsDescription));
     await expect(this.otherSignInOptionsDescription).toHaveText(
-      'Enter your username and select a sign in method'
+      'Enter your username and select a sign-in method'
     );
     await expect(this.otherSignInOptionsUsernameInput).toHaveAttribute('placeholder', 'Username');
     await expect(this.hiveKeychainExtensionButton).toBeDisabled();
@@ -121,7 +121,7 @@ export class LoginForm {
   async validateOtherSignInOptionsFormWithUsernameIsLoaded(username: string) {
     await this.page.waitForSelector(locatorSelector(this.otherSignInOptionsDescription));
     await expect(this.otherSignInOptionsDescription).toHaveText(
-      'Enter your username and select a sign in method'
+      'Enter your username and select a sign-in method'
     );
     await expect(this.otherSignInOptionsUsernameInput).toHaveAttribute('value', username);
     // Note: Keychain/MetaMask/PeakVault/Google buttons are only enabled if browser extensions

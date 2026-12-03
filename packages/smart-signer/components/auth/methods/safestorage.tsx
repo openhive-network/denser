@@ -228,6 +228,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
       errorUsername.current = watchedUsername;
       setError(null);
       wrongPassword.clear();
+      setSetUpAgainUsername(null);
       // The password was typed for the account the user left
       form.resetField('password');
       // The prompt open is for the account the user left: ask the passkey of this one instead
@@ -245,6 +246,15 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
       // Typed letter by letter, the field passes through every prefix of the name: ask for the one it settles on
       passkeyUnlock.askOnceSettled(() => switchPasskeyUnlock(watchedUsername, false));
     }, [watchedUsername]);
+
+    /**
+     * "Set up again" chosen for the account shown: the password sign-in, not another passkey request,
+     * comes next, so an ask still waiting for the field to settle is dropped
+     */
+    function setUpAgain() {
+      passkeyUnlock.abortOtherThan(watchedUsername);
+      setSetUpAgainUsername(watchedUsername);
+    }
 
     /** Sets the form's account to `username`, which the form, not the user, chose */
     function showAccount(username: string) {
@@ -634,11 +644,12 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                     </FormMessage>
                   )}
                   {/* With the account it is about, not over the form; gone with the form once the offer shows */}
-                  {troubledPasskeyUsername === watchedUsername && (
+                  {(troubledPasskeyUsername === watchedUsername || setUpAgainUsername === watchedUsername) && (
                     <PasskeyTroubleLink
                       key={watchedUsername}
                       username={watchedUsername}
-                      onSetUpAgain={() => setSetUpAgainUsername(watchedUsername)}
+                      onSetUpAgain={setUpAgain}
+                      settingUpAgain={setUpAgainUsername === watchedUsername}
                     />
                   )}
                 </FormItem>
