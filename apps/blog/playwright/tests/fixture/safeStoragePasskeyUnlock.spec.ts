@@ -34,8 +34,8 @@ import {
  * it no longer reaches alike), leaves a quiet link on the password form to turn the unlock off on
  * this device or set it up again; nothing is counted, and a count an earlier build stored is
  * removed when a page loads. Closing the form after changing its account asks no
- * passkey. Typing an account name asks no passkey of a linked account among its prefixes, only of
- * the name the field settles on. Coming back to the form from "Add new key" asks no passkey again. A record
+ * passkey. Typing an account name asks no passkey of a linked account among its prefixes, a pause
+ * on one included, only of the name the field settles on, or at once on Tab or Enter. Coming back to the form from "Add new key" asks no passkey again. A record
  * on a salt of its own, as the build before the device salt wrote it, unlocks with the same one
  * request and moves to the device salt. The ceremonies, and switching between two linked accounts, are covered by
  * packages/smart-signer/lib/passkey-unlock/passkey-unlock-ceremony.test.ts and passkey-unlock.test.ts.
@@ -350,7 +350,10 @@ const passkeyFailureCounts = (page: Page) =>
   );
 
 /** Long enough for a passkey request a closed form started to reach the browser */
-const CLOSED_FORM_SETTLE_MS = 1_500;
+const CLOSED_FORM_SETTLE_MS = 2_500;
+
+/** A pause on a prefix of the name typed, shorter than the account field takes to settle */
+const TYPING_PAUSE_MS = 1_000;
 
 /** Fails the next passkey creation as an authenticator error does, not as a cancel (NotAllowedError) */
 async function failNextPasskeyCreation(page: Page): Promise<void> {
@@ -897,20 +900,29 @@ test.describe('Safe-storage passkey unlock', () => {
     await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
     const opened = await requests.made();
 
-    // The field reads ACCOUNT, linked, on its way to a name that is not
+    // The field reads ACCOUNT, linked, on its way to a name that is not, with a pause on it
     await next.usernameInput.clear();
-    await next.usernameInput.pressSequentially(`${ACCOUNT}1`);
+    await next.usernameInput.pressSequentially(ACCOUNT);
+    await page.waitForTimeout(TYPING_PAUSE_MS);
+    await next.usernameInput.press('1');
     await expect(next.usernameInput).toHaveValue(`${ACCOUNT}1`);
     await page.waitForTimeout(CLOSED_FORM_SETTLE_MS);
     expect(await requests.made()).toBe(opened);
 
-    // Typed in full and left, the linked account is asked once
+    // Typed in full and left, the linked account is asked once, at once
     await next.usernameInput.clear();
     await next.usernameInput.pressSequentially(ACCOUNT);
     await next.usernameInput.press('Tab');
-    await expect.poll(() => requests.made(), { timeout: SIGN_IN_TIMEOUT_MS }).toBe(opened + 1);
+    await expect.poll(() => requests.made(), { timeout: TYPING_PAUSE_MS }).toBe(opened + 1);
     await page.waitForTimeout(CLOSED_FORM_SETTLE_MS);
     expect(await requests.made()).toBe(opened + 1);
+
+    // Enter on it again asks nothing more: its request ended; on a name typed in it asks at once
+    await next.usernameInput.press('Enter');
+    await next.usernameInput.clear();
+    await next.usernameInput.pressSequentially(ACCOUNT);
+    await next.usernameInput.press('Enter');
+    await expect.poll(() => requests.made(), { timeout: TYPING_PAUSE_MS }).toBe(opened + 2);
     expect(await passkeyFailureCounts(page)).toEqual([]);
   });
 });

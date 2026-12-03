@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type FocusEvent, type KeyboardEvent, useEffect, useRef, useState } from 'react';
 import type { OnlineClient } from '@hiveio/hb-auth';
 import {
   PasskeyReplacedError,
@@ -37,21 +37,23 @@ let openRequest: AbortController | null = null;
 
 /**
  * How long the account field stays unchanged before the passkey of the account it reads is asked:
- * typing a name passes through each of its prefixes, any of which may be a linked account
+ * typing a name passes through each of its prefixes, any of which may be a linked account, and a
+ * pause on one, slower on a phone, is not the name settled on. Leaving the field asks at once.
  */
-const ACCOUNT_SETTLE_MS = 500;
+const ACCOUNT_SETTLE_MS = 1500;
 
 /**
  * The passkey unlock a safe-storage sign-in starts with, one prompt at a time: starting another,
  * for an account the user changed to, aborts the one open; closing the form aborts it and asks no
  * other. A cancel leaves the account's record in place. `failure` is why the last one failed, which a password sign-in of the account relinks.
- * An ask for an account typed in waits for the field to settle; any other change, prompt or closing drops it.
+ * An ask for an account typed in waits for the field to settle, or for the user to leave the field;
+ * any other change, prompt or closing drops it.
  */
 export function useLinkedPasskeyUnlock() {
   const pending = useRef<{ username: string; controller: AbortController } | null>(null);
   const failure = useRef<unknown>(null);
   const closed = useRef(false);
-  const settling = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settling = useRef<{ timer: ReturnType<typeof setTimeout>; ask: () => void } | null>(null);
   const [relinkUsername, setRelinkUsername] = useState<string | null>(null);
 
   useEffect(
@@ -63,18 +65,46 @@ export function useLinkedPasskeyUnlock() {
   );
 
   function dropSettling() {
-    if (settling.current) clearTimeout(settling.current);
+    if (settling.current) clearTimeout(settling.current.timer);
     settling.current = null;
   }
 
-  /** Calls `ask` once the account field has stayed unchanged for ACCOUNT_SETTLE_MS */
+  /** Calls `ask` once the account field has stayed unchanged for ACCOUNT_SETTLE_MS, or the user settles it */
   function askOnceSettled(ask: () => void) {
     dropSettling();
     if (closed.current) return;
-    settling.current = setTimeout(() => {
-      settling.current = null;
-      ask();
-    }, ACCOUNT_SETTLE_MS);
+    settling.current = {
+      timer: setTimeout(() => {
+        settling.current = null;
+        ask();
+      }, ACCOUNT_SETTLE_MS),
+      ask
+    };
+  }
+
+  /**
+   * Calls the ask waiting for the account field to settle at once: the user left the field or
+   * confirmed it. Asks nothing where none waits, as for an account whose request already ended.
+   */
+  function askSettledNow() {
+    const waiting = settling.current;
+    if (!waiting) return;
+    dropSettling();
+    waiting.ask();
+  }
+
+  /**
+   * Focus moving from the account field on to the rest of its form, Tab or a tap on the password
+   * field, settles the field; focus leaving the form, as the dialog closes, waits as typing does
+   */
+  function onAccountFieldBlur(event: FocusEvent<HTMLInputElement>) {
+    const next = event.relatedTarget;
+    if (next instanceof Node && event.currentTarget.form?.contains(next)) askSettledNow();
+  }
+
+  /** Enter in the account field settles it */
+  function onAccountFieldKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) askSettledNow();
   }
 
   /**
@@ -145,6 +175,8 @@ export function useLinkedPasskeyUnlock() {
     unlock,
     abortOtherThan,
     askOnceSettled,
+    onAccountFieldBlur,
+    onAccountFieldKeyDown,
     close,
     /** Whether the prompt open is `username`'s */
     isAsking: (username: string) => pending.current?.username === username,
