@@ -55,16 +55,22 @@ describe('useLinkedPasskeyUnlock', () => {
 
   function Probe() {
     hook = useLinkedPasskeyUnlock();
+    // As a Radix dialog's content, focusable for a tap on its background
     return createElement(
-      'form',
-      null,
-      createElement('input', {
-        id: 'account',
-        onBlur: hook.onAccountFieldBlur,
-        onKeyDown: hook.onAccountFieldKeyDown
-      }),
-      createElement('p', { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '' }, createElement('button', { id: 'note', type: 'button' })),
-      createElement('input', { id: 'password', type: 'password' })
+      'div',
+      { id: 'dialog', tabIndex: -1 },
+      createElement('button', { id: 'close', type: 'button' }),
+      createElement(
+        'form',
+        null,
+        createElement('input', {
+          id: 'account',
+          onBlur: hook.onAccountFieldBlur,
+          onKeyDown: hook.onAccountFieldKeyDown
+        }),
+        createElement('p', { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '' }, createElement('button', { id: 'note', type: 'button' })),
+        createElement('input', { id: 'password', type: 'password' })
+      )
     );
   }
 
@@ -81,6 +87,12 @@ describe('useLinkedPasskeyUnlock', () => {
   const pressKey = (key: string) =>
     act(() => {
       element('account').dispatchEvent(new dom.window.KeyboardEvent('keydown', { key, bubbles: true }));
+    });
+
+  // As a browser does where focus moves to no element: jsdom's `blur()` gives the document instead
+  const blurToNothing = () =>
+    act(() => {
+      element('account').dispatchEvent(new dom.window.FocusEvent('focusout', { relatedTarget: null, bubbles: true }));
     });
 
   beforeEach(() => {
@@ -109,6 +121,7 @@ describe('useLinkedPasskeyUnlock', () => {
   afterEach(() => {
     act(() => root.unmount());
     mock.timers.reset();
+    mock.restoreAll();
   });
 
   after(() => {
@@ -152,6 +165,40 @@ describe('useLinkedPasskeyUnlock', () => {
     act(() => element('outside').focus());
     assert.deepEqual(asked, []);
     advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks at once when a tap on the form background moves focus to no element', () => {
+    typeLetterByLetter('guest4test');
+    mock.method(dom.window.document, 'hasFocus', () => true);
+    blurToNothing();
+    assert.deepEqual(asked, ['guest4test']);
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks at once when a tap on the form background moves focus to the dialog holding the form', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('dialog').focus());
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('waits for the field to settle when focus moves to the dialog close button', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('close').focus());
+    assert.deepEqual(asked, []);
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('waits for the field to settle when the page loses focus, as on switching tab, window or app', () => {
+    typeLetterByLetter('guest4test');
+    mock.method(dom.window.document, 'hasFocus', () => false);
+    blurToNothing();
+    assert.deepEqual(asked, []);
+    advance(ACCOUNT_SETTLE_MS - KEYSTROKE_MS - 1);
+    assert.deepEqual(asked, []);
+    advance(1);
     assert.deepEqual(asked, ['guest4test']);
   });
 
