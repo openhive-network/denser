@@ -32,7 +32,7 @@ import {
  * this device, which the next password sign-in offers again, and on, reusing the account's passkey.
  * Any passkey request that ended without unlocking, a cancel included (the browser answers a passkey
  * it no longer reaches alike), leaves a quiet link on the password form to turn the unlock off on
- * this device or set it up again, whose hint stays, asking no passkey, until the password sign-in
+ * this device or set it up again, each a tap target on a line of its own, whose hint stays, asking no passkey, until the password sign-in
  * or an account change; nothing is counted, and a count an earlier build stored is
  * removed when a page loads. Closing the form after changing its account asks no
  * passkey. Typing an account name asks no passkey of a linked account among its prefixes, a pause
@@ -381,7 +381,7 @@ const troubleLinkOf = (loginForm: LoginForm) => loginForm.loginDialog.getByTestI
 async function expectTroubleLink(loginForm: LoginForm): Promise<void> {
   const link = troubleLinkOf(loginForm);
   await expect(link).toHaveText(
-    'Trouble with the passkey? Turn off biometric unlock on this device / set it up again',
+    'Trouble with the passkey? Turn off biometric unlock on this device Set it up again',
     { timeout: SIGN_IN_TIMEOUT_MS }
   );
   await expect(link).toHaveAttribute('data-state', 'offered');
@@ -773,6 +773,37 @@ test.describe('Safe-storage passkey unlock', () => {
     await expect(page.getByTestId('passkey-prompt-enable')).toHaveCount(0);
     expect(await passkeyCount(cdp, authenticatorId)).toBe(1);
     expect(await hasPasskeyRecord(page, ACCOUNT)).toBe(true);
+  });
+
+  test('BLOG-SAFE-STORAGE-PASSKEY-22 — on a 360 px phone the quiet link\'s two actions are 24 px targets, each on its own line', async ({
+    page
+  }) => {
+    await addPlatformAuthenticator(page);
+    const { loginForm, prompt } = await signInWithPassword(page);
+    await enableByCreating(loginForm, prompt);
+
+    await signOut(page);
+    const requests = await spyOnPasskeyRequests(page);
+    await requests.cancel(true);
+    const next = await openSignIn(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await expectTroubleLink(next);
+
+    const link = troubleLinkOf(next);
+    const turnOff = await link.getByTestId('passkey-trouble-turn-off').boundingBox();
+    const setUp = await link.getByTestId('passkey-trouble-set-up').boundingBox();
+    const dialog = await next.loginDialog.boundingBox();
+    if (!turnOff || !setUp || !dialog) throw new Error('the trouble link or its dialog is not laid out');
+    for (const action of [turnOff, setUp]) {
+      expect(action.width).toBeGreaterThanOrEqual(24);
+      expect(action.height).toBeGreaterThanOrEqual(24);
+      expect(action.x + action.width).toBeLessThanOrEqual(dialog.x + dialog.width);
+    }
+    // "Set it up again" under "Turn off", not beside it
+    expect(setUp.y).toBeGreaterThanOrEqual(turnOff.y + turnOff.height);
+    const field = await next.passwordInput.boundingBox();
+    const placed = await link.boundingBox();
+    expect(field && placed && field.y >= placed.y + placed.height).toBe(true);
   });
 
   test('BLOG-SAFE-STORAGE-PASSKEY-14 — the quiet link\'s turn off removes the record and signals nothing', async ({ page }) => {

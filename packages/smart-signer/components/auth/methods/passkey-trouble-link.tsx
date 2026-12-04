@@ -26,7 +26,9 @@ const STATE_KEYS: Record<Exclude<State, 'offered'>, string> = {
 
 const NOTE = { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '' };
 
-const LINK = 'cursor-pointer text-blue-600 underline-offset-2 hover:underline dark:text-blue-400';
+// Each action on a line of its own, a 24 px tall target (WCAG 2.5.8): "Turn off" removes the record
+const LINK =
+  'inline-flex min-h-6 cursor-pointer items-center text-left text-blue-600 underline-offset-2 hover:underline dark:text-blue-400';
 
 /**
  * A quiet link on the password form after a passkey request of `username` ended without unlocking,
@@ -59,7 +61,12 @@ export default function PasskeyTroubleLink({ username, onSetUpAgain, settingUpAg
   }
 
   return (
-    <p className="text-xs text-muted-foreground" {...NOTE} data-testid="passkey-trouble-link" data-state={state}>
+    <p
+      className="flex flex-col items-start gap-1 text-xs text-muted-foreground"
+      {...NOTE}
+      data-testid="passkey-trouble-link"
+      data-state={state}
+    >
       <Trans
         t={t}
         ns={SMART_SIGNER_NAMESPACE}

@@ -101,13 +101,20 @@ export function useLinkedPasskeyUnlock() {
 
   /**
    * Focus moving from the account field on to the rest of its form, Tab or a tap on the password
-   * field, settles the field; focus leaving the form, as the dialog closes, or moving into a note on
-   * the account, waits as typing does
+   * field, settles the field, as does a tap on the form's background: focus then moves to no element
+   * or to a container of the form, as a dialog's content. Focus leaving the page (another app, tab or
+   * window), moving to a control outside the form, as the dialog's close button, or into a note on
+   * the account, waits as typing does: the passkey sheet must not open over another app.
    */
   function onAccountFieldBlur(event: FocusEvent<HTMLInputElement>) {
     const next = event.relatedTarget;
-    if (!(next instanceof Element) || next.closest(`[${ACCOUNT_FIELD_NOTE_ATTRIBUTE}]`)) return;
-    if (event.currentTarget.form?.contains(next)) askSettledNow();
+    const form = event.currentTarget.form;
+    if (!(next instanceof Element)) {
+      if (next === null && event.currentTarget.ownerDocument.hasFocus()) askSettledNow();
+      return;
+    }
+    if (next.closest(`[${ACCOUNT_FIELD_NOTE_ATTRIBUTE}]`)) return;
+    if (form && (form.contains(next) || next.contains(form))) askSettledNow();
   }
 
   /** Enter in the account field settles it */

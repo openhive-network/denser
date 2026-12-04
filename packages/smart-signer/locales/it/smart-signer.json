@@ -182,7 +182,7 @@
       "wrong_account_title": "Questa passkey appartiene a un altro account",
       "wrong_account_description": "La passkey scelta non è di questo account. Usa la passkey di questo account da un altro dispositivo oppure creane una qui: se lo sblocco biometrico di questo account è attivo su un altro dispositivo, una nuova la sostituirebbe anche lì.",
       "create_cancelled": "Nessuna passkey è stata creata. Puoi riprovare.",
-      "unlock_trouble": "Problemi con la passkey? <turnOff>Disattiva lo sblocco biometrico su questo dispositivo</turnOff> / <setUp>configuralo di nuovo</setUp>",
+      "unlock_trouble": "Problemi con la passkey? <turnOff>Disattiva lo sblocco biometrico su questo dispositivo</turnOff> <setUp>Configuralo di nuovo</setUp>",
       "set_up_again_hint": "Accedi con la password per configurare di nuovo lo sblocco biometrico."
     },
     "passkey": {
