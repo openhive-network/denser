@@ -30,6 +30,12 @@ export function getLatestUrl(str: string): string {
   return last;
 }
 
+/**
+ * Longest image URL that is proxied. The proxy path is the base58 of the whole URL, which takes
+ * quadratic time (seconds for tens of kilobytes); a longer URL is no real image and gets no src.
+ */
+export const MAX_PROXIED_IMAGE_URL_LENGTH = 2048;
+
 export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'match', token?: string) {
   if (!url || typeof url !== 'string') {
     return '';
@@ -81,6 +87,10 @@ export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'm
   if (pHash) {
     // Don't add .png extension for Hive images, let the image hoster decide
     return `${proxyBase}/p/${pHash}?${qs}${tokenSuffix}`;
+  }
+
+  if (encodedUrl.length > MAX_PROXIED_IMAGE_URL_LENGTH) {
+    return '';
   }
 
   // Use TextEncoder for browser compatibility instead of Buffer

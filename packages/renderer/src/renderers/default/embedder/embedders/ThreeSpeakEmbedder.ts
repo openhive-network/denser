@@ -14,7 +14,42 @@ export class ThreeSpeakEmbedder extends AbstractEmbedder {
      * captured. Without it the match started at `3speak.tv`, leaving `https://play.`
      * behind and splitting the link into two parts (issue #922).
      */
-    private static readonly linkRegex = /(?:https?:\/\/)?(?:[a-z0-9-]+\.)?3[sS]peak\.(?:tv|online|co)\/(?:watch|embed)\?v=([a-z0-9][a-z0-9.-]{1,15}\/[a-z0-9][a-z0-9-]*)/;
+    private static readonly coreRegex = /3[sS]peak\.(?:tv|online|co)\/(?:watch|embed)\?v=([a-z0-9][a-z0-9.-]{1,15}\/[a-z0-9][a-z0-9-]*)/;
+
+    /**
+     * The match of
+     *   /(?:https?:\/\/)?(?:[a-z0-9-]+\.)?3[sS]peak\.(?:tv|online|co)\/(?:watch|embed)\?v=(<id>)/
+     * in `text`, found without that expression: its optional subdomain made the search retry from
+     * every character of a long word (quadratic time on any long run of letters, digits or dashes).
+     * Here the fixed part is found first and the optional subdomain and scheme are read backwards.
+     */
+    private static matchLink(text: string): {url: string; id: string} | undefined {
+        const core = ThreeSpeakEmbedder.coreRegex.exec(text);
+        if (!core) {
+            return undefined;
+        }
+        let start = core.index;
+        if (start > 0 && text.charCodeAt(start - 1) === 0x2e /* . */) {
+            let label = start - 1;
+            while (label > 0 && ThreeSpeakEmbedder.isLabelChar(text.charCodeAt(label - 1))) {
+                label--;
+            }
+            if (label < start - 1) {
+                start = label;
+            }
+        }
+        if (start >= 8 && text.startsWith('https://', start - 8)) {
+            start -= 8;
+        } else if (start >= 7 && text.startsWith('http://', start - 7)) {
+            start -= 7;
+        }
+        return {url: text.slice(start, core.index + core[0].length), id: core[1]};
+    }
+
+    /** [a-z0-9-] */
+    private static isLabelChar(code: number): boolean {
+        return (code >= 0x61 && code <= 0x7a) || (code >= 0x30 && code <= 0x39) || code === 0x2d;
+    }
 
     public getEmbedMetadata(input: string | HTMLObjectElement): EmbedMetadata | undefined {
         const url = typeof input === 'string' ? input : input.data;
@@ -23,13 +58,9 @@ export class ThreeSpeakEmbedder extends AbstractEmbedder {
             const cleanUrl = url.trim().replace(/^\n+/, '');
 
             // Check if this contains a 3speak URL
-            const match = cleanUrl.match(ThreeSpeakEmbedder.linkRegex);
-            if (match && match[1]) {
-                const id = match[1];
-                return {
-                    id,
-                    url: match[0] // Return the matched URL part
-                };
+            const match = ThreeSpeakEmbedder.matchLink(cleanUrl);
+            if (match) {
+                return match;
             }
         } catch (error) {
             Log.log().error(error);

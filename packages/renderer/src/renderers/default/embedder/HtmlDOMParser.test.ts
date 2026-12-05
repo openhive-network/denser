@@ -173,15 +173,15 @@ describe('HtmlDOMParser', () => {
 
     it('should not omit text on same line as youtube link', () => {
         const testString = '<html><p>before text https://www.youtube.com/watch?v=NrS9vvNgx7I after text</p></html>';
-        const htmlified = '<html xmlns="http://www.w3.org/1999/xhtml"><p>before text ~~~ embed:NrS9vvNgx7I youtube ~~~ after text</p></html>';
+        const htmlified = /^<html xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"><p>before text ~~~ embed:[0-9a-f]{24} NrS9vvNgx7I youtube ~~~ after text<\/p><\/html>$/;
         const res = new HtmlDOMParser(htmlParserOptions).parse(testString).getParsedDocumentAsString();
-        expect(res).to.equal(htmlified);
+        expect(res).to.match(htmlified);
     });
 
     it('should not omit text on same line as vimeo link', () => {
         const testString = '<html><p>before text https://vimeo.com/193628816/ after text</p></html>';
-        const htmlified = '<html xmlns="http://www.w3.org/1999/xhtml"><p>before text ~~~ embed:193628816 vimeo ~~~ after text</p></html>';
+        const htmlified = /^<html xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"><p>before text ~~~ embed:[0-9a-f]{24} 193628816 vimeo ~~~ after text<\/p><\/html>$/;
         const res = new HtmlDOMParser(htmlParserOptions).parse(testString).getParsedDocumentAsString();
-        expect(res).to.equal(htmlified);
+        expect(res).to.match(htmlified);
     });
 });

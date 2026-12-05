@@ -1,18 +1,22 @@
 /**
- * SECURITY-CRITICAL: This regex is the primary defense against attribute injection.
+ * SECURITY-CRITICAL: embed markers are expanded AFTER the sanitizer, on its output string.
  *
- * The pattern [\w/?=.-]+ restricts embed IDs to safe characters only.
- * This blocks dangerous characters like " < > ' ; ( ) { } ` that could
- * break out of HTML attribute context.
+ * A marker is `~~~ embed:<token> <id> <type> ~~~`:
+ * - <token> is random per rendered document (AssetEmbedder.startDocument). Text an author writes
+ *   never carries it, so only markers the renderer itself put into a text node are candidates.
+ * - <id> is limited to [\w/?=.-]: no character that could leave an HTML attribute.
+ * - <type> is a provider name ([a-z0-9]+) and must be a known embedder's type. It must never be
+ *   free text: the old `[^ ]*` let a "type" run through the closing quote and `>` of a tag, and the
+ *   whole match was then removed from the sanitized HTML (attribute injection).
  *
- * If an embedder extracts a malicious ID (e.g., from a crafted URL),
- * this regex will fail to match, leaving the embed marker as harmless
- * plain text instead of converting it to HTML.
+ * insertAllEmbeds also expands a marker only where it stands in text. Whatever is not a complete,
+ * known marker in text stays in the output exactly as it was: nothing is ever removed.
  *
- * DO NOT modify this regex without security review.
+ * DO NOT loosen these patterns without security review.
  * See: Issue #802, MR #815, MR #816 for security testing context.
  */
-const SAFE_EMBED_ID_PATTERN = /^([\w/?=.-]+) ([^ ]*) ~~~/;
+const EMBED_MARKER_START = '~~~ embed:';
+const SAFE_EMBED_ID_PATTERN = /^([\w/?=.-]+) ([a-z0-9]+) ~~~/;
 
 export abstract class AbstractEmbedder {
     public abstract type: string;
@@ -46,8 +50,8 @@ export abstract class AbstractEmbedder {
      * @param type - The type of embed (e.g., 'youtube', 'vimeo', etc.)
      * @returns A formatted string in the format "~~~ embed:${id} ${type} ~~~"
      */
-    public static getEmbedMarker(id: string, type: string) {
-        return `~~~ embed:${id} ${type} ~~~`;
+    public static getEmbedMarker(id: string, type: string, token: string) {
+        return `${EMBED_MARKER_START}${token} ${id} ${type} ~~~`;
     }
 
     /**
@@ -60,30 +64,44 @@ export abstract class AbstractEmbedder {
      * @param size - Object containing width and height dimensions for the embed
      * @returns The text with all embed markers replaced with their processed content
      */
-    public static insertAllEmbeds(embedders: AbstractEmbedder[], input: string, size: {width: number; height: number}): string {
-        const sections = [];
-
-        // HtmlReady inserts ~~~ embed:${id} type ~~~
-        for (let section of input.split('~~~ embed:')) {
-            const match = section.match(SAFE_EMBED_ID_PATTERN);
-
-            if (match && match.length >= 3) {
-                const id = match[1];
-                const type = match[2];
-                for (const embedder of embedders) {
-                    if (embedder.type == type) {
-                        sections.push(embedder.processEmbed(id, size));
-                        break;
-                    }
-                }
-                section = section.substring(`${id} ${type} ~~~`.length);
-                if (section === '') {
-                    continue;
-                }
-            }
-            sections.push(section);
+    public static insertAllEmbeds(embedders: AbstractEmbedder[], input: string, size: {width: number; height: number}, token: string): string {
+        if (!token) {
+            return input;
         }
-        return sections.join('');
+        const markerStart = `${EMBED_MARKER_START}${token} `;
+        const pieces = input.split(markerStart);
+        const out = [pieces[0]];
+        // The sanitizer escapes `<` and `>` in text and in attribute values, so in its output a raw
+        // `<` or `>` is always a tag delimiter: the output so far ends inside a tag exactly when its
+        // last `<` comes after its last `>`.
+        let insideTag = AbstractEmbedder.endsInsideTag(pieces[0], false);
+
+        for (let i = 1; i < pieces.length; i++) {
+            const piece = pieces[i];
+            const match = insideTag ? null : piece.match(SAFE_EMBED_ID_PATTERN);
+            const embedder = match ? embedders.find((e) => e.type === match[2]) : undefined;
+            if (match && embedder) {
+                out.push(embedder.processEmbed(match[1], size));
+                const rest = piece.substring(match[0].length);
+                out.push(rest);
+                insideTag = AbstractEmbedder.endsInsideTag(rest, false);
+            } else {
+                // Not a marker to expand (inside a tag, malformed, unknown type): keep it as text.
+                out.push(markerStart, piece);
+                insideTag = AbstractEmbedder.endsInsideTag(piece, insideTag);
+            }
+        }
+        return out.join('');
+    }
+
+    /** Whether text that continues after `html` is inside a tag, given whether `html` started inside one. */
+    private static endsInsideTag(html: string, startedInside: boolean): boolean {
+        const lastOpen = html.lastIndexOf('<');
+        const lastClose = html.lastIndexOf('>');
+        if (lastOpen === -1 && lastClose === -1) {
+            return startedInside;
+        }
+        return lastOpen > lastClose;
     }
 }
 
