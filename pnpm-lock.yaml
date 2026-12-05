@@ -13,23 +13,23 @@ catalogs:
       specifier: 2.0.3-stable.261120204600
       version: 2.0.3-stable.261120204600
     '@hiveio/wax':
-      specifier: 1.28.8-stable.261028191145
-      version: 1.28.8-stable.261028191145
+      specifier: 1.28.8-stable.261204194528
+      version: 1.28.8-stable.261204194528
     '@hiveio/wax-signers-beekeeper':
-      specifier: 1.28.8-stable.261028191145
-      version: 1.28.8-stable.261028191145
+      specifier: 1.28.8-stable.261204194528
+      version: 1.28.8-stable.261204194528
     '@hiveio/wax-signers-external':
-      specifier: 1.28.8-stable.261028191145
-      version: 1.28.8-stable.261028191145
+      specifier: 1.28.8-stable.261204194528
+      version: 1.28.8-stable.261204194528
     '@hiveio/wax-signers-keychain':
-      specifier: 1.28.8-stable.261028191145
-      version: 1.28.8-stable.261028191145
+      specifier: 1.28.8-stable.261204194528
+      version: 1.28.8-stable.261204194528
     '@hiveio/wax-signers-metamask':
-      specifier: 1.28.8-stable.261028191145
-      version: 1.28.8-stable.261028191145
+      specifier: 1.28.8-stable.261204194528
+      version: 1.28.8-stable.261204194528
     '@hiveio/wax-signers-peakvault':
-      specifier: 1.28.8-stable.261028191145
-      version: 1.28.8-stable.261028191145
+      specifier: 1.28.8-stable.261204194528
+      version: 1.28.8-stable.261204194528
     '@hiveio/workerbee':
       specifier: 1.28.4-rc1-stable.261029021233
       version: 1.28.4-rc1-stable.261029021233
@@ -160,13 +160,13 @@ importers:
         version: link:../../packages/ui
       '@hiveio/healthchecker-component':
         specifier: catalog:hiveio-toolset
-        version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261028191145)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
+        version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261204194528)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
       '@hiveio/lite-account':
         specifier: catalog:lite-toolset
         version: 0.2.0-rc1-stable.261027023737
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hookform/resolvers':
         specifier: ^3.10.0
         version: 3.10.0(react-hook-form@7.54.2(react@19.3.1))
@@ -389,10 +389,10 @@ importers:
         version: link:../../packages/ui
       '@hiveio/healthchecker-component':
         specifier: catalog:hiveio-toolset
-        version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261028191145)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
+        version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261204194528)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hookform/resolvers':
         specifier: ^3.10.0
         version: 3.10.0(react-hook-form@7.54.2(react@19.3.1))
@@ -477,10 +477,10 @@ importers:
         version: link:../ui
       '@hiveio/hb-auth':
         specifier: catalog:hiveio-toolset
-        version: 1.28.4-rc0-stable.261123185133(@hiveio/wax@1.28.8-stable.261028191145)
+        version: 1.28.4-rc0-stable.261123185133(@hiveio/wax@1.28.8-stable.261204194528)
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
     devDependencies:
       '@types/node':
         specifier: ^24
@@ -535,7 +535,7 @@ importers:
         version: link:../ui
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@tanstack/react-query':
         specifier: catalog:react-toolset
         version: 5.104.2(react@19.3.1)
@@ -708,25 +708,25 @@ importers:
         version: 1.28.9-rc0-stable.261107004332
       '@hiveio/hb-auth':
         specifier: catalog:hiveio-toolset
-        version: 1.28.4-rc0-stable.261123185133(@hiveio/wax@1.28.8-stable.261028191145)
+        version: 1.28.4-rc0-stable.261123185133(@hiveio/wax@1.28.8-stable.261204194528)
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hiveio/wax-signers-beekeeper':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hiveio/wax-signers-external':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hiveio/wax-signers-keychain':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hiveio/wax-signers-metamask':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145(webextension-polyfill@0.12.0)
+        version: 1.28.8-stable.261204194528(webextension-polyfill@0.12.0)
       '@hiveio/wax-signers-peakvault':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@tanstack/react-query':
         specifier: catalog:react-toolset
         version: 5.104.2(react@19.3.1)
@@ -832,13 +832,13 @@ importers:
         version: link:../smart-signer
       '@hiveio/healthchecker-component':
         specifier: catalog:hiveio-toolset
-        version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261028191145)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
+        version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261204194528)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@hiveio/workerbee':
         specifier: catalog:hiveio-toolset
-        version: 1.28.4-rc1-stable.261029021233(patch_hash=06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de)(@hiveio/wax@1.28.8-stable.261028191145)
+        version: 1.28.4-rc1-stable.261029021233(patch_hash=06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de)(@hiveio/wax@1.28.8-stable.261204194528)
       bs58:
         specifier: 6.0.0
         version: 6.0.0
@@ -883,7 +883,7 @@ importers:
         version: link:../tsconfig
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
-        version: 1.28.8-stable.261028191145
+        version: 1.28.8-stable.261204194528
       '@noble/hashes':
         specifier: ^1.4.0
         version: 1.4.0
@@ -2012,23 +2012,23 @@ packages:
   '@hiveio/lite-account@0.2.0-rc1-stable.261027023737':
     resolution: {integrity: sha1-BU0pZuCMOPPMjHvqjdW1f/5G64A=, tarball: https://gitlab.syncad.com/api/v4/projects/626/packages/npm/@hiveio/lite-account/-/@hiveio/lite-account-0.2.0-rc1-stable.261027023737.tgz}
 
-  '@hiveio/wax-signers-beekeeper@1.28.8-stable.261028191145':
-    resolution: {integrity: sha1-14foFq3qVlDH4nZE4a53ChRjqbw=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-beekeeper/-/@hiveio/wax-signers-beekeeper-1.28.8-stable.261028191145.tgz}
+  '@hiveio/wax-signers-beekeeper@1.28.8-stable.261204194528':
+    resolution: {integrity: sha1-BPuGus6py4yJ+LqlWK+FirNGAfs=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-beekeeper/-/@hiveio/wax-signers-beekeeper-1.28.8-stable.261204194528.tgz}
 
-  '@hiveio/wax-signers-external@1.28.8-stable.261028191145':
-    resolution: {integrity: sha1-89Badj377oMbfP1DssDeZqE2yus=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-external/-/@hiveio/wax-signers-external-1.28.8-stable.261028191145.tgz}
+  '@hiveio/wax-signers-external@1.28.8-stable.261204194528':
+    resolution: {integrity: sha1-ImnTC3na3+x1b++vmrFdrmLuNeU=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-external/-/@hiveio/wax-signers-external-1.28.8-stable.261204194528.tgz}
 
-  '@hiveio/wax-signers-keychain@1.28.8-stable.261028191145':
-    resolution: {integrity: sha1-jaoQl2SoQPjCPTp5SRazO8BfZRY=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-keychain/-/@hiveio/wax-signers-keychain-1.28.8-stable.261028191145.tgz}
+  '@hiveio/wax-signers-keychain@1.28.8-stable.261204194528':
+    resolution: {integrity: sha1-qFEyWsxoGf8Ah2+ZW8WGJ25oSEo=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-keychain/-/@hiveio/wax-signers-keychain-1.28.8-stable.261204194528.tgz}
 
-  '@hiveio/wax-signers-metamask@1.28.8-stable.261028191145':
-    resolution: {integrity: sha1-NGNeIS5Uy2eqCGU/lUdjHTrAn6c=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-metamask/-/@hiveio/wax-signers-metamask-1.28.8-stable.261028191145.tgz}
+  '@hiveio/wax-signers-metamask@1.28.8-stable.261204194528':
+    resolution: {integrity: sha1-mfgP/Cmt4rirDVJCW8qhclxmF6U=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-metamask/-/@hiveio/wax-signers-metamask-1.28.8-stable.261204194528.tgz}
 
-  '@hiveio/wax-signers-peakvault@1.28.8-stable.261028191145':
-    resolution: {integrity: sha1-JAXqxl2oZltG/iqQfcqLQDPGLWI=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-peakvault/-/@hiveio/wax-signers-peakvault-1.28.8-stable.261028191145.tgz}
+  '@hiveio/wax-signers-peakvault@1.28.8-stable.261204194528':
+    resolution: {integrity: sha1-tyj8e0yGuyLsciogYdTnh3EdCe0=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-peakvault/-/@hiveio/wax-signers-peakvault-1.28.8-stable.261204194528.tgz}
 
-  '@hiveio/wax@1.28.8-stable.261028191145':
-    resolution: {integrity: sha1-FT9OHciWwgkExNyutr7xtQRs9Oo=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax/-/@hiveio/wax-1.28.8-stable.261028191145.tgz}
+  '@hiveio/wax@1.28.8-stable.261204194528':
+    resolution: {integrity: sha1-O+jScaNPIXwLTZ9GLJv4JK23Klo=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax/-/@hiveio/wax-1.28.8-stable.261204194528.tgz}
     engines: {node: '>=24'}
 
   '@hiveio/workerbee@1.28.4-rc1-stable.261029021233':
@@ -11877,14 +11877,14 @@ snapshots:
 
   '@hiveio/beekeeper@1.28.9-rc0-stable.261107004332': {}
 
-  '@hiveio/hb-auth@1.28.4-rc0-stable.261123185133(@hiveio/wax@1.28.8-stable.261028191145)':
+  '@hiveio/hb-auth@1.28.4-rc0-stable.261123185133(@hiveio/wax@1.28.8-stable.261204194528)':
     dependencies:
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
       comlink: 4.4.2
 
-  '@hiveio/healthchecker-component@2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261028191145)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)':
+  '@hiveio/healthchecker-component@2.0.3-stable.261120204600(@hiveio/wax@1.28.8-stable.261204194528)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)':
     dependencies:
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       tailwindcss: 4.3.3
@@ -11895,41 +11895,41 @@ snapshots:
       '@noble/hashes': 1.4.0
       '@scure/base': 1.1.9
 
-  '@hiveio/wax-signers-beekeeper@1.28.8-stable.261028191145':
+  '@hiveio/wax-signers-beekeeper@1.28.8-stable.261204194528':
     dependencies:
       '@hiveio/beekeeper': 1.28.9-rc0-stable.261107004332
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
 
-  '@hiveio/wax-signers-external@1.28.8-stable.261028191145':
+  '@hiveio/wax-signers-external@1.28.8-stable.261204194528':
     dependencies:
       '@hiveio/beekeeper': 1.28.9-rc0-stable.261107004332
-      '@hiveio/wax': 1.28.8-stable.261028191145
-      '@hiveio/wax-signers-beekeeper': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
+      '@hiveio/wax-signers-beekeeper': 1.28.8-stable.261204194528
       zod: 4.1.13
 
-  '@hiveio/wax-signers-keychain@1.28.8-stable.261028191145':
+  '@hiveio/wax-signers-keychain@1.28.8-stable.261204194528':
     dependencies:
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
 
-  '@hiveio/wax-signers-metamask@1.28.8-stable.261028191145(webextension-polyfill@0.12.0)':
+  '@hiveio/wax-signers-metamask@1.28.8-stable.261204194528(webextension-polyfill@0.12.0)':
     dependencies:
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
       '@metamask/providers': 21.0.0(webextension-polyfill@0.12.0)
     transitivePeerDependencies:
       - supports-color
       - webextension-polyfill
 
-  '@hiveio/wax-signers-peakvault@1.28.8-stable.261028191145':
+  '@hiveio/wax-signers-peakvault@1.28.8-stable.261204194528':
     dependencies:
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
 
-  '@hiveio/wax@1.28.8-stable.261028191145':
+  '@hiveio/wax@1.28.8-stable.261204194528':
     dependencies:
       events: 3.3.0
 
-  '@hiveio/workerbee@1.28.4-rc1-stable.261029021233(patch_hash=06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de)(@hiveio/wax@1.28.8-stable.261028191145)':
+  '@hiveio/workerbee@1.28.4-rc1-stable.261029021233(patch_hash=06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de)(@hiveio/wax@1.28.8-stable.261204194528)':
     dependencies:
-      '@hiveio/wax': 1.28.8-stable.261028191145
+      '@hiveio/wax': 1.28.8-stable.261204194528
 
   '@hookform/resolvers@3.10.0(react-hook-form@7.54.2(react@19.3.1))':
     dependencies:
