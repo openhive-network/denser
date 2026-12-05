@@ -8,6 +8,13 @@ import ScrollToElement from './scroll-to-element';
 import { cn } from '@ui/lib/utils';
 import { isUrlWhitelisted } from '@hive/ui/config/lists/phishing';
 import { proxifyImageSrc } from '@ui/lib/proxify-images';
+import { getLogger } from '@ui/lib/logging';
+
+const logger = getLogger('app');
+
+// Shown in place of a body the renderer cannot handle. Its render throws on such input, and one
+// post or reply must not take the whole page down with it.
+const RENDER_FAILED_HTML = '<p><em>This content cannot be displayed.</em></p>';
 
 const RendererContainer = ({
   body,
@@ -182,7 +189,12 @@ const RendererContainer = ({
   const htmlBody = useMemo(() => {
     if (body) {
       const postContext = author || permlink ? { author, permlink } : undefined;
-      return hiveRenderer.render(body, postContext);
+      try {
+        return hiveRenderer.render(body, postContext);
+      } catch (error) {
+        logger.error(error, 'Failed to render the body of @%s/%s', author, permlink ?? '');
+        return RENDER_FAILED_HTML;
+      }
     }
   }, [hiveRenderer, body, author, permlink]);
 

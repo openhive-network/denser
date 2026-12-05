@@ -12,6 +12,15 @@ import {YoutubeEmbedder} from './embedders/YoutubeEmbedder';
 import {AccountNameValidator} from './utils/AccountNameValidator';
 import linksRe, {any as linksAny} from './utils/Links';
 
+/**
+ * Deepest element nesting that is rendered. The tree walk, xmldom's serializer and its element
+ * lookups recurse once per level, so a body of a few thousand nested tags overflowed the stack: the
+ * server at about 6000 levels, Chromium at 3000 (measured 2026-12-05). A tag that is opened again
+ * instead of closed nests in xmldom's tree, so sloppy real posts do get deep: the deepest of 1182
+ * sampled bodies was between 65 and 128 levels. The limit sits well between the two.
+ */
+const MAX_NESTING_DEPTH = 1000;
+
 /** Longest plain-text URL that is shown as an image (see linkify) */
 const MAX_LINKIFIED_IMAGE_URL_LENGTH = 2048;
 
@@ -99,7 +108,7 @@ export class HtmlDOMParser {
         this.embedder.startDocument();
 
         try {
-            const doc: Document = this.domParser.parseFromString(preprocessHtml(html), 'text/html');
+            const doc: Document = this.domParser.parseFromString(removeXmlOnlyMarkup(preprocessHtml(html)), 'text/html');
             this.traverseDOMNode(doc);
             if (this.mutate) this.postprocessDOM(doc);
 
@@ -141,11 +150,16 @@ export class HtmlDOMParser {
         if (!node || !node.childNodes) {
             return;
         }
+        if (depth > MAX_NESTING_DEPTH) {
+            throw new HtmlDOMParserError(`Elements are nested deeper than ${MAX_NESTING_DEPTH} levels`);
+        }
 
         Array.from(node.childNodes).forEach((child) => {
             const tag = (child as any).tagName ? (child as any).tagName.toLowerCase() : null;
             if (tag) {
                 this.state.htmltags.add(tag);
+                // The sanitizer reads `HREF` and `SRC` as `href` and `src`: so must the checks below.
+                lowercaseAttributeNames(child as Element);
             }
 
             if (tag === 'img') {
@@ -524,7 +538,7 @@ export class HtmlDOMParser {
      */
     private hideImagesIfNeeded(doc: Document) {
         if (this.mutate && this.options.hideImages) {
-            for (const image of Array.from(doc.getElementsByTagName('img'))) {
+            for (const image of getImages(doc)) {
                 const pre = doc.createElement('pre');
                 pre.setAttribute('class', 'image-url-only');
                 pre.appendChild(doc.createTextNode(image.getAttribute('src') || ''));
@@ -579,7 +593,7 @@ export class HtmlDOMParser {
         if (!doc) {
             return;
         }
-        Array.from(doc.getElementsByTagName('img')).forEach((node) => {
+        getImages(doc).forEach((node) => {
             const url: string = node.getAttribute('src') || '';
             if (!linksRe.local.test(url)) {
                 node.setAttribute('src', this.options.imageProxyFn(url));
@@ -628,6 +642,107 @@ export class HtmlDOMParserError extends ChainedError {
     public constructor(message?: string, cause?: Error) {
         super(message, cause);
     }
+}
+
+/**
+ * Every img element of the document, whatever the case of its tag name: xmldom keeps `<IMG>` as
+ * written, while the sanitizer, which lowercases it, keeps it as an image.
+ */
+function getImages(doc: Document): Element[] {
+    return Array.from(doc.getElementsByTagName('*')).filter((element) => element.tagName.toLowerCase() === 'img');
+}
+
+/** Renames `SRC`/`HREF`-style attributes to lowercase, as an HTML parser reads them; a lowercase one already there wins */
+function lowercaseAttributeNames(element: Element) {
+    for (const {name, value} of Array.from(element.attributes)) {
+        const lowercase = name.toLowerCase();
+        if (lowercase === name) {
+            continue;
+        }
+        element.removeAttribute(name);
+        if (!element.hasAttribute(lowercase)) {
+            element.setAttribute(lowercase, value);
+        }
+    }
+}
+
+/**
+ * Takes the constructs only an XML parser knows out of the body, before the XML parse.
+ *
+ * xmldom reads `<?...?>` and `<!DOCTYPE ...>` as nodes of their own, up to THEIR end (`?>`, or a `>`
+ * outside quotes), and the tree walk never sees what is inside. The sanitizer's HTML parser ends the
+ * same constructs at the first `>` and reads what follows as ordinary tags, so links and images written
+ * in there got past the link rules and the image proxy. xmldom also spends quadratic time on long runs
+ * of `<!` and `<?`.
+ *
+ * Each construct is handled here the way the sanitizer's parser reads it, so the rendered result of
+ * honest text does not change:
+ * - `<?...` and a doctype are removed up to the first `>`;
+ * - a CDATA section is removed up to `]]>`;
+ * - any other `<!...`, and whatever is never closed, becomes text (its `<` is escaped);
+ * - comments are left alone (PreliminarySanitizer has replaced them already).
+ * The closing `</html>` of the wrapper never counts as the end of a construct. One pass over the body.
+ */
+function removeXmlOnlyMarkup(html: string): string {
+    const limit = html.endsWith('</html>') ? html.length - '</html>'.length : html.length;
+    const nextDeclaration = forwardFinder(html, '<!');
+    const nextInstruction = forwardFinder(html, '<?');
+    const nextTagEnd = forwardFinder(html, '>');
+    const nextCdataEnd = forwardFinder(html, ']]>');
+    const parts: string[] = [];
+    let pos = 0;
+    for (;;) {
+        const declaration = nextDeclaration(pos);
+        const instruction = nextInstruction(pos);
+        const open = declaration === -1 ? instruction : instruction === -1 ? declaration : Math.min(declaration, instruction);
+        if (open === -1 || open >= limit) {
+            break;
+        }
+        let end = -1; // where the construct ends when it is removed; -1: it becomes text instead
+        if (open === instruction) {
+            end = nextTagEnd(open + 2);
+        } else if (html.startsWith('<!--', open)) {
+            parts.push(html.slice(pos, open + 4));
+            pos = open + 4;
+            continue;
+        } else if (html.startsWith('<![CDATA[', open)) {
+            const close = nextCdataEnd(open + 9);
+            end = close === -1 ? -1 : close + 2;
+        } else if (isDoctypeLike(html, open)) {
+            end = nextTagEnd(open + 2);
+        }
+        const kept = html.slice(pos, open);
+        if (end === -1 || end >= limit) {
+            parts.push(kept, '&lt;');
+            pos = open + 1;
+        } else {
+            // a `<` right before a removed construct must not join what follows it into a new one
+            parts.push(kept.endsWith('<') ? kept.slice(0, -1) + '&lt;' : kept);
+            pos = end + 1;
+        }
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/**
+ * Whether xmldom would read the `<!...` at `open` as a doctype: it does when the first token after
+ * the `<` holds "!doctype" in any case (`/!doctype/i` on a run of characters other than white space,
+ * `<`, `>`, `/` and `=`). This test is a little wider on purpose.
+ */
+function isDoctypeLike(html: string, open: number): boolean {
+    let end = open + 1;
+    while (end < html.length && !isDoctypeTokenEnd(html.charCodeAt(end))) {
+        end++;
+    }
+    return /doctype/i.test(html.slice(open + 1, end));
+}
+
+function isDoctypeTokenEnd(code: number): boolean {
+    return isHtmlSpace(code) || code === 0x3c || code === 0x3e || code === 0x2f || code === 0x3d;
 }
 
 /**

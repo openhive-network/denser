@@ -171,6 +171,85 @@ describe('HtmlDOMParser', () => {
         expect(res).to.equal(cleansed);
     });
 
+    describe('markup an XML parser and an HTML parser read differently', () => {
+        const phishy = '<div title="Link expanded to plain text; beware of a potential phishing attempt" class="phishy">';
+        const proxying = {...htmlParserOptions, imageProxyFn: (url: string) => `https://proxy.example/${url}`};
+        const render = (html: string, options = htmlParserOptions) => new HtmlDOMParser(options).parse(`<html>${html}</html>`).getParsedDocumentAsString();
+
+        it('applies the link rules to an upper-case HREF', () => {
+            const res = render('<p><a HREF="https://steewit.com/signup">sign up</a></p>');
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+        });
+
+        it('keeps one href when both cases are written, and checks that one', () => {
+            const res = render('<p><a HREF="https://steewit.com/signup" href="https://example.com/">x</a></p>');
+            expect(res).to.include('<a href="https://example.com/">x</a>');
+            expect(res).to.not.include('steewit');
+        });
+
+        it('proxies an image written with upper-case tag or attribute names', () => {
+            const res = render('<p><IMG src="https://example.com/a.png"> <img SRC="https://example.com/b.png"></p>', proxying);
+            expect(res).to.include('src="https://proxy.example/https://example.com/a.png"');
+            expect(res).to.include('src="https://proxy.example/https://example.com/b.png"');
+        });
+
+        it('sees links and images written inside a processing instruction', () => {
+            const res = render('<?x > <a href="https://steewit.com/signup">sign up</a> <img src="https://example.com/a.png"> ?> tail', proxying);
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+            expect(res).to.include('src="https://proxy.example/https://example.com/a.png"');
+            expect(res).to.not.include('<?');
+        });
+
+        it('sees links written inside a doctype', () => {
+            const res = render('<!DOCTYPE x SYSTEM "> <a href=\'https://steewit.com/signup\'>sign up</a> "> tail');
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+            expect(res).to.not.include('DOCTYPE');
+        });
+
+        it('does not let a removed construct join its neighbours into a new one', () => {
+            const res = render('<<?x>!DOCTYPE y SYSTEM "> <a href=\'https://steewit.com/signup\'>sign up</a> "> tail');
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+            const nested = render('<<?x>?y > <a href="https://steewit.com/signup">sign up</a> ?> tail');
+            expect(nested).to.include(phishy);
+            expect(nested).to.not.include('<a ');
+        });
+
+        it('removes a CDATA section and keeps other stray markup as text', () => {
+            const html = (inner: string) => `<html xmlns="http://www.w3.org/1999/xhtml">${inner}</html>`;
+            expect(render('a<![CDATA[ > <a href="https://steewit.com/signup">x</a> ]]>b')).to.equal(html('ab'));
+            expect(render('1 <3 and <!x y> z')).to.equal(html('1 &lt;3 and &lt;!x y&gt; z'));
+        });
+
+        it('makes a construct that is never closed text, without touching the wrapper', () => {
+            const html = (inner: string) => `<html xmlns="http://www.w3.org/1999/xhtml">${inner}</html>`;
+            expect(render('<p>a</p><? never closed')).to.equal(html('<p>a</p>&lt;? never closed'));
+            expect(render('<p>a</p><!DOCTYPE never closed')).to.equal(html('<p>a</p>&lt;!DOCTYPE never closed'));
+            expect(render('<p>a</p><![CDATA[ never closed')).to.equal(html('<p>a</p>&lt;![CDATA[ never closed'));
+        });
+
+        it('stays fast on long runs of declarations and instructions', () => {
+            const started = Date.now();
+            render('<!'.repeat(32000));
+            render('<?x>'.repeat(16000));
+            render('<![CDATA['.repeat(7000));
+            expect(Date.now() - started).to.be.lessThan(2000);
+        });
+
+        it('refuses elements nested deeper than the limit and renders below it', () => {
+            const nested = (levels: number) => '<b>'.repeat(levels) + 'x' + '</b>'.repeat(levels);
+            expect(render(nested(900))).to.include('x');
+            expect(() => render(nested(1100))).to.throw('Parsing error');
+            expect(() => render(nested(9000))).to.throw('Parsing error');
+            // a tag opened again instead of closed nests too
+            expect(render('<h4>x'.repeat(900) + '</h4>')).to.include('x');
+            expect(() => render('<h4>x'.repeat(1100) + '</h4>')).to.throw('Parsing error');
+        });
+    });
+
     it('should not omit text on same line as youtube link', () => {
         const testString = '<html><p>before text https://www.youtube.com/watch?v=NrS9vvNgx7I after text</p></html>';
         const htmlified = /^<html xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"><p>before text ~~~ embed:[0-9a-f]{24} NrS9vvNgx7I youtube ~~~ after text<\/p><\/html>$/;
