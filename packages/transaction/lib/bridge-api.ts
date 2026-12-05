@@ -80,8 +80,16 @@ const resolvePosts = (posts: Entry[], observer: string): Promise<Entry[]> => {
 const resolvePost = (post: Entry, observer: string): Promise<Entry> => {
   const { json_metadata: json } = post;
 
-  if (json.original_author && json.original_permlink && json.tags && json.tags[0] === 'cross-post') {
-    return getPost(json.original_author, json.original_permlink, observer)
+  // Read the original of a cross-post one level only, and never the post itself.
+  if (
+    json &&
+    json.original_author &&
+    json.original_permlink &&
+    json.tags &&
+    json.tags[0] === 'cross-post' &&
+    !(json.original_author === post.author && json.original_permlink === post.permlink)
+  ) {
+    return getPost(json.original_author, json.original_permlink, observer, false)
       .then((resp) => {
         if (resp) {
           return {
@@ -105,7 +113,8 @@ const resolvePost = (post: Entry, observer: string): Promise<Entry> => {
 export const getPost = async (
   author: string = '',
   permlink: string = '',
-  observer: string = ''
+  observer: string = '',
+  resolveCrossPost: boolean = true
 ): Promise<Entry | null> => {
   return (await getChain()).api.bridge
     .get_post({
@@ -114,7 +123,7 @@ export const getPost = async (
       observer
     })
     .then((resp) => {
-      if (resp) {
+      if (resp && resolveCrossPost) {
         return resolvePost(resp, observer);
       }
 
