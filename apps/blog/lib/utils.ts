@@ -83,8 +83,13 @@ export function extractBodySummary(body: string, stripQuotes = false) {
   return desc;
 }
 
+function nonEmptyString(value: unknown): string | undefined {
+  return typeof value === 'string' && value ? value : undefined;
+}
+
 export function getPostSummary(jsonMetadata: JsonMetadata, body: string, stripQuotes = false) {
-  const shortDescription = jsonMetadata?.description ? jsonMetadata?.description : jsonMetadata?.summary;
+  // json_metadata is client-written JSON, so the declared string types are not guaranteed at runtime.
+  const shortDescription = nonEmptyString(jsonMetadata?.description) ?? nonEmptyString(jsonMetadata?.summary);
 
   if (!shortDescription) {
     return extractBodySummary(body, stripQuotes);
