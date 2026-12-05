@@ -42,7 +42,7 @@ environment:
     store: "/opt/pnpm-store"
     fetch: ["pnpm", "fetch", "--frozen-lockfile", "--store-dir", "/opt/pnpm-store"]
     install: ["pnpm", "install", "--offline", "--frozen-lockfile", "--store-dir", "/opt/pnpm-store"]
-  fallback: "registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:a40e5a390ad1a76d09ca88866907968b006c470a1f6b0170b8354f23442c52c1"
+  fallback: "registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:e0ade0bc1145dc2ff766a86507165e8d1915c7b97dd9cdad329022c235e1a2ef"
 
 issues:
   intake_label: todo

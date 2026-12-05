@@ -31,7 +31,7 @@
 # and after .aidev/run-wallet-fixture-e2e.sh, wallet-live likewise.
 name: denser-aidev-test
 
-x-image: &image registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:a40e5a390ad1a76d09ca88866907968b006c470a1f6b0170b8354f23442c52c1
+x-image: &image registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:e0ade0bc1145dc2ff766a86507165e8d1915c7b97dd9cdad329022c235e1a2ef
 
 x-checkout: &checkout ${AIDEV_HOST_CHECKOUT:-${PWD}}:/work:ro
 
