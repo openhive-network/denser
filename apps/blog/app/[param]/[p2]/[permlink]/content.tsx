@@ -34,6 +34,7 @@ import AnimatedList from '@/blog/features/suggestions-posts/animated-tab';
 import SuggestionsList from '@/blog/features/suggestions-posts/list';
 import { useTranslation } from '@/blog/i18n/client';
 import { postContainerClasses } from '@/blog/lib/post-layout-classes';
+import { sitePath } from '@/blog/lib/site-path';
 import sorter, { SortOrder } from '@/blog/lib/sorter';
 import { DEFAULT_OBSERVER } from '@/blog/lib/utils';
 import { getBasePath } from '@ui/lib/path-utils';
@@ -902,7 +903,7 @@ const PostContent = () => {
                         <Tooltip>
                           <TooltipTrigger className="flex items-center" data-testid="comment-respons">
                             <Link
-                              href={postData.url}
+                              href={sitePath(postData.url)}
                               className="flex cursor-pointer items-center text-muted-foreground transition-colors hover:text-foreground"
                             >
                               {postData.children > 1 ? (

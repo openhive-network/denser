@@ -207,13 +207,25 @@ export class LinkSanitizer {
      */
     private isPseudoLocalUrl(url: string, urlTitle: string): boolean {
         if (url.indexOf('#') === 0) return false;
-        if (urlTitle.toLowerCase().indexOf(this.topLevelsBaseDomain) === -1) return false;
+        if (LinkSanitizer.visibleText(urlTitle).indexOf(this.topLevelsBaseDomain) === -1) return false;
 
         // Compare the host the browser will open, not the URL text: "https://hive.blog.evil.com"
         // and "https://hive.blog@evil.com" contain the base domain but lead elsewhere.
         const host = urlHost(url, this.baseUrl.href);
         if (host === null) return true;
         return host !== this.topLevelsBaseDomain && !host.endsWith(`.${this.topLevelsBaseDomain}`);
+    }
+
+    /**
+     * The text as a reader sees it, for the comparison above: compatibility forms folded (NFKC, e.g.
+     * full-width letters), characters that are not displayed removed (soft hyphen, zero-width and
+     * joiner characters, bidi controls, variation selectors, BOM), lower case.
+     */
+    private static visibleText(text: string): string {
+        return text
+            .normalize('NFKC')
+            .replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g, '')
+            .toLowerCase();
     }
 
     private validate(o: LinkSanitizerOptions) {

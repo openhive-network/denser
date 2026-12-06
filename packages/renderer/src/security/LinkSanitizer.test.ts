@@ -26,6 +26,20 @@ describe('LinkSanitizer', () => {
         expect(sanitizedLink).to.equal(false);
     });
 
+    it('should see the base domain in a link text through characters that are not displayed', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        for (const hidden of ['\u00AD', '\u200B', '\u2060', '\u200D', '\uFEFF']) {
+            expect(linkSanitizer.sanitizeLink('https://example.com/x', `https://wallet.hive${hidden}.blog/transfer`)).to.equal(false);
+        }
+        // full-width letters and dot are folded as well
+        expect(linkSanitizer.sanitizeLink('https://example.com/x', '\uFF48\uFF49\uFF56\uFF45\uFF0E\uFF42\uFF4C\uFF4F\uFF47')).to.equal(false);
+        // a link that does lead to the base domain keeps such a text
+        expect(linkSanitizer.sanitizeLink('https://hive.blog/x', 'hive\u00AD.blog')).to.equal('https://hive.blog/x');
+        // other texts are not affected
+        expect(linkSanitizer.sanitizeLink('https://example.com/x', 'soft\u00ADhyphen')).to.equal('https://example.com/x');
+    });
+
     it('should keep an upper-case scheme instead of prepending another one', () => {
         const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
 

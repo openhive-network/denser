@@ -231,6 +231,15 @@ export class TagTransformingSanitizer {
                         attys.rel = this.options.addNofollowToLinks ? 'nofollow noopener' : 'noopener';
                         // attys.title = this.localization.phishingWarning;
                         attys.target = this.options.addTargetBlankToLinks ? '_blank' : '_self';
+                    } else {
+                        // A link that stays on the site (or has no href) keeps no author-written rel:
+                        // rel="opener" would hand the opened page this tab. target only as _blank.
+                        delete attys.rel;
+                        if (attys.target === '_blank') {
+                            attys.rel = 'noopener';
+                        } else {
+                            delete attys.target;
+                        }
                     }
                     if (href && this.options.addExternalCssClassToMatchingLinksFn(href)) {
                         attys.class = this.options.cssClassForExternalLinks ? this.options.cssClassForExternalLinks : '';

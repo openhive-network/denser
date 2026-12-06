@@ -53,6 +53,21 @@ describe('TagTransformingSanitizer', () => {
                 expected: '<a id="anchor" class="internal">Example</a>'
             },
             {
+                description: 'should drop an author-written rel and a named target on an internal link',
+                input: '<a href="https://engrave.dev" rel="opener" target="hivewallet">Example</a>',
+                expected: '<a href="https://engrave.dev" class="internal">Example</a>'
+            },
+            {
+                description: 'should keep target _blank on an internal link, with rel noopener only',
+                input: '<a href="https://engrave.dev" target="_blank" rel="opener">Example</a>',
+                expected: '<a href="https://engrave.dev" target="_blank" rel="noopener" class="internal">Example</a>'
+            },
+            {
+                description: 'should drop rel and target on a link with no href',
+                input: '<a id="anchor" rel="opener" target="_top">Example</a>',
+                expected: '<a id="anchor" class="internal">Example</a>'
+            },
+            {
                 description: 'should trim href',
                 input: '<a href=" https://engrave.dev ">Example</a>',
                 expected: '<a href="https://engrave.dev" class="internal">Example</a>'

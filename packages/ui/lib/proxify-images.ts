@@ -41,8 +41,9 @@ export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'm
     return '';
   }
 
-  // Skip already-proxified URLs (ones that already have /p/ hash format)
-  if (url.startsWith(`${proxyBase}/p/`)) {
+  // Skip already-proxified URLs (ones that already have /p/ hash format). Only a single URL: a
+  // string with white space would be read as several srcset candidates where it is used as one.
+  if (url.startsWith(`${proxyBase}/p/`) && !/\s/.test(url)) {
     return url; // Return as-is, already proxified
   }
 
@@ -84,7 +85,8 @@ export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'm
   const qs = querystring.stringify(options);
   const tokenSuffix = token ? '&token=' + encodeURIComponent(token) : '';
 
-  if (pHash) {
+  // The hash is re-used only when it is one (base58); other text after /p/ is encoded like any URL
+  if (pHash && /^[1-9A-HJ-NP-Za-km-z]+$/.test(pHash)) {
     // Don't add .png extension for Hive images, let the image hoster decide
     return `${proxyBase}/p/${pHash}?${qs}${tokenSuffix}`;
   }

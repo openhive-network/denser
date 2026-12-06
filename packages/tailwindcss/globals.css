@@ -204,6 +204,10 @@
 
 #articleBody .videoWrapper,
 .prose .videoWrapper {
+  /* The box has no height of its own (the padding gives the 16:9 area for the absolutely placed
+     embed). Authors may use the class too: anything else they put inside must not flow out of the
+     box and over what follows the post body. */
+  overflow: hidden;
   position: relative;
   width: 100%;
   height: 0;
