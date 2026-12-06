@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLogger } from '@ui/lib/logging';
+import { useTranslation } from '@/blog/i18n/client';
 import type { RenderBodyOptions } from '../lib/render-body';
 
 const logger = getLogger('app');
@@ -8,6 +9,10 @@ type RenderBodyModule = typeof import('../lib/render-body');
 
 // Loaded on first use, so the renderer stays out of the page's initial JS.
 let renderBodyModule: RenderBodyModule | undefined;
+
+function escapeHtmlText(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
 
 async function loadRenderBody(): Promise<RenderBodyModule> {
   renderBodyModule ??= await import('../lib/render-body');
@@ -42,14 +47,30 @@ export function useClientRenderedBody(
     };
   }, [body, loaded]);
 
-  const html = useMemo(
-    () =>
-      body && loaded && renderBodyModule
-        ? renderBodyModule.renderBody(body, { author, permlink, mainPost, communityDescription, proxyAuthToken })
-        : undefined,
+  const { t } = useTranslation('common_blog');
+  const renderFailedHtml = `<p><em>${escapeHtmlText(t('post_content.body.render_failed'))}</em></p>`;
+
+  const html = useMemo(() => {
+    if (!body || !loaded || !renderBodyModule) return undefined;
+    try {
+      return renderBodyModule.renderBody(body, { author, permlink, mainPost, communityDescription, proxyAuthToken });
+    } catch (error) {
+      // The renderer throws on some input; one body must not take the whole page down with it.
+      logger.error(error, 'Failed to render the body of @%s/%s', author, permlink ?? '');
+      return renderFailedHtml;
+    }
     // highlighterLoads: render again once the highlighter has loaded
-    [body, loaded, author, permlink, mainPost, communityDescription, proxyAuthToken, highlighterLoads]
-  );
+  }, [
+    body,
+    loaded,
+    author,
+    permlink,
+    mainPost,
+    communityDescription,
+    proxyAuthToken,
+    highlighterLoads,
+    renderFailedHtml
+  ]);
   const awaitsHighlighter = useMemo(() => Boolean(html && renderBodyModule?.awaitsSyntaxHighlighter(html)), [html]);
 
   useEffect(() => {

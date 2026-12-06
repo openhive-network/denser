@@ -674,7 +674,8 @@
       "the_link_youve_clicked": "클릭한 링크는 다음 웹사이트로 연결됩니다:",
       "we_are_just_verifying": "계속 진행할지 확인하는 중입니다.",
       "open_link": "링크 열기",
-      "content_hidden_compromised": "콘텐츠 숨김: 이 계정은 탈취되었을 가능성이 있는 계정 목록에 있습니다. 피싱과 사기에 주의하세요."
+      "content_hidden_compromised": "콘텐츠 숨김: 이 계정은 탈취되었을 가능성이 있는 계정 목록에 있습니다. 피싱과 사기에 주의하세요.",
+      "render_failed": "이 콘텐츠는 표시할 수 없습니다."
     },
     "footer": {
       "and_more": "외 {{value}}명",

@@ -3,6 +3,15 @@ import badDomainList from './bad-domains';
 // Base used to resolve relative links ("/@user", "#anchor") so that they get a harmless host.
 const RELATIVE_BASE = 'https://relative.invalid/';
 
+/** `host` without trailing dots. A loop, not /\.+$/: that expression takes quadratic time on a long run of dots. */
+function stripTrailingDots(host: string): string {
+    let end = host.length;
+    while (end > 0 && host.charCodeAt(end - 1) === 0x2e) {
+        end--;
+    }
+    return host.slice(0, end);
+}
+
 /**
  * Returns the host a browser will open for this URL, or null if the URL cannot be parsed.
  *
@@ -15,7 +24,7 @@ const RELATIVE_BASE = 'https://relative.invalid/';
  */
 export function urlHost(url: string, base: string = RELATIVE_BASE): string | null {
     try {
-        return new URL(url, base).hostname.toLowerCase().replace(/\.+$/, '');
+        return stripTrailingDots(new URL(url, base).hostname.toLowerCase());
     } catch {
         return null;
     }

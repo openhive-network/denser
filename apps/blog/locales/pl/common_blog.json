@@ -698,7 +698,8 @@
       "the_link_youve_clicked": "Link, na który kliknąłeś, przeniesie Cię na następującą stronę internetową:",
       "we_are_just_verifying": "Właśnie sprawdzamy, czy chcesz kontynuować.",
       "open_link": "Otwórz Link",
-      "content_hidden_compromised": "Treść ukryta: to konto jest na liście potencjalnie przejętych kont. Uważaj na phishing i oszustwa."
+      "content_hidden_compromised": "Treść ukryta: to konto jest na liście potencjalnie przejętych kont. Uważaj na phishing i oszustwa.",
+      "render_failed": "Nie można wyświetlić tej treści."
     },
     "footer": {
       "and_more": "i {{value}} więcej",

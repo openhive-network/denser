@@ -16,12 +16,10 @@ ausbit.dev
 blocktrades.us
 buymeberries.com
 cardauctionz.com
-cinetv.blog
 cryptobrewmaster.io
 crypto-shots.io
 curangel.com
 dblog.org
-d.buzz
 dcity.io
 dcrops.com
 dlease.io
@@ -50,14 +48,12 @@ hive-engine.com
 hivefe.st
 hive.io
 hive-keychain.com
-hiveland.live
 hivelist.io
 hiveonboard.com
 hivepay.io
 hive.pizza
 hiveposh.com
 hiveprojects.io
-hive-roller.com
 hiverss.com
 hivesearcher.com
 hivesigner.com
@@ -73,7 +69,6 @@ leodex.io
 leofi.io
 leofinance.io
 liketu.org
-lmac.gallery
 lucksacks.com
 monstermarket.io
 neoxian.city
@@ -87,7 +82,6 @@ peakmonsters.com
 pinmapple.com
 podping.cloud
 podping.org
-proofofbrain.blog
 rabona.io
 risingstargame.com
 spk.network
@@ -102,10 +96,8 @@ travelfeed.io
 tribaldex.com
 truvvl.com
 usehive.com
-vimm.tv
 vybrainium.com
 waivio.com
-whive.network
 whyhive.co
 `
   .trim()

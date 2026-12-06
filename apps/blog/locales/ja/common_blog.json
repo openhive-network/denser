@@ -674,7 +674,8 @@
       "the_link_youve_clicked": "クリックしたリンクは次のウェブサイトに移動します:",
       "we_are_just_verifying": "続行してよいか確認させてください。",
       "open_link": "リンクを開く",
-      "content_hidden_compromised": "コンテンツは非表示です。このアカウントは乗っ取られた可能性のあるアカウントのリストに載っています。フィッシングや詐欺に注意してください。"
+      "content_hidden_compromised": "コンテンツは非表示です。このアカウントは乗っ取られた可能性のあるアカウントのリストに載っています。フィッシングや詐欺に注意してください。",
+      "render_failed": "このコンテンツは表示できません。"
     },
     "footer": {
       "and_more": "他{{value}}件",

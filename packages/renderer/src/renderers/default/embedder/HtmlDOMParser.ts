@@ -18,6 +18,18 @@ const LITE_DID_PREFIX = 'did:lite:';
 // @hiveio/lite-account's LITE_NAME_PATTERN (isValidLiteName).
 const LITE_NAME_PATTERN = /^(?=.{3,16}$)[a-z][a-z0-9-]+[a-z0-9](\.[a-z][a-z0-9-]+[a-z0-9])*$/;
 
+/**
+ * Deepest element nesting that is rendered. The tree walk, xmldom's serializer and its element
+ * lookups recurse once per level, so a body of a few thousand nested tags overflowed the stack: the
+ * server at about 6000 levels, Chromium at 3000 (measured 2026-12-05). A tag that is opened again
+ * instead of closed nests in xmldom's tree, so sloppy real posts do get deep: the deepest of 1182
+ * sampled bodies was between 65 and 128 levels. The limit sits well between the two.
+ */
+const MAX_NESTING_DEPTH = 1000;
+
+/** Longest plain-text URL that is shown as an image (see linkify) */
+const MAX_LINKIFIED_IMAGE_URL_LENGTH = 2048;
+
 export class HtmlDOMParser {
     private options: HtmlDOMParserOptions;
     private localization: LocalizationOptions;
@@ -39,6 +51,9 @@ export class HtmlDOMParser {
     private imageHints = new Map<string, RenderedImageHints>();
     private mutate = true;
     private parsedDocument: Document | undefined = undefined;
+    // above 0 while the content of an iframe element is walked
+    private iframeDepth = 0;
+    private dropUnescapedNodes = true;
 
     public constructor(options: HtmlDOMParserOptions, localization: LocalizationOptions = Localization.DEFAULT) {
         HtmlDOMParser.validate(options);
@@ -79,6 +94,16 @@ export class HtmlDOMParser {
     }
 
     /**
+     * Whether the tree walk drops what xmldom writes back unescaped (see UNESCAPED_NODE_TYPES and
+     * emptyScriptText). On by default. A renderer that does not run the sanitizer on the result
+     * turns it off: no second parser reads the result then, and SecurityChecker reports its script tags.
+     */
+    public setDropUnescapedNodes(drop: boolean): HtmlDOMParser {
+        this.dropUnescapedNodes = drop;
+        return this;
+    }
+
+    /**
      * Parses HTML content and processes it for embedded content, links, images, and tags.
      *
      * @param html - The HTML string to parse
@@ -101,8 +126,10 @@ export class HtmlDOMParser {
         };
         this.imageHints = new Map();
 
+        this.embedder.startDocument();
+
         try {
-            const doc: Document = this.domParser.parseFromString(preprocessHtml(html), 'text/html');
+            const doc: Document = this.domParser.parseFromString(removeXmlOnlyMarkup(preprocessHtml(html)), 'text/html');
             this.traverseDOMNode(doc);
             if (this.mutate) this.postprocessDOM(doc);
 
@@ -149,19 +176,40 @@ export class HtmlDOMParser {
         if (!node || !node.childNodes) {
             return;
         }
+        if (depth > MAX_NESTING_DEPTH) {
+            throw new HtmlDOMParserError(`Elements are nested deeper than ${MAX_NESTING_DEPTH} levels`);
+        }
 
         Array.from(node.childNodes).forEach((child) => {
+            if (this.dropUnescapedNodes && UNESCAPED_NODE_TYPES.includes(child.nodeType)) {
+                node.removeChild(child);
+                return;
+            }
+
             const tag = (child as any).tagName ? (child as any).tagName.toLowerCase() : null;
             if (tag) {
                 this.state.htmltags.add(tag);
+                // The sanitizer reads `HREF` and `SRC` as `href` and `src`: so must the checks below.
+                lowercaseAttributeNames(child as Element);
             }
 
             if (tag === 'img') {
                 this.processImgTag(child as HTMLObjectElement);
             } else if (tag === 'iframe') {
+                // processIframeTag replaces the iframe by a copy. Its content is walked first, so
+                // that the copy holds only links and images the checks have seen.
+                this.iframeDepth++;
+                try {
+                    this.traverseDOMNode(child, depth + 1);
+                } finally {
+                    this.iframeDepth--;
+                }
                 this.processIframeTag(child as HTMLObjectElement);
+                return;
             } else if (tag === 'a') {
                 this.processLinkTag(child as HTMLObjectElement);
+            } else if (tag === 'script' && this.dropUnescapedNodes) {
+                emptyScriptText(child as Element);
             } else if (child.nodeName === '#text') {
                 this.processTextNode(child as HTMLObjectElement);
             }
@@ -340,6 +388,10 @@ export class HtmlDOMParser {
             if (tag === 'a') {
                 return;
             }
+            // text inside an iframe element stays as written, as before: only its links and images are checked
+            if (this.iframeDepth > 0) {
+                return;
+            }
 
             if (!child.data) {
                 return;
@@ -359,9 +411,25 @@ export class HtmlDOMParser {
                     const tempDoc = this.domParser.parseFromString(`<span>${content}</span>`);
                     const wrapper = tempDoc.childNodes[0] as Element;
                     if (wrapper && wrapper.childNodes) {
-                        Array.from(wrapper.childNodes).forEach((newChild) => {
-                            parent.insertBefore(newChild.cloneNode(true), child);
-                        });
+                        // xmldom 0.8 rebuilds the parent's whole childNodes list on every insertBefore,
+                        // so inserting n links one by one took quadratic time (seconds for a paragraph
+                        // of mentions). Its rebuild is skipped while the document's change counter is 0;
+                        // removeChild below rebuilds the list once. Without that counter (another
+                        // xmldom) this is the plain loop it was.
+                        const ownerDocument: any = parent.ownerDocument || parent;
+                        const changeCounter = ownerDocument && ownerDocument._inc;
+                        if (changeCounter) {
+                            ownerDocument._inc = 0;
+                        }
+                        try {
+                            Array.from(wrapper.childNodes).forEach((newChild) => {
+                                parent.insertBefore(newChild.cloneNode(true), child);
+                            });
+                        } finally {
+                            if (changeCounter) {
+                                ownerDocument._inc = changeCounter + 1;
+                            }
+                        }
                     }
                     parent.removeChild(child);
                 }
@@ -420,7 +488,8 @@ export class HtmlDOMParser {
     private linkify(content: string) {
         // plaintext links
         content = content.replace(linksAny('gi'), (ln) => {
-            if (linksRe.image.test(ln)) {
+            // a longer URL stays a link: no image proxy takes it, and the image test is quadratic in its length
+            if (ln.length <= MAX_LINKIFIED_IMAGE_URL_LENGTH && linksRe.image.test(ln)) {
                 this.state.images.add(ln);
                 return `<img src="${this.normalizeUrl(ln)}" alt="Embedded Image" />`;
             }
@@ -708,6 +777,25 @@ export class HtmlDOMParserError extends ChainedError {
     }
 }
 
+// Node types xmldom writes back as they were written, not escaped: CDATA section, entity reference,
+// processing instruction, comment, document type. The sanitizer shows nothing of them, and its parser
+// can read tags in them which no check here has seen, so the tree walk drops them.
+const UNESCAPED_NODE_TYPES = [4, 5, 7, 8, 10];
+
+/**
+ * xmldom also writes the text of a script element back unescaped, and it reads that text on to
+ * `</script>` where the sanitizer's parser ends the element at `</script x>` or `</SCRIPT>`: tags
+ * after that point were text here and are markup there. The sanitizer shows nothing of a script
+ * element, so its text is emptied.
+ */
+function emptyScriptText(script: Element) {
+    for (let child = script.firstChild; child; child = child.nextSibling) {
+        if (child.nodeType === 3) {
+            (child as Text).deleteData(0, (child as Text).data.length);
+        }
+    }
+}
+
 /**
  * Every img element of the document, whatever the case of its tag name: xmldom keeps `<IMG>` as
  * written, while the sanitizer, which lowercases it, keeps it as an image.
@@ -728,6 +816,85 @@ function lowercaseAttributeNames(element: Element) {
             element.setAttribute(lowercase, value);
         }
     }
+}
+
+/**
+ * Takes the constructs only an XML parser knows out of the body, before the XML parse.
+ *
+ * xmldom reads `<?...?>` and `<!DOCTYPE ...>` as nodes of their own, up to THEIR end (`?>`, or a `>`
+ * outside quotes), and the tree walk never sees what is inside. The sanitizer's HTML parser ends the
+ * same constructs at the first `>` and reads what follows as ordinary tags, so links and images written
+ * in there got past the link rules and the image proxy. xmldom also spends quadratic time on long runs
+ * of `<!` and `<?`.
+ *
+ * Each construct is handled here the way the sanitizer's parser reads it, so the rendered result of
+ * honest text does not change:
+ * - `<?...` and a doctype are removed up to the first `>`;
+ * - a CDATA section is removed up to `]]>`;
+ * - any other `<!...`, and whatever is never closed, becomes text (its `<` is escaped);
+ * - comments are left alone (PreliminarySanitizer has replaced them already).
+ * The closing `</html>` of the wrapper never counts as the end of a construct. One pass over the body.
+ */
+function removeXmlOnlyMarkup(html: string): string {
+    const limit = html.endsWith('</html>') ? html.length - '</html>'.length : html.length;
+    const nextDeclaration = forwardFinder(html, '<!');
+    const nextInstruction = forwardFinder(html, '<?');
+    const nextTagEnd = forwardFinder(html, '>');
+    const nextCdataEnd = forwardFinder(html, ']]>');
+    const parts: string[] = [];
+    let pos = 0;
+    for (;;) {
+        const declaration = nextDeclaration(pos);
+        const instruction = nextInstruction(pos);
+        const open = declaration === -1 ? instruction : instruction === -1 ? declaration : Math.min(declaration, instruction);
+        if (open === -1 || open >= limit) {
+            break;
+        }
+        let end = -1; // where the construct ends when it is removed; -1: it becomes text instead
+        if (open === instruction) {
+            end = nextTagEnd(open + 2);
+        } else if (html.startsWith('<!--', open)) {
+            parts.push(html.slice(pos, open + 4));
+            pos = open + 4;
+            continue;
+        } else if (html.startsWith('<![CDATA[', open)) {
+            const close = nextCdataEnd(open + 9);
+            end = close === -1 ? -1 : close + 2;
+        } else if (isDoctypeLike(html, open)) {
+            end = nextTagEnd(open + 2);
+        }
+        const kept = html.slice(pos, open);
+        if (end === -1 || end >= limit) {
+            parts.push(kept, '&lt;');
+            pos = open + 1;
+        } else {
+            // a `<` right before a removed construct must not join what follows it into a new one
+            parts.push(kept.endsWith('<') ? kept.slice(0, -1) + '&lt;' : kept);
+            pos = end + 1;
+        }
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/**
+ * Whether xmldom would read the `<!...` at `open` as a doctype: it does when the first token after
+ * the `<` holds "!doctype" in any case (`/!doctype/i` on a run of characters other than white space,
+ * `<`, `>`, `/` and `=`). This test is a little wider on purpose.
+ */
+function isDoctypeLike(html: string, open: number): boolean {
+    let end = open + 1;
+    while (end < html.length && !isDoctypeTokenEnd(html.charCodeAt(end))) {
+        end++;
+    }
+    return /doctype/i.test(html.slice(open + 1, end));
+}
+
+function isDoctypeTokenEnd(code: number): boolean {
+    return isHtmlSpace(code) || code === 0x3c || code === 0x3e || code === 0x2f || code === 0x3d;
 }
 
 /**
@@ -771,10 +938,114 @@ function preprocessHtml(child: string) {
  */
 function preprocessDetails(html: string): string {
     // Remove wrapping <p> from details
-    html = html.replace(/<p>\s*(<details>[\s\S]*?<\/details>)\s*<\/p>/g, '$1');
+    html = unwrapDetailsParagraphs(html);
     // Move content after details outside of it
-    html = html.replace(/(<details>[\s\S]*?<\/pre>)([\s\S]*?)(<\/details>)/g, '$1$3$2');
+    html = moveContentAfterPreOutside(html, '<details>', '</details>');
     return html;
+}
+
+/*
+ * The fix-up passes below do what one regular expression each did before. Those expressions
+ * retried a scan to the end of the body from every possible start, which took seconds to a
+ * minute on a crafted 64 KB body (quadratic or cubic time). Each function here finds the same
+ * matches, leftmost first and without overlap, in one pass over the body, and names the
+ * expression it replaces. Keep them equivalent: posts rely on the exact output.
+ */
+
+/** A forward search for `needle` that remembers its last answer; `from` must never decrease between calls. */
+function forwardFinder(html: string, needle: string): (from: number) => number {
+    let found = -2; // -2: not searched yet, -1: no further occurrence
+    return (from: number): number => {
+        if (found === -1) {
+            return -1;
+        }
+        if (found === -2 || found < from) {
+            found = html.indexOf(needle, from);
+        }
+        return found;
+    };
+}
+
+function isHtmlSpace(code: number): boolean {
+    // the characters `\s` matches
+    return (
+        code === 0x20 ||
+        (code >= 0x09 && code <= 0x0d) ||
+        code === 0xa0 ||
+        code === 0x1680 ||
+        (code >= 0x2000 && code <= 0x200a) ||
+        code === 0x2028 ||
+        code === 0x2029 ||
+        code === 0x202f ||
+        code === 0x205f ||
+        code === 0x3000 ||
+        code === 0xfeff
+    );
+}
+
+/** Index after skipping `\s*` backwards from `end`, not going below `min`. */
+function skipSpaceBackwards(html: string, end: number, min: number): number {
+    let i = end;
+    while (i > min && isHtmlSpace(html.charCodeAt(i - 1))) {
+        i--;
+    }
+    return i;
+}
+
+/** Was: html.replace(/<p>\s*(<details>[\s\S]*?<\/details>)\s*<\/p>/g, '$1') */
+function unwrapDetailsParagraphs(html: string): string {
+    const open = /<p>\s*<details>/g;
+    const close = /<\/details>\s*<\/p>/g;
+    const parts: string[] = [];
+    let pos = 0;
+    let start: RegExpExecArray | null;
+    while ((start = open.exec(html)) !== null) {
+        const detailsStart = start.index + start[0].length - '<details>'.length;
+        close.lastIndex = start.index + start[0].length;
+        const end = close.exec(html);
+        if (!end) {
+            break; // no `</details>\s*</p>` after this start, so none after any later start
+        }
+        parts.push(html.slice(pos, start.index), html.slice(detailsStart, end.index + '</details>'.length));
+        pos = end.index + end[0].length;
+        open.lastIndex = pos;
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/**
+ * Was: html.replace(/(<open>[\s\S]*?<\/pre>)([\s\S]*?)(<\/close>)/g, '$1$3$2')
+ * for <details>...</details> and <center>...</center>.
+ */
+function moveContentAfterPreOutside(html: string, openTag: string, closeTag: string): string {
+    const parts: string[] = [];
+    let pos = 0;
+    for (;;) {
+        const start = html.indexOf(openTag, pos);
+        if (start === -1) {
+            break;
+        }
+        const pre = html.indexOf('</pre>', start + openTag.length);
+        if (pre === -1) {
+            break;
+        }
+        const preEnd = pre + '</pre>'.length;
+        const close = html.indexOf(closeTag, preEnd);
+        if (close === -1) {
+            break; // nothing closes after the first </pre>, so nothing closes after a later one
+        }
+        parts.push(html.slice(pos, preEnd), closeTag, html.slice(preEnd, close));
+        pos = close + closeTag.length;
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
 }
 
 /**
@@ -796,38 +1067,216 @@ function preprocessCenter(html: string): string {
     // Step 1b: Extract </center> from paragraphs that also contain other content
     // Remarkable produces <p><img ...></center></p> when </center> follows content
     // without a blank line separating them → <p><img ...></p>\n</center>
-    html = html.replace(/(<p>(?:(?!<\/p>)[\s\S])+?)\s*<\/center>\s*<\/p>/g, '$1</p>\n</center>');
+    html = extractTrailingCenterClose(html);
 
     // Step 2: Remove wrapping <p> from self-contained center blocks
-    // Use negative lookahead to avoid matching across </p> boundaries
-    html = html.replace(/<p>\s*(<center>(?:(?!<\/p>)[\s\S])*?<\/center>)\s*<\/p>/g, '$1');
+    // (the match never crosses a </p> boundary)
+    html = unwrapCenterParagraphs(html);
 
     // Step 2b: Handle <p><inline-tags><center>content</center></inline-tags></p>
     // Remarkable generates this from e.g. **<center>text</center>** producing
     // <p><strong><center>text</center></strong></p>. Rearrange so the block-level
     // <center> is on the outside: <center><strong>text</strong></center>
-    html = html.replace(
-        /<p>\s*((?:<(?:strong|em|b|i|u|s|del|strike|span)\b[^>]*>\s*)+)<center>([\s\S]*?)<\/center>\s*((?:<\/(?:strong|em|b|i|u|s|del|strike|span)>\s*)+)<\/p>/gi,
-        '<center>$1$2$3</center>'
-    );
+    html = moveCenterOutsideInlineTags(html);
 
     // Step 3: When <center> opens inside a paragraph, extract it
     // <p>text<center>content</p> → <p>text</p>\n<center>content
     // <p><center>content</p> → <center>content
-    html = html.replace(/<p>((?:(?!<\/p>)[\s\S])*?)(<center>)/g, (_match, before, centerTag) => {
-        if (before.trim()) {
-            return `<p>${before}</p>\n${centerTag}`;
-        }
-        return centerTag;
-    });
+    html = extractCenterOpenFromParagraph(html);
 
     // Step 4: Remove orphaned </p> after <center> content (from paragraph split above)
     // <center>content</p> → <center>content (only when no <p> opens before the </p>)
-    html = html.replace(/(<center>(?:(?!<p[ >])[\s\S])*?)<\/p>/g, '$1');
+    html = removeOrphanedParagraphClose(html);
 
     // Step 5: Move content after </pre> outside of center
-    html = html.replace(/(<center>[\s\S]*?<\/pre>)([\s\S]*?)(<\/center>)/g, '$1$3$2');
+    html = moveContentAfterPreOutside(html, '<center>', '</center>');
     return html;
+}
+
+/**
+ * For the first `</p>` at `pEnd`: where the `</center>` starts that ends the text before it
+ * (whitespace aside), or -1 when that text does not end with `</center>`.
+ */
+function trailingCenterClose(html: string, pEnd: number): number {
+    const textEnd = skipSpaceBackwards(html, pEnd, 0);
+    const centerStart = textEnd - '</center>'.length;
+    return centerStart >= 0 && html.startsWith('</center>', centerStart) ? centerStart : -1;
+}
+
+/** Was: html.replace(/(<p>(?:(?!<\/p>)[\s\S])+?)\s*<\/center>\s*<\/p>/g, '$1</p>\n</center>') */
+function extractTrailingCenterClose(html: string): string {
+    const nextParagraphEnd = forwardFinder(html, '</p>');
+    const parts: string[] = [];
+    let pos = 0;
+    let from = 0;
+    let knownEnd = -1;
+    let knownCenter = -1;
+    for (;;) {
+        const start = html.indexOf('<p>', from);
+        if (start === -1) {
+            break;
+        }
+        const contentStart = start + '<p>'.length;
+        const pEnd = nextParagraphEnd(contentStart);
+        if (pEnd === -1) {
+            break; // no </p> after this <p>, so none after any later one
+        }
+        if (pEnd !== knownEnd) {
+            knownEnd = pEnd;
+            knownCenter = trailingCenterClose(html, pEnd);
+        }
+        // the paragraph must hold at least one character before its closing </center>
+        if (knownCenter > contentStart) {
+            const keepEnd = skipSpaceBackwards(html, knownCenter, contentStart + 1);
+            parts.push(html.slice(pos, keepEnd), '</p>\n</center>');
+            pos = pEnd + '</p>'.length;
+            from = pos;
+        } else {
+            from = contentStart;
+        }
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/** Was: html.replace(/<p>\s*(<center>(?:(?!<\/p>)[\s\S])*?<\/center>)\s*<\/p>/g, '$1') */
+function unwrapCenterParagraphs(html: string): string {
+    const open = /<p>\s*<center>/g;
+    const nextParagraphEnd = forwardFinder(html, '</p>');
+    const parts: string[] = [];
+    let pos = 0;
+    let knownEnd = -1;
+    let knownCenter = -1;
+    let start: RegExpExecArray | null;
+    while ((start = open.exec(html)) !== null) {
+        const centerStart = start.index + start[0].length - '<center>'.length;
+        const contentStart = start.index + start[0].length;
+        const pEnd = nextParagraphEnd(contentStart);
+        if (pEnd === -1) {
+            break;
+        }
+        if (pEnd !== knownEnd) {
+            knownEnd = pEnd;
+            knownCenter = trailingCenterClose(html, pEnd);
+        }
+        if (knownCenter >= contentStart) {
+            parts.push(html.slice(pos, start.index), html.slice(centerStart, knownCenter + '</center>'.length));
+            pos = pEnd + '</p>'.length;
+            open.lastIndex = pos;
+        } else {
+            open.lastIndex = start.index + 1;
+        }
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/**
+ * Was: html.replace(/<p>\s*((?:<(?:strong|em|b|i|u|s|del|strike|span)\b[^>]*>\s*)+)<center>([\s\S]*?)<\/center>\s*((?:<\/(?:strong|em|b|i|u|s|del|strike|span)>\s*)+)<\/p>/gi,
+ *                    '<center>$1$2$3</center>')
+ */
+function moveCenterOutsideInlineTags(html: string): string {
+    const open = /<p>\s*((?:<(?:strong|em|b|i|u|s|del|strike|span)\b[^>]*>\s*)+)<center>/gi;
+    const close = /<\/center>\s*((?:<\/(?:strong|em|b|i|u|s|del|strike|span)>\s*)+)<\/p>/gi;
+    const parts: string[] = [];
+    let pos = 0;
+    let start: RegExpExecArray | null;
+    while ((start = open.exec(html)) !== null) {
+        const contentStart = start.index + start[0].length;
+        close.lastIndex = contentStart;
+        const end = close.exec(html);
+        if (!end) {
+            break; // no closing sequence after this start, so none after any later start
+        }
+        parts.push(html.slice(pos, start.index), '<center>', start[1], html.slice(contentStart, end.index), end[1], '</center>');
+        pos = end.index + end[0].length;
+        open.lastIndex = pos;
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/**
+ * Was: html.replace(/<p>((?:(?!<\/p>)[\s\S])*?)(<center>)/g, (_match, before, centerTag) =>
+ *          before.trim() ? `<p>${before}</p>\n${centerTag}` : centerTag)
+ */
+function extractCenterOpenFromParagraph(html: string): string {
+    const nextParagraphEnd = forwardFinder(html, '</p>');
+    const nextCenter = forwardFinder(html, '<center>');
+    const parts: string[] = [];
+    let pos = 0;
+    let from = 0;
+    for (;;) {
+        const start = html.indexOf('<p>', from);
+        if (start === -1) {
+            break;
+        }
+        const contentStart = start + '<p>'.length;
+        const center = nextCenter(contentStart);
+        if (center === -1) {
+            break; // no <center> after this <p>, so none after any later one
+        }
+        const pEnd = nextParagraphEnd(contentStart);
+        if (pEnd !== -1 && pEnd < center) {
+            // this paragraph ends before the next <center>; so does every <p> opened inside it
+            from = pEnd + '</p>'.length;
+            continue;
+        }
+        const before = html.slice(contentStart, center);
+        parts.push(html.slice(pos, start), before.trim() ? `<p>${before}</p>\n<center>` : '<center>');
+        pos = center + '<center>'.length;
+        from = pos;
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
+}
+
+/** Was: html.replace(/(<center>(?:(?!<p[ >])[\s\S])*?)<\/p>/g, '$1') */
+function removeOrphanedParagraphClose(html: string): string {
+    const nextParagraphEnd = forwardFinder(html, '</p>');
+    const nextOpenWithSpace = forwardFinder(html, '<p ');
+    const nextOpenBare = forwardFinder(html, '<p>');
+    const parts: string[] = [];
+    let pos = 0;
+    let from = 0;
+    for (;;) {
+        const start = html.indexOf('<center>', from);
+        if (start === -1) {
+            break;
+        }
+        const contentStart = start + '<center>'.length;
+        const pEnd = nextParagraphEnd(contentStart);
+        if (pEnd === -1) {
+            break; // no </p> after this <center>, so none after any later one
+        }
+        const a = nextOpenWithSpace(contentStart);
+        const b = nextOpenBare(contentStart);
+        const opens = a === -1 ? b : b === -1 ? a : Math.min(a, b);
+        if (opens !== -1 && opens < pEnd) {
+            from = contentStart; // a paragraph opens first: the </p> is not orphaned
+            continue;
+        }
+        parts.push(html.slice(pos, pEnd));
+        pos = pEnd + '</p>'.length;
+        from = pos;
+    }
+    if (pos === 0) {
+        return html;
+    }
+    parts.push(html.slice(pos));
+    return parts.join('');
 }
 
 /** Result of extracting content from a div tag */
