@@ -220,6 +220,13 @@ export class TagTransformingSanitizer {
                         href = href.trim();
                         attys.href = href;
                     }
+                    // The last check of every link that is written. A link the link rules refuse is
+                    // turned into text before the sanitizer runs; one that reaches this point some
+                    // other way keeps its text and loses everything else.
+                    if (href && this.options.isLinkAllowedFn && !this.options.isLinkAllowedFn(href)) {
+                        const retTagOnRefusedLink: sanitize.Tag = {tagName, attribs: {}};
+                        return retTagOnRefusedLink;
+                    }
                     if (href && !this.options.isLinkSafeFn(href)) {
                         attys.rel = this.options.addNofollowToLinks ? 'nofollow noopener' : 'noopener';
                         // attys.title = this.localization.phishingWarning;
@@ -249,6 +256,7 @@ export class TagTransformingSanitizer {
         ow(o.cssClassForExternalLinks, 'TagsSanitizerOptions.cssClassForExternalLinks', ow.optional.string);
         ow(o.noImage, 'TagsSanitizerOptions.noImage', ow.boolean);
         ow(o.isLinkSafeFn, 'TagsSanitizerOptions.isLinkSafeFn', ow.function);
+        ow(o.isLinkAllowedFn, 'TagsSanitizerOptions.isLinkAllowedFn', ow.optional.function);
         ow(o.addExternalCssClassToMatchingLinksFn, 'TagsSanitizerOptions.addExternalCssClassToMatchingLinksFn', ow.function);
     }
 }
@@ -261,6 +269,7 @@ export interface TagsSanitizerOptions {
     cssClassForExternalLinks?: string;
     noImage: boolean;
     isLinkSafeFn: (url: string) => boolean;
+    isLinkAllowedFn?: (url: string) => boolean;
     addExternalCssClassToMatchingLinksFn: (url: string) => boolean;
 }
 

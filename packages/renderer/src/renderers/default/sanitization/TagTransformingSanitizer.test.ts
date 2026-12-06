@@ -15,6 +15,21 @@ const options = {
 };
 
 describe('TagTransformingSanitizer', () => {
+    describe('a link the link rules refuse', () => {
+        const refusing = {...options, isLinkAllowedFn: (url: string) => !url.includes('refused.example')};
+
+        it('keeps its text and loses its attributes', () => {
+            const sanitizer = new TagTransformingSanitizer(refusing, Localization.DEFAULT);
+            const sanitized = sanitizer.sanitize('<a href=" https://refused.example/x " title="t" id="i">text</a> <a href="https://example.com">ok</a>');
+            expect(sanitized).to.equal('<a>text</a> <a href="https://example.com" class="external">ok</a>');
+        });
+
+        it('is not asked about an anchor without a target', () => {
+            const sanitizer = new TagTransformingSanitizer({...options, isLinkAllowedFn: () => false}, Localization.DEFAULT);
+            expect(sanitizer.sanitize('<a id="anchor">Example</a>')).to.equal('<a id="anchor" class="internal">Example</a>');
+        });
+    });
+
     describe('a', () => {
         [
             {

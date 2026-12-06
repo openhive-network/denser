@@ -231,6 +231,44 @@ describe('HtmlDOMParser', () => {
             expect(render('<p>a</p><![CDATA[ never closed')).to.equal(html('<p>a</p>&lt;![CDATA[ never closed'));
         });
 
+        it('empties a script element of everything xmldom reads into it', () => {
+            const html = (inner: string) => `<html xmlns="http://www.w3.org/1999/xhtml">${inner}</html>`;
+            expect(render('a<script>var x = "<b>";</script>b')).to.equal(html('a<script></script>b'));
+            // an HTML parser ends these scripts at the first end tag, xmldom at the last one
+            for (const end of ['</script x>', '</script >', '</SCRIPT>', '</script\n>']) {
+                const inside = `${end}<a href="//steewit.com/signup">sign up</a><img src="//example.com/a.png">`;
+                expect(render(`<p>a</p><script>${inside}</script><p>b</p>`, proxying)).to.equal(html('<p>a</p><script></script><p>b</p>'));
+            }
+            const escaped = '&lt;/script x&gt;&lt;a href="//steewit.com/signup"&gt;sign up&lt;/a&gt;';
+            const foreign = render(`<SCRIPT xmlns="urn:x">${escaped}</SCRIPT>tail`);
+            expect(foreign).to.not.include('steewit');
+            expect(foreign).to.include('tail');
+            // an element xmldom reads inside a script element is checked like any other
+            const element = render('<script xmlns="urn:x"><script></script><a href="//steewit.com/signup">sign up</a></script>');
+            expect(element).to.include(phishy);
+            expect(element).to.not.include('<a ');
+        });
+
+        it('stays fast on long runs of script elements', () => {
+            const started = Date.now();
+            render('<script/>'.repeat(7000));
+            render('<script>x</script>'.repeat(3500));
+            expect(Date.now() - started).to.be.lessThan(2000);
+        });
+
+        it('checks links and images inside an iframe element before the iframe is copied', () => {
+            const inside = '<a href="https://steewit.com/signup">sign up</a><img src="https://example.com/a.png">see @alice';
+            const res = render(`<iframe src="https://example.com/x">${inside}</iframe>`, proxying);
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+            expect(res).to.include('src="https://proxy.example/https://example.com/a.png"');
+            // the text inside stays as written
+            expect(res).to.include('see @alice</iframe>');
+            const nested = render(`<iframe src="https://example.com/x"><b><iframe src="https://example.com/y">${inside}</iframe></b></iframe>`, proxying);
+            expect(nested).to.include(phishy);
+            expect(nested).to.not.include('<a ');
+        });
+
         it('stays fast on long runs of declarations and instructions', () => {
             const started = Date.now();
             render('<!'.repeat(32000));

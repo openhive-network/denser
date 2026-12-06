@@ -24,11 +24,15 @@ const safeOrigins = new Set(
     .filter((o): o is string => o !== null)
 );
 
+// Stands for this site when a relative link is resolved.
+const SITE_PLACEHOLDER_ORIGIN = 'https://site.invalid';
+
 function isLinkSafe(url: string): boolean {
-  if (url.startsWith('#')) return true;
-  if (url.startsWith('/') && !url.startsWith('//')) return true;
   try {
-    return safeOrigins.has(new URL(url).origin);
+    // Resolved the way a browser does it: "/\host/path" and "/<tab>/host/path" begin with one slash
+    // and still leave the site.
+    const { origin } = new URL(url, SITE_PLACEHOLDER_ORIGIN);
+    return origin === SITE_PLACEHOLDER_ORIGIN || safeOrigins.has(origin);
   } catch {
     return false;
   }

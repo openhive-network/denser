@@ -44,6 +44,9 @@ export class HtmlDOMParser {
     private state: State;
     private mutate = true;
     private parsedDocument: Document | undefined = undefined;
+    // above 0 while the content of an iframe element is walked
+    private iframeDepth = 0;
+    private dropUnescapedNodes = true;
 
     public constructor(options: AssetEmbedderOptions, localization: LocalizationOptions = Localization.DEFAULT) {
         AssetEmbedder.validate(options);
@@ -80,6 +83,16 @@ export class HtmlDOMParser {
 
     public setMutateEnabled(mutate: boolean): HtmlDOMParser {
         this.mutate = mutate;
+        return this;
+    }
+
+    /**
+     * Whether the tree walk drops what xmldom writes back unescaped (see UNESCAPED_NODE_TYPES and
+     * emptyScriptText). On by default. A renderer that does not run the sanitizer on the result
+     * turns it off: no second parser reads the result then, and SecurityChecker reports its script tags.
+     */
+    public setDropUnescapedNodes(drop: boolean): HtmlDOMParser {
+        this.dropUnescapedNodes = drop;
         return this;
     }
 
@@ -155,6 +168,11 @@ export class HtmlDOMParser {
         }
 
         Array.from(node.childNodes).forEach((child) => {
+            if (this.dropUnescapedNodes && UNESCAPED_NODE_TYPES.includes(child.nodeType)) {
+                node.removeChild(child);
+                return;
+            }
+
             const tag = (child as any).tagName ? (child as any).tagName.toLowerCase() : null;
             if (tag) {
                 this.state.htmltags.add(tag);
@@ -165,9 +183,20 @@ export class HtmlDOMParser {
             if (tag === 'img') {
                 this.processImgTag(child as HTMLObjectElement);
             } else if (tag === 'iframe') {
+                // processIframeTag replaces the iframe by a copy. Its content is walked first, so
+                // that the copy holds only links and images the checks have seen.
+                this.iframeDepth++;
+                try {
+                    this.traverseDOMNode(child, depth + 1);
+                } finally {
+                    this.iframeDepth--;
+                }
                 this.processIframeTag(child as HTMLObjectElement);
+                return;
             } else if (tag === 'a') {
                 this.processLinkTag(child as HTMLObjectElement);
+            } else if (tag === 'script' && this.dropUnescapedNodes) {
+                emptyScriptText(child as Element);
             } else if (child.nodeName === '#text') {
                 this.processTextNode(child as HTMLObjectElement);
             }
@@ -343,6 +372,10 @@ export class HtmlDOMParser {
                 return;
             }
             if (tag === 'a') {
+                return;
+            }
+            // text inside an iframe element stays as written, as before: only its links and images are checked
+            if (this.iframeDepth > 0) {
                 return;
             }
 
@@ -641,6 +674,25 @@ export interface State {
 export class HtmlDOMParserError extends ChainedError {
     public constructor(message?: string, cause?: Error) {
         super(message, cause);
+    }
+}
+
+// Node types xmldom writes back as they were written, not escaped: CDATA section, entity reference,
+// processing instruction, comment, document type. The sanitizer shows nothing of them, and its parser
+// can read tags in them which no check here has seen, so the tree walk drops them.
+const UNESCAPED_NODE_TYPES = [4, 5, 7, 8, 10];
+
+/**
+ * xmldom also writes the text of a script element back unescaped, and it reads that text on to
+ * `</script>` where the sanitizer's parser ends the element at `</script x>` or `</SCRIPT>`: tags
+ * after that point were text here and are markup there. The sanitizer shows nothing of a script
+ * element, so its text is emptied.
+ */
+function emptyScriptText(script: Element) {
+    for (let child = script.firstChild; child; child = child.nextSibling) {
+        if (child.nodeType === 3) {
+            (child as Text).deleteData(0, (child as Text).data.length);
+        }
     }
 }
 

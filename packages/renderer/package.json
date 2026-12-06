@@ -17,7 +17,7 @@
     "test": "TS_NODE_PROJECT=tsconfig.test.json mocha 'src/**/*.test.ts'"
   },
   "dependencies": {
-    "@xmldom/xmldom": "0.8.10",
+    "@xmldom/xmldom": "0.8.15",
     "ow": "0.28.2",
     "pino": "^8.17.1",
     "react-twitter-embed": "^4.0.4",
