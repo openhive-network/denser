@@ -195,6 +195,13 @@ const PostContent = () => {
       getPost(postData?.json_metadata.original_author, postData?.json_metadata.original_permlink, observer),
     enabled: crossedPost
   });
+  // A cross-post shows the body of another post under that post's author. The compromised-accounts
+  // list and the muting of that post apply to the body it lends, not only those of the cross-poster.
+  const bodyAuthor = crossPostData?.author ?? postData?.author ?? '';
+  const compromisedBodyAuthor =
+    compromisedAuthor || (!!crossPostData?.author && compromisedAccounts.includes(crossPostData.author));
+  const hiddenByDefault =
+    (postData?.stats?.gray ?? false) || (crossPostData?.stats?.gray ?? false) || compromisedBodyAuthor;
 
   const { data: suggestionData } = useQuery({
     queryKey: ['suggestions', author, permlink, observer],
@@ -453,8 +460,8 @@ const PostContent = () => {
   };
 
   useEffect(() => {
-    setMutedPost((postData?.stats?.gray ?? false) || compromisedAuthor);
-  }, [postData?.stats?.gray, compromisedAuthor]);
+    setMutedPost(hiddenByDefault);
+  }, [hiddenByDefault]);
 
   // Reset comments pagination when the post changes
   useEffect(() => {
@@ -629,13 +636,13 @@ const PostContent = () => {
                 ) : (
                   <PostBodySection
                     body={postData.body}
-                    author={postData.author}
+                    author={bodyAuthor}
                     permlink={postData.permlink}
                     mainPost={postData.depth === 0}
                     crossPostBody={crossPostData?.body}
                     mutedPost={mutedPost}
-                    mutedReasons={postData.stats?.muted_reasons}
-                    compromised={compromisedAuthor}
+                    mutedReasons={crossPostData?.stats?.muted_reasons ?? postData.stats?.muted_reasons}
+                    compromised={compromisedBodyAuthor}
                     onShowMutedContent={handleShowMutedContent}
                   />
                 )}
