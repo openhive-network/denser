@@ -20,7 +20,7 @@ import { handleError } from '@ui/lib/handle-error';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import DetailsCardHover from './details-card-hover';
 import PostImage from './post-img';
-import { isCardImageRestricted } from './lib/card-image';
+import { isCardGray, isCardImageRestricted } from './lib/card-image';
 import type { CardEntry } from './lib/card-entry';
 import { ReblogDialog } from './reblog-dialog';
 import { useReblogMutation } from './hooks/use-reblog-mutation';
@@ -128,7 +128,7 @@ const PostListItem = memo(
   const displayCategory = post.original_entry?.category ?? post.category;
 
   return (
-    <li data-testid="post-list-item" className={post.stats?.gray ? 'opacity-50 hover:opacity-100' : ''}>
+    <li data-testid="post-list-item" className={isCardGray(post) ? 'opacity-50 hover:opacity-100' : ''}>
       {nsfw === 'hide' ? null : (
         <Card className="mb-4 bg-background px-2 text-primary">
           {post.original_entry ? (

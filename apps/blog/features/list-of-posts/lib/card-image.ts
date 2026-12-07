@@ -1,4 +1,4 @@
-import { Entry } from '@hive/common-hiveio-packages/wax';
+import type { Entry } from '@hive/common-hiveio-packages/wax';
 import { getUserAvatarUrl } from '@ui/lib/avatar-utils';
 import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import imageUserBlocklist from '@ui/config/lists/image-user-blocklist';
@@ -33,9 +33,11 @@ export function find_first_img(post: Entry) {
       return proxifyCardImage(post.json_metadata.links[0].slice(0, post.json_metadata.links[0].length - 1));
     }
     if (post.original_entry && post.original_entry.json_metadata.images) {
+      if (isAuthorImageRestricted(post.original_entry.author)) return '';
       return proxifyCardImage(post.original_entry.json_metadata.images[0]);
     }
     if (post.original_entry && post.original_entry.json_metadata.image) {
+      if (isAuthorImageRestricted(post.original_entry.author)) return '';
       return proxifyCardImage(post.original_entry.json_metadata.image[0]);
     }
     if (post.json_metadata.image && post.json_metadata.image[0]) {
@@ -86,15 +88,26 @@ export function find_first_img(post: Entry) {
   }
 }
 
-/** Whether the post's author or blacklist status hides its card image for every viewer. */
-export function isCardImageRestricted(post: TrimmedEntry): boolean {
+function isAuthorImageRestricted(author: string): boolean {
   return (
-    post.blacklists.length > 0 ||
-    dmcaUserList.includes(post.author) ||
-    imageUserBlocklist.includes(post.author) ||
-    compromisedAccounts.includes(post.author) ||
-    userIllegalContent.includes(post.author)
+    dmcaUserList.includes(author) ||
+    imageUserBlocklist.includes(author) ||
+    compromisedAccounts.includes(author) ||
+    userIllegalContent.includes(author)
   );
+}
+
+/**
+ * Whether the post's author or blacklist status hides its card image for every viewer. A cross-post
+ * whose image comes from a restricted original has none to hide: `find_first_img` leaves it out.
+ */
+export function isCardImageRestricted(post: TrimmedEntry): boolean {
+  return post.blacklists.length > 0 || isAuthorImageRestricted(post.author);
+}
+
+/** Whether the card is grayed: its post, or the original a cross-post shares, is muted. */
+export function isCardGray(post: TrimmedEntry): boolean {
+  return Boolean(post.stats?.gray || post.original_entry?.stats?.gray);
 }
 
 function isNsfw(post: TrimmedEntry): boolean {
@@ -110,7 +123,7 @@ function isNsfw(post: TrimmedEntry): boolean {
 export function findFirstVisibleCardImage(entries: CardEntry[]): string {
   const leadingCards = entries.filter((post) => post?.author && post.permlink).slice(0, PRIORITY_IMAGE_COUNT);
   for (const post of leadingCards) {
-    if (gdprUserList.includes(post.author) || isNsfw(post) || post.stats?.gray || isCardImageRestricted(post)) {
+    if (gdprUserList.includes(post.author) || isNsfw(post) || isCardGray(post) || isCardImageRestricted(post)) {
       continue;
     }
     if (post.cardImage) return post.cardImage;

@@ -229,6 +229,7 @@ run_with_junit_fallback "$junit" blog node --test \
     apps/blog/lib/body-image-url.test.ts \
     apps/blog/lib/site-path.test.ts \
     apps/blog/features/list-of-posts/lib/card-image-src.test.ts \
+    apps/blog/features/list-of-posts/lib/card-image.test.ts \
     apps/blog/components/hooks/use-chat-token-request.test.ts \
     apps/blog/components/hooks/use-auto-retry.test.ts \
     apps/blog/features/layouts/user-profile/lib/social-links.test.ts \
