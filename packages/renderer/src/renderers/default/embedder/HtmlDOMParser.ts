@@ -1202,18 +1202,50 @@ function isTagNameTerminator(char: string): boolean {
 }
 
 /**
+ * A search for `needle` that remembers its last answer, for searches whose start moves back and forth.
+ * An answer stays valid for any `from` between the start of the search that found it and the occurrence it
+ * found, so a scan that starts again a little further on reuses it instead of scanning the body again.
+ */
+function cachedFinder(html: string, needle: string): (from: number) => number {
+    let searchedFrom = -1; // -1: not searched yet
+    let found = -1;
+    return (from: number): number => {
+        if (searchedFrom !== -1 && from >= searchedFrom && (found === -1 || from <= found)) {
+            return found;
+        }
+        searchedFrom = from;
+        found = html.indexOf(needle, from);
+        return found;
+    };
+}
+
+/** The `<div` and `</div>` searches of one pull-column pass, shared by all its column extractions. */
+interface DivTagFinders {
+    nextOpen: (from: number) => number;
+    nextClose: (from: number) => number;
+}
+
+function divTagFinders(html: string): DivTagFinders {
+    return { nextOpen: cachedFinder(html, DIV_OPEN_TAG), nextClose: cachedFinder(html, DIV_CLOSE_TAG) };
+}
+
+/**
  * Extracts content from a div tag, properly handling nested divs.
  * Returns the content between the opening tag and its matching closing tag.
  *
- * @param html - The HTML string starting with a div tag
- * @returns Object with content and the full length consumed, or null if no match
+ * @param html - The HTML string holding the div tag
+ * @param start - The position of the div tag in `html`
+ * @param finders - The div tag searches over `html`
+ * @returns Object with content and the length consumed from `start`, or null if no match
  */
-function extractDivContent(html: string): DivContentResult | null {
-    if (!html.match(/^<div[\s>]/i)) {
+function extractDivContent(html: string, start: number, finders: DivTagFinders): DivContentResult | null {
+    const divStart = /<div[\s>]/iy;
+    divStart.lastIndex = start;
+    if (!divStart.test(html)) {
         return null;
     }
 
-    const openTagEnd = html.indexOf('>');
+    const openTagEnd = html.indexOf('>', start);
     if (openTagEnd === -1) {
         return null;
     }
@@ -1223,8 +1255,8 @@ function extractDivContent(html: string): DivContentResult | null {
     const contentStart = pos;
 
     while (depth > 0 && pos < html.length) {
-        const nextOpen = html.indexOf(DIV_OPEN_TAG, pos);
-        const nextClose = html.indexOf(DIV_CLOSE_TAG, pos);
+        const nextOpen = finders.nextOpen(pos);
+        const nextClose = finders.nextClose(pos);
 
         if (nextClose === -1) {
             return null; // Malformed HTML - no closing tag
@@ -1242,7 +1274,7 @@ function extractDivContent(html: string): DivContentResult | null {
             if (depth === 0) {
                 return {
                     content: html.substring(contentStart, nextClose),
-                    length: nextClose + DIV_CLOSE_TAG_LENGTH
+                    length: nextClose + DIV_CLOSE_TAG_LENGTH - start
                 };
             }
             pos = nextClose + DIV_CLOSE_TAG_LENGTH;
@@ -1302,9 +1334,12 @@ function createColumnStartPattern(className: string): RegExp {
 /**
  * Creates a regex pattern to find the second column after the first.
  * Handles optional whitespace, empty paragraphs, and text-justify wrappers.
+ * The pattern is sticky: set its `lastIndex` to where the second column must begin.
+ * The white space around the optional `</div>` is written as `\s*(?:</div>\s*)?`: it accepts the same
+ * text as `\s*(?:</div>)?\s*` did, but a long run of white space is read once instead of once per split.
  */
 function createSecondColumnPattern(className: string): RegExp {
-    return new RegExp(`^\\s*(?:</div>)?\\s*(?:<p>\\s*</p>\\s*)*(?:<div\\s+class="text-justify"\\s*>\\s*)?<div\\s+class="${className}"\\s*>`, 'i');
+    return new RegExp(`\\s*(?:</div>\\s*)?(?:<p>\\s*</p>\\s*)*(?:<div\\s+class="text-justify"\\s*>\\s*)?<div\\s+class="${className}"\\s*>`, 'iy');
 }
 
 /**
@@ -1318,7 +1353,13 @@ const INLINE_TAGS = ['i', 'b', 'em', 'strong', 'u', 's', 'del', 'strike', 'span'
  * Attempts to find a column pair starting at the given match position.
  * @returns The column pair match or null if no valid pair found
  */
-function findColumnPair(html: string, matchStart: number, firstClass: string, secondClass: string): ColumnPairMatch | null {
+function findColumnPair(
+    html: string,
+    matchStart: number,
+    firstClass: string,
+    secondClass: string,
+    finders: DivTagFinders
+): ColumnPairMatch | null {
     // Find where the first pull div actually starts
     const pullDivStart = html.indexOf(`<div class="${firstClass}"`, matchStart);
     if (pullDivStart === -1) {
@@ -1326,43 +1367,44 @@ function findColumnPair(html: string, matchStart: number, firstClass: string, se
     }
 
     // Extract the first column content
-    const firstCol = extractDivContent(html.substring(pullDivStart));
+    const firstCol = extractDivContent(html, pullDivStart, finders);
     if (!firstCol) {
         return null;
     }
 
     // Look for the second column after the first one
     const afterFirstCol = pullDivStart + firstCol.length;
-    const remainingHtml = html.substring(afterFirstCol);
 
     // Check if second column follows
     const secondPattern = createSecondColumnPattern(secondClass);
-    if (!secondPattern.test(remainingHtml)) {
+    secondPattern.lastIndex = afterFirstCol;
+    if (!secondPattern.test(html)) {
         return null;
     }
 
     // Find where the second pull div actually starts
-    const secondPullDivOffset = remainingHtml.indexOf(`<div class="${secondClass}"`);
-    if (secondPullDivOffset === -1) {
+    const secondPullDivStart = html.indexOf(`<div class="${secondClass}"`, afterFirstCol);
+    if (secondPullDivStart === -1) {
         return null;
     }
 
-    const secondCol = extractDivContent(remainingHtml.substring(secondPullDivOffset));
+    const secondCol = extractDivContent(html, secondPullDivStart, finders);
     if (!secondCol) {
         return null;
     }
 
     // Calculate end position (including any trailing orphaned closing tags)
-    let endPos = afterFirstCol + secondPullDivOffset + secondCol.length;
+    let endPos = secondPullDivStart + secondCol.length;
 
     // Consume trailing orphaned inline closing tags and optional </div> from text-justify wrapper.
     // Pattern: optional whitespace, then any sequence of orphaned inline closing tags (e.g. </i>)
     // and optionally a </div> that closed a text-justify wrapper.
     const trailingPattern = new RegExp(
-        `^(\\s*(?:<\\/(?:${INLINE_TAGS.join('|')})>\\s*)*)(?:<\\/div>)?`,
-        'i'
+        `(\\s*(?:<\\/(?:${INLINE_TAGS.join('|')})>\\s*)*)(?:<\\/div>)?`,
+        'iy'
     );
-    const trailingMatch = html.substring(endPos).match(trailingPattern);
+    trailingPattern.lastIndex = endPos;
+    const trailingMatch = trailingPattern.exec(html);
     if (trailingMatch && trailingMatch[0].length > 0) {
         endPos += trailingMatch[0].length;
     }
@@ -1430,12 +1472,16 @@ function buildPullColumnsHtml(firstClass: string, secondClass: string, firstCont
  */
 function processPullColumnPairs(html: string, firstClass: string, secondClass: string): string {
     const firstPattern = createColumnStartPattern(firstClass);
+    const finders = divTagFinders(html);
     const parts: string[] = [];
     let lastIndex = 0;
     let match;
 
     while ((match = firstPattern.exec(html)) !== null) {
-        const columnPair = findColumnPair(html, match.index, firstClass, secondClass);
+        if (finders.nextClose(match.index) === -1) {
+            break; // no column after this point can be closed
+        }
+        const columnPair = findColumnPair(html, match.index, firstClass, secondClass, finders);
 
         if (!columnPair) {
             continue;

@@ -286,6 +286,27 @@ describe('HtmlDOMParser', () => {
             expect(render('<h4>x'.repeat(900) + '</h4>')).to.include('x');
             expect(() => render('<h4>x'.repeat(1100) + '</h4>')).to.throw('Parsing error');
         });
+
+        it('stays fast on long runs of column openers and of white space after a column', () => {
+            const started = Date.now();
+            // 900 nested column openers stay under the nesting limit and render
+            expect(render('<div class="pull-left">'.repeat(900) + 'x' + '</div>'.repeat(900))).to.include('x');
+            // 2700 openers with one closing tag are refused for their depth, after the column pass has run
+            expect(() => render('<div class="pull-left">'.repeat(2700) + '</div>')).to.throw('Parsing error');
+            // a closed column, then a long run of white space and no second column
+            expect(render('<div class="pull-left">a</div>' + ' '.repeat(60000) + 'x')).to.include('pull-left');
+            expect(Date.now() - started).to.be.lessThan(2000);
+        });
+
+        it('pairs two columns across what may stand between them, and not across anything else', () => {
+            const pair = (between: string) => render(`<div class="pull-left">L</div>${between}<div class="pull-right">R</div>`);
+            for (const between of ['', ' \n\t ', '</div>', ' </div> ', '<p></p>', ' <p> </p> <p></p> ', '</div><p></p><div class="text-justify">']) {
+                expect(pair(between), JSON.stringify(between)).to.include('class="pull-columns"');
+            }
+            for (const between of ['x', '</div></div>', '<p>x</p>', '<div class="text-justify"></div>', '<p></p></div>']) {
+                expect(pair(between), JSON.stringify(between)).to.not.include('class="pull-columns"');
+            }
+        });
     });
 
     it('should not omit text on same line as youtube link', () => {
