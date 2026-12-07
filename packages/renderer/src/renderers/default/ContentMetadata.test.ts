@@ -28,4 +28,10 @@ describe('extractContentMetadata', () => {
         expect(metadata.images).to.deep.equal(['https://example.com/a.jpg']);
         expect(metadata.usertags).to.deep.equal(['dave']);
     });
+
+    it('returns no metadata for elements nested deeper than the parser walks', () => {
+        const nested = '<div>'.repeat(1001) + '@alice #hive https://example.com/a' + '</div>'.repeat(1001);
+        expect(extractContentMetadata(nested)).to.deep.equal({hashtags: [], usertags: [], images: [], links: []});
+        expect(extractContentMetadata(`<html>${nested}</html>`)).to.deep.equal({hashtags: [], usertags: [], images: [], links: []});
+    });
 });
