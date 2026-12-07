@@ -42,6 +42,15 @@ let openRequest: AbortController | null = null;
  */
 const ACCOUNT_SETTLE_MS = 1500;
 
+/** Whether the user is on this page: a passkey sheet asked otherwise may open over another app */
+const pageInView = () => document.visibilityState !== 'hidden' && document.hasFocus();
+
+/**
+ * An ask waiting for the account field to settle, then, where the field settled while the page was
+ * out of view, for the page to come back into view
+ */
+type SettlingAsk = { ask: () => void; timer: ReturnType<typeof setTimeout>; stopWaitingForView?: () => void };
+
 /**
  * Marks a note on the account the field reads, as the passkey trouble link under it: focus moving
  * into one is the user acting on the account's last request, not settling the field
@@ -52,14 +61,14 @@ export const ACCOUNT_FIELD_NOTE_ATTRIBUTE = 'data-account-field-note';
  * The passkey unlock a safe-storage sign-in starts with, one prompt at a time: starting another,
  * for an account the user changed to, aborts the one open; closing the form aborts it and asks no
  * other. A cancel leaves the account's record in place. `failure` is why the last one failed, which a password sign-in of the account relinks.
- * An ask for an account typed in waits for the field to settle, or for the user to leave the field;
- * any other change, prompt or closing drops it.
+ * An ask for an account typed in waits for the field to settle, or for the user to leave the field,
+ * and for the page to be in view; any other change, prompt or closing drops it.
  */
 export function useLinkedPasskeyUnlock() {
   const pending = useRef<{ username: string; controller: AbortController } | null>(null);
   const failure = useRef<unknown>(null);
   const closed = useRef(false);
-  const settling = useRef<{ timer: ReturnType<typeof setTimeout>; ask: () => void } | null>(null);
+  const settling = useRef<SettlingAsk | null>(null);
   const [relinkUsername, setRelinkUsername] = useState<string | null>(null);
 
   useEffect(
@@ -71,21 +80,41 @@ export function useLinkedPasskeyUnlock() {
   );
 
   function dropSettling() {
-    if (settling.current) clearTimeout(settling.current.timer);
+    const waiting = settling.current;
     settling.current = null;
+    if (!waiting) return;
+    clearTimeout(waiting.timer);
+    waiting.stopWaitingForView?.();
   }
 
-  /** Calls `ask` once the account field has stayed unchanged for ACCOUNT_SETTLE_MS, or the user settles it */
+  /** Keeps `waiting` until the page is back in view, focused and shown, then asks it */
+  function askOnceInView(waiting: SettlingAsk) {
+    const onViewChange = () => {
+      if (settling.current === waiting && pageInView()) askSettledNow();
+    };
+    window.addEventListener('focus', onViewChange);
+    document.addEventListener('visibilitychange', onViewChange);
+    waiting.stopWaitingForView = () => {
+      window.removeEventListener('focus', onViewChange);
+      document.removeEventListener('visibilitychange', onViewChange);
+    };
+  }
+
+  /**
+   * Calls `ask` once the account field has stayed unchanged for ACCOUNT_SETTLE_MS, or the user
+   * settles it; a field settling while the page is out of view asks once the page is back in view
+   */
   function askOnceSettled(ask: () => void) {
     dropSettling();
     if (closed.current) return;
-    settling.current = {
+    const waiting: SettlingAsk = {
+      ask,
       timer: setTimeout(() => {
-        settling.current = null;
-        ask();
-      }, ACCOUNT_SETTLE_MS),
-      ask
+        if (pageInView()) askSettledNow();
+        else askOnceInView(waiting);
+      }, ACCOUNT_SETTLE_MS)
     };
+    settling.current = waiting;
   }
 
   /**
