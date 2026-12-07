@@ -1,6 +1,7 @@
 import { useTranslation } from '@/blog/i18n/client';
 import { Entry } from '@hive/common-hiveio-packages/wax';
 import { Link } from '@hive/ui';
+import { sitePath } from '@/blog/lib/site-path';
 
 const ContentLinks = ({ data, noContext }: { data: Entry; noContext: boolean }) => {
   const { t } = useTranslation('common_blog');
@@ -15,7 +16,7 @@ const ContentLinks = ({ data, noContext }: { data: Entry; noContext: boolean }) 
       </h1>
       <Link
         className="text-sm hover:text-destructive"
-        href={`${data.url}`}
+        href={sitePath(data.url)}
         data-testid="view-the-full-context"
       >
         • {t('post_content.if_comment.view_the_full_context')}

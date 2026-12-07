@@ -26,11 +26,48 @@ describe('LinkSanitizer', () => {
         expect(sanitizedLink).to.equal(false);
     });
 
+    it('should see the base domain in a link text through characters that are not displayed', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        for (const hidden of ['\u00AD', '\u200B', '\u2060', '\u200D', '\uFEFF']) {
+            expect(linkSanitizer.sanitizeLink('https://example.com/x', `https://wallet.hive${hidden}.blog/transfer`)).to.equal(false);
+        }
+        // full-width letters and dot are folded as well
+        expect(linkSanitizer.sanitizeLink('https://example.com/x', '\uFF48\uFF49\uFF56\uFF45\uFF0E\uFF42\uFF4C\uFF4F\uFF47')).to.equal(false);
+        // a link that does lead to the base domain keeps such a text
+        expect(linkSanitizer.sanitizeLink('https://hive.blog/x', 'hive\u00AD.blog')).to.equal('https://hive.blog/x');
+        // other texts are not affected
+        expect(linkSanitizer.sanitizeLink('https://example.com/x', 'soft\u00ADhyphen')).to.equal('https://example.com/x');
+    });
+
     it('should keep an upper-case scheme instead of prepending another one', () => {
         const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
 
         expect(linkSanitizer.sanitizeLink('HTTPS://example.com/x', 'example')).to.equal('HTTPS://example.com/x');
         expect(linkSanitizer.sanitizeLink('HTTPS://T.CO/IG04Mvq8bL', 'Claim Rewards')).to.equal(false);
+    });
+
+    it('should answer for a link whose text is not known as sanitizeLink does', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/'});
+
+        for (const url of ['https://example.com/x', '/@engrave', '#top', 'hive.blog/@engrave']) {
+            expect(linkSanitizer.isLinkAllowed(url), url).to.equal(true);
+        }
+        for (const url of ['https://stemitwallet.com/', '//stemitwallet.com/x', '/\\stemitwallet.com/x', 'HTTPS://T.CO/IG04Mvq8bL']) {
+            expect(linkSanitizer.isLinkAllowed(url), url).to.equal(false);
+        }
+    });
+
+    it('should let only links that stay on the site pass when links are disabled', () => {
+        const linkSanitizer = new LinkSanitizer({baseUrl: 'https://hive.blog/', disableLinks: true});
+
+        for (const url of ['/@engrave', '/trending/hive', '#top', 'https://hive.blog/@engrave']) {
+            expect(linkSanitizer.isLinkAllowed(url), url).to.equal(true);
+        }
+        const leaving = ['https://example.com/', '//example.com/', '/\\example.com/', '/\t/example.com/', 'https://hive.blog.example.com/', 'hive://sign/x'];
+        for (const url of leaving) {
+            expect(linkSanitizer.isLinkAllowed(url), url).to.equal(false);
+        }
     });
 
     it(`should prevent phishing domain`, () => {

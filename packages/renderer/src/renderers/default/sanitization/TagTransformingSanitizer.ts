@@ -250,10 +250,26 @@ export class TagTransformingSanitizer {
                         href = href.trim();
                         attys.href = href;
                     }
+                    // The last check of every link that is written. A link the link rules refuse is
+                    // turned into text before the sanitizer runs; one that reaches this point some
+                    // other way keeps its text and loses everything else.
+                    if (href && this.options.isLinkAllowedFn && !this.options.isLinkAllowedFn(href)) {
+                        const retTagOnRefusedLink: sanitize.Tag = {tagName, attribs: {}};
+                        return retTagOnRefusedLink;
+                    }
                     if (href && !this.options.isLinkSafeFn(href)) {
                         attys.rel = this.options.addNofollowToLinks ? 'nofollow noopener' : 'noopener';
                         // attys.title = this.localization.phishingWarning;
                         attys.target = this.options.addTargetBlankToLinks ? '_blank' : '_self';
+                    } else {
+                        // A link that stays on the site (or has no href) keeps no author-written rel:
+                        // rel="opener" would hand the opened page this tab. target only as _blank.
+                        delete attys.rel;
+                        if (attys.target === '_blank') {
+                            attys.rel = 'noopener';
+                        } else {
+                            delete attys.target;
+                        }
                     }
                     if (href && this.options.addExternalCssClassToMatchingLinksFn(href)) {
                         attys.class = this.options.cssClassForExternalLinks ? this.options.cssClassForExternalLinks : '';
@@ -279,6 +295,7 @@ export class TagTransformingSanitizer {
         ow(o.cssClassForExternalLinks, 'TagsSanitizerOptions.cssClassForExternalLinks', ow.optional.string);
         ow(o.noImage, 'TagsSanitizerOptions.noImage', ow.boolean);
         ow(o.isLinkSafeFn, 'TagsSanitizerOptions.isLinkSafeFn', ow.function);
+        ow(o.isLinkAllowedFn, 'TagsSanitizerOptions.isLinkAllowedFn', ow.optional.function);
         ow(o.addExternalCssClassToMatchingLinksFn, 'TagsSanitizerOptions.addExternalCssClassToMatchingLinksFn', ow.function);
     }
 }
@@ -291,6 +308,7 @@ export interface TagsSanitizerOptions {
     cssClassForExternalLinks?: string;
     noImage: boolean;
     isLinkSafeFn: (url: string) => boolean;
+    isLinkAllowedFn?: (url: string) => boolean;
     addExternalCssClassToMatchingLinksFn: (url: string) => boolean;
 }
 

@@ -690,7 +690,8 @@
       "the_link_youve_clicked": "Le lien sur lequel vous avez cliqué vous mènera au site web suivant :",
       "we_are_just_verifying": "Nous vérifions simplement que vous souhaitez continuer.",
       "open_link": "Ouvrir le lien",
-      "content_hidden_compromised": "Contenu masqué : ce compte figure sur la liste des comptes potentiellement compromis. Méfiez-vous du phishing et des arnaques."
+      "content_hidden_compromised": "Contenu masqué : ce compte figure sur la liste des comptes potentiellement compromis. Méfiez-vous du phishing et des arnaques.",
+      "render_failed": "Ce contenu ne peut pas être affiché."
     },
     "footer": {
       "and_more": "et {{value}} de plus",

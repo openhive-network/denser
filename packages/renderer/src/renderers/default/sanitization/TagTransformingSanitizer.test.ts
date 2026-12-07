@@ -15,6 +15,21 @@ const options = {
 };
 
 describe('TagTransformingSanitizer', () => {
+    describe('a link the link rules refuse', () => {
+        const refusing = {...options, isLinkAllowedFn: (url: string) => !url.includes('refused.example')};
+
+        it('keeps its text and loses its attributes', () => {
+            const sanitizer = new TagTransformingSanitizer(refusing, Localization.DEFAULT);
+            const sanitized = sanitizer.sanitize('<a href=" https://refused.example/x " title="t" id="i">text</a> <a href="https://example.com">ok</a>');
+            expect(sanitized).to.equal('<a>text</a> <a href="https://example.com" class="external">ok</a>');
+        });
+
+        it('is not asked about an anchor without a target', () => {
+            const sanitizer = new TagTransformingSanitizer({...options, isLinkAllowedFn: () => false}, Localization.DEFAULT);
+            expect(sanitizer.sanitize('<a id="anchor">Example</a>')).to.equal('<a id="anchor" class="internal">Example</a>');
+        });
+    });
+
     describe('a', () => {
         [
             {
@@ -35,6 +50,21 @@ describe('TagTransformingSanitizer', () => {
             {
                 description: 'should allow anchor links with no href',
                 input: '<a id="anchor">Example</a>',
+                expected: '<a id="anchor" class="internal">Example</a>'
+            },
+            {
+                description: 'should drop an author-written rel and a named target on an internal link',
+                input: '<a href="https://engrave.dev" rel="opener" target="hivewallet">Example</a>',
+                expected: '<a href="https://engrave.dev" class="internal">Example</a>'
+            },
+            {
+                description: 'should keep target _blank on an internal link, with rel noopener only',
+                input: '<a href="https://engrave.dev" target="_blank" rel="opener">Example</a>',
+                expected: '<a href="https://engrave.dev" target="_blank" rel="noopener" class="internal">Example</a>'
+            },
+            {
+                description: 'should drop rel and target on a link with no href',
+                input: '<a id="anchor" rel="opener" target="_top">Example</a>',
                 expected: '<a id="anchor" class="internal">Example</a>'
             },
             {

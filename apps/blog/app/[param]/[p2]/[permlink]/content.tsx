@@ -45,6 +45,7 @@ import AnimatedList from '@/blog/features/suggestions-posts/animated-tab';
 import SuggestionsList from '@/blog/features/suggestions-posts/list';
 import { Trans, useTranslation } from '@/blog/i18n/client';
 import { postContainerClasses } from '@/blog/lib/post-layout-classes';
+import { sitePath } from '@/blog/lib/site-path';
 import { useEffectiveObserver } from '@/blog/components/hooks/use-effective-observer';
 import { getBasePath } from '@ui/lib/path-utils';
 import { useQuery } from '@tanstack/react-query';
@@ -252,6 +253,13 @@ const PostContent = () => {
       getPost(postData?.json_metadata.original_author, postData?.json_metadata.original_permlink, observer),
     enabled: crossedPost
   });
+  // A cross-post shows the body of another post under that post's author. The compromised-accounts
+  // list and the muting of that post apply to the body it lends, not only those of the cross-poster.
+  const bodyAuthor = crossPostData?.author ?? postData?.author ?? '';
+  const compromisedBodyAuthor =
+    compromisedAuthor || (!!crossPostData?.author && compromisedAccounts.includes(crossPostData.author));
+  const hiddenByDefault =
+    (postData?.stats?.gray ?? false) || (crossPostData?.stats?.gray ?? false) || compromisedBodyAuthor;
 
   // The header's HiveSense probe, shared through its query key
   const { data: hiveSenseAvailable } = useQuery({
@@ -455,8 +463,8 @@ const PostContent = () => {
   };
 
   useEffect(() => {
-    setMutedPost((postData?.stats?.gray ?? false) || compromisedAuthor);
-  }, [postData?.stats?.gray, compromisedAuthor]);
+    setMutedPost(hiddenByDefault);
+  }, [hiddenByDefault]);
 
   // Reset comments pagination when the post changes
   useEffect(() => {
@@ -657,13 +665,13 @@ const PostContent = () => {
                 ) : (
                   <PostBodySection
                     body={postData.body}
-                    author={postData.author}
+                    author={bodyAuthor}
                     permlink={postData.permlink}
                     mainPost={postData.depth === 0}
                     crossPostBody={crossPostData?.body}
                     mutedPost={mutedPost}
-                    mutedReasons={postData.stats?.muted_reasons}
-                    compromised={compromisedAuthor}
+                    mutedReasons={crossPostData?.stats?.muted_reasons ?? postData.stats?.muted_reasons}
+                    compromised={compromisedBodyAuthor}
                     onShowMutedContent={handleShowMutedContent}
                   />
                 )}
@@ -1035,11 +1043,11 @@ const PostContent = () => {
                     </div>
                     {/* Share buttons */}
                     <div className="flex items-center gap-1.5 rounded-md border border-border bg-background px-2 py-1">
-                      <FacebookShare url={postData.url} />
-                      <TwitterShare title={postData.title} url={postData.url} />
-                      <LinkedInShare title={postData.title} url={postData.url} />
-                      <RedditShare title={postData.title} url={postData.url} />
-                      <SharePost path={postData.url} title={postData.title}>
+                      <FacebookShare url={sitePath(postData.url)} />
+                      <TwitterShare title={postData.title} url={sitePath(postData.url)} />
+                      <LinkedInShare title={postData.title} url={sitePath(postData.url)} />
+                      <RedditShare title={postData.title} url={sitePath(postData.url)} />
+                      <SharePost path={sitePath(postData.url)} title={postData.title}>
                         <Link2 className="h-[18px] w-[18px]" aria-hidden />
                       </SharePost>
                     </div>

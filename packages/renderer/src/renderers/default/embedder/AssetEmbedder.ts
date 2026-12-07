@@ -13,6 +13,8 @@ export class AssetEmbedder {
     private readonly options: AssetEmbedderOptions;
     private readonly localization: LocalizationOptions;
     private readonly embedders: AbstractEmbedder[];
+    /** Random per document: only markers carrying it are expanded (see AbstractEmbedder) */
+    private markerToken = '';
 
     public constructor(options: AssetEmbedderOptions, localization: LocalizationOptions) {
         AssetEmbedder.validate(options);
@@ -43,6 +45,16 @@ export class AssetEmbedder {
     }
 
     /**
+     * Starts a new document: embed markers written from now on carry a fresh random token, and
+     * insertAssets expands only those. Text that merely looks like a marker stays text.
+     */
+    public startDocument(): void {
+        const bytes = new Uint8Array(12);
+        globalThis.crypto.getRandomValues(bytes);
+        this.markerToken = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    /**
      * Processes the input string and embeds media assets like videos, music, etc.
      * Uses the configured width and height from the embedder options.
      *
@@ -68,7 +80,7 @@ export class AssetEmbedder {
      * @returns The processed string with embed markers replaced by actual embedded content
      */
     public insertMarkedEmbedsToRenderedOutput(input: string, size: {width: number; height: number}): string {
-        return AbstractEmbedder.insertAllEmbeds(this.embedders, input, size);
+        return AbstractEmbedder.insertAllEmbeds(this.embedders, input, size, this.markerToken);
     }
 
     public processTextNodeAndInsertEmbeds(node: HTMLObjectElement): {links: string[]; images: string[]} {
@@ -77,7 +89,7 @@ export class AssetEmbedder {
         for (const embedder of this.embedders) {
             const metadata = embedder.getEmbedMetadata(node);
             if (metadata) {
-                node.data = node.data.replace(metadata.url, AbstractEmbedder.getEmbedMarker(metadata.id, embedder.type));
+                node.data = node.data.replace(metadata.url, AbstractEmbedder.getEmbedMarker(metadata.id, embedder.type, this.markerToken));
                 if (metadata.image) out.images.push(metadata.image);
                 if (metadata.link) out.links.push(metadata.link);
             }

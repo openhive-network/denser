@@ -295,6 +295,29 @@ describe('DefaultRender', () => {
         expect(rendered).to.contain('https://example.org/x');
     });
 
+    [
+        `<script></script x><a href="//stemitwallet.com/x">Claim Rewards</a></script>`,
+        `text <script></script ><a href="//stemitwallet.com/x">Claim Rewards</a></script> tail`,
+        `<html><script></SCRIPT><a href="//stemitwallet.com/x">Claim Rewards</a></script></html>`,
+        `<iframe src="https://example.com/x"><a href="//stemitwallet.com/x"><img src="https://example.com/a.png"></a></iframe>`
+    ].forEach((raw) => {
+        it(`Should not link a listed domain from markup the link rules used to miss (${raw})`, () => {
+            for (const options of [defaultOptions, {...defaultOptions, doNotShowLinks: true}]) {
+                const rendered = new DefaultRenderer(options).render(raw);
+                expect(rendered).to.not.contain('<a ');
+                expect(rendered).to.not.contain('href');
+            }
+        });
+    });
+
+    it('Should keep mention and tag links if doNotShowLinks option is set to true', () => {
+        const renderer = new DefaultRenderer({...defaultOptions, doNotShowLinks: true});
+        const rendered = renderer.render('Content @noisy and #pl-nuda').trim();
+        expect(rendered).to.equal(
+            '<p>Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> and <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a></p>'
+        );
+    });
+
     it('Should keep links if doNotShowLinks option is not set', () => {
         const renderer = new DefaultRenderer(defaultOptions);
         const rendered = renderer.render(`[Docs](https://example.com/docs)`).trim();

@@ -18,7 +18,7 @@
   },
   "dependencies": {
     "@hive/ui": "workspace:*",
-    "@xmldom/xmldom": "0.8.10",
+    "@xmldom/xmldom": "0.8.15",
     "ow": "0.28.2",
     "pino": "^8.17.1",
     "remarkable": "2.0.1",

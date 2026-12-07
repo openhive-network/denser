@@ -96,7 +96,14 @@ export function extractImagesSrc(markdownContent: string, proxyAuthToken?: strin
   if (markdownContent === '') return [];
   const parser = new DOMParser();
   const renderer = proxyAuthToken ? getPreviewRenderer(proxyAuthToken) : getRenderer('');
-  const doc = parser.parseFromString(renderer.render(markdownContent), 'text/html');
+  let html: string;
+  try {
+    html = renderer.render(markdownContent);
+  } catch {
+    // a body the renderer cannot handle has no images to offer
+    return [];
+  }
+  const doc = parser.parseFromString(html, 'text/html');
   const images = doc.getElementsByTagName('img');
   const result = [];
   for (let i = 0; i < images.length; i++) {

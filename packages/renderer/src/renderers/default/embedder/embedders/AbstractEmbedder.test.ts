@@ -4,11 +4,14 @@ import {YoutubeEmbedder} from './YoutubeEmbedder';
 import {SpotifyEmbedder} from './SpotifyEmbedder';
 import {VimeoEmbedder} from './VimeoEmbedder';
 
+const TOKEN = '0123456789abcdef01234567';
+const marker = (id: string, type: string) => `~~~ embed:${TOKEN} ${id} ${type} ~~~`;
+
 describe('AbstractEmbedder', () => {
     describe('getEmbedMarker', () => {
         it('should create embed marker with correct format', () => {
-            const marker = AbstractEmbedder.getEmbedMarker('abc123', 'youtube');
-            expect(marker).to.equal('~~~ embed:abc123 youtube ~~~');
+            const marker = AbstractEmbedder.getEmbedMarker('abc123', 'youtube', TOKEN);
+            expect(marker).to.equal(`~~~ embed:${TOKEN} abc123 youtube ~~~`);
         });
     });
 
@@ -39,9 +42,9 @@ describe('AbstractEmbedder', () => {
             it(`blocks embed ID containing ${name}`, () => {
                 // Craft a malicious embed marker with dangerous character
                 const maliciousId = `dQw4w9WgXcQ${char}onclick=alert(1)`;
-                const input = `~~~ embed:${maliciousId} youtube ~~~`;
+                const input = marker(maliciousId, 'youtube');
 
-                const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+                const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
                 // The dangerous character should prevent the regex from matching,
                 // so no iframe should be created
@@ -52,8 +55,8 @@ describe('AbstractEmbedder', () => {
         });
 
         it('accepts valid alphanumeric YouTube ID', () => {
-            const input = '~~~ embed:dQw4w9WgXcQ youtube ~~~';
-            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+            const input = marker('dQw4w9WgXcQ', 'youtube');
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
             // YouTube now uses facade pattern instead of iframe
             expect(result).to.include('youtube-facade');
@@ -63,24 +66,24 @@ describe('AbstractEmbedder', () => {
         it('accepts valid ID with allowed special characters (/?=.-)', () => {
             // These characters are allowed by the pattern [\w/?=.-]+
             // Note: YouTube IDs don't contain these chars, but Spotify does
-            const input = '~~~ embed:embed/playlist/37i9dQZF1DXcBWIGoYBM5M spotify ~~~';
-            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+            const input = marker('embed/playlist/37i9dQZF1DXcBWIGoYBM5M', 'spotify');
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
             expect(result).to.include('<iframe');
             expect(result).to.include('embed/playlist/37i9dQZF1DXcBWIGoYBM5M');
         });
 
         it('accepts valid Spotify embed ID', () => {
-            const input = '~~~ embed:embed/playlist/37i9dQZF1DXcBWIGoYBM5M spotify ~~~';
-            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+            const input = marker('embed/playlist/37i9dQZF1DXcBWIGoYBM5M', 'spotify');
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
             expect(result).to.include('<iframe');
             expect(result).to.include('spotify.com/embed/playlist/37i9dQZF1DXcBWIGoYBM5M');
         });
 
         it('accepts valid Vimeo embed ID (facade)', () => {
-            const input = '~~~ embed:123456789 vimeo ~~~';
-            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+            const input = marker('123456789', 'vimeo');
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
             expect(result).to.include('vimeo-facade');
             expect(result).to.include('data-vimeo-id="123456789"');
@@ -89,12 +92,12 @@ describe('AbstractEmbedder', () => {
 
         it('handles multiple embeds with one malicious', () => {
             const input = [
-                '~~~ embed:dQw4w9WgXcQ youtube ~~~',        // valid (uses facade, not iframe)
-                '~~~ embed:abc"onclick=alert(1) youtube ~~~', // malicious
-                '~~~ embed:123456789 vimeo ~~~'            // valid (uses facade)
+                marker('dQw4w9WgXcQ', 'youtube'), // valid (uses facade, not iframe)
+                marker('abc"onclick=alert(1)', 'youtube'), // malicious
+                marker('123456789', 'vimeo') // valid (uses facade)
             ].join(' text between ');
 
-            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
             // All video providers use the facade pattern now - no live iframes at render time
             const iframeCount = (result.match(/<iframe/g) || []).length;
@@ -106,9 +109,44 @@ describe('AbstractEmbedder', () => {
             expect(result).to.include('data-vimeo-id="123456789"');
         });
 
+        it('leaves a marker without this document\'s token as text', () => {
+            const input = '<p>~~~ embed:dQw4w9WgXcQ youtube ~~~ and ~~~ embed:ffffffffffffffffffffffff dQw4w9WgXcQ youtube ~~~</p>';
+            expect(AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN)).to.equal(input);
+        });
+
+        it('expands nothing without a token', () => {
+            const input = `<p>${marker('dQw4w9WgXcQ', 'youtube')}</p>`;
+            expect(AbstractEmbedder.insertAllEmbeds(embedders, input, size, '')).to.equal(input);
+        });
+
+        it('leaves a marker of an unknown type as it is: nothing is removed', () => {
+            const inputs = [
+                `<p>${marker('abc', 'nosuchprovider')} tail</p>`,
+                `<p>${marker('abc', '')} tail</p>`,
+                `<p><a title="~~~ embed:${TOKEN} abc x">q</a> ~~~<a title="t">r</a></p>`,
+                `<ol start="~~~ embed:${TOKEN} abc x"><li>q ~~~</li></ol>`
+            ];
+            for (const input of inputs) {
+                expect(AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN)).to.equal(input);
+            }
+        });
+
+        it('does not expand a marker inside a tag', () => {
+            const input = `<p><a href="https://example.com/" title="${marker('dQw4w9WgXcQ', 'youtube')}" rel="nofollow">x</a></p>`;
+            expect(AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN)).to.equal(input);
+        });
+
+        it('expands a marker in text after one that stayed inside a tag', () => {
+            const input = `<p><a title="${marker('dQw4w9WgXcQ', 'youtube')}">x</a> ${marker('123456789', 'vimeo')}</p>`;
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
+            expect(result).to.include(`<a title="${marker('dQw4w9WgXcQ', 'youtube')}">x</a>`);
+            expect(result).to.include('data-vimeo-id="123456789"');
+            expect(result).to.not.include('youtube-facade');
+        });
+
         it('preserves text around embed markers', () => {
-            const input = 'Before text ~~~ embed:dQw4w9WgXcQ youtube ~~~ After text';
-            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size);
+            const input = `Before text ${marker('dQw4w9WgXcQ', 'youtube')} After text`;
+            const result = AbstractEmbedder.insertAllEmbeds(embedders, input, size, TOKEN);
 
             expect(result).to.include('Before text');
             expect(result).to.include('After text');

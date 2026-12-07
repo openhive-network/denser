@@ -690,7 +690,8 @@
       "the_link_youve_clicked": "Il link su cui hai cliccato ti porterà al seguente sito web:",
       "we_are_just_verifying": "Vogliamo solo verificare che tu voglia continuare.",
       "open_link": "Apri link",
-      "content_hidden_compromised": "Contenuto nascosto: questo account è nell'elenco degli account potenzialmente compromessi. Attenzione a phishing e truffe."
+      "content_hidden_compromised": "Contenuto nascosto: questo account è nell'elenco degli account potenzialmente compromessi. Attenzione a phishing e truffe.",
+      "render_failed": "Questo contenuto non può essere visualizzato."
     },
     "footer": {
       "and_more": "e altri {{value}}",

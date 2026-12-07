@@ -83,6 +83,27 @@ export class LinkSanitizer {
     }
 
     /**
+     * The check for a link whose text is not known. The sanitizer asks it about every link it
+     * writes, so a link that reaches the output without passing sanitizeLink is still refused.
+     * A link that stays on the site always passes (the renderer's own mentions and tags are such
+     * links); with links disabled no other link does.
+     */
+    public isLinkAllowed(url: string): boolean {
+        if (this.staysOnSite(url)) {
+            return true;
+        }
+        return !this.options.disableLinks && this.sanitizeLink(url, '') !== false;
+    }
+
+    private staysOnSite(url: string): boolean {
+        try {
+            return new URL(url, this.baseUrl).origin === this.baseUrl.origin;
+        } catch {
+            return false;
+        }
+    }
+
+    /**
      * Checks if a URL points to a private/internal network address.
      * In production mode, these are blocked to prevent potential information leakage.
      * In development mode (NODE_ENV !== 'production'), private network URLs are allowed.
@@ -186,13 +207,25 @@ export class LinkSanitizer {
      */
     private isPseudoLocalUrl(url: string, urlTitle: string): boolean {
         if (url.indexOf('#') === 0) return false;
-        if (urlTitle.toLowerCase().indexOf(this.topLevelsBaseDomain) === -1) return false;
+        if (LinkSanitizer.visibleText(urlTitle).indexOf(this.topLevelsBaseDomain) === -1) return false;
 
         // Compare the host the browser will open, not the URL text: "https://hive.blog.evil.com"
         // and "https://hive.blog@evil.com" contain the base domain but lead elsewhere.
         const host = urlHost(url, this.baseUrl.href);
         if (host === null) return true;
         return host !== this.topLevelsBaseDomain && !host.endsWith(`.${this.topLevelsBaseDomain}`);
+    }
+
+    /**
+     * The text as a reader sees it, for the comparison above: compatibility forms folded (NFKC, e.g.
+     * full-width letters), characters that are not displayed removed (soft hyphen, zero-width and
+     * joiner characters, bidi controls, variation selectors, BOM), lower case.
+     */
+    private static visibleText(text: string): string {
+        return text
+            .normalize('NFKC')
+            .replace(/[\u00AD\u034F\u061C\u115F\u1160\u17B4\u17B5\u180B-\u180F\u200B-\u200F\u202A-\u202E\u2060-\u206F\u3164\uFE00-\uFE0F\uFEFF\uFFA0]/g, '')
+            .toLowerCase();
     }
 
     private validate(o: LinkSanitizerOptions) {

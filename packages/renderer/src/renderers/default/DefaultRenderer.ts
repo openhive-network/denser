@@ -1,5 +1,6 @@
 import ow from 'ow';
 import {Remarkable} from 'remarkable';
+import {LinkSanitizer} from '../../security/LinkSanitizer';
 import {SecurityChecker} from '../../security/SecurityChecker';
 import {HtmlDOMParser} from './embedder/HtmlDOMParser';
 import {Localization, LocalizationOptions} from './Localization';
@@ -33,6 +34,11 @@ export class DefaultRenderer {
 
         Localization.validate(localization);
 
+        const linkSanitizer = new LinkSanitizer({
+            baseUrl: this.options.baseUrl,
+            disableLinks: this.options.doNotShowLinks
+        });
+
         this.tagTransformingSanitizer = new TagTransformingSanitizer(
             {
                 iframeWidth: this.options.assetsWidth,
@@ -43,6 +49,7 @@ export class DefaultRenderer {
                 cssClassForExternalLinks: this.options.cssClassForExternalLinks,
                 noImage: this.options.doNotShowImages,
                 isLinkSafeFn: this.options.isLinkSafeFn,
+                isLinkAllowedFn: (url: string) => linkSanitizer.isLinkAllowed(url),
                 addExternalCssClassToMatchingLinksFn: this.options.addExternalCssClassToMatchingLinksFn
             },
             localization
@@ -65,6 +72,7 @@ export class DefaultRenderer {
             },
             localization
         );
+        this.domParser.setDropUnescapedNodes(!this.options.skipSanitization);
 
         this.plugins = options.plugins || [];
     }
