@@ -49,6 +49,8 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | passkey | パスキー | unreviewed | |
 | biometric unlock | 生体認証によるロック解除 | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | パスワードマネージャー | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: 「生体認証によるロック解除をオフにする」. |
+| show password / show key (eye button) | パスワードを表示 / キーを表示 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |
+| choose account (account list button) | アカウントを選択 | unreviewed | Accessible name of the chevron opening the stored accounts (#1831). |
 | check before active-key operations | アクティブキーの操作ごとに確認する; 「パスワードまたはパスキーで確認」 | unreviewed | `active_check.*`, `password_form.active_check_*` (#1513). |
 | market / interest | マーケット / 利息 | unreviewed | |
 | this session (key badge) | このセッション | unreviewed | |

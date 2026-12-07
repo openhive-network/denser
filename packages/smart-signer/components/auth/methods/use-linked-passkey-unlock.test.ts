@@ -95,8 +95,37 @@ describe('useLinkedPasskeyUnlock', () => {
       element('account').dispatchEvent(new dom.window.FocusEvent('focusout', { relatedTarget: null, bubbles: true }));
     });
 
+  // Switching window or app: the page keeps its tab shown but loses focus
+  let pageFocused = true;
+  const leavePage = () => {
+    pageFocused = false;
+  };
+  const returnToPage = () => {
+    pageFocused = true;
+    act(() => {
+      dom.window.dispatchEvent(new dom.window.FocusEvent('focus'));
+    });
+  };
+  // Switching tab: the page is hidden as well
+  const hideTab = () => {
+    pageFocused = false;
+    Object.defineProperty(dom.window.document, 'visibilityState', { value: 'hidden', configurable: true });
+    act(() => {
+      dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+    });
+  };
+  const showTab = () => {
+    pageFocused = true;
+    Reflect.deleteProperty(dom.window.document, 'visibilityState');
+    act(() => {
+      dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+    });
+  };
+
   beforeEach(() => {
     asked = [];
+    pageFocused = true;
+    mock.method(dom.window.document, 'hasFocus', () => pageFocused);
     requests = [];
     Object.assign(globalThis, {
       unlockWithPasskeyGivingPassword: (
@@ -170,7 +199,6 @@ describe('useLinkedPasskeyUnlock', () => {
 
   it('asks at once when a tap on the form background moves focus to no element', () => {
     typeLetterByLetter('guest4test');
-    mock.method(dom.window.document, 'hasFocus', () => true);
     blurToNothing();
     assert.deepEqual(asked, ['guest4test']);
     advance(ACCOUNT_SETTLE_MS);
@@ -191,15 +219,59 @@ describe('useLinkedPasskeyUnlock', () => {
     assert.deepEqual(asked, ['guest4test']);
   });
 
-  it('waits for the field to settle when the page loses focus, as on switching tab, window or app', () => {
+  it('waits for the field to settle when the page loses focus, then for the page to have it back', () => {
     typeLetterByLetter('guest4test');
-    mock.method(dom.window.document, 'hasFocus', () => false);
+    leavePage();
     blurToNothing();
     assert.deepEqual(asked, []);
-    advance(ACCOUNT_SETTLE_MS - KEYSTROKE_MS - 1);
+    advance(ACCOUNT_SETTLE_MS);
     assert.deepEqual(asked, []);
-    advance(1);
+    returnToPage();
     assert.deepEqual(asked, ['guest4test']);
+    returnToPage();
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks a field settled while the tab is hidden once the tab is shown again', () => {
+    typeLetterByLetter('guest4test');
+    hideTab();
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, []);
+    showTab();
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks nothing on return for a field settled out of view and changed since', () => {
+    typeLetterByLetter('guest4test');
+    leavePage();
+    advance(ACCOUNT_SETTLE_MS);
+    typeAccount('guest4test1');
+    returnToPage();
+    assert.deepEqual(asked, []);
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test1']);
+  });
+
+  it('asks nothing on return for a field settled out of view once the form is closing', () => {
+    typeLetterByLetter('guest4test');
+    hideTab();
+    advance(ACCOUNT_SETTLE_MS);
+    act(() => hook.close());
+    showTab();
+    assert.deepEqual(asked, []);
+  });
+
+  it('asks nothing on return once unmounted while waiting for the page', () => {
+    typeLetterByLetter('guest4test');
+    leavePage();
+    advance(ACCOUNT_SETTLE_MS);
+    act(() => root.unmount());
+    returnToPage();
+    assert.deepEqual(asked, []);
+    act(() => {
+      root = createRoot(dom.window.document.getElementById('root') as HTMLElement);
+    });
   });
 
   it('waits for the field to settle when focus moves into a note on the account, as the passkey trouble link', () => {

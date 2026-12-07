@@ -54,6 +54,7 @@ import { useSafeStorageKeyCheck } from './use-safe-storage-key-check';
 import { useWrongPasswordError } from './use-wrong-password-error';
 import { useLinkedPasskeyUnlock } from './use-linked-passkey-unlock';
 import PasskeyTroubleLink from './passkey-trouble-link';
+import ShowValueToggle from './show-value-toggle';
 import ExtensionSignIn, { hasInjectedExtension } from './extension-sign-in';
 import StrictModeCheckbox from './strict-mode-checkbox';
 import StrictModeStatus from './strict-mode-status';
@@ -612,7 +613,10 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                       />
                       {authUsers.length ? (
                         <DropdownMenu>
-                          <DropdownMenuTrigger className="absolute right-0 top-0 p-2">
+                          <DropdownMenuTrigger
+                            className="absolute right-0 top-0 p-2"
+                            aria-label={t('login_form.signin_safe_storage.choose_account')}
+                          >
                             <Icons.chevronDown />
                           </DropdownMenuTrigger>
                           <DropdownMenuContent className="absolute -right-7 w-56" side="bottom">
@@ -680,15 +684,11 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                         data-testid="password-input"
                         {...field}
                       />
-                      <Button
-                        variant="ghost"
-                        className="absolute right-2 top-1/2 h-7 w-7 -translate-y-1/2 p-1 hover:bg-transparent"
-                        onClick={() => {
-                          setShow((prev) => ({ ...prev, password: !prev.password }));
-                        }}
-                      >
-                        {show.password ? <Icons.eyeOff /> : <Icons.eye />}
-                      </Button>
+                      <ShowValueToggle
+                        shown={show.password}
+                        onToggle={() => setShow((prev) => ({ ...prev, password: !prev.password }))}
+                        label={t('login_form.signin_safe_storage.show_password')}
+                      />
                     </div>
                   </FormControl>
                   {/* An emptied field is not wrong yet; the disabled button tells it is needed */}
@@ -719,15 +719,11 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                             keyCheck.checkEnteredKey();
                           }}
                         />
-                        <Button
-                          variant="ghost"
-                          className="absolute right-2 top-1/2 h-7 w-7 -translate-y-1/2 p-1 hover:bg-transparent"
-                          onClick={() => {
-                            setShow((prev) => ({ ...prev, wif: !prev.wif }));
-                          }}
-                        >
-                          {show.wif ? <Icons.eyeOff /> : <Icons.eye />}
-                        </Button>
+                        <ShowValueToggle
+                          shown={show.wif}
+                          onToggle={() => setShow((prev) => ({ ...prev, wif: !prev.wif }))}
+                          label={t('login_form.signin_safe_storage.show_key')}
+                        />
                       </div>
                     </FormControl>
                     {errors.wif && (
