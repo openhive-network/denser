@@ -23,6 +23,8 @@ import Caddyfile.bot-gate
 	# servers can't reach.
 	tls {
 		dns cloudflare {$CLOUDFLARE_API_TOKEN}
+		key_type p384
+		curves x25519mlkem768 x25519 secp384r1
 	}
 	encode zstd gzip
 
