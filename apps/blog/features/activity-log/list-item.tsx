@@ -12,6 +12,7 @@ import LiteDidBadge from '@/blog/features/lite-account/lite-did-badge';
 import { authorDisplayName, isLiteDid } from '@/blog/features/lite-account/lite-did';
 import { notificationSource } from './lib/notification-source';
 import { translateNotificationMessage } from './lib/notification-message';
+import { notificationHref } from './lib/notification-href';
 
 /** Get icon and color based on notification type */
 function getNotificationIcon(type: string) {
@@ -71,7 +72,6 @@ const NotificationListItem = ({
   const translated = source ? translateNotificationMessage(source.text, t, locale) : null;
   const notificationDate = new Date(date);
   const { icon, color } = getNotificationIcon(type);
-  const fixedUrl = url.startsWith('c') ? url.replace('c', 'trending') : url;
   const errorMessage = type === 'error';
   const isUnread = isOwner && notificationDate > lastRead;
 
@@ -123,7 +123,7 @@ const NotificationListItem = ({
       {/* Message content */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <Link
-          href={`/${fixedUrl}`}
+          href={notificationHref(url)}
           className="line-clamp-2 text-sm hover:text-destructive visited:text-gray-500 dark:visited:text-gray-400"
         >
           <span data-testid="notification-account-and-message">
