@@ -283,6 +283,16 @@ describe('HtmlDOMParser', () => {
             expect(Date.now() - started).to.be.lessThan(2000);
         });
 
+        it('stays fast on long runs of pull-left openers with one closing tag', () => {
+            const started = Date.now();
+            // 64 KB nested too deep to render: the column pass still runs on all of it first
+            expect(() => render('<div class="pull-left">'.repeat(2800) + '</div>')).to.throw('Parsing error');
+            const rendered = render(`${'<div class="pull-left">'.repeat(900)}${'x'.repeat(50000)}</div>`);
+            expect(rendered).to.include('x'.repeat(50000));
+            expect(rendered).to.not.include('pull-columns');
+            expect(Date.now() - started).to.be.lessThan(500);
+        });
+
         it('refuses elements nested deeper than the limit and renders below it', () => {
             const nested = (levels: number) => '<b>'.repeat(levels) + 'x' + '</b>'.repeat(levels);
             expect(render(nested(900))).to.include('x');
