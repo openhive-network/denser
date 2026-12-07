@@ -21,6 +21,15 @@ import linksRe, {any as linksAny} from './utils/Links';
  */
 const MAX_NESTING_DEPTH = 1000;
 
+/**
+ * An iframe element that stands inside this many other iframe elements is still walked, so its links
+ * and images are checked, but it is not copied into a wrapper of its own. The copy serializes and
+ * parses the whole subtree again, so a chain of several hundred nested iframe elements took many
+ * seconds (quadratic time). A browser shows nothing of what stands inside an iframe element, and the
+ * first levels are handled as before.
+ */
+const MAX_WRAPPED_IFRAME_NESTING = 3;
+
 /** Longest plain-text URL that is shown as an image (see linkify) */
 const MAX_LINKIFIED_IMAGE_URL_LENGTH = 2048;
 
@@ -191,7 +200,9 @@ export class HtmlDOMParser {
                 } finally {
                     this.iframeDepth--;
                 }
-                this.processIframeTag(child as HTMLObjectElement);
+                if (this.iframeDepth < MAX_WRAPPED_IFRAME_NESTING) {
+                    this.processIframeTag(child as HTMLObjectElement);
+                }
                 return;
             } else if (tag === 'a') {
                 this.processLinkTag(child as HTMLObjectElement);

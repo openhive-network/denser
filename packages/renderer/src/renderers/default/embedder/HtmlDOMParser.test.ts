@@ -307,6 +307,30 @@ describe('HtmlDOMParser', () => {
                 expect(pair(between), JSON.stringify(between)).to.not.include('class="pull-columns"');
             }
         });
+
+        it('stays fast on deeply nested iframe elements and still checks what stands inside them', () => {
+            const started = Date.now();
+            const inside = '<a href="https://steewit.com/signup">sign up</a>';
+            const res = render('<iframe src="https://example.com/x">'.repeat(900) + inside + '</iframe>'.repeat(900));
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+            expect(Date.now() - started).to.be.lessThan(2000);
+        });
+
+        it('wraps an iframe element, and the first iframe elements nested in it, as before', () => {
+            const nested = (levels: number) => render('<iframe src="https://example.com/x">'.repeat(levels) + '</iframe>'.repeat(levels));
+            const wrappers = (html: string) => html.split('class="videoWrapper"').length - 1;
+            expect(wrappers(nested(1))).to.equal(1);
+            expect(wrappers(nested(2))).to.equal(2);
+            expect(wrappers(nested(3))).to.equal(3);
+        });
+
+        it('does not copy an iframe element nested deeper than that into a wrapper of its own', () => {
+            const nested = (levels: number) => render('<iframe src="https://example.com/x">'.repeat(levels) + '</iframe>'.repeat(levels));
+            const count = (html: string, piece: string) => html.split(piece).length - 1;
+            expect(count(nested(8), 'class="videoWrapper"')).to.equal(3);
+            expect(count(nested(8), '<iframe')).to.equal(8);
+        });
     });
 
     it('should not omit text on same line as youtube link', () => {
