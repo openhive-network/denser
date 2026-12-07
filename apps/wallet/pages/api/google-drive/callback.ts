@@ -86,16 +86,11 @@ export default async function handler(
         return atob(base64);
       }
 
-      // Validate return URL is same-origin (prevent open redirect attacks)
+      // The return URL must resolve to this origin, as the browser resolves it: a test on the first
+      // characters lets "/" followed by a backslash through, which browsers read as "//host".
       function isValidReturnUrl(url) {
-        // Allow relative paths starting with /
-        if (url.startsWith('/') && !url.startsWith('//')) {
-          return true;
-        }
-        // For absolute URLs, check if same origin
         try {
-          var parsed = new URL(url);
-          return parsed.origin === window.location.origin;
+          return typeof url === 'string' && new URL(url, window.location.origin).origin === window.location.origin;
         } catch (e) {
           return false;
         }
