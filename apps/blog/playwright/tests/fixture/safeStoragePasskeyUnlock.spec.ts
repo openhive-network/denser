@@ -683,9 +683,14 @@ test.describe('Safe-storage passkey unlock', () => {
     await loginForm.passwordToUnlockKeyInput.fill(SAFE_STORAGE_PASSWORD);
     await loginForm.passwordToUnlockKeySubmitButton.click();
 
-    // Choosing "Turn on" in the menu was the decision: the passkey is asked for with no second question
+    // Choosing "Turn on" in the menu was the decision: the passkey is asked for with no second question.
+    // The dialog opens only after the password check, so its absence alone does not say the flow
+    // ended; the toast does, once the record is stored
+    await expect(page.getByText('Biometric unlock is now on for this device.', { exact: true })).toBeVisible({
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
     const dialog = page.getByTestId('turn-on-passkey-unlock-dialog');
-    await expect(dialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(dialog).toHaveCount(0);
     await expect(page.getByTestId('passkey-prompt-enable')).toHaveCount(0);
     expect(await hasPasskeyRecord(page, ACCOUNT)).toBe(true);
     expect(await passkeyCount(cdp, authenticatorId)).toBe(1);
