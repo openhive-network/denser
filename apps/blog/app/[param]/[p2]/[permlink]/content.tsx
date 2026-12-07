@@ -244,13 +244,13 @@ const PostContent = () => {
   const { data: crossPostData } = useQuery({
     queryKey: [
       'postData',
-      postData?.json_metadata.original_author,
-      postData?.json_metadata.original_permlink,
+      postData?.json_metadata?.original_author,
+      postData?.json_metadata?.original_permlink,
       observer,
       postsNamespace
     ],
     queryFn: () =>
-      getPost(postData?.json_metadata.original_author, postData?.json_metadata.original_permlink, observer),
+      getPost(postData?.json_metadata?.original_author, postData?.json_metadata?.original_permlink, observer),
     enabled: crossedPost
   });
   // A cross-post shows the body of another post under that post's author. The compromised-accounts
@@ -260,6 +260,10 @@ const PostContent = () => {
     compromisedAuthor || (!!crossPostData?.author && compromisedAccounts.includes(crossPostData.author));
   const hiddenByDefault =
     (postData?.stats?.gray ?? false) || (crossPostData?.stats?.gray ?? false) || compromisedBodyAuthor;
+  // The API answers an unmuted post with muted_reasons [], so the original's reasons count only when it is muted.
+  const bodyMutedReasons = crossPostData?.stats?.gray
+    ? crossPostData.stats.muted_reasons
+    : postData?.stats?.muted_reasons;
 
   // The header's HiveSense probe, shared through its query key
   const { data: hiveSenseAvailable } = useQuery({
@@ -520,7 +524,7 @@ const PostContent = () => {
                       ),
                       post: (
                         <Link
-                          href={`/@${postData?.json_metadata.original_author}/${postData?.json_metadata.original_permlink}`}
+                          href={`/@${postData?.json_metadata?.original_author}/${postData?.json_metadata?.original_permlink}`}
                           className="font-bold hover:text-destructive"
                         />
                       ),
@@ -670,7 +674,7 @@ const PostContent = () => {
                     mainPost={postData.depth === 0}
                     crossPostBody={crossPostData?.body}
                     mutedPost={mutedPost}
-                    mutedReasons={crossPostData?.stats?.muted_reasons ?? postData.stats?.muted_reasons}
+                    mutedReasons={bodyMutedReasons}
                     compromised={compromisedBodyAuthor}
                     onShowMutedContent={handleShowMutedContent}
                   />
@@ -732,7 +736,7 @@ const PostContent = () => {
                       <span>{t('post_content.footer.by')}</span>
                       <div className="flex items-center">
                         <UserPopoverCard
-                          author={postData.json_metadata.original_author ?? postData.author}
+                          author={postData.json_metadata?.original_author ?? postData.author}
                           author_reputation={crossPostData?.author_reputation ?? postData.author_reputation}
                           blacklist={
                             firstPost
@@ -1084,10 +1088,10 @@ const PostContent = () => {
                 {crossedPost ? (
                   <div className="mb-12 flex w-full justify-center">
                     <Link
-                      href={`/@${postData.json_metadata.original_author}/${postData.json_metadata.original_permlink}`}
+                      href={`/@${postData.json_metadata?.original_author}/${postData.json_metadata?.original_permlink}`}
                     >
                       <Button variant="redHover">{t('post_content.browse_to_original_post', {
-                          author: postData.json_metadata.original_author
+                          author: postData.json_metadata?.original_author
                         })}</Button>
                     </Link>
                   </div>
