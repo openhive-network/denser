@@ -3,9 +3,10 @@ import { cookies } from 'next/headers';
 import { getIronSession } from 'iron-session';
 import { sessionOptions } from '@smart-signer/lib/session';
 import type { IronSessionData } from '@smart-signer/types/common';
-import { getEffectiveObserver, NO_OWN_LISTS_COOKIE } from '@transaction/lib/observer-lists';
+import { getVerifiedEffectiveObserver, NO_OWN_LISTS_COOKIE } from '@transaction/lib/observer-lists';
 import { DEFAULT_OBSERVER } from './utils';
 import { getLogger } from '@ui/lib/logging';
+import { readServerHasOwnLists } from './own-lists-cache';
 
 const logger = getLogger('app');
 
@@ -47,15 +48,16 @@ export const getObserver = cache(async (): Promise<string> => {
 
 /**
  * The observer of feed, post, discussion and search reads: the default observer when the
- * signed-in account is known (from the cookie set on the client) to have no mute or blacklist
- * lists of its own, else the same value as `getObserver()`.
+ * signed-in account has no mute or blacklist lists of its own, else the same value as
+ * `getObserver()`. The cookie the client sets only makes the server check the lists through its
+ * own nodes (cached per account); the server's answer decides.
  */
 export const getEffectiveObserverFromCookies = cache(async (): Promise<string> => {
   const observer = await getObserver();
   if (observer === DEFAULT_OBSERVER) return observer;
   const cookieStore = await cookies();
-  const hasNoOwnLists = cookieStore.get(NO_OWN_LISTS_COOKIE)?.value === observer;
-  return getEffectiveObserver(observer, hasNoOwnLists ? false : null);
+  const hintsNoOwnLists = cookieStore.get(NO_OWN_LISTS_COOKIE)?.value === observer;
+  return getVerifiedEffectiveObserver(observer, hintsNoOwnLists, readServerHasOwnLists);
 });
 
 // Backward-compatible alias — will be removed after all call sites update

@@ -1,7 +1,7 @@
 import { QueryClient, QueryKey, isServer } from '@tanstack/react-query';
 import { ServerMutationCache, ServerQueryCache } from '@ui/lib/server-query-cache';
 import { getLogger } from '@ui/lib/logging';
-import { retryQueriesOnApiNodeSwitch } from '@ui/lib/retry-queries-on-api-node-switch';
+import { refreshQueriesOnApiNodeChange } from '@ui/lib/refresh-queries-on-api-node-change';
 
 const logger = getLogger('app');
 
@@ -167,7 +167,7 @@ export function getQueryClient() {
     // have a suspense boundary BELOW the creation of the query client
     if (!browserQueryClient) {
       browserQueryClient = makeQueryClient();
-      retryQueriesOnApiNodeSwitch(browserQueryClient);
+      refreshQueriesOnApiNodeChange(browserQueryClient);
     }
     return browserQueryClient;
   }

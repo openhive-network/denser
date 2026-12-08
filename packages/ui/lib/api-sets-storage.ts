@@ -3,6 +3,7 @@ import { selectionWithNodeUrls, serializeApiSetChoices } from '@ui/config/api-se
 import { loadStoredApiSetsSelection } from '@ui/lib/api-sets-choices';
 import { setStorageItem, StorageTTL } from '@ui/lib/storage-with-ttl';
 import { hiveChainService } from '@transaction/lib/hive-chain-service';
+import { announceApiNodeChoiceChange } from '@transaction/lib/api-node-switch';
 
 const storeSelection = (state: string): void => {
   setStorageItem(API_SETS_STORAGE_KEY, state, StorageTTL.PERMANENT);
@@ -12,12 +13,17 @@ const storeSelection = (state: string): void => {
  * Where the browser's engine over `catalog` keeps the user's per-set choices (the engine's
  * `SelectionStorage`): localStorage, naming nodes by URL. They route the browser's calls only; the
  * server never sees them. A choice made per set replaces the node picks stored before API sets existed.
+ * Saving a different choice announces it (`onApiNodeChoiceChange`), so answers read from the old
+ * nodes are read again.
  */
 export const createApiSetsSelectionStorage = (catalog: readonly string[]) => ({
   load: loadStoredApiSetsSelection,
   save: (state: string): void => {
-    storeSelection(selectionWithNodeUrls(state, catalog));
+    const selection = selectionWithNodeUrls(state, catalog);
+    const changed = selection !== loadStoredApiSetsSelection();
+    storeSelection(selection);
     hiveChainService.clearLegacyEndpointChoices();
+    if (changed) announceApiNodeChoiceChange();
   }
 });
 

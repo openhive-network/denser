@@ -26,3 +26,20 @@ export const onApiNodeSwitch = (listener: TApiNodeSwitchListener): (() => void) 
 export const announceApiNodeSwitch = (node: string, detail?: IApiNodeSwitchDetail): void => {
   listeners.forEach((listener) => listener(node, detail));
 };
+
+const choiceListeners = new Set<() => void>();
+
+/**
+ * Subscribes to the user changing their choice of API nodes (on /healthchecker), after which the
+ * browser's calls go to other nodes. Returns the unsubscribe function.
+ */
+export const onApiNodeChoiceChange = (listener: () => void): (() => void) => {
+  choiceListeners.add(listener);
+  return () => {
+    choiceListeners.delete(listener);
+  };
+};
+
+export const announceApiNodeChoiceChange = (): void => {
+  choiceListeners.forEach((listener) => listener());
+};

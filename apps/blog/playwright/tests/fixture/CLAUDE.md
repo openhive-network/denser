@@ -109,7 +109,8 @@ Instead, `seedAuthCookie(context)` (in `fixture-auth/seeder.ts`):
    recordings expect and no check request (`bridge.get_follow_list` muted /
    blacklisted, `bridge.does_user_follow_any_lists`) is made.
    `test.use({ authenticatedUserHasOwnLists: false })` seeds an account
-   without lists (plus the `observer-no-own-lists` cookie the server reads):
+   without lists (plus the `observer-no-own-lists` cookie, the hint on which
+   the server checks the lists itself, so the recording needs those reads):
    feed, post, discussion and search reads then send `hive.blog`, while
    community, subscription, `my` and `feed` reads keep the username
    (`observerDefault.spec.ts`). A spec that removes an entry from a list
