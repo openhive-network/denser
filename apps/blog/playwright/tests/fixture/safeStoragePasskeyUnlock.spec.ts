@@ -989,20 +989,42 @@ test.describe('Safe-storage passkey unlock', () => {
     await page.waitForTimeout(CLOSED_FORM_SETTLE_MS);
     expect(await requests.made()).toBe(opened);
 
-    // Typed in full and left, the linked account is asked once, at once
+    // Typed in full, Tab moves on to the field's account chooser: still the field, asked once it settles
+    const chooser = next.loginDialog.getByRole('button', { name: 'Choose account' });
     await next.usernameInput.clear();
     await next.usernameInput.pressSequentially(ACCOUNT);
     await next.usernameInput.press('Tab');
-    await expect.poll(() => requests.made(), { timeout: TYPING_PAUSE_MS }).toBe(opened + 1);
+    await expect(chooser).toBeFocused();
+    await page.waitForTimeout(TYPING_PAUSE_MS);
+    expect(await requests.made()).toBe(opened);
+    await expect.poll(() => requests.made(), { timeout: CLOSED_FORM_SETTLE_MS }).toBe(opened + 1);
+    await expectTroubleLink(next);
+
+    // Tab on over the chooser into the trouble link asks nothing, and the link keeps focus
+    await next.usernameInput.clear();
+    await next.usernameInput.pressSequentially(ACCOUNT);
+    await next.usernameInput.press('Tab');
+    await chooser.press('Tab');
+    const turnOff = troubleLinkOf(next).getByTestId('passkey-trouble-turn-off');
+    await expect(turnOff).toBeFocused();
     await page.waitForTimeout(CLOSED_FORM_SETTLE_MS);
+    await expect(turnOff).toBeFocused();
     expect(await requests.made()).toBe(opened + 1);
+
+    // Typed in full and left for the password field, the linked account is asked once, at once
+    await next.usernameInput.clear();
+    await next.usernameInput.pressSequentially(ACCOUNT);
+    await next.passwordInput.click();
+    await expect.poll(() => requests.made(), { timeout: TYPING_PAUSE_MS }).toBe(opened + 2);
+    await page.waitForTimeout(CLOSED_FORM_SETTLE_MS);
+    expect(await requests.made()).toBe(opened + 2);
 
     // Enter on it again asks nothing more: its request ended; on a name typed in it asks at once
     await next.usernameInput.press('Enter');
     await next.usernameInput.clear();
     await next.usernameInput.pressSequentially(ACCOUNT);
     await next.usernameInput.press('Enter');
-    await expect.poll(() => requests.made(), { timeout: TYPING_PAUSE_MS }).toBe(opened + 2);
+    await expect.poll(() => requests.made(), { timeout: TYPING_PAUSE_MS }).toBe(opened + 3);
     expect(await passkeyFailureCounts(page)).toEqual([]);
   });
 });

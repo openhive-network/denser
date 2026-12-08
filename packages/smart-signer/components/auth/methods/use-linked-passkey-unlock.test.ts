@@ -40,7 +40,7 @@ Object.assign(globalThis, {
   IS_REACT_ACT_ENVIRONMENT: true
 });
 const { createRoot } = await import('react-dom/client');
-const { useLinkedPasskeyUnlock, ACCOUNT_FIELD_NOTE_ATTRIBUTE } = await import('./use-linked-passkey-unlock.ts');
+const { useLinkedPasskeyUnlock, ACCOUNT_FIELD_ATTRIBUTE, ACCOUNT_FIELD_NOTE_ATTRIBUTE } = await import('./use-linked-passkey-unlock.ts');
 
 const ACCOUNT_SETTLE_MS = 1500;
 const KEYSTROKE_MS = 250;
@@ -63,12 +63,22 @@ describe('useLinkedPasskeyUnlock', () => {
       createElement(
         'form',
         null,
-        createElement('input', {
-          id: 'account',
-          onBlur: hook.onAccountFieldBlur,
-          onKeyDown: hook.onAccountFieldKeyDown
-        }),
-        createElement('p', { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '' }, createElement('button', { id: 'note', type: 'button' })),
+        createElement(
+          'div',
+          { [ACCOUNT_FIELD_ATTRIBUTE]: '' },
+          createElement('input', {
+            id: 'account',
+            onBlur: hook.onAccountFieldBlur,
+            onKeyDown: hook.onAccountFieldKeyDown
+          }),
+          // The button choosing a stored account
+          createElement('button', { id: 'chevron', type: 'button', onBlur: hook.onAccountFieldBlur })
+        ),
+        createElement(
+          'p',
+          { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '', onFocus: hook.onAccountNoteFocus },
+          createElement('button', { id: 'note', type: 'button' })
+        ),
         createElement('input', { id: 'password', type: 'password' })
       )
     );
@@ -274,12 +284,44 @@ describe('useLinkedPasskeyUnlock', () => {
     });
   });
 
-  it('waits for the field to settle when focus moves into a note on the account, as the passkey trouble link', () => {
+  it('asks nothing when focus moves into a note on the account, as the passkey trouble link, nor once the field settles', () => {
     typeLetterByLetter('guest4test');
     act(() => element('note').focus());
     assert.deepEqual(asked, []);
-    // "Set up again" drops the ask waiting
-    act(() => hook.abortOtherThan('guest4test'));
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, []);
+    act(() => element('password').focus());
+    assert.deepEqual(asked, []);
+  });
+
+  it('asks nothing when focus moves into a note on the account during the settle, from outside the form', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('close').focus());
+    advance(ACCOUNT_SETTLE_MS / 2);
+    act(() => element('note').focus());
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, []);
+  });
+
+  it('keeps waiting for the field to settle when focus moves on to its account chooser', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('chevron').focus());
+    assert.deepEqual(asked, []);
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks at once when focus leaves the account chooser for the dialog background', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('chevron').focus());
+    act(() => element('dialog').focus());
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks nothing as Tab moves from the account field over its chooser on to the note', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('chevron').focus());
+    act(() => element('note').focus());
     advance(ACCOUNT_SETTLE_MS);
     assert.deepEqual(asked, []);
   });
@@ -301,6 +343,85 @@ describe('useLinkedPasskeyUnlock', () => {
     act(() => element('password').focus());
     advance(ACCOUNT_SETTLE_MS);
     assert.deepEqual(asked, []);
+  });
+
+  describe('with a request open', () => {
+    let outcome: Promise<unknown>;
+    const signals = () => requests.map(({ signal }) => signal.aborted);
+    // Lets the aborted request's rejection and the wait for the page settle
+    const settle = () => act(async () => {});
+
+    beforeEach(() => {
+      act(() => {
+        outcome = hook.unlock({} as never, 'guest4test', 'posting' as never, ['guest4test']);
+      });
+    });
+
+    afterEach(() => {
+      showTab();
+      act(() => hook.close());
+    });
+
+    it('aborts it when the page goes hidden, and asks once more when the page is back in view', async () => {
+      hideTab();
+      await settle();
+      assert.deepEqual(signals(), [true]);
+      assert.equal(hook.isAsking('guest4test'), true);
+      showTab();
+      await settle();
+      assert.deepEqual(signals(), [true, false]);
+      assert.deepEqual(
+        requests.map(({ username }) => username),
+        ['guest4test', 'guest4test']
+      );
+      act(() => hook.close());
+      assert.equal(await outcome, null);
+    });
+
+    it('asks once more only once the page shown again has focus', async () => {
+      hideTab();
+      await settle();
+      leavePage();
+      Reflect.deleteProperty(dom.window.document, 'visibilityState');
+      act(() => {
+        dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+      });
+      await settle();
+      assert.equal(requests.length, 1);
+      returnToPage();
+      await settle();
+      assert.deepEqual(signals(), [true, false]);
+    });
+
+    it('aborts nothing when the page loses focus alone, as to the passkey sheet', async () => {
+      leavePage();
+      act(() => {
+        dom.window.dispatchEvent(new dom.window.FocusEvent('blur'));
+      });
+      blurToNothing();
+      await settle();
+      assert.deepEqual(signals(), [false]);
+    });
+
+    it('asks nothing on return once the account changed while the page was hidden', async () => {
+      hideTab();
+      await settle();
+      act(() => hook.abortOtherThan('guest4test1'));
+      assert.equal(await outcome, null);
+      showTab();
+      await settle();
+      assert.equal(requests.length, 1);
+    });
+
+    it('asks nothing on return once the form closed while the page was hidden', async () => {
+      hideTab();
+      await settle();
+      act(() => hook.close());
+      assert.equal(await outcome, null);
+      showTab();
+      await settle();
+      assert.equal(requests.length, 1);
+    });
   });
 
   it('keeps one request open: asking for the account changed to aborts the one open', async () => {
