@@ -22,6 +22,7 @@ const { announceApiNodeChoiceChange, announceApiNodeSwitch } = await import(
 
 const FALLBACK = 'https://api.openhive.network';
 const OTHER_FALLBACK = 'https://api.syncad.com';
+const THIRD_NODE = 'https://api.hive.blog';
 
 const ownListsForgotten = (): number => Reflect.get(globalThis, 'ownListsForgotten') ?? 0;
 
@@ -35,6 +36,17 @@ function freshForGood(client: QueryClient, key: string) {
     retry: false
   });
   return { observer, reads: () => reads };
+}
+
+/** Counts the client's invalidateQueries calls from now on. */
+function countInvalidations(client: QueryClient): () => number {
+  let calls = 0;
+  const invalidateQueries = client.invalidateQueries.bind(client);
+  client.invalidateQueries = (...args) => {
+    calls++;
+    return invalidateQueries(...args);
+  };
+  return () => calls;
 }
 
 const settled = () => new Promise((resolve) => setTimeout(resolve, 10));
@@ -98,6 +110,46 @@ describe('refreshQueriesOnApiNodeChange', () => {
     unsubscribeObserver();
     assert.equal(active.reads(), 3);
     assert.equal(ownListsForgotten(), 2);
+  });
+
+  it('refreshes once per API set while two chosen nodes stay down with different fallbacks', async () => {
+    const active = freshForGood(client, 'feed');
+    const unsubscribeObserver = active.observer.subscribe(() => {});
+    await settled();
+
+    const unsubscribe = refreshQueriesOnApiNodeChange(client);
+    const invalidations = countInvalidations(client);
+    for (let call = 0; call < 3; call++) {
+      announceApiNodeSwitch(FALLBACK, { setId: 'bridge', selected: 'https://bridge.example' });
+      announceApiNodeSwitch(OTHER_FALLBACK, { setId: 'hivesense', selected: 'https://hivesense.example' });
+      await settled();
+    }
+    assert.equal(invalidations(), 2);
+
+    announceApiNodeSwitch(THIRD_NODE, { setId: 'bridge', selected: 'https://bridge.example' });
+    announceApiNodeSwitch(OTHER_FALLBACK, { setId: 'hivesense', selected: 'https://hivesense.example' });
+    await settled();
+    assert.equal(invalidations(), 3);
+
+    announceApiNodeChoiceChange();
+    announceApiNodeSwitch(THIRD_NODE, { setId: 'bridge', selected: 'https://bridge.example' });
+    await settled();
+    unsubscribe();
+    unsubscribeObserver();
+    assert.equal(invalidations(), 5);
+    assert.equal(ownListsForgotten(), 5);
+  });
+
+  it('keeps the core switch apart from the API sets', async () => {
+    const unsubscribe = refreshQueriesOnApiNodeChange(client);
+    const invalidations = countInvalidations(client);
+    announceApiNodeSwitch(FALLBACK);
+    announceApiNodeSwitch(FALLBACK, { setId: 'bridge', selected: 'https://bridge.example' });
+    announceApiNodeSwitch(FALLBACK);
+    announceApiNodeSwitch(FALLBACK, { setId: 'bridge', selected: 'https://bridge.example' });
+    await settled();
+    unsubscribe();
+    assert.equal(invalidations(), 2);
   });
 
   it('refetches every active query after the user chooses other nodes', async () => {
