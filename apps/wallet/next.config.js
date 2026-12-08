@@ -1,6 +1,6 @@
 const path = require('path');
 const { waxSignersZodCoreAlias } = require('@hive/smart-signer/wax-signers-zod');
-const { BASELINE_SECURITY_HEADERS } = require('@hive/middleware/baseline-headers');
+const { BASELINE_SECURITY_HEADERS, HB_AUTH_WORKER_CSP_HEADER } = require('@hive/middleware/baseline-headers');
 
 // Get basePath from environment variable at build time
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -70,6 +70,7 @@ const nextConfig = {
       {
         source: '/auth/:file(worker\\.js|releasable-worker\\.js)',
         headers: [
+          HB_AUTH_WORKER_CSP_HEADER,
           {
             key: 'Content-Type',
             value: 'application/javascript; charset=utf-8',

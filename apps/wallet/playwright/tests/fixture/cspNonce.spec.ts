@@ -5,10 +5,14 @@ import { LoginForm } from '../support/pages/loginForm';
 import { STUB_ACCOUNT, logInAsStubAccount, startWalletApiStub } from '../support/walletApiStub';
 import {
   BASELINE_SECURITY_HEADERS,
+  MISSING_NAMES_THE_MIDDLEWARE_SKIPS,
+  allowsOnlyNoncedOrNoScript,
   baselineHeadersOf,
+  cspHeaderCount,
   cspOf,
   nonceOf,
   recordCspViolations,
+  recordDocumentPolicies,
   scriptSrcOf,
   scriptTagsWithoutNonce
 } from '../../../../blog/playwright/tests/support/csp';
@@ -16,7 +20,8 @@ import {
 /**
  * Nonce-based Content-Security-Policy (packages/middleware/lib/csp.ts), as the blog's
  * cspNonce.spec.ts: each page response allows scripts by a fresh nonce, never by 'unsafe-inline'
- * or 'unsafe-eval', and the transfers page, its transfer dialog and the sign-in dialog raise no
+ * or 'unsafe-eval', a path the middleware skips answers HTML only with a CSP that runs no script,
+ * and the transfers page, its transfer dialog and the sign-in dialog raise no
  * violation. The API answers come from the stub node (support/walletApiStub.ts).
  */
 
@@ -52,6 +57,7 @@ test.describe('Content-Security-Policy — nonce', () => {
     for (let i = 0; i < 2; i++) {
       const response = await request.get(TRANSFERS_PATH);
       expect(response.status()).toBe(200);
+      expect(cspHeaderCount(response)).toBe(1);
       const policy = cspOf(response);
       const scriptSrc = scriptSrcOf(policy);
 
@@ -66,12 +72,30 @@ test.describe('Content-Security-Policy — nonce', () => {
     expect(nonces[0]).not.toBe(nonces[1]);
   });
 
-  test('WALLET-CSP-04 — a file-like path the middleware skips still answers with the baseline security headers', async ({
+  test('WALLET-CSP-04 — a missing name under every path the middleware skips answers with the baseline headers, which run no script', async ({
     request
   }) => {
-    const response = await request.get(`${WALLET_BASE_PATH}/x.js`);
-    expect(response.status()).toBe(404);
-    expect(baselineHeadersOf(response.headers())).toEqual(BASELINE_SECURITY_HEADERS);
+    for (const path of MISSING_NAMES_THE_MIDDLEWARE_SKIPS.map((name) => `${WALLET_BASE_PATH}${name}`)) {
+      const response = await request.get(path);
+      expect(response.status(), path).toBe(404);
+      expect(cspHeaderCount(response), path).toBe(1);
+      expect(allowsOnlyNoncedOrNoScript(cspOf(response)), path).toBe(true);
+      expect(baselineHeadersOf(response.headers()), path).toEqual(BASELINE_SECURITY_HEADERS);
+    }
+  });
+
+  test('WALLET-CSP-05 — the not-found page of a skipped path runs no script, so its link loads a page with the nonce CSP', async ({
+    page
+  }) => {
+    const documents = recordDocumentPolicies(page);
+
+    await page.goto(`${WALLET_BASE_PATH}/api/missing.js`);
+    await page.getByRole('link', { name: 'our homepage' }).click();
+    await expect.poll(() => documents.length).toBe(2);
+
+    expect(documents[0].policy).toBe(BASELINE_SECURITY_HEADERS['content-security-policy']);
+    expect(new URL(documents[1].url).pathname).toMatch(new RegExp(`^${WALLET_BASE_PATH}/?$`));
+    expect(nonceOf(documents[1].policy ?? ''), documents[1].policy).toBeTruthy();
   });
 
   test('WALLET-CSP-02 — the transfers page and the transfer dialog raise no CSP violation', async ({ page }) => {

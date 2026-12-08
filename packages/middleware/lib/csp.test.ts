@@ -12,7 +12,11 @@ registerHooks({
   }
 });
 const { buildCsp, generateNonce, parseNonce, SECURITY_HEADERS } = await import('./csp.ts');
-const { BASELINE_SECURITY_HEADERS }: { BASELINE_SECURITY_HEADERS: { key: string; value: string }[] } =
+type HeaderEntry = { key: string; value: string };
+const {
+  BASELINE_SECURITY_HEADERS,
+  HB_AUTH_WORKER_CSP_HEADER
+}: { BASELINE_SECURITY_HEADERS: HeaderEntry[]; HB_AUTH_WORKER_CSP_HEADER: HeaderEntry } =
   createRequire(import.meta.url)('../baseline-headers.js');
 
 const scriptSrcOf = (policy: string): string[] =>
@@ -28,6 +32,15 @@ const connectSrcOf = (policy: string): string[] =>
     .map((directive) => directive.trim().split(/\s+/))
     .find(([name]) => name === 'connect-src')
     ?.slice(1) ?? [];
+
+/** `policy`'s directives, by name. */
+const directivesOf = (policy: string): Map<string, string[]> =>
+  new Map(
+    policy.split(';').map((directive) => {
+      const [name, ...sources] = directive.trim().split(/\s+/);
+      return [name, sources];
+    })
+  );
 
 const withAllowedApiNodes = (value: string | undefined, run: () => void) => {
   const saved = process.env.REACT_APP_ALLOWED_HIVE_API_NODES;
@@ -336,17 +349,33 @@ test('connect-src has no HiveAuth relay while HiveAuth is off', () => {
   });
 });
 
-test('the baseline headers of every path agree with what the middleware sets', () => {
-  const policy = buildCsp({}, 'bm9uY2U=');
-  const directives = policy.split(';').map((directive) => directive.trim());
+test('the baseline headers of every path agree with what the middleware sets, but run no script', () => {
+  const nonceDirectives = directivesOf(buildCsp({}, 'bm9uY2U='));
   const keys = BASELINE_SECURITY_HEADERS.map(({ key }) => key);
   assert.ok(keys.includes('X-Frame-Options') && keys.includes('X-Content-Type-Options'), keys.join(', '));
   for (const { key, value } of BASELINE_SECURITY_HEADERS) {
     if (key === 'Content-Security-Policy') {
-      assert.deepEqual(value.split(';').map((directive) => directive.trim().split(/\s+/)[0]), ['frame-ancestors'], value);
-      assert.ok(directives.includes(value), `${value} not in ${policy}`);
+      const baseline = directivesOf(value);
+      assert.deepEqual(baseline.get('script-src'), ["'none'"], value);
+      assert.deepEqual(baseline.get('object-src'), ["'none'"], value);
+      assert.deepEqual(baseline.get('default-src'), ["'self'"], value);
+      for (const name of ['style-src', 'font-src', 'form-action', 'frame-ancestors']) {
+        assert.deepEqual(baseline.get(name), nonceDirectives.get(name), name);
+      }
+      for (const source of baseline.get('img-src') ?? []) {
+        assert.ok(nonceDirectives.get('img-src')?.includes(source), `img-src ${source}`);
+      }
     } else {
       assert.equal(value, new Map(Object.entries(SECURITY_HEADERS)).get(key), key);
     }
   }
+});
+
+test("hb-auth's worker scripts run their own modules and WebAssembly, and nothing from elsewhere", () => {
+  assert.equal(HB_AUTH_WORKER_CSP_HEADER.key, 'Content-Security-Policy');
+  const worker = directivesOf(HB_AUTH_WORKER_CSP_HEADER.value);
+  assert.deepEqual(worker.get('script-src'), ["'self'", "'wasm-unsafe-eval'"]);
+  assert.deepEqual(worker.get('default-src'), ["'self'"]);
+  assert.deepEqual(worker.get('connect-src'), ["'self'", 'data:']);
+  assert.deepEqual(worker.get('object-src'), ["'none'"]);
 });
