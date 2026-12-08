@@ -212,13 +212,19 @@ const toTransportError = (request: IReadRequest, error: unknown): ReadTransportE
  */
 export const fetchReadTransport: IReadTransport = {
   async request(request) {
-    const controller = request.timeout !== 0 ? new AbortController() : undefined;
-    const timeoutId = controller
-      ? setTimeout(
-          () => controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
-          request.timeout
-        )
-      : undefined;
+    const controller = request.timeout !== 0 || request.signal ? new AbortController() : undefined;
+    const timeoutId =
+      controller && request.timeout !== 0
+        ? setTimeout(
+            () => controller.abort(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
+            request.timeout
+          )
+        : undefined;
+    // Forwarded by a listener rather than combined by `AbortSignal.any`: a combined signal only
+    // `fetch` refers to can be garbage-collected before it aborts, leaving the request running.
+    const abortWithRequest = () => controller?.abort(request.signal?.reason);
+    if (request.signal?.aborted) abortWithRequest();
+    else request.signal?.addEventListener('abort', abortWithRequest, { once: true });
     try {
       const response = await fetch(request.endpoint + request.url, {
         method: request.method,
@@ -241,6 +247,7 @@ export const fetchReadTransport: IReadTransport = {
       throw toTransportError(request, error);
     } finally {
       if (timeoutId !== undefined) clearTimeout(timeoutId);
+      request.signal?.removeEventListener('abort', abortWithRequest);
     }
   }
 };
