@@ -10,6 +10,7 @@ import { getRenderer, getPreviewRenderer } from './renderer';
 import { insertFacadeThumbnails } from './facade-thumbnails';
 import { toCommunityDescriptionHtml } from './community-description-html';
 import { deferTwitchIframes } from './twitch-iframes';
+import { createGrammarWarmUps } from './grammar-warm-ups';
 
 export interface RenderBodyOptions {
   author: string;
@@ -76,9 +77,6 @@ export function awaitsSyntaxHighlighter(html: string): boolean {
 
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
-/** Each language's warm-up, by language: a grammar is warmed up once, on the first code it is to highlight. */
-const grammarWarmUps = new Map<string, Promise<void>>();
-
 async function warmUpGrammarInSlices(lang: string, sources: string[]): Promise<void> {
   const warmUp = startGrammarWarmUp(lang, sources, GRAMMAR_WARM_UP_LINE_MILLISECONDS);
   for (let slice = 0; slice < MAX_GRAMMAR_WARM_UP_SLICES; slice++) {
@@ -87,22 +85,17 @@ async function warmUpGrammarInSlices(lang: string, sources: string[]): Promise<v
   }
 }
 
-function warmUpGrammarOnce(lang: string, sources: string[]): Promise<void> {
-  let warmUp = grammarWarmUps.get(lang);
-  if (!warmUp) {
-    warmUp = warmUpGrammarInSlices(lang, sources);
-    grammarWarmUps.set(lang, warmUp);
-  }
-  return warmUp;
-}
+/** The page's grammar warm-ups: once per language, and again for a body with much more code in it. */
+const warmUpGrammarForCode = createGrammarWarmUps(warmUpGrammarInSlices);
 
 /**
  * Loads the syntax highlighter, then the grammar each language of the code blocks of `html` (from
  * renderBody) needs, and warms it up, each step in tasks of its own, so that no step blocks the
  * main thread for long and a render highlighting them spends its budget on highlighting, not on a
  * grammar's one-time load and the compilation of the rules its code uses. A grammar is warmed up
- * once while the page is open, on the code of the first body that needs it, over several short tasks; a later
- * body waits for that warm-up. Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES) or one
+ * on the code of the first body that needs it, over several short tasks, and again on a later body
+ * bringing much more code in its language (see createGrammarWarmUps); a later body waits for the
+ * warm-up under way. Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES) or one
  * whose grammar fails to load (logged) stay plain. Resolves false when the highlighter itself
  * failed to load.
  */
@@ -113,7 +106,7 @@ export async function prepareSyntaxHighlighter(html: string): Promise<boolean> {
       await nextTask();
       if (!(await loadSyntaxHighlighter([lang]))) continue;
     }
-    await warmUpGrammarOnce(lang, sources);
+    await warmUpGrammarForCode(lang, sources);
   }
   return true;
 }
