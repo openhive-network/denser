@@ -1,66 +1,43 @@
-import {createHighlighterCoreSync, type GrammarState, type HighlighterCore, splitLines, type ThemedToken} from 'shiki/core';
-import {createJavaScriptRegexEngine} from 'shiki/engine/javascript';
-import c from 'shiki/langs/c.mjs';
-import cpp from 'shiki/langs/cpp.mjs';
-import css from 'shiki/langs/css.mjs';
-import diff from 'shiki/langs/diff.mjs';
-import docker from 'shiki/langs/docker.mjs';
-import go from 'shiki/langs/go.mjs';
-import html from 'shiki/langs/html.mjs';
-import ini from 'shiki/langs/ini.mjs';
-import java from 'shiki/langs/java.mjs';
-import javascript from 'shiki/langs/javascript.mjs';
-import json from 'shiki/langs/json.mjs';
-import jsx from 'shiki/langs/jsx.mjs';
-import markdown from 'shiki/langs/markdown.mjs';
-import php from 'shiki/langs/php.mjs';
-import python from 'shiki/langs/python.mjs';
-import ruby from 'shiki/langs/ruby.mjs';
-import rust from 'shiki/langs/rust.mjs';
-import scss from 'shiki/langs/scss.mjs';
-import shellscript from 'shiki/langs/shellscript.mjs';
-import sql from 'shiki/langs/sql.mjs';
-import toml from 'shiki/langs/toml.mjs';
-import tsx from 'shiki/langs/tsx.mjs';
-import typescript from 'shiki/langs/typescript.mjs';
-import xml from 'shiki/langs/xml.mjs';
-import yaml from 'shiki/langs/yaml.mjs';
+import {createHighlighterCoreSync, type GrammarState, type HighlighterCore, type LanguageRegistration, splitLines, type ThemedToken} from 'shiki/core';
+import {createJavaScriptRawEngine} from 'shiki/engine/javascript';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
 import {type ShikiBlockStyle, tokensToHtml} from './ShikiTokensHtml';
-import type {BlockHighlighter, CodeHighlighter} from './SyntaxHighlighterLoader';
+import type {BlockHighlighter, GrammarLoadingHighlighter} from './SyntaxHighlighterLoader';
 
 /**
- * Shiki's grammars are named one by one (no `shiki` bundle import), so only these reach the
- * client chunk and the server's traced files. Keep in sync with SyntaxHighlightLanguages.
+ * Shiki's precompiled grammars: their Oniguruma patterns already converted to JavaScript regexes,
+ * so the raw engine skips that conversion. Each is imported on its own (a chunk of its own in a
+ * bundle) and named one by one, so only these reach the client chunks and the server's traced
+ * files. Keep in sync with SyntaxHighlightLanguages.
  */
-const GRAMMARS = [
-    c,
-    cpp,
-    css,
-    diff,
-    docker,
-    go,
-    html,
-    ini,
-    java,
-    javascript,
-    json,
-    jsx,
-    markdown,
-    php,
-    python,
-    ruby,
-    rust,
-    scss,
-    shellscript,
-    sql,
-    toml,
-    tsx,
-    typescript,
-    xml,
-    yaml
-];
+const GRAMMAR_LOADERS: Readonly<Record<string, () => Promise<{default: LanguageRegistration[]}>>> = Object.freeze({
+    c: () => import('@shikijs/langs-precompiled/c'),
+    cpp: () => import('@shikijs/langs-precompiled/cpp'),
+    css: () => import('@shikijs/langs-precompiled/css'),
+    diff: () => import('@shikijs/langs-precompiled/diff'),
+    docker: () => import('@shikijs/langs-precompiled/docker'),
+    go: () => import('@shikijs/langs-precompiled/go'),
+    html: () => import('@shikijs/langs-precompiled/html'),
+    ini: () => import('@shikijs/langs-precompiled/ini'),
+    java: () => import('@shikijs/langs-precompiled/java'),
+    javascript: () => import('@shikijs/langs-precompiled/javascript'),
+    json: () => import('@shikijs/langs-precompiled/json'),
+    jsx: () => import('@shikijs/langs-precompiled/jsx'),
+    markdown: () => import('@shikijs/langs-precompiled/markdown'),
+    php: () => import('@shikijs/langs-precompiled/php'),
+    python: () => import('@shikijs/langs-precompiled/python'),
+    ruby: () => import('@shikijs/langs-precompiled/ruby'),
+    rust: () => import('@shikijs/langs-precompiled/rust'),
+    scss: () => import('@shikijs/langs-precompiled/scss'),
+    shellscript: () => import('@shikijs/langs-precompiled/shellscript'),
+    sql: () => import('@shikijs/langs-precompiled/sql'),
+    toml: () => import('@shikijs/langs-precompiled/toml'),
+    tsx: () => import('@shikijs/langs-precompiled/tsx'),
+    typescript: () => import('@shikijs/langs-precompiled/typescript'),
+    xml: () => import('@shikijs/langs-precompiled/xml'),
+    yaml: () => import('@shikijs/langs-precompiled/yaml')
+});
 
 /** A line this long or longer, in UTF-16 code units, is emitted untokenized, bounding regex work per line. */
 const MAX_TOKENIZED_LINE_LENGTH = 400;
@@ -122,23 +99,30 @@ class ShikiBlockHighlighter implements BlockHighlighter {
 }
 
 /**
- * Builds the highlighter: the JavaScript regex engine (no WASM), both GitHub themes emitted as
- * `--shiki-light`/`--shiki-dark` custom properties (`defaultColor: false`), so one render serves
- * either colour scheme. A block is tokenized a line at a time, carrying the grammar state over.
+ * Builds the highlighter, with no grammar loaded: the JavaScript raw regex engine (no WASM, and
+ * no pattern conversion), both GitHub themes emitted as `--shiki-light`/`--shiki-dark` custom
+ * properties (`defaultColor: false`), so one render serves either colour scheme. A block is
+ * tokenized a line at a time, carrying the grammar state over.
  */
-export function createShikiHighlighter(): CodeHighlighter {
+export function createShikiHighlighter(): GrammarLoadingHighlighter {
     const highlighter = createHighlighterCoreSync({
-        langs: GRAMMARS,
+        langs: [],
         themes: [githubLight, githubDark],
-        engine: createJavaScriptRegexEngine()
+        engine: createJavaScriptRawEngine()
     });
     const {themeName = '', rootStyle, fg = ''} = highlighter.codeToTokens('', {...TOKENS_OPTIONS, lang: 'text'});
     const blockStyle: ShikiBlockStyle = {themeName, rootStyle: rootStyle || '', inheritedStyle: fg.toLowerCase()};
     return {
+        hasLanguage: (lang) => highlighter.getLoadedLanguages().includes(lang),
         highlightBlock: (code, lang) => {
             // Fails here, not at the first line, for a language that is not loaded.
             highlighter.getLanguage(lang);
             return new ShikiBlockHighlighter(highlighter, code, lang, blockStyle);
+        },
+        loadLanguage: async (lang) => {
+            const loadGrammar = Object.prototype.hasOwnProperty.call(GRAMMAR_LOADERS, lang) ? GRAMMAR_LOADERS[lang] : undefined;
+            if (!loadGrammar) throw new Error(`no grammar for ${lang}`);
+            highlighter.loadLanguageSync((await loadGrammar()).default);
         }
     };
 }

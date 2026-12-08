@@ -573,6 +573,9 @@ importers:
       '@hive/ui':
         specifier: workspace:*
         version: link:../ui
+      '@shikijs/langs-precompiled':
+        specifier: 4.0.2
+        version: 4.0.2
       '@xmldom/xmldom':
         specifier: 0.8.15
         version: 0.8.15
@@ -3684,6 +3687,10 @@ packages:
 
   '@shikijs/engine-oniguruma@4.0.2':
     resolution: {integrity: sha512-UpCB9Y2sUKlS9z8juFSKz7ZtysmeXCgnRF0dlhXBkmQnek7lAToPte8DkxmEYGNTMii72zU/lyXiCB6StuZeJg==}
+    engines: {node: '>=20'}
+
+  '@shikijs/langs-precompiled@4.0.2':
+    resolution: {integrity: sha512-I7uqbU58tSTgChNtu7dTnJWOo0lAsZMyv1RT9DCb+qlcQu5fkp2lAeISo+2qxunYSX+l81nI83lYp75OoqYzqg==}
     engines: {node: '>=20'}
 
   '@shikijs/langs@4.0.2':
@@ -13769,6 +13776,11 @@ snapshots:
     dependencies:
       '@shikijs/types': 4.0.2
       '@shikijs/vscode-textmate': 10.0.2
+
+  '@shikijs/langs-precompiled@4.0.2':
+    dependencies:
+      '@shikijs/types': 4.0.2
+      oniguruma-to-es: 4.3.6
 
   '@shikijs/langs@4.0.2':
     dependencies:

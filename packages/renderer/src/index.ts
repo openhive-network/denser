@@ -13,6 +13,7 @@ export {InstagramPlugin} from './renderers/default/plugins/InstagramPlugin';
 export {InstagramResizePlugin} from './renderers/default/plugins/InstagramResizePlugin';
 export {SyntaxHighlightPlugin, containsHighlightableCode, highlightLanguagesIn} from './renderers/default/plugins/SyntaxHighlightPlugin';
 export {HighlightBudget} from './renderers/default/plugins/syntax-highlight/HighlightBudget';
+export {MAIN_THREAD_COSTLY_LANGUAGES} from './renderers/default/plugins/syntax-highlight/SyntaxHighlightLanguages';
 export {getSyntaxHighlighter, loadSyntaxHighlighter, warmUpSyntaxHighlighter} from './renderers/default/plugins/syntax-highlight/SyntaxHighlighterLoader';
 export {TablePlugin} from './renderers/default/plugins/TablePlugin';
 export {extractContentMetadata} from './renderers/default/ContentMetadata';

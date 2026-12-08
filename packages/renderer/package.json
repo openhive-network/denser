@@ -18,6 +18,7 @@
   },
   "dependencies": {
     "@hive/ui": "workspace:*",
+    "@shikijs/langs-precompiled": "4.0.2",
     "@xmldom/xmldom": "0.8.15",
     "ow": "0.28.2",
     "pino": "^8.17.1",
