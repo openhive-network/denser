@@ -45,6 +45,73 @@ const ACCOUNT_SETTLE_MS = 1500;
 /** Whether the user is on this page: a passkey sheet asked otherwise may open over another app */
 const pageInView = () => document.visibilityState !== 'hidden' && document.hasFocus();
 
+const pageHidden = () => document.visibilityState === 'hidden';
+
+/** Calls `onInView` once the page is back in view, focused and shown; the function returned stops waiting */
+function onceInView(onInView: () => void): () => void {
+  const onViewChange = () => {
+    if (!pageInView()) return;
+    stop();
+    onInView();
+  };
+  const stop = () => {
+    window.removeEventListener('focus', onViewChange);
+    document.removeEventListener('visibilitychange', onViewChange);
+  };
+  window.addEventListener('focus', onViewChange);
+  document.addEventListener('visibilitychange', onViewChange);
+  return stop;
+}
+
+/** Resolves true once the page is in view, false once `signal` aborts first */
+function inView(signal: AbortSignal): Promise<boolean> {
+  if (signal.aborted) return Promise.resolve(false);
+  if (pageInView()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const onAbort = () => {
+      stopWaiting();
+      resolve(false);
+    };
+    const stopWaiting = onceInView(() => {
+      signal.removeEventListener('abort', onAbort);
+      resolve(true);
+    });
+    signal.addEventListener('abort', onAbort, { once: true });
+  });
+}
+
+/**
+ * What `request` gives, asked with a signal aborted when the page goes hidden: a passkey sheet open
+ * stays over the home screen or the app the user went to otherwise. An ask so aborted is no answer,
+ * and is asked again once the page is back in view, as is one the page is hidden for at its start.
+ * Only hiding aborts: the sheet itself takes focus from the page. Null once `signal` aborts.
+ */
+async function askWhileShown<T>(signal: AbortSignal, request: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
+  let waitForView = pageHidden();
+  for (;;) {
+    if (waitForView && !(await inView(signal))) return null;
+    if (signal.aborted) return null;
+    const attempt = new AbortController();
+    const abort = () => attempt.abort();
+    const onVisibilityChange = () => {
+      if (pageHidden()) attempt.abort();
+    };
+    signal.addEventListener('abort', abort);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    try {
+      return await request(attempt.signal);
+    } catch (error) {
+      if (signal.aborted) return null;
+      if (!attempt.signal.aborted) throw error;
+      logger.info('Passkey request aborted while the page is hidden, asking again once it is back in view');
+      waitForView = true;
+    } finally {
+      signal.removeEventListener('abort', abort);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    }
+  }
+}
+
 /**
  * An ask waiting for the account field to settle, then, where the field settled while the page was
  * out of view, for the page to come back into view
@@ -58,11 +125,18 @@ type SettlingAsk = { ask: () => void; timer: ReturnType<typeof setTimeout>; stop
 export const ACCOUNT_FIELD_NOTE_ATTRIBUTE = 'data-account-field-note';
 
 /**
+ * Marks the account field with its own controls, as the button choosing a stored account: focus
+ * moving among them stays in the field
+ */
+export const ACCOUNT_FIELD_ATTRIBUTE = 'data-account-field';
+
+/**
  * The passkey unlock a safe-storage sign-in starts with, one prompt at a time: starting another,
  * for an account the user changed to, aborts the one open; closing the form aborts it and asks no
  * other. A cancel leaves the account's record in place. `failure` is why the last one failed, which a password sign-in of the account relinks.
  * An ask for an account typed in waits for the field to settle, or for the user to leave the field,
- * and for the page to be in view; any other change, prompt or closing drops it.
+ * and for the page to be in view; any other change, prompt or closing drops it. A prompt open when
+ * the page goes hidden is aborted, and asked again once the page is back in view.
  */
 export function useLinkedPasskeyUnlock() {
   const pending = useRef<{ username: string; controller: AbortController } | null>(null);
@@ -89,15 +163,9 @@ export function useLinkedPasskeyUnlock() {
 
   /** Keeps `waiting` until the page is back in view, focused and shown, then asks it */
   function askOnceInView(waiting: SettlingAsk) {
-    const onViewChange = () => {
-      if (settling.current === waiting && pageInView()) askSettledNow();
-    };
-    window.addEventListener('focus', onViewChange);
-    document.addEventListener('visibilitychange', onViewChange);
-    waiting.stopWaitingForView = () => {
-      window.removeEventListener('focus', onViewChange);
-      document.removeEventListener('visibilitychange', onViewChange);
-    };
+    waiting.stopWaitingForView = onceInView(() => {
+      if (settling.current === waiting) askSettledNow();
+    });
   }
 
   /**
@@ -129,21 +197,30 @@ export function useLinkedPasskeyUnlock() {
   }
 
   /**
-   * Focus moving from the account field on to the rest of its form, Tab or a tap on the password
-   * field, settles the field, as does a tap on the form's background: focus then moves to no element
-   * or to a container of the form, as a dialog's content. Focus leaving the page (another app, tab or
-   * window), moving to a control outside the form, as the dialog's close button, or into a note on
-   * the account, waits as typing does: the passkey sheet must not open over another app.
+   * Focus moving from the account field, or a control of its own, on to the rest of its form, Tab
+   * or a tap on the password field, settles the field, as does a tap on the form's background: focus
+   * then moves to no element or to a container of the form, as a dialog's content. Focus moving
+   * within the field, leaving the page (another app, tab or window), moving to a control outside the
+   * form, as the dialog's close button, or into a note on the account, waits as typing does: the
+   * passkey sheet must not open over another app.
    */
-  function onAccountFieldBlur(event: FocusEvent<HTMLInputElement>) {
+  function onAccountFieldBlur(event: FocusEvent<HTMLInputElement | HTMLButtonElement>) {
     const next = event.relatedTarget;
     const form = event.currentTarget.form;
     if (!(next instanceof Element)) {
       if (next === null && event.currentTarget.ownerDocument.hasFocus()) askSettledNow();
       return;
     }
-    if (next.closest(`[${ACCOUNT_FIELD_NOTE_ATTRIBUTE}]`)) return;
+    if (next.closest(`[${ACCOUNT_FIELD_ATTRIBUTE}], [${ACCOUNT_FIELD_NOTE_ATTRIBUTE}]`)) return;
     if (form && (form.contains(next) || next.contains(form))) askSettledNow();
+  }
+
+  /**
+   * Focus moving into a note on the account, from anywhere, drops the ask waiting for the field to
+   * settle: the user acts on the account's last request, and asking would replace the note under focus
+   */
+  function onAccountNoteFocus() {
+    dropSettling();
   }
 
   /** Enter in the account field settles it */
@@ -190,10 +267,10 @@ export function useLinkedPasskeyUnlock() {
     // Minimal verification for the posting key, like the old WIF-in-session experience
     const userVerification = keyType === KeyType.posting ? 'discouraged' : 'required';
     try {
-      const unlocked = await unlockWithPasskeyGivingPassword(client, username, keyType, userVerification, {
-        accounts,
-        signal: controller.signal
-      });
+      const unlocked = await askWhileShown(controller.signal, (signal) =>
+        unlockWithPasskeyGivingPassword(client, username, keyType, userVerification, { accounts, signal })
+      );
+      if (!unlocked) return null;
       return { unlocked: true, username: unlocked.username, password: unlocked.password };
     } catch (error) {
       if (controller.signal.aborted) return null;
@@ -221,6 +298,7 @@ export function useLinkedPasskeyUnlock() {
     askOnceSettled,
     onAccountFieldBlur,
     onAccountFieldKeyDown,
+    onAccountNoteFocus,
     close,
     /** Whether the prompt open is `username`'s */
     isAsking: (username: string) => pending.current?.username === username,

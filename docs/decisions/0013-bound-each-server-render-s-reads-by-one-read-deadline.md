@@ -5,7 +5,7 @@ decision-makers: []
 consulted: []
 informed: []
 
-id: DR-PENDING
+id: DR-013
 proposed_by: claude
 area: blog/ssr-data-fetching
 related_issues: [1846, 1838]
