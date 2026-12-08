@@ -1,4 +1,5 @@
 import type { LiteAppIds } from '@hiveio/lite-account';
+import { isLiteEnabled } from '@hive/ui/config/lite.ts';
 import { liteRelayEndpoint } from './lite-endpoints.ts';
 
 // No runtime import of @hiveio/lite-account here: the site header asks this query, and the
@@ -62,7 +63,9 @@ function parseLiteRelayInfo(payload: unknown): LiteRelayInfo {
   };
 }
 
+/** The relay's `/info`; no relay, without asking, while lite accounts are off (`isLiteEnabled`). */
 async function fetchLiteRelayInfo(): Promise<LiteRelayInfo> {
+  if (!isLiteEnabled()) return { enabled: false };
   const response = await fetch(liteRelayEndpoint(), { method: 'GET' });
   if (!response.ok) return { enabled: false };
   const payload: unknown = await response.json().catch(() => null);

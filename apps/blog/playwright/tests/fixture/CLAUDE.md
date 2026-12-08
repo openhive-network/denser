@@ -44,7 +44,7 @@ apps/blog/
             └── generate-voted-variants.mjs                # fixture-dir post-processor
 ```
 
-Config uses seven ports:
+Config uses eight ports:
 
 - `:3000` — the blog app (standalone Next.js server), server-side feed cache
   off (`DENSER_FEED_CACHE_TTL_S=0`), and the API node's `lite.get_info` asked
@@ -62,6 +62,10 @@ Config uses seven ports:
   `lite` apart from core and bridge; `apiSetsLite.spec.ts` uses it (`apiSetsBaseURL`).
   Every server runs with `DENSER_API_SETS_PROBING=off`: the API set engine's
   probes would be calls no recording has, so it learns from the app's own calls
+- `:3005` — the same build with lite accounts off (`REACT_APP_LITE_ENABLED=no`),
+  started by `liteOff.spec.ts` only when it runs (`liteOffServer`, `liteOffBaseURL`;
+  unset in the AIDEV stack config). It serves the `__ENV.js` `:3000` wrote, so the
+  spec turns the browser's setting off in that file as well
 - `:8200` — the fixture proxy (record → mainnet; replay → committed JSON)
 - `:8201` — the hivemind REST stub (`support/hivemindRestStub.ts`), started by
   `hivemindRest*.spec.ts` (`support/hivemindRestSpec.ts`): it answers each REST path with the JSON-RPC call it

@@ -25,6 +25,7 @@
       "@ui/lib/storage-with-ttl": ["../ui/lib/storage-with-ttl.ts"],
       "@ui/lib/api-sets-choices": ["../ui/lib/api-sets-choices.ts"],
       "@ui/config/public-vars": ["./lib/__test-stubs__/ui-public-vars.ts"],
+      "@ui/config/lite": ["./lib/__test-stubs__/ui-lite.ts"],
       "@ui/config/api-set-ids": ["../ui/config/api-set-ids.ts"],
       "@ui/config/api-sets": ["../ui/config/api-sets.ts"],
       // The engine is exported to `import` only; Node 24 `require`s its ESM build, typed by its declarations.

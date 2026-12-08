@@ -53,6 +53,10 @@ export type FixtureProxyWorkerFixtures = {
    * config's webServer starting it before them (support/apiSetsNodes.ts).
    */
   apiSetsServer: IBlogServerSpec | undefined;
+  /** The blog server with lite accounts off, which liteOff.spec.ts starts (support/apiSetsNodes.ts); unset when none can run. */
+  liteOffServer: IBlogServerSpec | undefined;
+  /** Where `liteOffServer` serves the blog. */
+  liteOffBaseURL: string | undefined;
 };
 
 export type FixtureAuthTestFixtures = {
@@ -107,6 +111,8 @@ export const test = base.extend<FixtureAuthTestFixtures, FixtureProxyWorkerFixtu
   hivemindRestBaseURL: [undefined, { option: true, scope: 'worker' }],
   apiSetsBaseURL: [undefined, { option: true, scope: 'worker' }],
   apiSetsServer: [undefined, { option: true, scope: 'worker' }],
+  liteOffServer: [undefined, { option: true, scope: 'worker' }],
+  liteOffBaseURL: [undefined, { option: true, scope: 'worker' }],
 
   fixtureProxy: [
     async ({ fixtureTestName, fixturePort }, use) => {

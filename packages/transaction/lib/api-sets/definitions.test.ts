@@ -2,6 +2,7 @@ import { afterEach, describe, it } from 'mocha';
 import { expect } from 'chai';
 import { TransportError, type ApiTransport } from '@hiveio/healthchecker-component/engine';
 import {
+  apiSetsEnvFromProcess,
   apiSetsOfApp,
   resolveApiSetsConfig,
   resolveServerApiSetsConfig,
@@ -173,6 +174,21 @@ describe('the API set engine probing lite', () => {
     const engine = createApiSetEngine(config);
 
     expect(createEngineView(engine, config).nodesFor('lite')).to.include(LITE_NODE);
+  });
+
+  it('neither routes nor probes lite with lite accounts off, for the blog and the wallet', async () => {
+    const requests: string[] = [];
+    for (const app of ['blog', 'wallet']) {
+      const env = { REACT_APP_API_ENDPOINT: LITE_NODE, REACT_APP_LITE_ENABLED: 'no' };
+      const config = resolveServerApiSetsConfig(apiSetsEnvFromProcess(env), apiSetsOfApp(app));
+      expect(config.sets, app).to.not.include('lite');
+      expect(config.sets, app).to.include.members(['core', 'bridge']);
+
+      const engine = createApiSetEngine(config, { transport: recordingTransport(requests) });
+      await engine.refresh();
+    }
+    expect(requests.filter((request) => request.endsWith(' lite.get_info'))).to.deep.equal([]);
+    expect(requests.some((request) => request.endsWith(' database_api.get_dynamic_global_properties'))).to.equal(true);
   });
 });
 

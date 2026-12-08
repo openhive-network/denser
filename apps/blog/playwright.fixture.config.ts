@@ -28,6 +28,7 @@ import {
   API_SETS_BLOG_PORT,
   API_SETS_PROBING_BLOG_PORT,
   LITE_LESS_NODE_URL,
+  LITE_OFF_BLOG_PORT,
   type IBlogServerSpec
 } from './playwright/tests/support/apiSetsNodes';
 import {
@@ -211,6 +212,23 @@ const apiSetsProbingServer: IBlogServerSpec = {
   }
 };
 
+/**
+ * A blog server with lite accounts off (REACT_APP_LITE_ENABLED=no) over the fixture proxy, which
+ * liteOff.spec.ts starts when it runs, so no other spec pays for it. It serves the suite's static
+ * __ENV.js, written for the first server: the spec turns the browser's setting off in that file.
+ */
+const liteOffServer: IBlogServerSpec = {
+  serverJs: path.resolve(__dirname, SERVER_JS),
+  readyUrl: `http://127.0.0.1:${LITE_OFF_BLOG_PORT}${BASE_PATH}/api/health`,
+  env: {
+    ...serverEnv,
+    PORT: String(LITE_OFF_BLOG_PORT),
+    REACT_APP_LITE_ENABLED: 'no',
+    DENSER_FEED_CACHE_TTL_S: '0',
+    DENSER_LITE_PROBE_TTL_S: '0'
+  }
+};
+
 export default defineConfig<FixtureAuthTestFixtures, FixtureProxyWorkerFixtures>({
   ...baseConfig(),
   testDir: './playwright/tests/fixture',
@@ -247,7 +265,9 @@ export default defineConfig<FixtureAuthTestFixtures, FixtureProxyWorkerFixtures>
     baseURL: `http://localhost:3000${BASE_PATH}`,
     feedCacheBaseURL: `http://localhost:${FEED_CACHE_PORT}`,
     hivemindRestBaseURL: `http://localhost:${HIVEMIND_REST_BLOG_PORT}`,
-    apiSetsBaseURL: `http://localhost:${API_SETS_BLOG_PORT}`
+    apiSetsBaseURL: `http://localhost:${API_SETS_BLOG_PORT}`,
+    liteOffServer,
+    liteOffBaseURL: `http://localhost:${LITE_OFF_BLOG_PORT}${BASE_PATH}`
   },
   projects: [
     {

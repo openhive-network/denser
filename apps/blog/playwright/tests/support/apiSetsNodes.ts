@@ -14,6 +14,8 @@ export const LITE_LESS_NODE_PORT = 8209;
 export const LITE_LESS_NODE_URL = `http://localhost:${LITE_LESS_NODE_PORT}`;
 export const API_SETS_BLOG_PORT = 3003;
 export const API_SETS_PROBING_BLOG_PORT = 3004;
+/** The blog server with lite accounts off (`REACT_APP_LITE_ENABLED=no`) that liteOff.spec.ts starts. */
+export const LITE_OFF_BLOG_PORT = 3005;
 
 export interface ILiteLessNode {
   /** The JSON-RPC methods the node was asked, in order. */
