@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import Big from 'big.js';
 import Loading from '@ui/components/loading';
 import { convertStringToBig } from '@ui/lib/helpers';
+import { priceOfQuote } from '@ui/lib/asset-math';
 import { getFeedHistory } from '@transaction/lib/hive-api';
 import type { TrimmedEntry } from './lib/card-entry';
 import { useTranslation } from '@/blog/i18n/client';
@@ -32,9 +33,8 @@ export default function PayoutHoverContent({ post }: { post: TrimmedEntry }) {
   if (isPending || !data || globalDataLoading || !globalData) {
     return <Loading loading />;
   }
-  const historyFeedArr = data?.price_history;
-  const price_per_hive = convertStringToBig(historyFeedArr[historyFeedArr.length - 1].base.amount);
-  const normalized_price = price_per_hive.toNumber() / 1000;
+  const lastFeed = data.price_history.at(-1);
+  const normalized_price = lastFeed ? priceOfQuote(lastFeed.base, lastFeed.quote) : 0;
   const percent_hbd = post.percent_hbd / 20000;
   const pending_payout = amt(post.pending_payout_value);
   // Portion of the payout designated to be paid in HBD, before the print-rate "haircut".
