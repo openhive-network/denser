@@ -41,3 +41,19 @@ export function hiveToHbdSatoshis(hive: bigint, base: bigint, quote: bigint): bi
 export function decimalToSatoshis(value: string, precision: number): bigint {
   return BigInt(Number(value).toFixed(precision).replace('.', ''));
 }
+
+/** The satoshi amount and precision of a NaiAsset, as the chain's API returns them. */
+interface AssetAmount {
+  amount: string;
+  precision: number;
+}
+
+/**
+ * Decimal price of one `quote` unit in `base` units (e.g. HBD per HIVE of a witness feed), each
+ * asset read at its own precision, as hive-js `pricePerSteem` computes it: `0` for a zero quote.
+ */
+export function priceOfQuote(base: AssetAmount, quote: AssetAmount): number {
+  const quoteValue = Number(quote.amount) / 10 ** quote.precision;
+  if (!quoteValue) return 0;
+  return Number(base.amount) / 10 ** base.precision / quoteValue;
+}

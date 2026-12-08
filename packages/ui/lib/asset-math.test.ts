@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { decimalToSatoshis, vestsToHiveSatoshis, vestsToNearestHiveSatoshis } from './asset-math.ts';
+import { decimalToSatoshis, priceOfQuote, vestsToHiveSatoshis, vestsToNearestHiveSatoshis } from './asset-math.ts';
 
 const PRECISION = { HIVE: 3, HBD: 3, VESTS: 6 } as const;
 
@@ -50,5 +50,26 @@ describe('vestsToNearestHiveSatoshis', () => {
   it('keeps exact conversions exact', () => {
     assert.equal(vestsToNearestHiveSatoshis(3_213_677_000n, FUND, SHARES), 2_000n);
     assert.equal(vestsToNearestHiveSatoshis(0n, FUND, SHARES), 0n);
+  });
+});
+
+describe('priceOfQuote', () => {
+  const hbd = (amount: string) => ({ amount, precision: 3 });
+  const hive = (amount: string) => ({ amount, precision: 3 });
+
+  it('reads a feed quoted per 1.000 HIVE as its base', () => {
+    assert.equal(priceOfQuote(hbd('28'), hive('1000')), 0.028);
+  });
+
+  it('divides the base by a quote other than 1.000 HIVE', () => {
+    assert.equal(priceOfQuote(hbd('28'), hive('731')).toFixed(4), '0.0383');
+  });
+
+  it('reads each asset at its own precision', () => {
+    assert.equal(priceOfQuote({ amount: '28', precision: 3 }, { amount: '1000000', precision: 6 }), 0.028);
+  });
+
+  it('gives no price for a zero quote', () => {
+    assert.equal(priceOfQuote(hbd('28'), hive('0')), 0);
   });
 });
