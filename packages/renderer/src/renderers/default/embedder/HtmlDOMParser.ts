@@ -1443,6 +1443,22 @@ function preprocessPullColumns(html: string): string {
     return processPullColumnPairs(html);
 }
 
+/** A column found by a column pattern */
+interface ColumnStart {
+    /** Start position of the match, wrapper included */
+    matchStart: number;
+    /** Position of the pull div's opening tag */
+    pullDivStart: number;
+}
+
+/**
+ * The positions of a column matched by a pattern whose first group is everything before
+ * the pull div's opening tag.
+ */
+function columnStartOf(match: RegExpExecArray): ColumnStart {
+    return { matchStart: match.index, pullDivStart: match.index + match[1].length };
+}
+
 /** Result of finding a column pair in HTML */
 interface ColumnPairMatch {
     /** Start position of the match in the original HTML */
@@ -1457,21 +1473,23 @@ interface ColumnPairMatch {
 
 /**
  * Creates a regex pattern to find the start of a pull-left or pull-right column,
- * capturing the column's class. Handles optional text-justify wrapper before the pull div.
+ * capturing what stands before the pull div and the column's class.
+ * Handles optional text-justify wrapper before the pull div.
  */
 function createColumnStartPattern(): RegExp {
-    return /(?:<div\s+class="text-justify"\s*>\s*)?<div\s+class="(pull-left|pull-right)"\s*>/gi;
+    return /((?:<div\s+class="text-justify"\s*>\s*)?)<div\s+class="(pull-left|pull-right)"\s*>/gi;
 }
 
 /**
  * Creates a regex pattern to find the second column after the first.
  * Handles optional whitespace, empty paragraphs, and text-justify wrappers.
  * The pattern is sticky: set its `lastIndex` to where the second column must begin.
+ * Its first group is what stands before the pull div.
  * The white space around the optional `</div>` is written as `\s*(?:</div>\s*)?`: it accepts the same
  * text as `\s*(?:</div>)?\s*`, but a long run of white space is read once instead of once per split.
  */
 function createSecondColumnPattern(className: string): RegExp {
-    return new RegExp(`\\s*(?:</div>\\s*)?(?:<p>\\s*</p>\\s*)*(?:<div\\s+class="text-justify"\\s*>\\s*)?<div\\s+class="${className}"\\s*>`, 'iy');
+    return new RegExp(`(\\s*(?:</div>\\s*)?(?:<p>\\s*</p>\\s*)*(?:<div\\s+class="text-justify"\\s*>\\s*)?)<div\\s+class="${className}"\\s*>`, 'iy');
 }
 
 /**
@@ -1482,22 +1500,17 @@ function createSecondColumnPattern(className: string): RegExp {
 const INLINE_TAGS = ['i', 'b', 'em', 'strong', 'u', 's', 'del', 'strike', 'span', 'sup', 'sub'];
 
 /**
- * Attempts to find a column pair starting at the given match position.
+ * Attempts to find a column pair starting at the given first column.
+ * Both pull divs are taken where their patterns matched them, so no text between a column
+ * and its pair is skipped whatever the case or spacing of their tags.
  * @returns The column pair match or null if no valid pair found
  */
 function findColumnPair(
     html: string,
-    matchStart: number,
-    firstClass: string,
+    { matchStart, pullDivStart }: ColumnStart,
     secondClass: string,
     divTags: DivTagIndex
 ): ColumnPairMatch | null {
-    // Find where the first pull div actually starts
-    const pullDivStart = html.indexOf(`<div class="${firstClass}"`, matchStart);
-    if (pullDivStart === -1) {
-        return null;
-    }
-
     // Extract the first column content
     const firstCol = extractDivContent(html, pullDivStart, divTags);
     if (!firstCol) {
@@ -1510,16 +1523,12 @@ function findColumnPair(
     // Check if second column follows
     const secondPattern = createSecondColumnPattern(secondClass);
     secondPattern.lastIndex = afterFirstCol;
-    if (!secondPattern.test(html)) {
+    const secondMatch = secondPattern.exec(html);
+    if (!secondMatch) {
         return null;
     }
 
-    // Find where the second pull div actually starts
-    const secondPullDivStart = html.indexOf(`<div class="${secondClass}"`, afterFirstCol);
-    if (secondPullDivStart === -1) {
-        return null;
-    }
-
+    const secondPullDivStart = columnStartOf(secondMatch).pullDivStart;
     const secondCol = extractDivContent(html, secondPullDivStart, divTags);
     if (!secondCol) {
         return null;
@@ -1618,9 +1627,9 @@ function processPullColumnPairs(html: string): string {
         if (divTags.lastClose < match.index) {
             break; // no column after this point can be closed
         }
-        const firstClass = match[1].toLowerCase();
+        const firstClass = match[2].toLowerCase();
         const secondClass = firstClass === 'pull-left' ? 'pull-right' : 'pull-left';
-        const columnPair = findColumnPair(html, match.index, firstClass, secondClass, divTags);
+        const columnPair = findColumnPair(html, columnStartOf(match), secondClass, divTags);
 
         if (!columnPair) {
             continue;

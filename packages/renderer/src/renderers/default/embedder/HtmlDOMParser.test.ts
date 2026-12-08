@@ -362,6 +362,23 @@ describe('HtmlDOMParser', () => {
             }
         });
 
+        it('keeps the text before a later pair when a column differs in case or spacing', () => {
+            const pair = '<div class="pull-left">L</div><div class="pull-right">R</div>';
+            for (const column of ['<div class="PULL-LEFT">', '<DIV class="pull-left">', '<div  class="Pull-Left">', '<div class="pull-left" >']) {
+                const res = render(`${column}a</div><p>middle</p>${pair}`);
+                // xmldom may move the text out of an upper-case div closed in lower case, but keeps it
+                expect(res, column).to.match(/>a</);
+                expect(res, column).to.include('<p>middle</p>');
+                expect(res, column).to.include('<div class="pull-columns"><div class="pull-left">L</div><div class="pull-right">R</div></div>');
+            }
+            for (const second of ['<div class="PULL-RIGHT">', '<DIV class="pull-right">', '<div  class="pull-right">']) {
+                const res = render(`<div class="pull-left">a</div>${second}b</div><p>middle</p>${pair}`);
+                expect(res, second).to.include('<div class="pull-columns"><div class="pull-left">a</div><div class="pull-right">b</div></div>');
+                expect(res, second).to.include('<p>middle</p>');
+                expect(res, second).to.include('<div class="pull-left">L</div><div class="pull-right">R</div></div>');
+            }
+        });
+
         it('stays fast on deeply nested iframe elements and still checks what stands inside them', () => {
             const inside = '<a href="https://steewit.com/signup">sign up</a>';
             const renderNested = (tag: string) => () =>
