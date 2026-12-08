@@ -3,6 +3,21 @@ export type Clock = () => number;
 
 const performanceClock: Clock = () => performance.now();
 
+export interface HighlightBudgetOptions {
+    /**
+     * Whether blocks served from a cache (takeHighlighted) count against the blocks and bytes too
+     * (the default); when false, those bound only the blocks highlighted anew.
+     */
+    limitsCachedBlocks?: boolean;
+    /**
+     * Whether the budget skips a block that has outrun budgets of no less time than it has left
+     * (see SyntaxHighlightPlugin): for budgets a later one retries the blocks of, such as the
+     * browser's per-task ones. False by default: a block the budget leaves plain is then always
+     * one it took and counted (refused or timed out).
+     */
+    skipsOutrunBlocks?: boolean;
+}
+
 /**
  * How much code may be highlighted within one render: at most a number of blocks, a total size
  * of their sources in UTF-8 bytes, and a total time spent highlighting them. Shared by every body
@@ -16,22 +31,24 @@ export class HighlightBudget {
     private spendingSince: number | undefined;
     private refused = 0;
     private timedOut = 0;
+    private readonly limitsCachedBlocks: boolean;
+    public readonly skipsOutrunBlocks: boolean;
 
     /**
      * @param maxMilliseconds - the time highlighting may take in total, counted only while spend runs
      * @param clock - the clock the time is read from
-     * @param limitsCachedBlocks - whether blocks served from a cache (takeHighlighted) count against
-     *   the blocks and bytes too; when false, those bound only the blocks highlighted anew
      */
     public constructor(
         maxBlocks: number,
         maxUtf8Bytes: number,
         private readonly maxMilliseconds = Infinity,
         private readonly clock: Clock = performanceClock,
-        private readonly limitsCachedBlocks = true
+        {limitsCachedBlocks = true, skipsOutrunBlocks = false}: HighlightBudgetOptions = {}
     ) {
         this.blocksLeft = maxBlocks;
         this.utf8BytesLeft = maxUtf8Bytes;
+        this.limitsCachedBlocks = limitsCachedBlocks;
+        this.skipsOutrunBlocks = skipsOutrunBlocks;
     }
 
     /** Takes one block of `utf8Bytes` from the budget; false, taking nothing, when it does not fit. */

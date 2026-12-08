@@ -108,6 +108,32 @@ function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighligh
     };
 }
 
+/**
+ * Like fixedCostHighlighter, but the first line it tokenizes also takes `compileMs` that its time
+ * limit cannot cut short, as a cold grammar's first use compiles its regexes.
+ */
+function coldGrammarHighlighter(clock: FakeClock, msPerLine: number, compileMs: number): CodeHighlighter {
+    const warm = fixedCostHighlighter(clock, msPerLine);
+    let compiled = false;
+    return {
+        hasLanguage: warm.hasLanguage,
+        highlightBlock: (code, lang) => {
+            const block = warm.highlightBlock(code, lang);
+            return {
+                get done() {
+                    return block.done;
+                },
+                tokenizeNextLine: (timeLimitMs) => {
+                    if (!compiled) clock.now += compileMs;
+                    compiled = true;
+                    return block.tokenizeNextLine(timeLimitMs);
+                },
+                toHtml: () => block.toHtml()
+            };
+        }
+    };
+}
+
 describe('SyntaxHighlightPlugin', () => {
     before(async function () {
         this.timeout(20000);
@@ -437,7 +463,7 @@ describe('SyntaxHighlightPlugin', () => {
             const passMilliseconds: number[] = [];
             let out = html;
             for (let pass = 0; pass < 40; pass++) {
-                const budget = new HighlightBudget(100, 512 * 1024, 50, () => clock.now, false);
+                const budget = new HighlightBudget(100, 512 * 1024, 50, () => clock.now, {limitsCachedBlocks: false, skipsOutrunBlocks: true});
                 const startedAt = clock.now;
                 out = plugin.withBudget(budget, () => plugin.postProcess(out));
                 passMilliseconds.push(clock.now - startedAt);
@@ -454,23 +480,55 @@ describe('SyntaxHighlightPlugin', () => {
             const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, slow + ordinary);
             expect(countHighlighted(out)).to.equal(20);
             expect(out.startsWith(slow)).to.equal(true);
-            // The slow block once, then 60 ms of ordinary blocks, the one cut off at 50 ms again.
-            expect(passMilliseconds).to.deep.equal([50, 50, 12]);
+            // The slow block twice, then 60 ms of ordinary blocks, the one cut off at 50 ms again.
+            expect(passMilliseconds).to.deep.equal([50, 50, 50, 12]);
         });
 
-        it('skips a block that outran all of a budget only for budgets with no more time', () => {
+        it('skips a block that outran all of a budget twice only for skipping budgets with no more time', () => {
             const clock: FakeClock = {now: 0, lineTimeLimits: []};
             const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
             const slow = block('js', lines(80, 'slow'));
-            const first = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
-            expect(plugin.withBudget(first, () => plugin.postProcess(slow))).to.equal(slow);
-            const same = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
+            const skipping = (milliseconds: number) => new HighlightBudget(Infinity, Infinity, milliseconds, () => clock.now, {skipsOutrunBlocks: true});
+            for (let outrun = 0; outrun < 2; outrun++) {
+                const fresh = skipping(50);
+                expect(plugin.withBudget(fresh, () => plugin.postProcess(slow))).to.equal(slow);
+                expect(fresh.timedOutBlocks).to.equal(1);
+            }
+            const same = skipping(50);
             const timeBefore = clock.now;
             expect(plugin.withBudget(same, () => plugin.postProcess(slow))).to.equal(slow);
             expect(clock.now).to.equal(timeBefore);
             expect(same.timedOutBlocks + same.refusedBlocks).to.equal(0);
-            const more = new HighlightBudget(Infinity, Infinity, 100, () => clock.now);
-            expect(countHighlighted(plugin.withBudget(more, () => plugin.postProcess(slow)))).to.equal(1);
+            const notSkipping = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
+            expect(plugin.withBudget(notSkipping, () => plugin.postProcess(slow))).to.equal(slow);
+            expect(notSkipping.timedOutBlocks).to.equal(1);
+            expect(countHighlighted(plugin.withBudget(skipping(100), () => plugin.postProcess(slow)))).to.equal(1);
+        });
+
+        it('highlights in the next server render a block that outran a whole render, however often', () => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            let msPerLine = 10;
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, msPerLine));
+            const html = block('js', lines(30, 'a')) + block('js', lines(3, 'b'));
+            for (let render = 0; render < 3; render++) {
+                const slowRender = new HighlightBudget(40, 128 * 1024, BUDGET_MS, () => clock.now);
+                expect(countHighlighted(plugin.withBudget(slowRender, () => plugin.postProcess(html)))).to.equal(0);
+                expect(slowRender.timedOutBlocks).to.equal(2);
+            }
+            msPerLine = 1;
+            const next = new HighlightBudget(40, 128 * 1024, BUDGET_MS, () => clock.now);
+            expect(countHighlighted(plugin.withBudget(next, () => plugin.postProcess(html)))).to.equal(2);
+        });
+
+        it('highlights the first block of a cold grammar in a later task, once the grammar is warm', () => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            const highlighter = coldGrammarHighlighter(clock, 1, 200);
+            const plugin = new SyntaxHighlightPlugin(() => highlighter);
+            const html = Array.from({length: 4}, (_, i) => block('cpp', lines(10, `c${i}x`))).join('');
+            const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, html);
+            expect(countHighlighted(out)).to.equal(4);
+            // The grammar compiles in the first block's first line, 201 ms; the next task has it warm.
+            expect(passMilliseconds).to.deep.equal([201, 40]);
         });
 
         it('keeps trying a block that ran out of time after other blocks had spent the budget', () => {
