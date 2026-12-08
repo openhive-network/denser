@@ -81,9 +81,9 @@ test.describe('Proposal voters dialog', () => {
     await expect(rows.nth(2).getByTestId('proposal-voter-link-dialog')).toHaveText(proposalVoterName(0));
 
     const segments = dialog.getByTestId('voters-bar-segment');
-    await expect(segments.first()).toHaveAttribute('title', /^@stub-proposal-whale · \d+\.\d%$/);
+    await expect(segments.first()).toHaveAttribute('title', /^@stub-pwhale · \d+\.\d%$/);
     await segments.first().hover();
-    await expect(dialog.getByTestId('voters-bar-label')).toHaveText(/^@stub-proposal-whale · \d+\.\d%$/);
+    await expect(dialog.getByTestId('voters-bar-label')).toHaveText(/^@stub-pwhale · \d+\.\d%$/);
 
     const lefts = await rows.evaluateAll((items) =>
       items.slice(0, 6).map((item) => Math.round(item.getBoundingClientRect().left))

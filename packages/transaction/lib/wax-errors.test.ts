@@ -1,5 +1,6 @@
 import { describe, it } from 'mocha';
 import { expect } from 'chai';
+import { InvalidAnswerError } from './read-client';
 import { isTransportError } from './wax-errors';
 
 /**
@@ -30,6 +31,11 @@ describe('isTransportError', () => {
         expect(isTransportError({ name })).to.equal(true);
       });
     }
+
+    it('classifies an answer without the shape the apps read as a transport error', () => {
+      const error = new InvalidAnswerError('bridge.get_post', 'answer.author: not an account name', 'https://api.example');
+      expect(isTransportError(error)).to.equal(true);
+    });
   });
 
   describe('definitive API answers → must render a real 404, not a 5xx', () => {

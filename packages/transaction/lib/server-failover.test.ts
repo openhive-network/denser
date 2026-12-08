@@ -11,10 +11,14 @@ import {
   type IServerFailoverOptions
 } from './server-failover';
 import { NODE_COOLDOWN_MS, NodeHealth } from './node-health';
+import { InvalidAnswerError } from './read-client';
 import { getLogger } from '@ui/lib/logging';
 
-/** `refused`: the node refuses the connection, failing as `fetch` does on Node. */
-type Outcome = 'ok' | 'transport' | 'refused' | 'missing';
+/**
+ * `refused`: the node refuses the connection, failing as `fetch` does on Node. `invalid`: the node
+ * answers without the shape the read client checks for.
+ */
+type Outcome = 'ok' | 'transport' | 'refused' | 'missing' | 'invalid';
 
 const connectionRefused = (node: string): WaxRequestError =>
   Object.assign(new WaxRequestError(`fetch failed: ${node}`), {
@@ -121,6 +125,7 @@ const setup = (
     if (latency > timeoutMs || outcome === 'transport') throw new WaxRequestError(`fetch failed: ${node}`);
     if (outcome === 'missing')
       throw Object.assign(new Error('Post does not exist'), { name: 'WaxChainApiError' });
+    if (outcome === 'invalid') throw new InvalidAnswerError(method, 'answer: not an array', node);
     return { node, params };
   };
 
@@ -235,6 +240,33 @@ describe('wrapChainWithServerFailover', () => {
 
     expect(error).to.have.property('name', 'WaxChainApiError');
     expect(calls).to.have.length(3);
+  });
+
+  it('asks the next node after an invalid answer, without asking that node again or marking it down', async () => {
+    const { rankedPosts, calls, health } = setup({ 'https://primary': ['invalid'], 'https://fallback-a': ['ok'] });
+
+    const result = await rankedPosts({ sort: 'hot' });
+
+    expect(result).to.deep.equal({ node: 'https://fallback-a', params: { sort: 'hot' } });
+    expect(calls).to.deep.equal([
+      'https://primary bridge.get_ranked_posts',
+      'https://fallback-a bridge.get_ranked_posts'
+    ]);
+    expect(health.isDown(jsonRpcHealthKey('https://primary', 'bridge'))).to.equal(false);
+  });
+
+  it('rejects with the invalid answer when every node gives one, asking each node once', async () => {
+    const { rankedPosts, calls, health } = setup({
+      'https://primary': ['invalid'],
+      'https://fallback-a': ['invalid'],
+      'https://fallback-b': ['invalid']
+    });
+
+    const error = await rankedPosts({}).catch((e: unknown) => e);
+
+    expect(error).to.be.instanceOf(InvalidAnswerError).with.property('endpoint', 'https://fallback-b');
+    expect(calls).to.have.length(3);
+    expect(['https://primary', 'https://fallback-a', 'https://fallback-b'].some((node) => health.isDown(jsonRpcHealthKey(node, 'bridge')))).to.equal(false);
   });
 
   it('never re-sends a broadcast', async () => {

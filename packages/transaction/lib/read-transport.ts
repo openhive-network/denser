@@ -2,7 +2,8 @@ import type { IReadRequest, IReadTransport } from './read-client';
 
 /**
  * The read client failed to get a usable answer from the node: an HTTP non-2xx/3xx status, a
- * timeout, an aborted request, a network/CORS failure or a malformed-JSON body. `isTransportError`
+ * timeout, an aborted request, a network/CORS failure, a malformed-JSON body or one larger than
+ * MAX_READ_RESPONSE_BYTES. `isTransportError`
  * recognises it like wax's `WaxRequestError` family, whose messages it reuses. For a non-2xx/3xx
  * status, `body` is the parsed response body, so callers can tell apart the API's answers.
  */
@@ -175,6 +176,44 @@ export const isNodeRequestFailure = (error: unknown): boolean => {
 
 const describeRequest = (request: IReadRequest): string => `"${request.method} ${request.endpoint + request.url}"`;
 
+/**
+ * Largest response body the transport reads, in bytes. A post body is at most 64 KB on chain, so the
+ * largest answer the apps ask for (a long discussion, a page of posts) stays well below it; reading
+ * and parsing a larger one would hold the browser's main thread for no answer the apps could use.
+ */
+export const MAX_READ_RESPONSE_BYTES = 16 * 1024 * 1024;
+
+const responseTooLarge = (request: IReadRequest, status: number): ReadTransportError =>
+  new ReadTransportError(
+    `Received a response larger than ${MAX_READ_RESPONSE_BYTES} bytes while requesting given resource ${describeRequest(request)}: #${status}`,
+    request,
+    status
+  );
+
+/** The body of `response` as text, rejecting once it exceeds MAX_READ_RESPONSE_BYTES. */
+const readBodyText = async (request: IReadRequest, response: Response): Promise<string> => {
+  // A compressed body declares its compressed length: only an early way out, the count below is the cap.
+  if (Number(response.headers.get('content-length')) > MAX_READ_RESPONSE_BYTES) {
+    await response.body?.cancel();
+    throw responseTooLarge(request, response.status);
+  }
+  if (!response.body) return response.text();
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let received = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    received += value.byteLength;
+    if (received > MAX_READ_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw responseTooLarge(request, response.status);
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+};
+
 const parseBody = (request: IReadRequest, status: number, text: string): unknown => {
   if (text.length === 0 || status === 204) return text;
   try {
@@ -232,7 +271,7 @@ export const fetchReadTransport: IReadTransport = {
         body: typeof request.data === 'object' ? JSON.stringify(request.data) : request.data,
         signal: controller?.signal
       });
-      const body = parseBody(request, response.status, await response.text());
+      const body = parseBody(request, response.status, await readBodyText(request, response));
       if (response.status < 200 || response.status > 399) {
         throw new ReadTransportError(
           `Received non 2xx-3xx http response code while requesting given resource ${describeRequest(request)}: #${response.status}`,

@@ -1,6 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLogger } from '@ui/lib/logging';
 import { useTranslation } from '@/blog/i18n/client';
+
+// Keep in sync with MAX_POST_BODY_LENGTH in packages/transaction/lib/read-answer-checks.ts.
+// Defined here rather than imported so read-answer-checks (and its validators) stay out of the
+// client bundle, avoiding long tasks during editor rendering (HL-05).
+const MAX_POST_BODY_LENGTH = 65_536;
 import type { RenderBodyOptions } from '../lib/render-body';
 
 const logger = getLogger('app');
@@ -60,7 +65,9 @@ function useRemainingCodeHighlight(rendered: HighlightedHtml | undefined, previe
 
 /**
  * Renders `body` in the browser, for bodies the server didn't render (edits, replies just posted,
- * previews). Returns undefined until the renderer has loaded, or when there is no body. Code
+ * previews). Returns undefined until the renderer has loaded, or when there is no body. A body
+ * longer than the chain takes (MAX_POST_BODY_LENGTH) is not rendered, which would hold the main
+ * thread for seconds: a notice is returned in its place, without loading the renderer. Code
  * blocks are plain until the syntax highlighter has loaded, then the body is rendered again,
  * highlighting within the browser's budget (highlightWithinBrowserBudget), and the blocks it left
  * plain for lack of the task's budget are highlighted in later tasks while the page has time left.
@@ -74,9 +81,10 @@ export function useClientRenderedBody(
 ): string | undefined {
   const [loaded, setLoaded] = useState(() => Boolean(renderBodyModule));
   const [highlighterLoads, setHighlighterLoads] = useState(0);
+  const tooLong = body !== undefined && body.length > MAX_POST_BODY_LENGTH;
 
   useEffect(() => {
-    if (!body || loaded) return;
+    if (!body || tooLong || loaded) return;
     let active = true;
     loadRenderBody()
       .then(() => {
@@ -86,13 +94,16 @@ export function useClientRenderedBody(
     return () => {
       active = false;
     };
-  }, [body, loaded]);
+  }, [body, tooLong, loaded]);
 
   const { t } = useTranslation('common_blog');
   const renderFailedHtml = `<p><em>${escapeHtmlText(t('post_content.body.render_failed'))}</em></p>`;
+  const tooLongHtml = `<p><em>${escapeHtmlText(t('post_content.body.too_long'))}</em></p>`;
 
   const rendered = useMemo((): HighlightedHtml | undefined => {
-    if (!body || !loaded || !renderBodyModule) return undefined;
+    if (!body) return undefined;
+    if (tooLong) return { html: tooLongHtml, unfinished: false };
+    if (!loaded || !renderBodyModule) return undefined;
     const { renderBody, withSyntaxHighlightBudget, highlightWithinBrowserBudget } = renderBodyModule;
     try {
       const { result, unfinished } = highlightWithinBrowserBudget(preview, (budget) =>
@@ -109,6 +120,8 @@ export function useClientRenderedBody(
     // highlighterLoads: render again once the highlighter has loaded
   }, [
     body,
+    tooLong,
+    tooLongHtml,
     loaded,
     author,
     permlink,

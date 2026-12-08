@@ -44,11 +44,22 @@ export interface IReadTransport {
   request(config: IReadRequest): Promise<{ response?: unknown }>;
 }
 
+/**
+ * Checks one call's answer (a JSON-RPC `result` or a REST body): `undefined` when it has the shape the
+ * apps read, else what is wrong with it.
+ */
+export type TAnswerCheck = (answer: unknown) => string | undefined;
+
 export interface IReadClientOptions {
   /** Read on every call, so endpoint changes apply to the next request. */
   getConfig: () => IReadClientConfig;
   transport: IReadTransport;
   restApiDefinition: IRestApiDefinition;
+  /**
+   * The check of each call's answer, keyed by its path (`'bridge.get_post'`, `'hivemind-api.post'`).
+   * An answer failing it rejects with `InvalidAnswerError`; a call without one is returned as it came.
+   */
+  answerChecks?: Readonly<Record<string, TAnswerCheck>>;
 }
 
 export interface IReadClient<TApi, TRestApi> {
@@ -76,6 +87,22 @@ export class JsonRpcApiError extends Error {
   ) {
     super(`${method}: ${jsonRpcErrorMessage(response)}`);
     this.name = 'JsonRpcApiError';
+  }
+}
+
+/**
+ * A node answered a call with something that does not have the shape the apps read (see
+ * `TAnswerCheck`): no usable answer, like a transport error, but one the node gave.
+ */
+export class InvalidAnswerError extends Error {
+  constructor(
+    readonly method: string,
+    readonly reason: string,
+    /** The node that answered. */
+    readonly endpoint: string
+  ) {
+    super(`${method}: invalid answer from ${endpoint}: ${reason}`);
+    this.name = 'InvalidAnswerError';
   }
 }
 
@@ -184,8 +211,15 @@ const fillUrlPlaceholders = (urlPath: string, params: unknown): { url: string; r
 export function createReadClient<TApi extends object, TRestApi extends object>({
   getConfig,
   transport,
-  restApiDefinition
+  restApiDefinition,
+  answerChecks = {}
 }: IReadClientOptions): IReadClient<TApi, TRestApi> {
+  const checked = (method: string, endpoint: string, answer: unknown): unknown => {
+    const problem = answerChecks[method]?.(answer);
+    if (problem !== undefined) throw new InvalidAnswerError(method, problem, endpoint);
+    return answer;
+  };
+
   const callJsonRpc = async (path: readonly string[], params: unknown): Promise<unknown> => {
     const config = getConfig();
     const method = path.join('.');
@@ -199,7 +233,7 @@ export function createReadClient<TApi extends object, TRestApi extends object>({
       responseType: 'json',
       ...(config.signal && { signal: config.signal })
     });
-    if (isRecord(response) && 'result' in response) return response.result;
+    if (isRecord(response) && 'result' in response) return checked(method, endpoint, response.result);
     throw new JsonRpcApiError(method, response, endpoint);
   };
 
@@ -211,16 +245,17 @@ export function createReadClient<TApi extends object, TRestApi extends object>({
     );
     const isQueryOnly = QUERY_STRING_METHODS.has(state.method);
     const query = isQueryOnly && isRecord(rest) && Object.keys(rest).length > 0 ? `?${toQueryString(rest)}` : '';
+    const endpoint = resolveEndpoint(state.path, config.restApiEndpoint, config.restEndpoints);
     const { response } = await transport.request({
       method: state.method,
-      endpoint: resolveEndpoint(state.path, config.restApiEndpoint, config.restEndpoints),
+      endpoint,
       url: path + query,
       timeout: config.timeoutMs,
       data: isQueryOnly || !isRecord(rest) ? undefined : rest,
       responseType: 'json',
       ...(config.signal && { signal: config.signal })
     });
-    return response;
+    return checked(state.path.join('.'), endpoint, response);
   };
 
   const descendRest = (state: IRestPathState, key: string): IRestPathState => {
@@ -268,7 +303,8 @@ export function createReadClient<TApi extends object, TRestApi extends object>({
       createReadClient<TApi, TRestApi>({
         getConfig: () => ({ ...getConfig(), timeoutMs }),
         transport,
-        restApiDefinition
+        restApiDefinition,
+        answerChecks
       })
   };
 }

@@ -19,7 +19,8 @@ export const HAFBE_WHALE = 'stub-whale-voter';
 export const NAMES_ONLY_WITNESS = STUB_WITNESSES[1].owner;
 /** The proposal the dialog lists the voters of, and its largest voter. */
 export const VOTED_PROPOSAL = STUB_PROPOSALS.funded;
-export const PROPOSAL_WHALE = 'stub-proposal-whale';
+// At most 16 characters, as every Hive account name: the read client rejects an account answer naming another.
+export const PROPOSAL_WHALE = 'stub-pwhale';
 
 const pad = (index: number) => String(index).padStart(3, '0');
 export const witnessVoterName = (index: number) => `stub-voter-${pad(index)}`;

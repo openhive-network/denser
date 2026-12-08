@@ -327,6 +327,18 @@
     "hash": "df9f4e1006b25bd5"
   },
   {
+    "spec": "postOversizedBody.spec.ts",
+    "method": "bridge.get_ranked_posts",
+    "hash": "b4724695413bd11f",
+    "intermittent": "The spec fast-forwards the page clock past the queries' staleTime and fires focus, so whether the refetch of bridge.get_ranked_posts it triggers is made before the spec ends depends on timing"
+  },
+  {
+    "spec": "postOversizedBody.spec.ts",
+    "method": "bridge.list_communities",
+    "hash": "3c9b21db67ad172c",
+    "intermittent": "The spec fast-forwards the page clock past the queries' staleTime and fires focus, so whether the refetch of bridge.list_communities it triggers is made before the spec ends depends on timing"
+  },
+  {
     "spec": "postPayout.spec.ts",
     "method": "bridge.get_post_header",
     "hash": "029508d4662e84c8"

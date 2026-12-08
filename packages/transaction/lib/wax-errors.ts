@@ -1,4 +1,5 @@
 import { WaxRequestError } from '@hiveio/wax';
+import { InvalidAnswerError } from './read-client';
 import { ReadTransportError, WAX_REQUEST_ERROR_NAMES } from './read-transport';
 import { ReadDeadlineError } from './render-deadline';
 import { CacheLoadTimeoutError } from './stale-while-revalidate-cache';
@@ -7,7 +8,8 @@ import { CacheLoadTimeoutError } from './stale-while-revalidate-cache';
  * True when an error means we could not get a usable answer from the API node — an HTTP non-2xx
  * (e.g. `429` / `5xx`), a request timeout, a network/CORS failure, or a malformed-JSON response.
  * These are surfaced by `@hiveio/wax` as the `WaxRequestError` family, and by the read client's
- * transport as `ReadTransportError`. A server cache's load that did not settle in time
+ * transport as `ReadTransportError`. An answer without the shape the apps read (`InvalidAnswerError`)
+ * is not usable either. A server cache's load that did not settle in time
  * (`CacheLoadTimeoutError`) counts as one too: its reads got no answer, as does a read stopped by
  * its server render's read deadline (`ReadDeadlineError`).
  *
@@ -25,6 +27,7 @@ export function isTransportError(error: unknown): boolean {
   if (
     error instanceof WaxRequestError ||
     error instanceof ReadTransportError ||
+    error instanceof InvalidAnswerError ||
     error instanceof CacheLoadTimeoutError ||
     error instanceof ReadDeadlineError
   ) {
