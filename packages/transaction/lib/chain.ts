@@ -45,7 +45,7 @@ const getServerFallbackNodes = (): string[] =>
   parseFallbackNodes(process.env.REACT_APP_ALLOWED_HIVE_API_NODES, [process.env.REACT_APP_IMAGES_ENDPOINT]);
 
 // The browser fails over across the operator-allowed API nodes only: the CSP also lets it call the
-// node picker's nodes, but not all of them serve the full API.
+// node picker's nodes, but those are used only as the user's choice for a set (DR-006).
 export const getBrowserFallbackNodes = (): string[] =>
   parseFallbackNodes(configuredAllowedApiNodes, [configuredImagesEndpoint]);
 
@@ -60,7 +60,7 @@ const nodeHealth = new NodeHealth();
 // that answered, for this browser session only, and let failed reads retry on it.
 const switchApiNode = (node: string): void => {
   if (getHiveChainService().getApiEndpoints().apiEndpoint === node) return;
-  getHiveChainService().setAutoHiveChainEndpoint(node);
+  if (!getHiveChainService().setAutoHiveChainEndpoint(node)) return;
   announceApiNodeSwitch(node);
 };
 

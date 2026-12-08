@@ -31,9 +31,9 @@ export const API_SET_TITLES: Readonly<Record<TApiSetId, string>> = {
 
 /**
  * Public API nodes users may pick for any set they serve, on every deployment. They are in the
- * browser's catalog (and the CSP's `connect-src`); the browser's calls of a set fail over to them,
- * behind the operator's nodes, once its engine found them serving the set. The server never uses
- * them (`resolveServerApiSetsConfig`).
+ * browser's catalog (and the CSP's `connect-src`); the browser's calls of a set go to one only once
+ * the user chose it for the set, never by automatic failover. The server never uses them
+ * (`resolveServerApiSetsConfig`).
  */
 export const SELECTABLE_API_NODES: readonly string[] = [
   'https://api.hive.blog',
