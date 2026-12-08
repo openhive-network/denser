@@ -1302,32 +1302,79 @@ function isTagNameTerminator(char: string): boolean {
 }
 
 /**
- * A search for `needle` that remembers its last answer, for searches that move back and forth.
- * An answer stays valid for any `from` between the start of the search that found it and the
- * occurrence it found, so a scan that starts again a little further on reuses it instead of
- * scanning to the end of the body again.
+ * The `<div` and `</div>` tags of one body, indexed once so that every column extraction of a
+ * pull-column pass finds its closing tag without walking the div tags inside the column.
  */
-function cachedFinder(html: string, needle: string): (from: number) => number {
-    let searchedFrom = -1; // -1: not searched yet
-    let found = -1;
-    return (from: number): number => {
-        if (searchedFrom !== -1 && from >= searchedFrom && (found === -1 || from <= found)) {
-            return found;
+interface DivTagIndex {
+    /**
+     * The offset of the `</div>` that closes a div whose content starts at `from`: the first one
+     * after which the `</div>` tags from `from` on outnumber the div opening tags, or -1.
+     */
+    closeFor: (from: number) => number;
+    /** The offset of the last `</div>` in the body, or -1 */
+    lastClose: number;
+}
+
+function indexDivTags(html: string): DivTagIndex {
+    // The div opening and closing tags in body order, and the nesting depth before each of them
+    const offsets: number[] = [];
+    const depths: number[] = [];
+    // closingTag[i]: the tag that brings the depth below depths[i] first, from tag i on, or -1
+    const closingTag: number[] = [];
+    // Tags whose closing tag is not found yet; their depths never decrease towards the top
+    const open: number[] = [];
+    let depth = 0;
+    let lastClose = -1;
+    let nextOpen = html.indexOf(DIV_OPEN_TAG);
+    let nextClose = html.indexOf(DIV_CLOSE_TAG);
+
+    while (nextOpen !== -1 || nextClose !== -1) {
+        const opens = nextOpen !== -1 && (nextClose === -1 || nextOpen < nextClose);
+        const offset = opens ? nextOpen : nextClose;
+        if (opens) {
+            nextOpen = html.indexOf(DIV_OPEN_TAG, offset + DIV_OPEN_TAG_LENGTH);
+            // `<divider>` and the like are not div tags
+            if (!isTagNameTerminator(html.charAt(offset + DIV_OPEN_TAG_LENGTH))) {
+                continue;
+            }
+        } else {
+            nextClose = html.indexOf(DIV_CLOSE_TAG, offset + DIV_CLOSE_TAG_LENGTH);
+            lastClose = offset;
         }
-        searchedFrom = from;
-        found = html.indexOf(needle, from);
-        return found;
+
+        const tag = offsets.length;
+        offsets.push(offset);
+        depths.push(depth);
+        closingTag.push(-1);
+        open.push(tag);
+        if (opens) {
+            depth++;
+        } else {
+            while (open.length > 0 && depths[open[open.length - 1]] >= depth) {
+                closingTag[open[open.length - 1]] = tag;
+                open.pop();
+            }
+            depth--;
+        }
+    }
+
+    const closeFor = (from: number): number => {
+        // The first tag at or after `from`
+        let low = 0;
+        let high = offsets.length;
+        while (low < high) {
+            const middle = (low + high) >>> 1;
+            if (offsets[middle] < from) {
+                low = middle + 1;
+            } else {
+                high = middle;
+            }
+        }
+        const tag = low < offsets.length ? closingTag[low] : -1;
+        return tag === -1 ? -1 : offsets[tag];
     };
-}
 
-/** The `<div` and `</div>` searches of one pull-column pass, shared by all its column extractions. */
-interface DivTagFinders {
-    nextOpen: (from: number) => number;
-    nextClose: (from: number) => number;
-}
-
-function divTagFinders(html: string): DivTagFinders {
-    return { nextOpen: cachedFinder(html, DIV_OPEN_TAG), nextClose: cachedFinder(html, DIV_CLOSE_TAG) };
+    return { closeFor, lastClose };
 }
 
 const DIV_START_PATTERN = /<div[\s>]/iy;
@@ -1338,10 +1385,10 @@ const DIV_START_PATTERN = /<div[\s>]/iy;
  *
  * @param html - The HTML string holding the div tag
  * @param start - The position of the div tag in `html`
- * @param finders - The div tag searches over `html`
+ * @param divTags - The div tags of `html`
  * @returns Object with content and the length consumed from `start`, or null if no match
  */
-function extractDivContent(html: string, start: number, finders: DivTagFinders): DivContentResult | null {
+function extractDivContent(html: string, start: number, divTags: DivTagIndex): DivContentResult | null {
     DIV_START_PATTERN.lastIndex = start;
     if (!DIV_START_PATTERN.test(html)) {
         return null;
@@ -1352,38 +1399,16 @@ function extractDivContent(html: string, start: number, finders: DivTagFinders):
         return null;
     }
 
-    let depth = 1;
-    let pos = openTagEnd + 1;
-    const contentStart = pos;
-
-    while (depth > 0 && pos < html.length) {
-        const nextOpen = finders.nextOpen(pos);
-        const nextClose = finders.nextClose(pos);
-
-        if (nextClose === -1) {
-            return null; // Malformed HTML - no closing tag
-        }
-
-        if (nextOpen !== -1 && nextOpen < nextClose) {
-            // Check if it's actually a div tag (not <divider>, <division>, etc.)
-            const charAfterTag = html.charAt(nextOpen + DIV_OPEN_TAG_LENGTH);
-            if (isTagNameTerminator(charAfterTag)) {
-                depth++;
-            }
-            pos = nextOpen + DIV_OPEN_TAG_LENGTH;
-        } else {
-            depth--;
-            if (depth === 0) {
-                return {
-                    content: html.substring(contentStart, nextClose),
-                    length: nextClose + DIV_CLOSE_TAG_LENGTH - start
-                };
-            }
-            pos = nextClose + DIV_CLOSE_TAG_LENGTH;
-        }
+    const contentStart = openTagEnd + 1;
+    const close = divTags.closeFor(contentStart);
+    if (close === -1) {
+        return null; // Malformed HTML - no closing tag
     }
 
-    return null;
+    return {
+        content: html.substring(contentStart, close),
+        length: close + DIV_CLOSE_TAG_LENGTH - start
+    };
 }
 
 /**
@@ -1453,7 +1478,7 @@ function findColumnPair(
     matchStart: number,
     firstClass: string,
     secondClass: string,
-    finders: DivTagFinders
+    divTags: DivTagIndex
 ): ColumnPairMatch | null {
     // Find where the first pull div actually starts
     const pullDivStart = html.indexOf(`<div class="${firstClass}"`, matchStart);
@@ -1462,7 +1487,7 @@ function findColumnPair(
     }
 
     // Extract the first column content
-    const firstCol = extractDivContent(html, pullDivStart, finders);
+    const firstCol = extractDivContent(html, pullDivStart, divTags);
     if (!firstCol) {
         return null;
     }
@@ -1483,7 +1508,7 @@ function findColumnPair(
         return null;
     }
 
-    const secondCol = extractDivContent(html, secondPullDivStart, finders);
+    const secondCol = extractDivContent(html, secondPullDivStart, divTags);
     if (!secondCol) {
         return null;
     }
@@ -1570,18 +1595,20 @@ function buildPullColumnsHtml(firstClass: string, secondClass: string, firstCont
  */
 function processPullColumnPairs(html: string): string {
     const startPattern = createColumnStartPattern();
-    const finders = divTagFinders(html);
+    let divTags: DivTagIndex | undefined;
     const parts: string[] = [];
     let lastIndex = 0;
     let match;
 
     while ((match = startPattern.exec(html)) !== null) {
-        if (finders.nextClose(match.index) === -1) {
+        // Indexed on the first column only: most bodies have none
+        divTags ??= indexDivTags(html);
+        if (divTags.lastClose < match.index) {
             break; // no column after this point can be closed
         }
         const firstClass = match[1].toLowerCase();
         const secondClass = firstClass === 'pull-left' ? 'pull-right' : 'pull-left';
-        const columnPair = findColumnPair(html, match.index, firstClass, secondClass, finders);
+        const columnPair = findColumnPair(html, match.index, firstClass, secondClass, divTags);
 
         if (!columnPair) {
             continue;
