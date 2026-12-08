@@ -331,8 +331,8 @@ export interface IPostsReadOptions {
  * The lookup of the lite node and the `lite.*` read share `budgetMs`; the read's requests time out
  * after it as well, and a node silent for a third of it is raced by the next one. One that fails on
  * transport (timeout, network error, HTTP 5xx) or runs out of budget is read again the stock way,
- * and reads skip `lite.*` on the node for `cooldownMs`; the node is not marked not lite-aware. The failed request itself is reported to the API sets engine by the
- * chain's failover, as every call is. Any other `lite.*` answer is thrown. A `liteOnly` read throws
+ * and reads skip `lite.*` on the node for `cooldownMs`; the node is not marked not lite-aware. The
+ * failed request itself is reported to the API sets engine by the chain's failover, as every call is. Any other `lite.*` answer is thrown. A `liteOnly` read throws
  * a `ReadTransportError` instead of reading the stock way, also when no node is lite-aware while a
  * node's lookup failed on transport.
  */
