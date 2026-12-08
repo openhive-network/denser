@@ -1,6 +1,6 @@
 import type { User } from '@smart-signer/types/common';
 import type { LoginAuthority } from '@smart-signer/lib/auth/login-authority';
-import { useLoginAuthority } from '@smart-signer/lib/auth/use-login-authority';
+import { useLoginAuthority, type StoredKeyTypesOptions } from '@smart-signer/lib/auth/use-login-authority';
 import { useSafeStorageLockState } from '@smart-signer/lib/auth/use-safe-storage-lock';
 import { useTranslation } from '@/wallet/i18n/client';
 
@@ -12,11 +12,11 @@ export interface LoginAuthorityLabels {
   accountMenu: string;
 }
 
-/** The header's words for what the session of `user` signs with. */
-export function useLoginAuthorityLabels(user: User): LoginAuthorityLabels {
+/** The header's words for what the session of `user` signs with; `options` as for `useStoredKeyTypes`. */
+export function useLoginAuthorityLabels(user: User, options?: StoredKeyTypesOptions): LoginAuthorityLabels {
   const { t } = useTranslation('common_wallet');
   const { username } = user;
-  const authority = useLoginAuthority(user);
+  const authority = useLoginAuthority(user, options);
   const locked = useSafeStorageLockState(user) === 'locked';
   if (authority.kind === 'key') {
     // One key's name, or `posting_and_active`

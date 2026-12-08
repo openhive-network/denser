@@ -90,22 +90,25 @@ async function signInWithSafeStorage(page: Page) {
   await expect(loginForm.loginDialog).toHaveCount(0, { timeout: HYDRATION_TIMEOUT });
 }
 
-/** The header names both keys and offers none to add */
+/**
+ * The header names both keys and offers none to add. The menu is opened first: a page that has not
+ * signed reads the keys safe storage holds only then, so as not to load wax on every page.
+ */
 async function expectBothKeysHeld(page: Page) {
   const avatar = page.getByTestId('profile-avatar-button');
-  await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting and active keys`, {
-    timeout: HYDRATION_TIMEOUT
-  });
-
   const menu = page.getByRole('menu');
   await expect(async () => {
     await avatar.click();
     await expect(menu).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: HYDRATION_TIMEOUT });
-  await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting_and_active);
+  await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting_and_active, {
+    timeout: HYDRATION_TIMEOUT
+  });
   await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
+
+  await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting and active keys`);
 }
 
 /** Transfers 1 HIVE to STUB_FOLLOWED, expecting it to broadcast with no key asked for. */

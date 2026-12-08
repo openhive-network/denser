@@ -7,12 +7,22 @@ import { SAFE_STORAGE_KEYS_CHANGED_EVENT, getSafeStorageKeyTypes } from '@smart-
 import { storedWifKeyTypes } from '@smart-signer/lib/signer/credential-storage';
 import { tabWifKeyTypes } from '@smart-signer/lib/signer/tab-credentials';
 import { subscribeSafeStorageGeneration } from '@hive/common-hiveio-packages/safe-storage-generation-subscription';
+import { useSafeStorageLockState } from '@smart-signer/lib/auth/use-safe-storage-lock';
 
 export interface StoredKeyTypes {
   /** The key types the session's signer holds keys of; undefined until read, and for other signers */
   keyTypes: readonly string[] | undefined;
   /** True while a safe-storage or WIF session's key types are being read */
   isPending: boolean;
+}
+
+export interface StoredKeyTypesOptions {
+  /**
+   * Leaves an hbauth session's key types unread until this page has started safe storage's online
+   * client, by signing or unlocking: reading them starts it, and with it wax and its wasm, which a
+   * page that only reads must not load (DR-005). Until then only the session's own key is known.
+   */
+  deferSafeStorage?: boolean;
 }
 
 async function readStoredKeyTypes({ loginType, username, keyType }: User): Promise<readonly string[]> {
@@ -26,10 +36,13 @@ async function readStoredKeyTypes({ loginType, username, keyType }: User): Promi
  * hbauth session; for a wif session, those its key is remembered as in this tab or, by an earlier
  * version, stored as in plaintext.
  */
-export function useStoredKeyTypes(user: User): StoredKeyTypes {
+export function useStoredKeyTypes(user: User, { deferSafeStorage = false }: StoredKeyTypesOptions = {}): StoredKeyTypes {
   const { isLoggedIn, loginType, username, keyType } = user;
   const queryClient = useQueryClient();
-  const enabled = isLoggedIn && (loginType === LoginType.hbauth || loginType === LoginType.wif);
+  // Known only once the page started the online client: see SafeStorageLockState
+  const safeStorageStarted = useSafeStorageLockState(user) !== 'unknown';
+  const readsSafeStorage = loginType === LoginType.hbauth && (!deferSafeStorage || safeStorageStarted);
+  const enabled = isLoggedIn && (readsSafeStorage || loginType === LoginType.wif);
   const query = useQuery({
     queryKey: [QUERY_KEY.safeStorageKeyTypes, loginType, username, keyType],
     queryFn: () => readStoredKeyTypes(user),
@@ -52,7 +65,7 @@ export function useStoredKeyTypes(user: User): StoredKeyTypes {
 }
 
 /** What the session of `user` can sign with, counting the keys it added to safe storage or stored. */
-export function useLoginAuthority(user: User): LoginAuthority {
-  const { keyTypes } = useStoredKeyTypes(user);
+export function useLoginAuthority(user: User, options?: StoredKeyTypesOptions): LoginAuthority {
+  const { keyTypes } = useStoredKeyTypes(user, options);
   return getLoginAuthority(user, keyTypes);
 }

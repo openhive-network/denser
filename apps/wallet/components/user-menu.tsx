@@ -47,7 +47,9 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
   const keyProtection = useKeyProtection(user);
   const blogHost = env('BLOG_DOMAIN');
   const { t } = useTranslation('common_wallet');
-  const { authority, chip } = useLoginAuthorityLabels(user);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // Opened, the menu reads the keys safe storage holds, as the header does once signing started it
+  const { authority, chip } = useLoginAuthorityLabels(user, { deferSafeStorage: !isMenuOpen });
   const addKey = useAddSafeStorageKey(user);
   const router = useRouter();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -68,7 +70,6 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
     (switchedUser: User) => router.push(`/@${switchedUser.username}/transfers`),
     [router]
   );
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const menuPress = useDismissOnPointerDownOutside(isMenuOpen, closeMenu);
