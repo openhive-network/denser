@@ -1,6 +1,6 @@
 import { logger } from '@ui/lib/logger';
 import { Entry, MixedPostsResponse, PostStub } from '@hive/common-hiveio-packages/wax';
-import { getReadChain, getSearchReadChain } from './chain';
+import { getAiSearchReadChain, getReadChain, getSearchReadChain } from './chain';
 import { getHiveChainService } from './hive-chain-service';
 import {
   AI_SEARCH_BODY_LENGTH,
@@ -67,7 +67,7 @@ export const searchPosts = async ({
   observer: string;
 }): Promise<MixedPostsResponse | null> => {
   try {
-    const chain = getReadChain();
+    const chain = getAiSearchReadChain();
     const response = await promiseWithTimeout(
       chain.restApi['hivesense-api'].posts.search({
         q: query,

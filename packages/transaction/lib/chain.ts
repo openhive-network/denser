@@ -21,6 +21,7 @@ import { announceApiNodeSwitch } from './api-node-switch';
 import { getBrowserConnectivity } from './connectivity';
 import { warmSigner } from './warm-signer';
 import { createApiSetRouting } from './api-sets/call-routing';
+import { AI_SEARCH_REQUEST_TIMEOUT_MS } from './hivesense-search';
 import type { TApiSetId } from '@ui/config/api-set-ids';
 import {
   configuredAllowedApiNodes,
@@ -228,6 +229,15 @@ export const getReadChain = (): ReadChain => readChainWith(sharedFailover);
  * marks down.
  */
 export const getSearchReadChain = (): ReadChain => readChainWith(searchFailover).withTimeout(SEARCH_TIMEOUT_MS);
+
+/**
+ * Read client for a reader's AI search (`hivesense-api` `posts.search`): like `getSearchReadChain()`,
+ * it asks each node once without hedging, one more node at most, and keeps the search health record,
+ * with the AI search's own request timeout. A slow AI search leaves `hivesense-api` of every other
+ * call (similar posts, posts by ids) on its node.
+ */
+export const getAiSearchReadChain = (): ReadChain =>
+  readChainWith(searchFailover).withTimeout(AI_SEARCH_REQUEST_TIMEOUT_MS);
 
 /**
  * The nodes the JSON-RPC calls of `setId` go to, best first, as `getReadChain()` routes them: for
