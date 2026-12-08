@@ -7,7 +7,8 @@ import { HighlightBudget } from '@hive/renderer';
  * once it is spent stay plain, until a render in a later task highlights them, as long as the
  * page has highlighting time left. The blocks and bytes bound only the code highlighted anew:
  * blocks served from the cache take neither, so a body rendered again keeps every block an
- * earlier task highlighted.
+ * earlier task highlighted. A block that has twice outrun all of a task's time is skipped by
+ * later tasks with no more time (skipsOutrunBlocks), so it no longer holds up the blocks after it.
  */
 const MAX_HIGHLIGHTED_BLOCKS_PER_TASK = 100;
 const MAX_HIGHLIGHTED_UTF8_BYTES_PER_TASK = 512 * 1024;
@@ -46,7 +47,8 @@ function getPage(): PageHighlightTime {
 function createTask(preview: boolean): TaskHighlightBudget {
   if (preview) {
     const maxMilliseconds = MAX_HIGHLIGHT_MILLISECONDS_PER_PREVIEW_TASK;
-    return { budget: new HighlightBudget(Infinity, Infinity, maxMilliseconds), maxMilliseconds };
+    const budget = new HighlightBudget(Infinity, Infinity, maxMilliseconds, undefined, { skipsOutrunBlocks: true });
+    return { budget, maxMilliseconds };
   }
   const taskPage = getPage();
   const maxMilliseconds = Math.min(
@@ -58,7 +60,7 @@ function createTask(preview: boolean): TaskHighlightBudget {
     MAX_HIGHLIGHTED_UTF8_BYTES_PER_TASK,
     maxMilliseconds,
     undefined,
-    false
+    { limitsCachedBlocks: false, skipsOutrunBlocks: true }
   );
   return { budget, maxMilliseconds, page: taskPage };
 }
