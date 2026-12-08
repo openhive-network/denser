@@ -1,13 +1,30 @@
 import sanitize from 'sanitize-html';
 import {Log} from '../../../Log';
 import type {RendererPlugin} from './RendererPlugin';
-import type {HighlightBudget} from './syntax-highlight/HighlightBudget';
+import {HighlightBudget} from './syntax-highlight/HighlightBudget';
 import {HighlightCache} from './syntax-highlight/HighlightCache';
 import {type CodeHighlighter, getSyntaxHighlighter} from './syntax-highlight/SyntaxHighlighterLoader';
 import {resolveHighlightLanguage} from './syntax-highlight/SyntaxHighlightLanguages';
 
 /** A block whose decoded source is larger than this many UTF-8 bytes stays plain. */
 const MAX_HIGHLIGHTED_BLOCK_UTF8_BYTES = 16 * 1024;
+
+/**
+ * The time a line may take, at most: so a block can stop between lines once the budget's time is
+ * spent, overrunning it by no more than this.
+ */
+const MAX_LINE_TOKENIZE_MILLISECONDS = 10;
+
+/** The time highlighting may take in one postProcess call outside withBudget. */
+const DEFAULT_MILLISECONDS_PER_RENDER = 100;
+
+/**
+ * A highlighted block longer than this many times its source (in UTF-16 code units), plus the
+ * allowance for its `<pre>`, stays plain. Ordinary code grows 11 to 17 times; a span per character
+ * of a line, about sixty.
+ */
+const MAX_HIGHLIGHTED_GROWTH = 24;
+const HIGHLIGHTED_BLOCK_ALLOWANCE = 512;
 
 const MAX_CACHED_BLOCKS = 512;
 /** Total size of the cache's keys (sources) and values (highlighted HTML), in UTF-16 code units. */
@@ -84,6 +101,20 @@ interface CodeBlock {
     utf8Bytes: number;
 }
 
+/** Highlights `code` a line at a time while `budget` has time left; undefined once it has none. */
+function highlightWithin(highlighter: CodeHighlighter, {lang, code}: CodeBlock, budget: HighlightBudget): string | undefined {
+    const block = highlighter.highlightBlock(code, lang);
+    while (!block.done) {
+        const millisecondsLeft = budget.millisecondsLeft();
+        if (millisecondsLeft <= 0) return undefined;
+        block.tokenizeNextLine(Math.min(MAX_LINE_TOKENIZE_MILLISECONDS, millisecondsLeft));
+    }
+    return block.toHtml();
+}
+
+const withinGrowthLimit = (highlighted: string, code: string): boolean =>
+    highlighted.length <= MAX_HIGHLIGHTED_GROWTH * code.length + HIGHLIGHTED_BLOCK_ALLOWANCE;
+
 /** The block a blockPattern match stands for, when it is one to highlight. */
 function toHighlightableBlock(fenceLanguage: string, encodedCode: string): CodeBlock | undefined {
     const lang = resolveHighlightLanguage(fenceLanguage);
@@ -107,15 +138,28 @@ export function containsHighlightableCode(html: string): boolean {
     return false;
 }
 
+/** The languages (Shiki names) of the blocks in rendered `html` SyntaxHighlightPlugin would highlight. */
+export function highlightLanguagesIn(html: string): string[] {
+    if (!html.includes(BLOCK_MARKER)) return [];
+    const langs = new Set<string>();
+    const pattern = blockPattern();
+    for (let match = pattern.exec(html); match; match = pattern.exec(html)) {
+        const block = toHighlightableBlock(match[1], match[2]);
+        if (block) langs.add(block.lang);
+    }
+    return [...langs];
+}
+
 /**
  * Highlights fenced code blocks tagged with a supported language (SyntaxHighlightLanguages).
  * Runs as a postProcess step after the main sanitizer and sanitizes its own output again.
  * Untagged blocks, other languages, oversized blocks and inline code stay plain, and so does a
- * block that fails to highlight.
+ * block that fails to highlight or whose highlighted HTML would be too large for its source.
  *
  * Highlights only once the highlighter is loaded (loadSyntaxHighlighter); until then it returns
- * its input. Highlighted blocks are cached by language and source. Within withBudget, a block the
- * budget refuses stays plain too.
+ * its input. Highlighted blocks are cached by language and source. Highlighting takes from a
+ * budget, checked before each block and between the lines of one: the one given to withBudget,
+ * otherwise a time per postProcess call. A block it refuses, or whose time runs out, stays plain.
  */
 export class SyntaxHighlightPlugin implements RendererPlugin {
     public name = 'syntax-highlight-plugin';
@@ -132,10 +176,11 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         if (!html.includes(BLOCK_MARKER)) return html;
         const highlighter = this.getHighlighter();
         if (!highlighter) return html;
+        const budget = this.budget ?? new HighlightBudget(Infinity, Infinity, DEFAULT_MILLISECONDS_PER_RENDER);
         return html.replace(blockPattern(), (block: string, fenceLanguage: string, encodedCode: string) => {
             const highlightable = toHighlightableBlock(fenceLanguage, encodedCode);
-            if (!highlightable || (this.budget && !this.budget.take(highlightable.utf8Bytes))) return block;
-            return this.highlight(highlighter, highlightable) || block;
+            if (!highlightable || !budget.take(highlightable.utf8Bytes)) return block;
+            return this.highlight(highlighter, highlightable, budget) || block;
         });
     };
 
@@ -155,12 +200,22 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         }
     }
 
-    private highlight(highlighter: CodeHighlighter, {lang, code}: CodeBlock): string | null {
+    private highlight(highlighter: CodeHighlighter, block: CodeBlock, budget: HighlightBudget): string | null {
+        const {lang, code} = block;
         const cached = this.cache.get(lang, code);
         if (cached !== undefined) return cached;
         let highlighted: string | null;
         try {
-            highlighted = sanitize(highlighter.codeToHtml(code, lang), SHIKI_OUTPUT_SANITIZE_CONFIG);
+            const sanitized = budget.spend(() => {
+                const html = highlightWithin(highlighter, block, budget);
+                return html === undefined ? undefined : sanitize(html, SHIKI_OUTPUT_SANITIZE_CONFIG);
+            });
+            // Not cached: with more time left, a later render may highlight it.
+            if (sanitized === undefined) {
+                budget.recordTimedOut();
+                return null;
+            }
+            highlighted = withinGrowthLimit(sanitized, code) ? sanitized : null;
         } catch (err) {
             Log.log().warn({err, lang}, 'syntax-highlight-plugin: highlighting failed, the block stays plain');
             highlighted = null;

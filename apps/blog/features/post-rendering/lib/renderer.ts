@@ -19,6 +19,11 @@ export function withSyntaxHighlightBudget<T>(budget: HighlightBudget, render: ()
   return syntaxHighlightPlugin.withBudget(budget, render);
 }
 
+/** Rendered `html` with the code blocks it holds plain highlighted, within `budget`. */
+export function highlightPlainCodeBlocks(html: string, budget: HighlightBudget): string {
+  return syntaxHighlightPlugin.withBudget(budget, () => syntaxHighlightPlugin.postProcess(html));
+}
+
 const renderDefaultOptions = {
   baseUrl: configuredSiteDomain,
   breaks: false,

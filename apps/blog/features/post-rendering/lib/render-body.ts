@@ -1,4 +1,11 @@
-import { containsHighlightableCode, getSyntaxHighlighter, type DefaultRenderer } from '@hive/renderer';
+import {
+  containsHighlightableCode,
+  getSyntaxHighlighter,
+  highlightLanguagesIn,
+  loadSyntaxHighlighter,
+  warmUpSyntaxHighlighter,
+  type DefaultRenderer
+} from '@hive/renderer';
 import { getRenderer, getPreviewRenderer } from './renderer';
 import { insertFacadeThumbnails } from './facade-thumbnails';
 import { toCommunityDescriptionHtml } from './community-description-html';
@@ -15,7 +22,8 @@ export interface RenderBodyOptions {
   proxyAuthToken?: string;
 }
 
-export { loadSyntaxHighlighter } from '@hive/renderer';
+export { highlightPlainCodeBlocks, withSyntaxHighlightBudget } from './renderer';
+export { getBrowserHighlightBudget } from './browser-highlight-budget';
 
 let previewRenderer: { key: string; renderer: DefaultRenderer } | undefined;
 
@@ -40,8 +48,24 @@ export function renderBody(
 
 /**
  * Whether `html` from renderBody has code blocks left plain only because the syntax highlighter
- * isn't loaded yet: render again once loadSyntaxHighlighter resolves true.
+ * isn't loaded yet: render again once prepareSyntaxHighlighter resolves true.
  */
 export function awaitsSyntaxHighlighter(html: string): boolean {
   return !getSyntaxHighlighter() && containsHighlightableCode(html);
+}
+
+const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/**
+ * Loads the syntax highlighter and compiles the grammars the code blocks of `html` (from
+ * renderBody) need, each in a task of its own, so that a render highlighting them spends its
+ * budget on highlighting, not on a grammar's one-time compilation. Resolves as loadSyntaxHighlighter.
+ */
+export async function prepareSyntaxHighlighter(html: string): Promise<boolean> {
+  if (!(await loadSyntaxHighlighter())) return false;
+  for (const lang of highlightLanguagesIn(html)) {
+    await nextTask();
+    warmUpSyntaxHighlighter([lang]);
+  }
+  return true;
 }

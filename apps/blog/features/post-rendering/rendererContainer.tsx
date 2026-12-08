@@ -8,7 +8,7 @@ import ScrollToElement from './scroll-to-element';
 import { cn } from '@ui/lib/utils';
 import FirstBodyImagePreload from './first-body-image-preload';
 import { useResponsiveImageNaturalWidth } from './hooks/use-responsive-image-natural-width';
-import { useClientRenderedBody } from './hooks/use-client-rendered-body';
+import { useClientRenderedBody, useDeferredCodeHighlight } from './hooks/use-client-rendered-body';
 import { useServerRenderedBody } from './rendered-bodies-context';
 import { useLeavePageLinks } from './hooks/use-leave-page-links';
 import { usePatchedHtml } from './hooks/use-patched-html';
@@ -42,13 +42,14 @@ const RendererContainer = ({
   const liteMentionStyle: Record<string, string> = { '--lite-mention-label': JSON.stringify(t('lite_account.badge_prefix')) };
   const serverRendered = useServerRenderedBody(author, permlink, body, Boolean(mainPost));
   const prerendered = proxyAuthToken ? undefined : serverRendered;
-  // A body whose code the server left plain is shown as rendered there until it is highlighted here.
   const clientRenderedHtml = useClientRenderedBody(
-    prerendered && !prerendered.highlightDeferred ? undefined : body,
+    prerendered ? undefined : body,
     { author, permlink, mainPost: Boolean(mainPost), proxyAuthToken },
-    Boolean(prerendered)
+    Boolean(previewMode)
   );
-  const htmlBody = clientRenderedHtml ?? prerendered?.html;
+  // A body whose code the server left partly plain is shown as rendered there, those blocks highlighted here.
+  const serverRenderedHtml = useDeferredCodeHighlight(prerendered?.html, Boolean(prerendered?.highlightDeferred));
+  const htmlBody = clientRenderedHtml ?? serverRenderedHtml;
   const { link, open, setOpen } = useLeavePageLinks(ref, htmlBody, isExternalLink);
 
   // Build the player iframe for a clicked facade.
