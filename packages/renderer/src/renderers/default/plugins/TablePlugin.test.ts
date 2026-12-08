@@ -26,6 +26,8 @@ const OPTIONS: RendererOptions = {
     plugins: [new TablePlugin()]
 };
 
+const GENERATED_BODY_COUNT = 300;
+
 const render = (body: string): string => new DefaultRenderer(OPTIONS).render(body);
 
 interface PlacedBody {
@@ -136,10 +138,11 @@ describe('TablePlugin', () => {
         expect(wrappers).to.have.length(1);
     });
 
+    // each body is rendered and parsed into a JSDOM page: a few ms apiece, many times that under load
     it('renders every generated body balanced, with each top-level table in a wrapper', () => {
-        for (let seed = 1; seed <= 300; seed++) {
+        for (let seed = 1; seed <= GENERATED_BODY_COUNT; seed++) {
             const html = render(generateBody(seed));
             expectBalanced(html);
         }
-    });
+    }).timeout(GENERATED_BODY_COUNT * 100);
 });
