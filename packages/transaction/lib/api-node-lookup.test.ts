@@ -3,7 +3,12 @@ import dns, { type LookupAddress, type LookupOptions } from 'node:dns';
 import type { AddressInfo } from 'node:net';
 import { describe, it } from 'mocha';
 import { expect } from 'chai';
-import { createApiNodeLookup, type IAddressResolver, type TLookup } from './api-node-lookup';
+import {
+  createApiNodeLookup,
+  namesInHostsFile,
+  type IAddressResolver,
+  type TLookup
+} from './api-node-lookup';
 
 const API_HOST = 'api.example';
 
@@ -98,6 +103,23 @@ describe('createApiNodeLookup', () => {
     expect(queries).to.deep.equal([`A ${API_HOST}`]);
   });
 
+  it('leaves an API node name the hosts file maps to getaddrinfo, even when DNS knows it', async () => {
+    const { resolver, queries } = fakeResolver({
+      [API_HOST]: { v4: ['203.0.113.7'] },
+      'other.example': { v4: ['10.0.0.2'] }
+    });
+    const { fallback, asked } = fakeFallback();
+    const hostsFileNames = namesInHostsFile('127.0.0.1 localhost\n172.17.0.1\tAPI.example # host-gateway\n');
+    const lookup = lookupOf(
+      createApiNodeLookup([API_HOST, 'other.example'], resolver, fallback, hostsFileNames)
+    );
+
+    expect(await lookup(API_HOST, {})).to.deep.equal({ address: '127.0.0.1', family: 4 });
+    expect(await lookup('other.example', 4)).to.deep.equal({ address: '10.0.0.2', family: 4 });
+    expect(asked).to.deep.equal([API_HOST]);
+    expect(queries).to.deep.equal(['A other.example']);
+  });
+
   it("fails an API node's lookup when its DNS server stays silent, without asking getaddrinfo", async () => {
     // A DNS server that takes queries and never answers, as one did for an unresolvable node.
     const silent = dgram.createSocket('udp4');
@@ -122,5 +144,26 @@ describe('createApiNodeLookup', () => {
     } finally {
       silent.close();
     }
+  });
+});
+
+describe('namesInHostsFile', () => {
+  it('lists every name of every mapping, lower-cased, skipping comments and blank lines', () => {
+    const text = [
+      '# The following lines are desirable for IPv6 capable hosts',
+      '127.0.0.1\tlocalhost',
+      '',
+      '::1     ip6-localhost ip6-loopback',
+      '  172.17.0.1  Denser.Example api.denser.example  # extra_hosts\r',
+      '#10.0.0.9 commented.example'
+    ].join('\n');
+
+    expect([...namesInHostsFile(text)]).to.deep.equal([
+      'localhost',
+      'ip6-localhost',
+      'ip6-loopback',
+      'denser.example',
+      'api.denser.example'
+    ]);
   });
 });
