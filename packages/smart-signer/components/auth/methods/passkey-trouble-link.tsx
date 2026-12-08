@@ -12,6 +12,8 @@ type Props = {
   username: string;
   /** "Set up again": the next password sign-in of `username` asks for its passkey at once */
   onSetUpAgain: () => void;
+  /** Focus moving into the link: the user acts on `username`'s last request */
+  onFocus: () => void;
   /** Whether the form set `username` up again: its hint stays until the password sign-in or an account change */
   settingUpAgain: boolean;
 };
@@ -37,7 +39,7 @@ const LINK =
  * `username` alone, signalling nothing to the provider; setting up again leaves the record until
  * the password sign-in replaces it.
  */
-export default function PasskeyTroubleLink({ username, onSetUpAgain, settingUpAgain }: Props) {
+export default function PasskeyTroubleLink({ username, onSetUpAgain, onFocus, settingUpAgain }: Props) {
   const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
   const [turnOffState, setTurnOffState] = useState<Exclude<State, 'set-up-again'>>('offered');
   const state: State = settingUpAgain ? 'set-up-again' : turnOffState;
@@ -64,6 +66,7 @@ export default function PasskeyTroubleLink({ username, onSetUpAgain, settingUpAg
     <p
       className="flex flex-col items-start gap-1 text-xs text-muted-foreground"
       {...NOTE}
+      onFocus={onFocus}
       data-testid="passkey-trouble-link"
       data-state={state}
     >

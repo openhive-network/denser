@@ -52,7 +52,7 @@ import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import { newPasswordSchema, passwordSchema } from '@smart-signer/lib/validators/validate-password';
 import { useSafeStorageKeyCheck } from './use-safe-storage-key-check';
 import { useWrongPasswordError } from './use-wrong-password-error';
-import { useLinkedPasskeyUnlock } from './use-linked-passkey-unlock';
+import { ACCOUNT_FIELD_ATTRIBUTE, useLinkedPasskeyUnlock } from './use-linked-passkey-unlock';
 import PasskeyTroubleLink from './passkey-trouble-link';
 import ShowValueToggle from './show-value-toggle';
 import ExtensionSignIn, { hasInjectedExtension } from './extension-sign-in';
@@ -594,7 +594,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                 <FormItem>
                   <FormControl>
                     {/* Place holder, enter username if there is no user, otherwise select user from menu or enter new user*/}
-                    <div className="relative flex">
+                    <div className="relative flex" {...{ [ACCOUNT_FIELD_ATTRIBUTE]: '' }}>
                       <Input
                         placeholder={t('login_form.signin_safe_storage.placeholder_username')}
                         type="text"
@@ -613,6 +613,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                         <DropdownMenu>
                           <DropdownMenuTrigger
                             className="absolute right-0 top-0 p-2"
+                            onBlur={passkeyUnlock.onAccountFieldBlur}
                             aria-label={t('login_form.signin_safe_storage.choose_account')}
                           >
                             <Icons.chevronDown />
@@ -651,6 +652,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                       key={watchedUsername}
                       username={watchedUsername}
                       onSetUpAgain={setUpAgain}
+                      onFocus={passkeyUnlock.onAccountNoteFocus}
                       settingUpAgain={setUpAgainUsername === watchedUsername}
                     />
                   )}
