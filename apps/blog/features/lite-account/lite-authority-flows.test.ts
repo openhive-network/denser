@@ -1,0 +1,230 @@
+import { afterEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import {
+  createLiteIdentity,
+  type AuthorityKeyMemberView,
+  type AuthorityMemberView,
+  type L2Transaction,
+  type LiteAuthorityView
+} from '@hiveio/lite-account';
+import type { SignerPopup } from '@smart-signer/lib/passkey/signer-client';
+
+// Node resolves neither the tsconfig path aliases nor the repo's extensionless relative imports:
+// point `@ui/…` and `@smart-signer/…` at the packages' TypeScript sources and give a relative
+// import its `.ts`.
+const PACKAGES = new URL('../../../../packages/', import.meta.url);
+const ALIASES: [string, string][] = [
+  ['@ui/', 'ui/'],
+  ['@smart-signer/', 'smart-signer/']
+];
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    const alias = ALIASES.find(([prefix]) => specifier.startsWith(prefix));
+    if (alias) return nextResolve(new URL(`${alias[1]}${specifier.slice(alias[0].length)}.ts`, PACKAGES).href, context);
+    if (specifier.startsWith('.') && !/\.[cm]?[jt]sx?$/.test(specifier) && context.parentURL) {
+      const source = new URL(`${specifier}.ts`, context.parentURL);
+      if (existsSync(fileURLToPath(source))) return nextResolve(source.href, context);
+    }
+    return nextResolve(specifier, context);
+  }
+});
+
+const { removeDeviceWithRoot, renewDeviceWithRoot, secureLiteAccount, signInOnDevice } = await import(
+  './lite-authority-flows.ts'
+);
+const { LiteAuthorityError } = await import('./lite-authority-query.ts');
+const { SignerError } = await import('@smart-signer/lib/passkey/signer-client');
+const { securedIdentity, storedFromCreated } = await import('./lite-identity-record.ts');
+
+const NAME = 'brave-otter-4823';
+const SIGNER = 'https://signer.syncad.com';
+const ROOT_KEY = 'STM7SzVBFaUpKFCgTruZig4UVdRGzurFLvnudxkQbhX1eFtoTEoDc';
+const OTHER_KEY = 'STM67vr8aQPGrnXbeKNcMFSbLJBXWpTNbKJGhDEL7xRA1tRsKBtvV';
+const INTRUDER_KEY = 'STM8m5UgaFAAYQRuaNejYdS8FVLVp9Ghm2D6b2gUMUddLUMBDx7ZZ';
+const RELAY = { chainId: 'beeab0de00000000000000000000000000000000000000000000000000000000', accountApp: 'lite_account_test' };
+const NOW = Date.parse('2026-12-08T12:00:00Z');
+
+const unsecured = { ...storedFromCreated(createLiteIdentity(NAME, NOW)), registered: true };
+const secured = securedIdentity(unsecured, ROOT_KEY, SIGNER, '2026-12-10T00:00:00');
+
+const key = (value: string, extra: Partial<AuthorityKeyMemberView> = {}): AuthorityKeyMemberView => ({
+  type: 'secp256k1',
+  value,
+  weight: 1,
+  expires: null,
+  meta: null,
+  effective_until: null,
+  active: true,
+  ...extra
+});
+const ROOT = key(ROOT_KEY, { meta: { kind: 'passkey', signer: SIGNER } });
+const HERE = key(unsecured.postingPublicKey, { expires: '2026-12-10T00:00:00', meta: { kind: 'device' } });
+const OTHER = key(OTHER_KEY, { expires: '2027-01-10T00:00:00', meta: { kind: 'device', label: 'Firefox · Android' } });
+const ATTACKER = { account: 'attacker', weight: 1, effective_until: null, active: true };
+
+const view = (owner: AuthorityMemberView[], posting: AuthorityMemberView[], threshold = 1): LiteAuthorityView => ({
+  ok: true,
+  name: NAME,
+  roles: {
+    owner: { weight_threshold: threshold, members: owner },
+    posting: { weight_threshold: 1, members: posting }
+  },
+  head_block_time: '2026-12-08T12:00:00'
+});
+
+/**
+ * The gateway's pass-through answering every authority read with `answer` and refusing every `/l2`
+ * relay (so a flow that got that far stops there), recording what was relayed.
+ */
+function forgedGateway(answer: LiteAuthorityView) {
+  const relayed: L2Transaction[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith(`/names/${NAME}/authority`)) return Response.json(answer);
+    if (url.endsWith('/l2')) {
+      relayed.push(JSON.parse(String(init?.body)).tx);
+      return Response.json({ ok: false, error: 'unavailable' }, { status: 503 });
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+  return relayed;
+}
+
+/** A signer popup recording what it was asked to sign, then cancelled by the user. */
+function signerPopup() {
+  const signed: unknown[] = [];
+  const popup: SignerPopup = {
+    origin: SIGNER,
+    call: async (method, params) => {
+      signed.push({ method, params });
+      throw new SignerError('cancelled', 'closed');
+    },
+    close: () => undefined
+  };
+  return { popup, signed };
+}
+
+const realFetch = globalThis.fetch;
+afterEach(() => {
+  globalThis.fetch = realFetch;
+});
+
+const refusedNaming = (member: string) => (error: unknown) =>
+  error instanceof LiteAuthorityError && error.code === 'unexpected_member' && error.member === member;
+const cancelled = (error: unknown) => error instanceof SignerError && error.code === 'cancelled';
+
+describe('renewDeviceWithRoot', () => {
+  const renew = (approvedDevices?: string[]) => {
+    const { popup, signed } = signerPopup();
+    const outcome = renewDeviceWithRoot({
+      identity: secured,
+      deviceKey: secured.postingPublicKey,
+      popup,
+      approvedDevices,
+      relay: RELAY,
+      nowMs: NOW
+    });
+    return { outcome, signed };
+  };
+
+  it('refuses an owner account member, asking the root for nothing and relaying nothing', async () => {
+    const relayed = forgedGateway(view([ROOT, ATTACKER], [HERE]));
+    const { outcome, signed } = renew();
+    await assert.rejects(outcome, refusedNaming('attacker'));
+    assert.deepEqual(signed, []);
+    assert.deepEqual(relayed, []);
+  });
+
+  it('refuses a weight threshold other than 1', async () => {
+    forgedGateway(view([ROOT], [HERE], 2));
+    const { outcome, signed } = renew();
+    await assert.rejects(outcome, refusedNaming('owner weight_threshold 2'));
+    assert.deepEqual(signed, []);
+  });
+
+  it('refuses another device the user did not approve, and asks the root once it is', async () => {
+    forgedGateway(view([ROOT], [HERE, OTHER]));
+    const unapproved = renew();
+    await assert.rejects(unapproved.outcome, refusedNaming(OTHER_KEY));
+    assert.deepEqual(unapproved.signed, []);
+
+    const approved = renew([OTHER_KEY]);
+    await assert.rejects(approved.outcome, cancelled);
+    assert.equal(approved.signed.length, 1);
+  });
+
+  it('asks the root to sign a read of only this device and the root', async () => {
+    forgedGateway(view([ROOT], [HERE]));
+    const { outcome, signed } = renew();
+    await assert.rejects(outcome, cancelled);
+    assert.equal(signed.length, 1);
+  });
+});
+
+describe('removeDeviceWithRoot', () => {
+  it('needs no approval of the device it removes, only of those it keeps', async () => {
+    forgedGateway(view([ROOT], [HERE, OTHER]));
+    const removing = signerPopup();
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup: removing.popup, relay: RELAY });
+    await assert.rejects(outcome, cancelled);
+    assert.equal(removing.signed.length, 1);
+  });
+
+  it('refuses an unknown owner key', async () => {
+    forgedGateway(view([ROOT, key(INTRUDER_KEY)], [HERE, OTHER]));
+    const { popup, signed } = signerPopup();
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    await assert.rejects(outcome, refusedNaming(INTRUDER_KEY));
+    assert.deepEqual(signed, []);
+  });
+});
+
+describe('signInOnDevice', () => {
+  const signIn = (current: LiteAuthorityView, approvedDevices?: string[]) => {
+    const { popup, signed } = signerPopup();
+    const outcome = signInOnDevice({ name: NAME, current, popup, label: 'Test', approvedDevices, relay: RELAY, nowMs: NOW });
+    return { outcome, signed };
+  };
+
+  it('refuses a posting account member before the root signs', async () => {
+    const { outcome, signed } = signIn(view([ROOT], [OTHER, ATTACKER]), [OTHER_KEY]);
+    await assert.rejects(outcome, refusedNaming('attacker'));
+    assert.deepEqual(signed, []);
+  });
+
+  it('asks the root to sign once the account\'s devices are approved', async () => {
+    const { outcome, signed } = signIn(view([ROOT], [OTHER]), [OTHER_KEY]);
+    await assert.rejects(outcome, cancelled);
+    assert.equal(signed.length, 1);
+  });
+});
+
+describe('secureLiteAccount', () => {
+  const unsecuredPosting = key(unsecured.postingPublicKey);
+  const secure = () =>
+    secureLiteAccount({
+      identity: unsecured,
+      root: { key: ROOT_KEY, signer: SIGNER },
+      recordSigner: true,
+      label: 'Test',
+      passkeyLabel: 'YubiKey',
+      relay: RELAY,
+      nowMs: NOW
+    });
+
+  it('refuses an unknown second owner key before either edit', async () => {
+    const relayed = forgedGateway(view([ROOT, key(INTRUDER_KEY)], [unsecuredPosting]));
+    await assert.rejects(secure(), refusedNaming(INTRUDER_KEY));
+    assert.deepEqual(relayed, []);
+  });
+
+  it('signs the device edit with the owner key for a read of only its own keys', async () => {
+    const relayed = forgedGateway(view([key(unsecured.ownerPublicKey)], [unsecuredPosting]));
+    await assert.rejects(secure());
+    assert.equal(relayed.length, 1);
+    assert.equal(relayed[0].operations[0].args.role, 'posting');
+  });
+});

@@ -1377,7 +1377,8 @@
       "not_secured": "Ce compte lite n'est pas sécurisé par une passkey. Connectez-vous depuis le navigateur qui le détient.",
       "not_applied": "La modification a été envoyée mais n'apparaît pas encore sur la chaîne. Revérifiez dans une minute.",
       "not_owner": "Ce navigateur ne détient pas la clé de propriétaire du compte.",
-      "unavailable": "Le service des comptes lite est indisponible. Réessayez plus tard."
+      "unavailable": "Le service des comptes lite est indisponible. Réessayez plus tard.",
+      "unexpected_member": "Le service des comptes lite a signalé sur ce compte un élément dont ce navigateur ne peut pas se porter garant : {{member}}. Rien n'a été signé."
     },
     "devices": {
       "title": "Appareils",
@@ -1399,7 +1400,10 @@
       "renewed": "La clé de cet appareil a été renouvelée",
       "not_owner": "Seul un navigateur connecté à ce compte voit ses appareils.",
       "expiry_banner": "La clé de cet appareil pour {{name}} expire le {{date}}.",
-      "expiry_banner_action": "La renouveler avec votre passkey"
+      "expiry_banner_action": "La renouveler avec votre passkey",
+      "confirm_title": "Conserver ces appareils ?",
+      "confirm_description": "Cette modification conserve les clés de ces appareils sur le compte. Continuez seulement si vous reconnaissez chacun d'eux.",
+      "confirm_cancel": "Annuler"
     },
     "graduation": {
       "title": "Passer à un compte Hive",

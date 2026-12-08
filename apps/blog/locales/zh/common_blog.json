@@ -1361,7 +1361,8 @@
       "not_secured": "此轻账户未受通行密钥保护。请在保存它的浏览器中登录。",
       "not_applied": "更改已发送，但尚未出现在链上。请一分钟后再查看。",
       "not_owner": "此浏览器没有该账户的所有者密钥。",
-      "unavailable": "轻账户服务不可用。请稍后再试。"
+      "unavailable": "轻账户服务不可用。请稍后再试。",
+      "unexpected_member": "轻账户服务在此账户中报告了此浏览器无法担保的条目：{{member}}。未签署任何内容。"
     },
     "devices": {
       "title": "设备",
@@ -1383,7 +1384,10 @@
       "renewed": "此设备的密钥已续期",
       "not_owner": "只有登录此账户的浏览器才能看到其设备。",
       "expiry_banner": "此设备用于 {{name}} 的密钥将于 {{date}} 过期。",
-      "expiry_banner_action": "用通行密钥续期"
+      "expiry_banner_action": "用通行密钥续期",
+      "confirm_title": "保留这些设备？",
+      "confirm_description": "此更改会在账户中保留这些设备的密钥。仅当你认得其中每一台设备时才继续。",
+      "confirm_cancel": "取消"
     },
     "graduation": {
       "title": "升级为 Hive 账户",

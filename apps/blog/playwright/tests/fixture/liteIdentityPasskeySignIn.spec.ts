@@ -22,8 +22,8 @@ import {
  * (its post takes a guest reply). The gateway's authority read, `/l2` and `/reply` are answered
  * in the browser; the signer popup is a stub speaking the hive-passkey-signer protocol.
  *
- *   LITE-ID-03 – a fresh browser enters the name, the root signs a new posting key in the signer
- *                named by the account's root; the browser ends with that key only (a current
+ *   LITE-ID-03 – a fresh browser enters the name, sees the account's other device listed, the root
+ *                signs a new posting key in the signer named by the account's root; the browser ends with that key only (a current
  *                posting member, 90 days, `kind: device`, labelled from "This browser's key"), the
  *                passkey's member is untouched, the result names the signer's authenticator, and
  *                it replies as the account
@@ -67,6 +67,8 @@ async function completeLiteSignIn(page: Page) {
   await expect(dialog.getByText("This browser's key", { exact: true })).toBeVisible();
   await expect(dialog.getByTestId('lite-secure-passkey-label')).toHaveCount(0);
   await dialog.getByTestId('lite-sign-in-label').fill('Test browser');
+  // The sign-in keeps the account's other device: it is listed before the passkey signs.
+  await expect(dialog.getByTestId('lite-device-confirm-row')).toHaveAttribute('data-key', OTHER_DEVICE_KEY);
   await dialog.getByTestId('lite-sign-in-confirm').click();
   await expect(dialog).toHaveCount(0, { timeout: 30_000 });
 }

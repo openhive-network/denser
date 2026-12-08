@@ -314,6 +314,22 @@ the account's roles and members (`expires`, `meta { kind, signer, label, authent
 click, are relayed to `/l2` with `relayL2` and count as applied once the authority read shows them (polled
 for about 50 s; otherwise `not_applied`).
 
+The read is untrusted input to the builders: each restates every member and the threshold of the role
+it edits from it, so a gateway (or anything on the way) that added a member would have the owner key or
+the root sign it in. Before every edit signed by the owner key or the root (secure, sign in, remove and
+renew a device) `vouchedView` (`lite-authority-flows.ts`, classifying with `vouchAuthority` in
+`lite-authority-state.ts`) checks the read against what the browser vouches for. Owner members may be
+only the browser's own owner key, the stored passkey root, and while securing both; signing in, the
+root the read names, which the signer proves by signing. Posting members may be only key members: this
+browser's posting key, or `kind: "device"` keys. Every weight and both thresholds must be 1. Anything
+else (an account member, another owner key, a backup included, a posting key of another kind) refuses
+the edit with `unexpected_member`, naming it, before anything is signed. The other devices' keys exist
+legitimately but only their holder knows them: the user sees them by label, key and validity
+(`lite-device-confirm-list.tsx`) and continues, which approves exactly those keys; a device the read
+lists beyond them refuses too. The Devices tab asks in a dialog before Remove (the removed device is not
+listed) or Renew opens the signer; Secure and Sign in list them above their button. Sign out is posting
+signed: lite_account applies a self-removal only signed so, and it is not checked.
+
 The header carries only the gate, the warning, the first-post card and the expiry banner
 (`use-lite-passkey.ts`, no signing package); the dialogs are `next/dynamic` imports mounted when opened,
 with their flow runner (`use-passkey-flow.ts`) and the signer client.
@@ -360,7 +376,7 @@ only while unsecured; `ownerPublicKey` is the root's once secured. A record stor
 unsecured with its owner key (`readStoredLiteIdentity`); nothing is rewritten until the identity changes.
 `keyStore` says where the private keys are (Safe Storage below); absent reads as `local`.
 
-`liteIdentityPasskey.spec.ts` (LITE-ID-01, 02, 04–08, 11, on the `liteSocial` recording) and
+`liteIdentityPasskey.spec.ts` (LITE-ID-01, 02, 04–08, 11, 21 for a forged read, on the `liteSocial` recording) and
 `liteIdentityPasskeySignIn.spec.ts` (LITE-ID-03, LITE-ID-09 for the first-post card and LITE-ID-10, 13, 15 for
 the Login dialog's link, on `litePost`; its node-without-lite case in `liteLoginEntry.spec.ts`) cover it, with the gateway's authority and `/l2` answered in the browser from one authority the relayed edits change, and the popup served by a stub
 speaking the signer protocol (`support/litePasskeyContext.ts`, reporting a YubiKey unless a spec

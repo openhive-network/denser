@@ -18,8 +18,15 @@ registerHooks({
   }
 });
 
-const { deviceLabelGuess, passkeyRoot, postingDevices, relaysUpdateAuthority, securityWarning } =
-  await import('./lite-authority-state.ts');
+const {
+  deviceLabelGuess,
+  identityKeys,
+  passkeyRoot,
+  postingDevices,
+  relaysUpdateAuthority,
+  securityWarning,
+  vouchAuthority
+} = await import('./lite-authority-state.ts');
 
 const NOW = Date.parse('2026-10-23T12:00:00Z');
 const SIGNER = 'https://signer.syncad.com';
@@ -177,5 +184,56 @@ describe('deviceLabelGuess', () => {
     assert.equal(deviceLabelGuess(firefox), 'Firefox · Linux');
     assert.equal(deviceLabelGuess(iphone), 'Safari · iOS');
     assert.equal(deviceLabelGuess('curl/8.0'), '');
+  });
+});
+
+describe('vouchAuthority', () => {
+  const ROOT = key('STMroot', { meta: { kind: 'passkey', signer: SIGNER } });
+  const HERE = key('STMhere', { meta: { kind: 'device' } });
+  const OTHER = key('STMother', { expires: '2026-12-01T00:00:00', meta: { kind: 'device', label: 'Firefox · Android' } });
+  const vouched = identityKeys({ ownerPublicKey: 'STMroot', postingPublicKey: 'STMhere' });
+
+  it('passes the root and this device, and lists another device for confirmation', () => {
+    assert.deepEqual(vouchAuthority(view([ROOT], [HERE]), vouched), { unexpected: null, devices: [] });
+    assert.deepEqual(vouchAuthority(view([ROOT], [HERE, OTHER]), vouched), {
+      unexpected: null,
+      devices: [{ key: 'STMother', label: 'Firefox · Android', expires: '2026-12-01T00:00:00', active: true }]
+    });
+  });
+
+  it('vouches for the browser owner key and the enrolled root together while securing', () => {
+    const securing = identityKeys({ ownerPublicKey: 'STMowner', postingPublicKey: 'STMhere' }, 'STMroot');
+    assert.equal(vouchAuthority(view([key('STMowner'), ROOT], [key('STMhere')]), securing).unexpected, null);
+    assert.equal(vouchAuthority(view([key('STMowner'), ROOT], [key('STMhere')]), vouched).unexpected, 'STMowner');
+  });
+
+  it('names an owner member it does not know, a backup included', () => {
+    assert.equal(vouchAuthority(view([ROOT, key('STMintruder')], [HERE]), vouched).unexpected, 'STMintruder');
+    const backup = key('STMbackup', { meta: { kind: 'backup' } });
+    assert.equal(vouchAuthority(view([ROOT, backup], [HERE]), vouched).unexpected, 'STMbackup');
+  });
+
+  it('names an account member on either role', () => {
+    const attacker = { account: 'attacker', weight: 1, effective_until: null, active: true };
+    const owner = view([ROOT], [HERE]);
+    owner.roles.owner.members.push(attacker);
+    assert.deepEqual(vouchAuthority(owner, vouched), { unexpected: 'attacker', devices: [] });
+    const posting = view([ROOT], [HERE, OTHER]);
+    posting.roles.posting.members.push(attacker);
+    assert.deepEqual(vouchAuthority(posting, vouched), { unexpected: 'attacker', devices: [] });
+  });
+
+  it('names a posting key that is not a device', () => {
+    assert.equal(vouchAuthority(view([ROOT], [HERE, key('STMplain')]), vouched).unexpected, 'STMplain');
+  });
+
+  it('names a weight or a threshold other than 1', () => {
+    assert.equal(vouchAuthority(view([ROOT], [key('STMhere', { weight: 2 })]), vouched).unexpected, 'STMhere');
+    const owner = view([ROOT], [HERE]);
+    owner.roles.owner.weight_threshold = 2;
+    assert.equal(vouchAuthority(owner, vouched).unexpected, 'owner weight_threshold 2');
+    const posting = view([ROOT], [HERE]);
+    posting.roles.posting.weight_threshold = 2;
+    assert.equal(vouchAuthority(posting, vouched).unexpected, 'posting weight_threshold 2');
   });
 });

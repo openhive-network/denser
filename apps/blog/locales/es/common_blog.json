@@ -1377,7 +1377,8 @@
       "not_secured": "Esta cuenta lite no está protegida con una passkey. Inicia sesión desde el navegador que la guarda.",
       "not_applied": "El cambio se envió pero aún no aparece en la cadena. Vuelve a comprobarlo en un minuto.",
       "not_owner": "Este navegador no guarda la clave de propietario de la cuenta.",
-      "unavailable": "El servicio de cuentas lite no está disponible. Inténtalo más tarde."
+      "unavailable": "El servicio de cuentas lite no está disponible. Inténtalo más tarde.",
+      "unexpected_member": "El servicio de cuentas lite indicó en esta cuenta un elemento que este navegador no puede avalar: {{member}}. No se ha firmado nada."
     },
     "devices": {
       "title": "Dispositivos",
@@ -1399,7 +1400,10 @@
       "renewed": "Se renovó la clave de este dispositivo",
       "not_owner": "Solo un navegador con sesión iniciada en esta cuenta ve sus dispositivos.",
       "expiry_banner": "La clave de este dispositivo para {{name}} caduca el {{date}}.",
-      "expiry_banner_action": "Renuévala con tu passkey"
+      "expiry_banner_action": "Renuévala con tu passkey",
+      "confirm_title": "¿Mantener estos dispositivos?",
+      "confirm_description": "Este cambio mantiene las claves de estos dispositivos en la cuenta. Continúa solo si reconoces cada uno de ellos.",
+      "confirm_cancel": "Cancelar"
     },
     "graduation": {
       "title": "Pasar a una cuenta de Hive",

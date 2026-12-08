@@ -17,13 +17,14 @@ import { Label } from '@ui/components/label';
 import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { useTranslation } from '@/blog/i18n/client';
 import type { PasskeyRootKey } from './lite-authority-flows';
-import { deviceLabelGuess } from './lite-authority-state';
+import { deviceLabelGuess, identityKeys, vouchAuthority } from './lite-authority-state';
+import LiteDeviceConfirmList from './lite-device-confirm-list';
 import { canSecureInSafeStorage, canSecureWithPasskey, heldKeyRoles } from './lite-identity-record';
 import LiteKeyLabelField from './lite-key-label-field';
 import { authenticatorLabel } from './lite-passkey-label';
 import LiteSignerPicker from './lite-signer-picker';
 import { useStoredLiteIdentity, useStoredLiteIdentityState } from './use-stored-lite-identity';
-import { useLitePasskeyAccess } from './use-lite-passkey';
+import { useLiteAuthority, useLitePasskeyAccess } from './use-lite-passkey';
 import { usePasskeyFlow } from './use-passkey-flow';
 
 // hb-auth's wallet loads with the Safe Storage form only
@@ -37,7 +38,8 @@ type SecureMode = 'passkey' | 'safe-storage';
 /**
  * The dialog's body, mounted on each opening: the signer, whether to record it on chain and this
  * browser's key's label; once the signer has answered with the passkey's key, the passkey's label
- * (pre-filled from what the signer reports) and the edits that secure the account.
+ * (pre-filled from what the signer reports), the account's other devices the edits keep, and the
+ * edits that secure the account.
  */
 function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUseSafeStorage?: () => void }) {
   const { t } = useTranslation('common_blog');
@@ -50,6 +52,9 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
   const [root, setRoot] = useState<PasskeyRootKey | null>(null);
   const [passkeyLabel, setPasskeyLabel] = useState('');
   const holdsOwner = !!stored && heldKeyRoles(stored).includes('owner');
+  const authority = useLiteAuthority(stored?.name, !!root);
+  const devices =
+    stored && root && authority.data ? vouchAuthority(authority.data, identityKeys(stored, root.key)).devices : [];
 
   const connect = () => {
     void run(signer, async (popup) => {
@@ -73,6 +78,7 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
         recordSigner,
         label: label.trim(),
         passkeyLabel: passkeyLabel.trim(),
+        approvedDevices: devices.map((device) => device.key),
         relay
       });
       store(secured);
@@ -134,6 +140,7 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
           {t('lite_account.safe_storage.use_instead')}
         </Button>
       ) : null}
+      <LiteDeviceConfirmList devices={devices} />
       {pending ? (
         <p className="text-sm text-muted-foreground" role="status" data-testid="lite-secure-pending">
           {t('lite_account.passkey.working')}

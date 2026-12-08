@@ -4,14 +4,20 @@ import { liteGatewayEndpoint } from './lite-endpoints.ts';
 // No runtime import of @hiveio/lite-account (its `readAuthority` does the same read): the header
 // and the profile read the authority, and the signing code must stay out of their bundles.
 
-/** A failed authority step: `not_found` (no such lite account), `not_secured` (no passkey root to sign in with), `not_applied`, `unavailable`. */
+/**
+ * A failed authority step: `not_found` (no such lite account), `not_secured` (no passkey root to
+ * sign in with), `not_applied`, `unavailable`, `unexpected_member` (the read holds `member`, which
+ * this browser cannot vouch for).
+ */
 export class LiteAuthorityError extends Error {
   readonly code: string;
+  readonly member?: string;
 
-  constructor(code: string, message: string) {
+  constructor(code: string, message: string, member?: string) {
     super(message);
     this.name = 'LiteAuthorityError';
     this.code = code;
+    if (member !== undefined) this.member = member;
   }
 }
 

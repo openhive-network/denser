@@ -17,9 +17,10 @@ import { Input } from '@ui/components/input';
 import { Label } from '@ui/components/label';
 import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { useTranslation } from '@/blog/i18n/client';
-import { liteAuthorityErrorKey } from './lite-authority-errors';
+import { liteAuthorityErrorKey, liteAuthorityErrorValues } from './lite-authority-errors';
 import { liteAuthorityQuery } from './lite-authority-query';
-import { deviceLabelGuess, passkeyRoot } from './lite-authority-state';
+import { deviceLabelGuess, passkeyRoot, vouchAuthority, type UnvouchedDevice } from './lite-authority-state';
+import LiteDeviceConfirmList from './lite-device-confirm-list';
 import LiteKeyLabelField from './lite-key-label-field';
 import LiteSignerPicker from './lite-signer-picker';
 import { forgetLiteAccount } from './lite-storage';
@@ -29,14 +30,21 @@ import { usePasskeyFlow } from './use-passkey-flow';
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
-type Found = { name: string; view: LiteAuthorityView; signer?: string };
+/** The account found: its authority read, its root's signer, and its devices, which the sign-in keeps. */
+type Found = { name: string; view: LiteAuthorityView; signer?: string; devices: UnvouchedDevice[] };
 
-/** Step one: the lite name, looked up through the gateway; only a passkey-secured account goes on. */
+/** What step one says went wrong: the key, and the member an `unexpected_member` refusal names. */
+type NameError = { key: string; values?: { member: string } };
+
+/**
+ * Step one: the lite name, looked up through the gateway; only a passkey-secured account whose owner
+ * is the root alone, and whose posting members are devices, goes on.
+ */
 function NameStep({ onFound }: { onFound: (found: Found) => void }) {
   const { t } = useTranslation('common_blog');
   const queryClient = useQueryClient();
   const [name, setName] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<NameError | null>(null);
   const [looking, setLooking] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -46,10 +54,16 @@ function NameStep({ onFound }: { onFound: (found: Found) => void }) {
     try {
       const view = await queryClient.fetchQuery({ ...liteAuthorityQuery(name), staleTime: 0 });
       const root = passkeyRoot(view);
-      if (root) onFound({ name, view, signer: root.signer });
-      else setError('lite_account.authority_errors.not_secured');
+      if (!root) {
+        setError({ key: 'lite_account.authority_errors.not_secured' });
+        return;
+      }
+      const { unexpected, devices } = vouchAuthority(view, { owner: [root.key] });
+      if (unexpected === null) onFound({ name, view, signer: root.signer, devices });
+      else setError({ key: 'lite_account.authority_errors.unexpected_member', values: { member: unexpected } });
     } catch (failure) {
-      setError(liteAuthorityErrorKey(failure));
+      const key = liteAuthorityErrorKey(failure);
+      setError(key === null ? null : { key, values: liteAuthorityErrorValues(failure) });
     } finally {
       setLooking(false);
     }
@@ -69,7 +83,7 @@ function NameStep({ onFound }: { onFound: (found: Found) => void }) {
         />
         {error ? (
           <p className="text-xs text-destructive" role="alert" data-testid="lite-sign-in-error">
-            {t(error)}
+            {t(error.key, { ...error.values, interpolation: { escapeValue: false } })}
           </p>
         ) : null}
       </div>
@@ -106,6 +120,7 @@ function PasskeyStep({ found, onDone }: { found: Found; onDone: () => void }) {
         current: found.view,
         popup,
         label: label.trim(),
+        approvedDevices: found.devices.map((device) => device.key),
         relay
       });
       if (stored && stored.name !== identity.name) await forgetLiteAccount();
@@ -145,6 +160,7 @@ function PasskeyStep({ found, onDone }: { found: Found; onDone: () => void }) {
         disabled={pending}
         onChange={setLabel}
       />
+      <LiteDeviceConfirmList devices={found.devices} />
       {pending ? (
         <p className="text-sm text-muted-foreground" role="status">
           {t('lite_account.passkey.working')}

@@ -28,3 +28,7 @@ export function liteAuthorityErrorKey(error: unknown): string | null {
   const key = hasCode(error) ? RELAY_ERROR_KEYS[error.code] : undefined;
   return `lite_account.authority_errors.${key ?? 'unavailable'}`;
 }
+
+/** The values of the failure's message: the member an `unexpected_member` refusal names. */
+export const liteAuthorityErrorValues = (error: unknown): { member: string } | undefined =>
+  error instanceof LiteAuthorityError && error.member !== undefined ? { member: error.member } : undefined;

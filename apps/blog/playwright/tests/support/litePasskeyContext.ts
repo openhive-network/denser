@@ -152,6 +152,23 @@ export async function mockPasskeyGateway(
   return { relayed, authority };
 }
 
+/** An account member as the gateway's authority read lists it. */
+export type AccountMember = { account: string; weight: number; effective_until: string | null; active: boolean };
+
+/**
+ * Answers the gateway's authority read of `name` with `roles` from now on, over `mockPasskeyGateway`'s
+ * (a later route wins): a forged read, which the relayed edits no longer change.
+ */
+export async function forgeAuthorityRead(
+  page: Page,
+  name: string,
+  roles: Record<'owner' | 'posting', { weight_threshold: number; members: (KeyMember | AccountMember)[] }>
+) {
+  await page.route(`**/api/lite-gateway/names/${name}/authority`, (route) =>
+    route.fulfill({ json: { ok: true, name, roles, head_block_time: chainTimeIn(0) } })
+  );
+}
+
 /**
  * How the stub signer answers the request: with its result (reporting `authenticator`, `YUBIKEY` by
  * default, none when null: an older signer; deriving `keys` per role over `SIGNER_KEYS`), a signer

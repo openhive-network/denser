@@ -1369,7 +1369,8 @@
       "not_secured": "This lite account is not secured with a passkey. Sign in from the browser that holds it.",
       "not_applied": "The change was sent but has not shown up on chain yet. Check again in a minute.",
       "not_owner": "This browser does not hold the account's owner key.",
-      "unavailable": "The lite account service is unavailable. Try again later."
+      "unavailable": "The lite account service is unavailable. Try again later.",
+      "unexpected_member": "The lite account service reported an entry on this account that this browser cannot vouch for: {{member}}. Nothing was signed."
     },
     "devices": {
       "title": "Devices",
@@ -1391,7 +1392,10 @@
       "renewed": "This device's key was renewed",
       "not_owner": "Only a browser signed in to this account sees its devices.",
       "expiry_banner": "This device's key for {{name}} expires on {{date}}.",
-      "expiry_banner_action": "Renew it with your passkey"
+      "expiry_banner_action": "Renew it with your passkey",
+      "confirm_title": "Keep these devices?",
+      "confirm_description": "This change keeps these devices' keys on the account. Continue only if you recognise each of them.",
+      "confirm_cancel": "Cancel"
     },
     "graduation": {
       "title": "Upgrade to a Hive account",

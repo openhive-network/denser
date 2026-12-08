@@ -1385,7 +1385,8 @@
       "not_secured": "To konto lite nie jest zabezpieczone kluczem dostępu. Zaloguj się z przeglądarki, która je przechowuje.",
       "not_applied": "Zmiana została wysłana, ale jeszcze nie widać jej w łańcuchu. Sprawdź ponownie za minutę.",
       "not_owner": "Ta przeglądarka nie przechowuje klucza właściciela konta.",
-      "unavailable": "Usługa kont lite jest niedostępna. Spróbuj później."
+      "unavailable": "Usługa kont lite jest niedostępna. Spróbuj później.",
+      "unexpected_member": "Usługa kont lite podała na tym koncie element, za który ta przeglądarka nie może ręczyć: {{member}}. Niczego nie podpisano."
     },
     "devices": {
       "title": "Urządzenia",
@@ -1407,7 +1408,10 @@
       "renewed": "Odnowiono klucz tego urządzenia",
       "not_owner": "Urządzenia tego konta widzi tylko przeglądarka zalogowana na nie.",
       "expiry_banner": "Klucz tego urządzenia dla {{name}} wygasa {{date}}.",
-      "expiry_banner_action": "Odnów go kluczem dostępu"
+      "expiry_banner_action": "Odnów go kluczem dostępu",
+      "confirm_title": "Zachować te urządzenia?",
+      "confirm_description": "Ta zmiana zachowuje klucze tych urządzeń na koncie. Kontynuuj tylko wtedy, gdy rozpoznajesz każde z nich.",
+      "confirm_cancel": "Anuluj"
     },
     "graduation": {
       "title": "Przejdź na konto Hive",

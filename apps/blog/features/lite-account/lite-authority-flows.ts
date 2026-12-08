@@ -15,7 +15,14 @@ import {
   type LiteAuthorityView,
   type MemberMeta
 } from '@hiveio/lite-account';
-import { DEVICE_LIFETIME_DAYS, chainTimeAfterDays, passkeyRoot } from './lite-authority-state';
+import {
+  DEVICE_LIFETIME_DAYS,
+  chainTimeAfterDays,
+  identityKeys,
+  passkeyRoot,
+  vouchAuthority,
+  type VouchedKeys
+} from './lite-authority-state';
 import { fetchLiteAuthority, LiteAuthorityError } from './lite-authority-query';
 import { liteGatewayEndpoint } from './lite-endpoints';
 import { liteKeyStoreKind, securedIdentity, signedInIdentity, type StoredLiteIdentity } from './lite-identity-record';
@@ -25,6 +32,8 @@ import { SIGNER_ROLES, SignerError, type SignerAuthenticator, type SignerPopup }
 
 // The passkey flows of a lite account: each edits one role with `lite_account.update_authority`,
 // relays it through the gateway's `/l2` and waits until the gateway's authority read shows it.
+// The builders restate every member of the role they edit from the gateway's read, which is
+// untrusted: each owner- or root-signed edit is built only from a read `vouchedView` let through.
 
 /** When to read the authority again after a relay: the edit lands a block or two after the 202. */
 const APPLIED_POLL_MS = [2000, 3000, 4000, 6000, 8000, 12000, 15000];
@@ -47,6 +56,22 @@ async function waitUntilApplied(
     if (view && applied(view)) return view;
   }
   throw new LiteAuthorityError('not_applied', `the authority edit of ${name} did not show up`);
+}
+
+/**
+ * `view`, when it holds only what this browser vouches for (`vouched`) and the other devices whose
+ * keys the user approved (`approvedDevices`, as `vouchAuthority` lists them); otherwise
+ * `unexpected_member` naming the first other member, before anything is signed.
+ */
+function vouchedView(
+  view: LiteAuthorityView,
+  vouched: VouchedKeys,
+  approvedDevices: readonly string[] = []
+): LiteAuthorityView {
+  const { unexpected, devices } = vouchAuthority(view, vouched);
+  const member = unexpected ?? devices.find((device) => !approvedDevices.includes(device.key))?.key;
+  if (member === undefined) return view;
+  throw new LiteAuthorityError('unexpected_member', `the authority read of ${view.name} holds ${member}`, member);
 }
 
 async function relayAndWait(name: string, tx: L2Transaction, applied: (view: LiteAuthorityView) => boolean) {
@@ -172,6 +197,8 @@ export type SecureParams = {
   label: string;
   /** The passkey's label, recorded on the root member. */
   passkeyLabel: string;
+  /** The other devices' posting keys the user saw and approved keeping. */
+  approvedDevices?: readonly string[];
   relay: AuthorityRelay;
   nowMs?: number;
 };
@@ -181,8 +208,9 @@ export type SecureParams = {
  * Signed by the browser's owner key, two edits: this browser's posting key restated with a
  * `DEVICE_LIFETIME_DAYS` expiry and `kind: device` meta, then the owner as the root (`enrollRoot`)
  * labelled `passkeyLabel`. Each is relayed and confirmed before the next; one already on chain is
- * skipped, so a retry resumes. Resolves with the identity to store: without the owner key (taken out
- * of Safe Storage too, where the identity's keys are).
+ * skipped, so a retry resumes. Each read signed over is vouched for first: its owner members only
+ * the browser's owner key and `root`. Resolves with the identity to store: without the owner key
+ * (taken out of Safe Storage too, where the identity's keys are).
  */
 export async function secureLiteAccount({
   identity,
@@ -190,6 +218,7 @@ export async function secureLiteAccount({
   recordSigner,
   label,
   passkeyLabel,
+  approvedDevices,
   relay,
   nowMs = Date.now()
 }: SecureParams): Promise<StoredLiteIdentity> {
@@ -200,7 +229,8 @@ export async function secureLiteAccount({
   const rootKey = root.key;
   const signer = recordSigner ? root.signer : undefined;
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
-  let current = await fetchLiteAuthority(name);
+  const vouched = identityKeys(identity, rootKey);
+  let current = vouchedView(await fetchLiteAuthority(name), vouched, approvedDevices);
 
   if (!isDeviceMember(postingMember(current, postingPublicKey))) {
     const fields = addDevice({
@@ -211,9 +241,10 @@ export async function secureLiteAccount({
       meta: deviceMeta(label, signer),
       ...txOptions(relay)
     });
-    current = await relayAndWait(name, await keys.sign('owner', fields), (view) =>
+    const added = await relayAndWait(name, await keys.sign('owner', fields), (view) =>
       isDeviceMember(postingMember(view, postingPublicKey))
     );
+    current = vouchedView(added, vouched, approvedDevices);
   }
   const deviceExpires = postingMember(current, postingPublicKey)?.expires ?? expires;
 
@@ -241,6 +272,8 @@ export type SignInParams = {
   current: LiteAuthorityView;
   popup: SignerPopup;
   label: string;
+  /** The account's devices' posting keys the user saw and approved keeping. */
+  approvedDevices?: readonly string[];
   relay: AuthorityRelay;
   nowMs?: number;
 };
@@ -248,7 +281,8 @@ export type SignInParams = {
 /**
  * Signs this browser in to the secured lite account `name`: a fresh posting key, added by the root
  * (signed in the signer) with a `DEVICE_LIFETIME_DAYS` expiry and `kind: device` meta; the owner
- * members are left as they are. Resolves once the key is a posting member, with the identity to
+ * members are left as they are. `current` is vouched for first: its owner members only the root,
+ * which the signer proves it holds by signing. Resolves once the key is a posting member, with the identity to
  * store (the owner key never exists here) and what the signer reports signed.
  */
 export async function signInOnDevice({
@@ -256,11 +290,13 @@ export async function signInOnDevice({
   current,
   popup,
   label,
+  approvedDevices,
   relay,
   nowMs = Date.now()
 }: SignInParams): Promise<{ identity: StoredLiteIdentity; authenticator?: SignerAuthenticator }> {
   const root = passkeyRoot(current);
   if (!root) throw new LiteAuthorityError('not_secured', `${name} has no passkey root`);
+  vouchedView(current, { owner: [root.key] }, approvedDevices);
   const posting = generateKeyPair();
   const deviceExpires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
   const fields = addDevice({
@@ -299,14 +335,22 @@ export type RootEditParams = {
   identity: StoredLiteIdentity;
   deviceKey: string;
   popup: SignerPopup;
+  /** The other devices' posting keys the edit keeps, which the user saw and approved. */
+  approvedDevices?: readonly string[];
   relay: AuthorityRelay;
   nowMs?: number;
 };
 
-async function rootKeyOf(name: string) {
-  const current = await fetchLiteAuthority(name);
+/**
+ * The authority read of the secured `identity` and its root, once vouched for: its owner the stored
+ * root alone; `deviceKey`, which the edit removes, is not vouched for.
+ */
+async function rootEditView(identity: StoredLiteIdentity, approvedDevices?: readonly string[], deviceKey?: string) {
+  const current = await fetchLiteAuthority(identity.name);
+  const restated = deviceKey ? withoutPostingKey(current, deviceKey) : current;
+  vouchedView(restated, identityKeys(identity), approvedDevices);
   const root = passkeyRoot(current);
-  if (!root) throw new LiteAuthorityError('not_secured', `${name} has no passkey root`);
+  if (!root) throw new LiteAuthorityError('not_secured', `${identity.name} has no passkey root`);
   return { current, rootKey: root.key };
 }
 
@@ -315,9 +359,10 @@ export async function removeDeviceWithRoot({
   identity,
   deviceKey,
   popup,
+  approvedDevices,
   relay
 }: RootEditParams): Promise<void> {
-  const { current, rootKey } = await rootKeyOf(identity.name);
+  const { current, rootKey } = await rootEditView(identity, approvedDevices, deviceKey);
   const fields = removeDevice({ name: identity.name, current, deviceKey, ...txOptions(relay) });
   const { tx } = await signWithRoot(popup, fields, relay, rootKey);
   await relayAndWait(identity.name, tx, (view) => !postingMember(view, deviceKey));
@@ -328,10 +373,11 @@ export async function renewDeviceWithRoot({
   identity,
   deviceKey,
   popup,
+  approvedDevices,
   relay,
   nowMs = Date.now()
 }: RootEditParams): Promise<string> {
-  const { current, rootKey } = await rootKeyOf(identity.name);
+  const { current, rootKey } = await rootEditView(identity, approvedDevices);
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
   const fields = renewDevice({ name: identity.name, current, deviceKey, expires, ...txOptions(relay) });
   const { tx } = await signWithRoot(popup, fields, relay, rootKey);
