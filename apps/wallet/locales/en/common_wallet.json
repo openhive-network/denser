@@ -381,6 +381,7 @@
       "m2": "The master password can derive all other keys",
       "m3": "Lost keys cannot be recovered",
       "m4": "Never share your private keys",
+      "m5": "Apps you allowed to post for you lose that permission: allow them again after the change",
       "confirm_security": "I understand and accept these security implications"
     },
     "save_all": "Save All"

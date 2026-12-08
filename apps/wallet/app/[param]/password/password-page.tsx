@@ -101,6 +101,7 @@ export default function PasswordPage({ username }: { username: string }) {
     account: string;
     keys: Record<string, { old: string; new: string }>;
     wifs: Record<string, string>;
+    memoKey: string;
   }> {
     if (!generatedPassword) {
       throw new Error('Generated password is required');
@@ -117,6 +118,7 @@ export default function PasswordPage({ username }: { username: string }) {
     const newOwner = hiveChain.getPrivateKeyFromPassword(username, 'owner', generatedPassword);
     const newActive = hiveChain.getPrivateKeyFromPassword(username, 'active', generatedPassword);
     const newPosting = hiveChain.getPrivateKeyFromPassword(username, 'posting', generatedPassword);
+    const newMemo = hiveChain.getPrivateKeyFromPassword(username, 'memo', generatedPassword);
 
     return {
       account: username,
@@ -138,7 +140,8 @@ export default function PasswordPage({ username }: { username: string }) {
         owner: newOwner.wifPrivateKey,
         active: newActive.wifPrivateKey,
         posting: newPosting.wifPrivateKey
-      }
+      },
+      memoKey: newMemo.associatedPublicKey
     };
   }
 
@@ -248,6 +251,7 @@ IMPORTANT:
             <li>{t('change_password_page.security_notes.m2')}</li>
             <li>{t('change_password_page.security_notes.m3')}</li>
             <li>{t('change_password_page.security_notes.m4')}</li>
+            <li>{t('change_password_page.security_notes.m5')}</li>
           </ul>
           <div className="mt-3">
             <FormField

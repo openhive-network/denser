@@ -1,6 +1,7 @@
 import { getLogger } from '@hive/ui/lib/logging';
 import { scrubSensitiveData } from '@hive/ui/lib/sentry-scrub';
 import { isJSON } from '@ui/lib/utils';
+import { PASSWORD_CHANGE_REFUSED } from './password-change';
 
 const logger = getLogger('app');
 
@@ -48,6 +49,7 @@ const wellKnownErrorDescriptions = [
   // Blockchain/authority errors
   'Account not found on the blockchain',
   'authority for this account',
+  PASSWORD_CHANGE_REFUSED,
 
   // Auth storage desync (IndexedDB cleared while session valid)
   'Auth for user',

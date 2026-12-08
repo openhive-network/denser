@@ -26,6 +26,7 @@ import WorkerBee, { IWorkerBee } from '@hiveio/workerbee';
 import { getLogger } from '@hive/ui/lib/logging';
 import { createAsset, getAsset } from './lib/utils';
 import { getChain } from './lib/chain';
+import { PASSWORD_CHANGE_REFUSED } from './lib/password-change';
 
 const logger = getLogger('app');
 
@@ -966,7 +967,8 @@ export class TransactionService {
   async changeMasterPassword(
     account: string,
     keys: Record<'owner' | 'active' | 'posting', { old: string; new: string }>,
-    transactionOptions: TransactionOptions
+    transactionOptions: TransactionOptions,
+    newMemoKey?: string
   ) {
     try {
       const accountAuthorityUpdateOp = await AccountAuthorityUpdateOperation.createFor(
@@ -992,10 +994,41 @@ export class TransactionService {
       accountAuthorityUpdateOp.role('active').replace(active.old, 1, active.new);
       accountAuthorityUpdateOp.role('posting').replace(posting.old, 1, posting.new);
 
+      // Everything else in these authorities comes from the API node's answer, so none of it is signed:
+      // apps authorized to post for the account are dropped, and any other key, account or threshold stops here.
+      const postingRole = accountAuthorityUpdateOp.role('posting');
+      for (const authorizedAccount of Object.keys(postingRole.value.account_auths)) {
+        postingRole.remove(authorizedAccount);
+      }
+      const holdsOnlyNewKey = (role: 'owner' | 'active' | 'posting', newKey: string) => {
+        const { weight_threshold, account_auths, key_auths } = accountAuthorityUpdateOp.role(role).value;
+        return (
+          weight_threshold === 1 &&
+          Object.keys(account_auths).length === 0 &&
+          Object.keys(key_auths).length === 1 &&
+          key_auths[newKey] === 1
+        );
+      };
+      if (
+        !holdsOnlyNewKey('owner', owner.new) ||
+        !holdsOnlyNewKey('active', active.new) ||
+        !holdsOnlyNewKey('posting', posting.new)
+      ) {
+        throw new Error(PASSWORD_CHANGE_REFUSED);
+      }
+
+      if (newMemoKey) {
+        accountAuthorityUpdateOp.role('memo').set(newMemoKey);
+      }
+
       return await this.processHiveAppOperation(async (builder) => {
         builder.pushOperation(accountAuthorityUpdateOp);
       }, transactionOptions);
     } catch (error) {
+      if (error instanceof Error && error.message === PASSWORD_CHANGE_REFUSED) {
+        throw error;
+      }
+
       const isKeyError = error instanceof Error && error.message.includes('import key');
 
       if (isKeyError) {

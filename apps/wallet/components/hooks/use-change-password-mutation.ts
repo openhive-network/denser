@@ -19,11 +19,17 @@ export function useChangePasswordMutation() {
       account: string;
       keys: Record<string, { old: string; new: string }>;
       wifs: Record<string, string>;
+      memoKey: string;
     }) => {
-      const broadcastResult = await transactionService.changeMasterPassword(params.account, params.keys, {
-        observe: true,
-        singleSignKeyType: 'owner'
-      });
+      const broadcastResult = await transactionService.changeMasterPassword(
+        params.account,
+        params.keys,
+        {
+          observe: true,
+          singleSignKeyType: 'owner'
+        },
+        params.memoKey
+      );
       const response = { ...params, broadcastResult };
 
       const registeredSafeStorageUser = await (
