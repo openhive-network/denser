@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import dynamic from 'next/dynamic';
 import type { SignInFormRef } from '@smart-signer/components/auth/form';
+import { StepHeadingContext, useStepHeading } from '@smart-signer/components/auth/step-heading';
 import { KeyType } from '@smart-signer/types/common';
 import { siteConfig } from '@ui/config/site';
 import { useTranslation } from '@/blog/i18n/client';
@@ -44,6 +45,7 @@ function DialogLogin({
   const isOpen = open ?? ownOpen;
   const [isLiteSignInOpen, setIsLiteSignInOpen] = useState(false);
   const handingOffRef = useRef(false);
+  const stepHeading = useStepHeading();
 
   async function onComplete(_username: string) {
     onOpenChange?.(false);
@@ -80,21 +82,25 @@ function DialogLogin({
           onInteractOutside={(e) => e.preventDefault()}
           onCloseAutoFocus={onCloseAutoFocus}
           closeLabel={t('global.close')}
+          {...stepHeading.contentProps}
         >
-          <VisuallyHidden>
-            <DialogTitle>{t('login_form.dialog_title')}</DialogTitle>
-          </VisuallyHidden>
-          <VisuallyHidden>
-            <DialogDescription>{t('login_form.dialog_description')}</DialogDescription>
-          </VisuallyHidden>
-          <SignInForm
-            ref={signInFormRef}
-            preferredKeyTypes={[keyType]}
-            username={username}
-            passkey={passkey}
-            onComplete={onComplete}
-            authenticateOnBackend={siteConfig.loginAuthenticateOnBackend}
-          />
+          {/* Names the dialog until the form shows a step, whose heading names it then */}
+          {stepHeading.shown ? null : (
+            <VisuallyHidden>
+              <DialogTitle>{t('login_form.dialog_title')}</DialogTitle>
+              <DialogDescription>{t('login_form.dialog_description')}</DialogDescription>
+            </VisuallyHidden>
+          )}
+          <StepHeadingContext.Provider value={stepHeading.target}>
+            <SignInForm
+              ref={signInFormRef}
+              preferredKeyTypes={[keyType]}
+              username={username}
+              passkey={passkey}
+              onComplete={onComplete}
+              authenticateOnBackend={siteConfig.loginAuthenticateOnBackend}
+            />
+          </StepHeadingContext.Provider>
           <LiteLoginEntry onSignIn={openLiteSignIn} />
         </DialogContent>
       </Dialog>

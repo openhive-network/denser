@@ -531,15 +531,13 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
 
     if (loading === undefined) return placeholder ?? <Step loading={true}></Step>;
 
-    const stepTitle = (
-      <span className="flex items-center gap-1">
-        {t('login_form.signin_safe_storage.title')}
-        <MethodInfo
-          label={t('login_form.method_info.label', { method: t('login_form.safe_storage_name') })}
-          info={t('login_form.method_info.safe_storage')}
-          testId="method-info-safe_storage"
-        />
-      </span>
+    const stepTitle = t('login_form.signin_safe_storage.title');
+    const stepTitleAddon = (
+      <MethodInfo
+        label={t('login_form.method_info.label', { method: t('login_form.safe_storage_name') })}
+        info={t('login_form.method_info.safe_storage')}
+        testId="method-info-safe_storage"
+      />
     );
     const stepDescription = (
       <div>
@@ -571,7 +569,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
       // "Set up again" was the decision: the passkey is asked for at once, as the account menu's "Turn on" does
       const settingUpAgain = setUpAgainUsername === form.getValues().username;
       return (
-        <Step title={stepTitle} description={stepDescription} loading={loading}>
+        <Step title={stepTitle} titleAddon={stepTitleAddon} description={stepDescription} loading={loading}>
           <PasskeyPrompt
             username={form.getValues().username}
             onReuse={() => reusePasskeyUnlockOf(form.getValues().username, lastAuthPassword)}
@@ -585,7 +583,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
     }
 
     return (
-      <Step title={stepTitle} description={stepDescription} loading={loading}>
+      <Step title={stepTitle} titleAddon={stepTitleAddon} description={stepDescription} loading={loading}>
         <Form {...form}>
           <form className="space-y-4" name="register" onSubmit={form.handleSubmit(() => null)}>
             {/* Username */}
