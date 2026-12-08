@@ -46,9 +46,15 @@ const installedSource = (): IRenderDeadlineSource | undefined => {
   return isSource(source) ? source : undefined;
 };
 
-/** Installs where renders take their read deadline from, replacing any installed before. */
-export function installRenderDeadline(source: IRenderDeadlineSource): void {
-  Reflect.set(globalThis, REGISTRY_KEY, source);
+/**
+ * Installs the source `create` makes as where renders take their read deadline from, unless one is
+ * installed already: the installing module may be evaluated more than once in a process (once per
+ * route bundle), and a second source would let a load started outside the first one's renders take
+ * a request's deadline from the second.
+ */
+export function installRenderDeadline(create: () => IRenderDeadlineSource): void {
+  if (installedSource()) return;
+  Reflect.set(globalThis, REGISTRY_KEY, create());
 }
 
 /** The installed source, or one without deadlines while none is installed. */

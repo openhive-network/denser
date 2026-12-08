@@ -1,6 +1,13 @@
 import { describe, it } from 'mocha';
 import { expect } from 'chai';
-import { ReadDeadlineError, readRenderDeadlineMs, settleWithin } from './render-deadline';
+import {
+  installRenderDeadline,
+  ReadDeadlineError,
+  readRenderDeadlineMs,
+  renderDeadline,
+  settleWithin,
+  type IRenderDeadlineSource
+} from './render-deadline';
 
 describe('readRenderDeadlineMs', () => {
   it('defaults to 10 s', () => {
@@ -53,5 +60,29 @@ describe('settleWithin', () => {
     const promise = Promise.resolve('post');
 
     expect(settleWithin(promise, undefined, 'get_post')).to.equal(promise);
+  });
+});
+
+describe('installRenderDeadline', () => {
+  it('keeps the source of the first installation when the installing module is evaluated again', () => {
+    const registry = Symbol.for('denser.render-deadline');
+    const before: unknown = Reflect.get(globalThis, registry);
+    const first = new AbortController().signal;
+    const sourceOf = (signal: AbortSignal): IRenderDeadlineSource => ({ current: () => signal, runOutside: (fn) => fn() });
+    let created = 0;
+    const create = (signal: AbortSignal) => () => {
+      created += 1;
+      return sourceOf(signal);
+    };
+    Reflect.deleteProperty(globalThis, registry);
+    try {
+      installRenderDeadline(create(first));
+      installRenderDeadline(create(new AbortController().signal));
+
+      expect(renderDeadline.current()).to.equal(first);
+      expect(created).to.equal(1);
+    } finally {
+      Reflect.set(globalThis, registry, before);
+    }
   });
 });
