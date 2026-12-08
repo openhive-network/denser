@@ -66,6 +66,7 @@ most as of 2026-11-19.
 | For You feed | feed Para ti | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | nodo (de API); familia de APIs | unreviewed | /healthchecker (#1725): "Servidores de API por familia de APIs", node states "apto", "no compatible", "caído", "desconocido", "degradado"; "Elección automática", "Predeterminado", "En uso". |
 | potentially compromised account | cuenta potencialmente comprometida | unreviewed | The hand-kept compromised list (#1793); phishing kept as "phishing". |
+| content | contenido | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLogger } from '@ui/lib/logging';
+import { MAX_POST_BODY_LENGTH } from '@transaction/lib/read-answer-checks';
 import { useTranslation } from '@/blog/i18n/client';
 import type { RenderBodyOptions } from '../lib/render-body';
 
@@ -21,7 +22,9 @@ async function loadRenderBody(): Promise<RenderBodyModule> {
 
 /**
  * Renders `body` in the browser, for bodies the server didn't render (edits, replies just posted,
- * previews). Returns undefined until the renderer has loaded, or when there is no body. Code
+ * previews). Returns undefined until the renderer has loaded, or when there is no body. A body
+ * longer than the chain takes (MAX_POST_BODY_LENGTH) is not rendered, which would hold the main
+ * thread for seconds: a notice is returned in its place, without loading the renderer. Code
  * blocks are plain until the syntax highlighter has loaded, then the body is rendered again,
  * highlighting within the page's budget (getBrowserHighlightBudget): blocks past it stay plain.
  *
@@ -34,9 +37,10 @@ export function useClientRenderedBody(
 ): string | undefined {
   const [loaded, setLoaded] = useState(() => Boolean(renderBodyModule));
   const [highlighterLoads, setHighlighterLoads] = useState(0);
+  const tooLong = body !== undefined && body.length > MAX_POST_BODY_LENGTH;
 
   useEffect(() => {
-    if (!body || loaded) return;
+    if (!body || tooLong || loaded) return;
     let active = true;
     loadRenderBody()
       .then(() => {
@@ -46,13 +50,16 @@ export function useClientRenderedBody(
     return () => {
       active = false;
     };
-  }, [body, loaded]);
+  }, [body, tooLong, loaded]);
 
   const { t } = useTranslation('common_blog');
   const renderFailedHtml = `<p><em>${escapeHtmlText(t('post_content.body.render_failed'))}</em></p>`;
+  const tooLongHtml = `<p><em>${escapeHtmlText(t('post_content.body.too_long'))}</em></p>`;
 
   const html = useMemo(() => {
-    if (!body || !loaded || !renderBodyModule) return undefined;
+    if (!body) return undefined;
+    if (tooLong) return tooLongHtml;
+    if (!loaded || !renderBodyModule) return undefined;
     const { renderBody, withSyntaxHighlightBudget, getBrowserHighlightBudget } = renderBodyModule;
     try {
       return withSyntaxHighlightBudget(getBrowserHighlightBudget(preview), () =>
@@ -66,6 +73,8 @@ export function useClientRenderedBody(
     // highlighterLoads: render again once the highlighter has loaded
   }, [
     body,
+    tooLong,
+    tooLongHtml,
     loaded,
     author,
     permlink,

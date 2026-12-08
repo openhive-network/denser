@@ -939,6 +939,18 @@ in its `_index.json` to suppress the warning.
 
 ## Gotchas
 
+### The post page reads its post in the browser only after staleTime
+
+The post query is seeded from the server's read, so loading a post page asks no
+`bridge.get_post` from the browser. To change the browser's copy of the post,
+`page.clock.install()` before the `goto`, wait for `networkidle`, install the
+`page.route`, then `page.clock.fastForward` past the query's staleTime and
+dispatch `visibilitychange` and `focus` on `window`: the post (`bridge.get_post_v2`
+first, which the replay answers "unknown method", then `bridge.get_post`) is read
+again. Answer it from a recording file rather than `route.fetch()`: on the dev
+stack the browser's API host is not the fixture proxy. A check that something is
+NOT rendered then needs a quiet period after the answer (`postOversizedBody.spec.ts`).
+
 ### `page.route` doesn't intercept SSR requests
 
 `page.goto('/trending')` hits Next.js, which fetches post data from its

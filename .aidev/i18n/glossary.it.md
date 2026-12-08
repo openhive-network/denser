@@ -66,6 +66,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | For You feed | feed Per te | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | nodo (API); famiglia di API | unreviewed | /healthchecker (#1725): "Server API per famiglia di API", node states "idoneo", "non supportato", "non raggiungibile", "sconosciuto", "degradato"; "Scelta automatica", "Predefinito", "In uso". |
 | potentially compromised account | account potenzialmente compromesso | unreviewed | The hand-kept compromised list (#1793); phishing kept as "phishing". |
+| content | contenuto | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 

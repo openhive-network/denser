@@ -66,6 +66,7 @@ markup and plural keys, not their wording.
 | For You feed | 추천 피드 | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | 노드; API 계열 | unreviewed | /healthchecker (#1725): "API 계열별 API 서버", node states "사용 가능", "지원 안 함", "다운", "알 수 없음", "성능 저하"; "자동 선택", "기본값", "사용 중". |
 | potentially compromised account | 탈취되었을 가능성이 있는 계정 | unreviewed | The hand-kept compromised list (#1793); phishing 피싱, scam 사기. |
+| content | 콘텐츠 | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 

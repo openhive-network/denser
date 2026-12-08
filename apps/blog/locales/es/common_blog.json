@@ -691,7 +691,8 @@
       "we_are_just_verifying": "Solo queremos confirmar que deseas continuar.",
       "open_link": "Abrir enlace",
       "content_hidden_compromised": "Contenido oculto: esta cuenta está en la lista de cuentas potencialmente comprometidas. Cuidado con el phishing y las estafas.",
-      "render_failed": "Este contenido no se puede mostrar."
+      "render_failed": "Este contenido no se puede mostrar.",
+      "too_long": "Este contenido es demasiado largo para mostrarse."
     },
     "footer": {
       "and_more": "y {{value}} más",

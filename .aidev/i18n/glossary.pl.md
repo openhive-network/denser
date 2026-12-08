@@ -84,6 +84,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | For You feed | kanał Dla Ciebie | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node states (/healthchecker) | dostępny, nieobsługiwany, niedostępny, nieznany, zdegradowany | unreviewed | #1725: masculine, agreeing with „węzeł”. Heading „Serwery API według rodziny API”; „Wybór automatyczny”, „Domyślny”, „W użyciu”. |
 | potentially compromised account | potencjalnie przejęte konto | unreviewed | The hand-kept compromised list (#1793); phishing kept as „phishing”. |
+| content | treść | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 

@@ -48,6 +48,7 @@ translate the terms below. Status values and how to use this file:
 | This session (key badge) | unreviewed | Marks the keys the signed-in session signs with. |
 | recovery account | unreviewed | |
 | potentially compromised account | unreviewed | An account on the hand-kept compromised list (`compromised_account*`, `reason_compromised`, #1793). |
+| content | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. |
 
 ## Register
 

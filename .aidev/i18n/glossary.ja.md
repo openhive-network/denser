@@ -64,6 +64,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | For You feed | おすすめフィード | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | ノード; API ファミリー | unreviewed | /healthchecker (#1725): 「API ファミリー別の API サーバー」, node states 「利用可能」「非対応」「ダウン」「不明」「性能低下」; 「自動選択」「デフォルト」「使用中」. List separator 「、」. |
 | potentially compromised account | 乗っ取られた可能性のあるアカウント | unreviewed | The hand-kept compromised list (#1793); phishing フィッシング. |
+| content | コンテンツ | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 

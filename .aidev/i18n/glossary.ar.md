@@ -45,6 +45,7 @@ Arabic string yet; add them here when the first one is written.
 | For You feed | موجز «لك» | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | عقدة؛ عائلة واجهات API | unreviewed | /healthchecker (#1725): "خوادم API حسب عائلة API"، node states "مؤهلة"، "غير مدعومة"، "متوقفة"، "غير معروفة"، "متدهورة" (feminine, agreeing with عقدة)؛ "الاختيار التلقائي"، "افتراضية"، "قيد الاستخدام". List separator "، ". |
 | potentially compromised account | حساب يُحتمل أنه مخترق | unreviewed | The hand-kept compromised list (#1793); phishing التصيد الاحتيالي. |
+| content | المحتوى | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 
