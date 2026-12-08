@@ -1,12 +1,22 @@
 'use client';
 
+import { useState } from 'react';
 import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { Button } from '@ui/components/button';
 import Loading from '@ui/components/loading';
 import { toast } from '@ui/components/hooks/use-toast';
 import { useTranslation } from '@/blog/i18n/client';
 import { LITE_DID_PREFIX } from './lite-did';
-import { formatChainDate, passkeyRoot, postingDevices, type DeviceRow } from './lite-authority-state';
+import {
+  formatChainDate,
+  identityKeys,
+  passkeyRoot,
+  postingDevices,
+  vouchAuthority,
+  type DeviceRow,
+  type UnvouchedDevice
+} from './lite-authority-state';
+import LiteDeviceConfirmDialog from './lite-device-confirm-dialog';
 import { passkeyMembers } from './lite-passkey-label';
 import LitePasskeyMembers from './lite-passkey-members';
 import { useStoredLiteIdentityState } from './use-stored-lite-identity';
@@ -82,10 +92,14 @@ function DeviceItem({ row, busy, editable, onRemove, onRenew }: ItemProps) {
   );
 }
 
+/** A root edit waiting for the user to confirm the other devices it keeps. */
+type HeldEdit = { devices: UnvouchedDevice[]; start: () => void };
+
 /**
  * The Devices tab of the browser's own lite account: the passkeys that own it, then every posting
  * key on chain with its label and validity. Once secured, another device's key can be removed, and
- * this browser's renewed within its last days, both signed by the passkey root in its signer.
+ * this browser's renewed within its last days, both signed by the passkey root in its signer, after
+ * the user confirmed the other devices the edit keeps.
  */
 export default function LiteDevices({ did }: { did: string }) {
   const { t } = useTranslation('common_blog');
@@ -93,6 +107,7 @@ export default function LiteDevices({ did }: { did: string }) {
   const { available, relay } = useLitePasskeyAccess();
   const authority = useLiteAuthority(stored?.name, available && `${LITE_DID_PREFIX}${stored?.name}` === did);
   const { run, pending } = usePasskeyFlow(stored?.name);
+  const [held, setHeld] = useState<HeldEdit | null>(null);
 
   if (!stored || !available || !relay) return null;
   if (`${LITE_DID_PREFIX}${stored.name}` !== did) {
@@ -108,22 +123,40 @@ export default function LiteDevices({ did }: { did: string }) {
   const signer = stored.signer ?? passkeyRoot(view)?.signer ?? configuredPasskeySigners[0];
   const rows = postingDevices(view, stored.postingPublicKey, Date.now());
 
+  // The other devices an edit keeps (all but `dropping`), which the user approves before it opens the signer
+  const keptDevices = (dropping?: string) =>
+    vouchAuthority(view, identityKeys(stored)).devices.filter((device) => device.key !== dropping);
+  const confirmThen = (devices: UnvouchedDevice[], start: (approvedDevices: string[]) => void) => {
+    const approvedDevices = devices.map((device) => device.key);
+    if (!devices.length) start(approvedDevices);
+    else setHeld({ devices, start: () => start(approvedDevices) });
+  };
+
   const remove = (deviceKey: string) =>
-    void run(signer, async (popup) => {
-      if (!popup) return;
-      const { removeDeviceWithRoot } = await import('./lite-authority-flows');
-      await removeDeviceWithRoot({ identity: stored, deviceKey, popup, relay });
-      toast({ title: t('lite_account.devices.removed') });
-    });
+    confirmThen(keptDevices(deviceKey), (approvedDevices) =>
+      void run(signer, async (popup) => {
+        if (!popup) return;
+        const { removeDeviceWithRoot } = await import('./lite-authority-flows');
+        await removeDeviceWithRoot({ identity: stored, deviceKey, popup, approvedDevices, relay });
+        toast({ title: t('lite_account.devices.removed') });
+      })
+    );
 
   const renew = (deviceKey: string) =>
-    void run(signer, async (popup) => {
-      if (!popup) return;
-      const { renewDeviceWithRoot } = await import('./lite-authority-flows');
-      const deviceExpires = await renewDeviceWithRoot({ identity: stored, deviceKey, popup, relay });
-      store({ ...stored, deviceExpires });
-      toast({ title: t('lite_account.devices.renewed') });
-    });
+    confirmThen(keptDevices(), (approvedDevices) =>
+      void run(signer, async (popup) => {
+        if (!popup) return;
+        const { renewDeviceWithRoot } = await import('./lite-authority-flows');
+        const deviceExpires = await renewDeviceWithRoot({ identity: stored, deviceKey, popup, approvedDevices, relay });
+        store({ ...stored, deviceExpires });
+        toast({ title: t('lite_account.devices.renewed') });
+      })
+    );
+
+  const confirmHeld = () => {
+    held?.start();
+    setHeld(null);
+  };
 
   return (
     <section className="flex flex-col gap-2 p-2" data-testid="lite-devices">
@@ -147,6 +180,7 @@ export default function LiteDevices({ did }: { did: string }) {
           />
         ))}
       </ul>
+      <LiteDeviceConfirmDialog devices={held?.devices ?? []} onConfirm={confirmHeld} onCancel={() => setHeld(null)} />
     </section>
   );
 }

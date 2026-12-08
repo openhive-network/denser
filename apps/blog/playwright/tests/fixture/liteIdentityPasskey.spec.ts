@@ -4,12 +4,14 @@ import {
   ACCOUNT_APP,
   chainTimeIn,
   configureSigners,
+  forgeAuthorityRead,
   holdIdentity,
   keyMember,
   mockPasskeyGateway,
   openLoginDialog,
   OTHER_DEVICE_KEY,
   OTHER_SIGNER,
+  recordSignerRequests,
   ROOT_KEY,
   securedIdentity,
   SIGNER,
@@ -35,7 +37,8 @@ import {
  *   LITE-ID-02 – Secure with two configured signers asks which before any popup opens; an older
  *                signer (no authenticator report) leaves the passkey labelled `Passkey`
  *   LITE-ID-04 – Sign out removes this device's posting key, then the browser forgets the account
- *   LITE-ID-05 – Devices: labels and dates; Renew extends only this device; Remove another device
+ *   LITE-ID-05 – Devices: labels and dates; Renew, after confirming the other device it keeps,
+ *                extends only this device; Remove another device
  *   LITE-ID-06 – the "lives only in this browser" warning, the backup note, and neither, in the
  *                menu and on the profile
  *   LITE-ID-07 – a gateway that does not relay update_authority: no passkey UI, Forget unchanged;
@@ -43,6 +46,8 @@ import {
  *   LITE-ID-08 – a popup closed by the user changes nothing, silently; a signer error is named
  *   LITE-ID-11 – the signer's address not recorded: neither `meta.signer` nor `meta.authenticator`
  *                is written, the edited passkey label is
+ *   LITE-ID-21 – a forged authority read (an account member on the owner role) refuses the renewal
+ *                with `unexpected_member` naming it: no signer is asked, nothing is relayed
  *   LITE-ID-12 – no configured signer (`REACT_APP_PASSKEY_SIGNERS` empty): a gateway that relays
  *                update_authority still shows no passkey UI (only Secure in Safe Storage), and the
  *                Login dialog has no "Passkey signer" method
@@ -249,7 +254,13 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     const here = page.locator('[data-testid="lite-device-row"][data-current="true"]');
     await expect(here.getByTestId('lite-device-remove')).toHaveCount(0);
 
+    // The renewal restates the other device: the root signs it only once confirmed.
     await here.getByTestId('lite-device-renew').click();
+    const confirm = page.getByTestId('lite-device-confirm-dialog');
+    await expect(confirm.getByTestId('lite-device-confirm-row')).toHaveAttribute('data-key', OTHER_DEVICE_KEY);
+    await expect(confirm).toContainText('Firefox · Android');
+    expect(opened).toEqual([]);
+    await confirm.getByTestId('lite-device-confirm-continue').click();
     await expect(here.getByTestId('lite-device-renew')).toHaveCount(0, { timeout: 30_000 });
     const renewed = gateway.relayed[0].operations[0].args.authority.key_auths;
     expect(renewed.map((key) => key.member.value)).toEqual([TEST_KEYS.postingPublicKey, OTHER_DEVICE_KEY]);
@@ -263,6 +274,34 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
       TEST_KEYS.postingPublicKey
     ]);
     expect(opened).toEqual([SIGNER, SIGNER]);
+  });
+
+  test('LITE-ID-21: a forged owner account member refuses the renewal, signing nothing', async ({
+    page,
+    context
+  }) => {
+    const soon = chainTimeIn(5);
+    await stubSigners(context);
+    const requests = await recordSignerRequests(context);
+    await holdIdentity(page, securedIdentity(LITE_NAME, soon));
+    const authority = securedAuthority(soon);
+    const gateway = await mockPasskeyGateway(page, LITE_NAME, authority);
+    await forgeAuthorityRead(page, LITE_NAME, {
+      owner: {
+        weight_threshold: 1,
+        members: [...authority.owner, { account: 'attacker', weight: 1, effective_until: null, active: true }]
+      },
+      posting: { weight_threshold: 1, members: authority.posting.slice(0, 1) }
+    });
+    await page.goto(`${PROFILE}/devices`, { waitUntil: 'domcontentloaded' });
+
+    await page
+      .locator('[data-testid="lite-device-row"][data-current="true"]')
+      .getByTestId('lite-device-renew')
+      .click();
+    await expect(page.getByText('cannot vouch for: attacker')).toBeVisible({ timeout: 30_000 });
+    expect(requests).toEqual([]);
+    expect(gateway.relayed).toEqual([]);
   });
 
   const WARNING_CASES = [

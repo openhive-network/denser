@@ -138,3 +138,53 @@ export function deviceLabelGuess(userAgent: string): string {
 /** A chain time as a date in `locale` (`October 23, 2026`, Polish `23 października 2026`). */
 export const formatChainDate = (time: string, locale: string): string =>
   formatDateTime(chainTimeMs(time), locale, 'date', 'UTC');
+
+/**
+ * The keys this browser can vouch for in an authority read: `owner`, the only owner members it
+ * expects (its own owner key, the stored passkey root); `posting`, this browser's posting key, if it
+ * has one yet.
+ */
+export type VouchedKeys = { owner: readonly string[]; posting?: string };
+
+/** A posting member of `kind: device` this browser did not add: another device, as its holder is asked to confirm it. */
+export type UnvouchedDevice = { key: string; label?: string; expires: string | null; active: boolean };
+
+/**
+ * What an authority read holds beyond what this browser can vouch for. `unexpected` names the first
+ * member (or a role's threshold) no edit may restate: an owner member not in `vouched.owner`, an
+ * account member, a posting key that is neither this browser's nor `kind: device`, a weight or
+ * `weight_threshold` other than 1. `devices` are the other devices' posting keys, which exist
+ * legitimately but only their holder knows of.
+ */
+export function vouchAuthority(
+  view: LiteAuthorityView,
+  vouched: VouchedKeys
+): { unexpected: string | null; devices: UnvouchedDevice[] } {
+  const devices: UnvouchedDevice[] = [];
+  for (const role of ['owner', 'posting']) {
+    if (!Object.hasOwn(view.roles, role)) continue;
+    const { weight_threshold: threshold, members } = view.roles[role];
+    if (threshold !== 1) return { unexpected: `${role} weight_threshold ${threshold}`, devices: [] };
+    for (const member of members) {
+      if (!isKeyMember(member)) return { unexpected: member.account, devices: [] };
+      if (member.weight !== 1) return { unexpected: member.value, devices: [] };
+      if (role === 'owner' ? vouched.owner.includes(member.value) : member.value === vouched.posting) continue;
+      if (role === 'owner' || member.meta?.kind !== 'device') return { unexpected: member.value, devices: [] };
+      const label = metaText(member, 'label');
+      devices.push({ key: member.value, ...(label ? { label } : {}), expires: member.expires, active: member.active });
+    }
+  }
+  return { unexpected: null, devices };
+}
+
+/**
+ * What `identity` vouches for: its owner key (a secured identity's is the passkey root), `ownerKeys`
+ * (the passkey being enrolled) and its posting key.
+ */
+export const identityKeys = (
+  identity: { ownerPublicKey: string; postingPublicKey: string },
+  ...ownerKeys: string[]
+): VouchedKeys => ({
+  owner: [identity.ownerPublicKey, ...ownerKeys],
+  posting: identity.postingPublicKey
+});
