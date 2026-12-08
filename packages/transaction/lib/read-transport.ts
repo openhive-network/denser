@@ -177,8 +177,8 @@ export const isNodeRequestFailure = (error: unknown): boolean => {
 const describeRequest = (request: IReadRequest): string => `"${request.method} ${request.endpoint + request.url}"`;
 
 /**
- * Largest response body the transport reads, in bytes. A post body is at most 64 KB on chain, so the
- * largest answer the apps ask for (a long discussion, a page of posts) stays well below it; reading
+ * Largest response body the transport reads, in bytes. A stored post body is at most some hundred KB
+ * (64 KB a transaction, grown by edits), so the largest answer the apps ask for (a long discussion, a page of posts) stays well below it; reading
  * and parsing a larger one would hold the browser's main thread for no answer the apps could use.
  */
 export const MAX_READ_RESPONSE_BYTES = 16 * 1024 * 1024;

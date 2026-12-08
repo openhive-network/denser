@@ -1,12 +1,6 @@
 import { checkAccountNameFormat } from '@hive/ui/lib/account-name-rules';
 import type { TAnswerCheck } from './read-client';
 
-/**
- * The longest post or reply body the chain takes, in UTF-16 code units: a transaction is at most
- * 64 KB, and a body never has more code units than UTF-8 bytes.
- */
-export const MAX_POST_BODY_LENGTH = 65_536;
-
 /** The chain's limit on a permlink, in characters. */
 const MAX_PERMLINK_LENGTH = 255;
 
@@ -29,12 +23,6 @@ const permlink: TCheck = (value, at) =>
   typeof value === 'string' && value.length > 0 && value.length <= MAX_PERMLINK_LENGTH
     ? undefined
     : `${at}: not a permlink`;
-
-const postBody: TCheck = (value, at) =>
-  string(value, at) ??
-  (typeof value === 'string' && value.length > MAX_POST_BODY_LENGTH
-    ? `${at}: longer than ${MAX_POST_BODY_LENGTH}`
-    : undefined);
 
 const SATOSHIS = /^-?\d+$/;
 
@@ -102,15 +90,17 @@ const object =
     return undefined;
   };
 
+// json_metadata is not checked: hivemind passes on whatever JSON the chain stored (a string,
+// `false`, `[]`), and the apps parse it defensively.
 const entry = object({
   author: accountName,
   permlink,
   category: string,
   title: string,
-  body: postBody,
+  // Hivemind applies each edit's patch to the stored body, so a body can outgrow a transaction's 64 KB.
+  body: string,
   created: string,
   children: number,
-  json_metadata: optional(nullable(anyRecord)),
   active_votes: optional(anyArray),
   replies: optional(anyArray),
   stats: optional(anyRecord)

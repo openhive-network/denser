@@ -2,13 +2,16 @@ import { useEffect, useMemo, useState } from 'react';
 import { getLogger } from '@ui/lib/logging';
 import { useTranslation } from '@/blog/i18n/client';
 
-// Keep in sync with MAX_POST_BODY_LENGTH in packages/transaction/lib/read-answer-checks.ts.
-// Defined here rather than imported so read-answer-checks (and its validators) stay out of the
-// client bundle, avoiding long tasks during editor rendering (HL-05).
-const MAX_POST_BODY_LENGTH = 65_536;
 import type { RenderBodyOptions } from '../lib/render-body';
 
 const logger = getLogger('app');
+
+/**
+ * The longest body rendered in the browser, in UTF-16 code units (1 MiB). Not the chain's limit:
+ * hivemind applies edits to the stored body, so a post can outgrow a 64 KB transaction. This only
+ * keeps bodies far beyond anything stored from holding the main thread for seconds.
+ */
+const MAX_RENDERED_BODY_LENGTH = 1_048_576;
 
 type RenderBodyModule = typeof import('../lib/render-body');
 
@@ -66,7 +69,7 @@ function useRemainingCodeHighlight(rendered: HighlightedHtml | undefined, previe
 /**
  * Renders `body` in the browser, for bodies the server didn't render (edits, replies just posted,
  * previews). Returns undefined until the renderer has loaded, or when there is no body. A body
- * longer than the chain takes (MAX_POST_BODY_LENGTH) is not rendered, which would hold the main
+ * longer than MAX_RENDERED_BODY_LENGTH is not rendered, which would hold the main
  * thread for seconds: a notice is returned in its place, without loading the renderer. Code
  * blocks are plain until the syntax highlighter has loaded, then the body is rendered again,
  * highlighting within the browser's budget (highlightWithinBrowserBudget), and the blocks it left
@@ -81,7 +84,7 @@ export function useClientRenderedBody(
 ): string | undefined {
   const [loaded, setLoaded] = useState(() => Boolean(renderBodyModule));
   const [highlighterLoads, setHighlighterLoads] = useState(0);
-  const tooLong = body !== undefined && body.length > MAX_POST_BODY_LENGTH;
+  const tooLong = body !== undefined && body.length > MAX_RENDERED_BODY_LENGTH;
 
   useEffect(() => {
     if (!body || tooLong || loaded) return;

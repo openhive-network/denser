@@ -1,6 +1,8 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { describe, it } from 'mocha';
 import { expect } from 'chai';
-import { MAX_POST_BODY_LENGTH, READ_ANSWER_CHECKS } from './read-answer-checks';
+import { READ_ANSWER_CHECKS } from './read-answer-checks';
 import { createReadClient, InvalidAnswerError, type IReadTransport } from './read-client';
 
 const asset = (amount: string, nai = '@@000000021') => ({ amount, precision: 3, nai });
@@ -62,6 +64,24 @@ const WITHDRAWAL = {
 };
 
 const check = (method: string, answer: unknown) => READ_ANSWER_CHECKS[method](answer);
+
+/**
+ * Real mainnet answers (api.hive.blog), trimmed: json_metadata as a string, `false` and `[]`, and
+ * a post whose body grew by edits to `bodyLength` UTF-16 units, its body cut short here.
+ */
+const REAL_ANSWERS: { method: string; bodyLength?: number; answer: unknown }[] = JSON.parse(
+  readFileSync(join(__dirname, '__fixtures__/read-answers.json'), 'utf8')
+);
+
+const REST_METHODS: Record<string, string> = {
+  'bridge.get_post': 'hivemind-api.post',
+  'bridge.get_discussion': 'hivemind-api.postDiscussion',
+  'bridge.get_account_posts': 'hivemind-api.accountPosts'
+};
+
+/** `answer` with its post's body grown back to `bodyLength`. */
+const withBodyLength = (answer: unknown, bodyLength: number | undefined): unknown =>
+  bodyLength === undefined || typeof answer !== 'object' ? answer : { ...answer, body: 'x'.repeat(bodyLength) };
 
 describe('READ_ANSWER_CHECKS', () => {
   it('passes answers with the fields the apps read', () => {
@@ -148,13 +168,20 @@ describe('READ_ANSWER_CHECKS', () => {
     );
   });
 
+  it('passes real answers with json_metadata of any JSON value and a body grown past 64 KB by edits', () => {
+    expect(REAL_ANSWERS).to.have.length(6);
+    for (const { method, bodyLength, answer } of REAL_ANSWERS) {
+      const real = withBodyLength(answer, bodyLength);
+      expect(check(method, real), method).to.equal(undefined);
+      expect(check(REST_METHODS[method], real), REST_METHODS[method]).to.equal(undefined);
+    }
+    expect(check('bridge.get_ranked_posts', [ENTRY, { ...ENTRY, json_metadata: 7 }])).to.equal(undefined);
+  });
+
   it("rejects a post whose author, permlink or body is not one the chain takes", () => {
     expect(check('bridge.get_post', { ...ENTRY, author: 'Not A Name' })).to.equal('answer.author: not an account name');
     expect(check('bridge.get_post', { ...ENTRY, permlink: '' })).to.equal('answer.permlink: not a permlink');
-    expect(check('bridge.get_post', { ...ENTRY, body: 'x'.repeat(MAX_POST_BODY_LENGTH) })).to.equal(undefined);
-    expect(check('bridge.get_post', { ...ENTRY, body: 'x'.repeat(MAX_POST_BODY_LENGTH + 1) })).to.equal(
-      `answer.body: longer than ${MAX_POST_BODY_LENGTH}`
-    );
+    expect(check('bridge.get_post', { ...ENTRY, body: 7 })).to.equal('answer.body: not a string');
   });
 
   it('rejects a feed or discussion with one bad entry', () => {
