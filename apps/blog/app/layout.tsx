@@ -22,6 +22,8 @@ import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 import { websiteJsonLd } from '../lib/structured-data';
 import LiteApiSeed from '../features/lite-account/lite-api-seed';
 import { isLiteEnabled } from '@ui/config/lite';
+import { getOnChainCompromisedAccounts } from '../lib/onchain-compromised-accounts';
+import OnChainCompromisedAccounts from '../features/layouts/onchain-compromised-accounts';
 // Installs the read deadline of every server render before any page reads (see there).
 import '../lib/render-deadline';
 
@@ -79,6 +81,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Generate stable version hash for __ENV.js cache-busting
   // Only changes when REACT_APP_* env variables change
   const envVersion = getEnvVersion();
+  // @hive.blog's blacklist, the same for the server render and the browser (cached on the server).
+  const onChainCompromisedAccounts = await getOnChainCompromisedAccounts();
 
   return (
     <html
@@ -94,6 +98,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ApiSetsBootstrap nonce={nonce} />
       </head>
       <body className="bg-background-secondary">
+        <OnChainCompromisedAccounts names={onChainCompromisedAccounts} />
         <JsonLd data={websiteJsonLd()} />
         <Suspense fallback={null}>
           <LiteApiSeed />

@@ -22,7 +22,7 @@ import { Icons } from '@hive/ui/components/icons';
 import { formatMonthYear, formatNumber } from '@ui/lib/locale-format';
 import { convertToHP, netDelegatedVests } from '@ui/lib/utils';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
-import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@ui/config/lists/compromised-accounts';
 import CompromisedAccountNote from '@/blog/features/post-rendering/compromised-account-note';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import { convertStringToBig } from '@ui/lib/helpers';
@@ -169,7 +169,7 @@ const ProfileLayout = ({ children }: { children: ReactNode }) => {
   const userLevel = getUserLevel(userVests);
 
   const legalBlockedUser = userIllegalContent.includes(username);
-  const compromisedAccount = compromisedAccounts.includes(username);
+  const compromisedAccount = isCompromisedAccount(username);
   if (userFromGDPRList) {
     return <CustomError />;
   }

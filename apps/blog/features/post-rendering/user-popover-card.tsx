@@ -7,7 +7,7 @@ import { AlertTriangle } from 'lucide-react';
 import LiteAccountCard from '../lite-account/lite-account-card';
 import LiteDidBadge from '../lite-account/lite-did-badge';
 import { authorDisplayName, isLiteDid } from '../lite-account/lite-did';
-import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@hive/ui/config/lists/compromised-accounts';
 
 export interface UserPopoverCardProps {
   author: string;
@@ -25,7 +25,7 @@ export function UserPopoverCard({
   const { t } = useTranslation('common_blog');
   const isLite = isLiteDid(author);
   // Accounts on the compromised list get the same warning as blacklisted ones, with their own text.
-  const warnings = compromisedAccounts.includes(author)
+  const warnings = isCompromisedAccount(author)
     ? [t('post_content.compromised_account'), ...(blacklist || [])]
     : blacklist;
 

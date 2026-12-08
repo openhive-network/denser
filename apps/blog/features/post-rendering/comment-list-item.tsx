@@ -14,7 +14,7 @@ import { Badge } from '@ui/components/badge';
 import LiteAuthorBadge from '../lite-account/lite-author-badge';
 import { isLiteDid } from '../lite-account/lite-did';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
-import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@hive/ui/config/lists/compromised-accounts';
 import { CircleSpinner } from '@ui/components/circle-spinner';
 import ChangeTitleDialog from '../community-profile/change-title-dialog';
 import { AlertDialogFlag } from './alert-window-flag';
@@ -63,7 +63,7 @@ const CommentListItem = memo(function CommentListItem({
   const isMutedByViewer = mutedList?.some((x) => x.name === comment.author);
   const isGrayedByStats = comment.stats?.gray;
   const isBlacklisted = comment.blacklists && comment.blacklists.length > 0;
-  const isCompromised = compromisedAccounts.includes(comment.author);
+  const isCompromised = isCompromisedAccount(comment.author);
   // Gray/muted comments always start collapsed/dimmed regardless of the list-level filter;
   // the filter (comment-list.tsx) only decides whether they are rendered at all.
   const isOriginallyHidden = !!(isGrayedByStats || isMutedByViewer || isCompromised);

@@ -48,7 +48,7 @@
     "check_permlink_or_node": "Comprueba que el permlink sea correcto o que el nodo funcione bien.",
     "unexpected_error": "Se produjo un error inesperado. Inténtalo de nuevo.",
     "page_load_failed": "No pudimos cargar esta página. Inténtalo de nuevo.",
-    "compromised_account_note": "Esta cuenta está en la lista de cuentas potencialmente comprometidas. Cuidado con el phishing y las estafas: sus enlaces e imágenes están desactivados, y nunca introduzcas tus claves en un sitio que indique."
+    "compromised_account_note": "Esta cuenta está en una lista de cuentas señaladas por phishing, estafas o abusos (la lista puede contener errores). Sus enlaces e imágenes están desactivados; nunca introduzcas tus claves en un sitio al que te lleve."
   },
   "navigation": {
     "main_nav_bar": {
@@ -296,7 +296,7 @@
       "reason_parent_muted": "el contenido padre está silenciado",
       "reason_low_reputation": "reputación baja",
       "reason_community_role": "silenciado en la comunidad",
-      "reason_compromised": "cuenta potencialmente comprometida",
+      "reason_compromised": "cuenta señalada",
       "collapse_comment": "Contraer comentario",
       "expand_comment": "Expandir comentario",
       "expand_comment_with_replies": "Expandir comentario, {{replies}}"
@@ -690,7 +690,7 @@
       "the_link_youve_clicked": "El enlace en el que has hecho clic te llevará al siguiente sitio web:",
       "we_are_just_verifying": "Solo queremos confirmar que deseas continuar.",
       "open_link": "Abrir enlace",
-      "content_hidden_compromised": "Contenido oculto: esta cuenta está en la lista de cuentas potencialmente comprometidas. Cuidado con el phishing y las estafas.",
+      "content_hidden_compromised": "Contenido oculto: esta cuenta está en una lista de cuentas señaladas. Cuidado con el phishing y las estafas.",
       "render_failed": "Este contenido no se puede mostrar."
     },
     "footer": {
@@ -798,7 +798,7 @@
     },
     "cross_posted_banner": "<author>{{author}}</author> compartió <post>esta publicación</post> en <community>{{community}}</community>",
     "authored_by": "(escrito por <author>@{{author}}</author>)",
-    "compromised_account": "Cuenta potencialmente comprometida: cuidado con el phishing y las estafas"
+    "compromised_account": "Cuenta señalada: cuidado con el phishing y las estafas."
   },
   "submit_page": {
     "log_in_to_post": "Inicia sesión para publicar.",
