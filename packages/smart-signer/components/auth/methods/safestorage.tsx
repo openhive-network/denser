@@ -856,7 +856,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                 onSetStep(Steps.OTHER_LOGIN_OPTIONS);
               }}
             >
-              <Icons.keyRound className="mr-2 h-4 w-4" />
+              <Icons.keyRound className="me-2 h-4 w-4" />
               {t('login_form.other_signin_options')}
             </Button>
           </form>

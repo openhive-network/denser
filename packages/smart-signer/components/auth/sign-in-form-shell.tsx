@@ -121,7 +121,7 @@ const SignInFormShell: FC<SignInFormShellProps> = ({ t, locale }) => {
           </div>
           <div className="bg-border my-4 h-px w-full shrink-0" />
           <Button className="w-full" variant="secondary" tabIndex={-1}>
-            <Icons.keyRound className="mr-2 h-4 w-4" />
+            <Icons.keyRound className="me-2 h-4 w-4" />
             {t('login_form.other_signin_options')}
           </Button>
         </div>

@@ -346,7 +346,7 @@ const Methods: FC<MethodsProps> = ({
               }}
               data-testid="go-back-button"
             >
-              <Icons.chevronLeft className="mr-2 h-4 w-4" /> {t('login_form.go_back_button')}
+              <Icons.chevronLeft className="me-2 h-4 w-4" /> {t('login_form.go_back_button')}
             </Button>
           </div>
         </form>
