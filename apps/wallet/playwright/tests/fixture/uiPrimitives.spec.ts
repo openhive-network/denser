@@ -7,7 +7,8 @@ import {
   STUB_PROPOSAL_SUBJECT,
   STUB_TRANSFER_SENDER,
   logInAsStubAccount,
-  startWalletApiStub
+  startWalletApiStub,
+  stubTransfer
 } from '../support/walletApiStub';
 
 /**
@@ -28,10 +29,23 @@ const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
 const isOfflineLoadFailure = (text: string, url: string) =>
   text.startsWith('Failed to load resource: net::') && !LOCAL_HOSTS.includes(new URL(url).hostname);
 
+/** The account STUB_ACCOUNT sent a transfer to; STUB_TRANSFER_SENDER only sent one to STUB_ACCOUNT. */
+const STUB_RECIPIENT = 'stub-recipient';
+
 let stub: Server;
 
 test.beforeAll(async () => {
-  stub = await startWalletApiStub();
+  stub = await startWalletApiStub(undefined, undefined, {
+    [`/hivemind-api/accounts/${STUB_ACCOUNT}/operations`]: () => ({
+      total_operations: 2,
+      total_pages: 1,
+      block_range: { from: 1, to: 100_000_000 },
+      operations_result: [
+        stubTransfer({ from: STUB_ACCOUNT, to: STUB_RECIPIENT, operationId: '429492434051907585' }),
+        stubTransfer({ from: STUB_TRANSFER_SENDER, operationId: '429492434051907584' })
+      ]
+    })
+  });
 });
 
 test.afterAll(async () => {
@@ -206,13 +220,16 @@ test.describe('Wallet Radix and cmdk primitives', () => {
     await expect(dialog.getByRole('heading', { name: 'Transfer To Account' })).toBeVisible();
     expect(await focusIsInside(dialog), 'focus moved into the dialog').toBe(true);
 
-    // The history's counterparties are suggested too, matched by their name only
-    await recipient.fill('stub-s');
-    await expect(dialog.getByRole('option', { name: `${STUB_TRANSFER_SENDER} (1 previous transfer)` })).toBeVisible();
+    // The history's recipients are suggested too, matched by their name only; a sender is not
+    await recipient.fill('stub-r');
+    await expect(dialog.getByRole('option', { name: `${STUB_RECIPIENT} (1 previous transfer)` })).toBeVisible();
     await expect(suggestion).toBeHidden();
 
+    await recipient.fill('stub-s');
+    await expect(dialog.getByRole('option', { name: new RegExp(STUB_TRANSFER_SENDER) })).toHaveCount(0);
+
     await recipient.fill('stub-f');
-    await expect(dialog.getByRole('option', { name: new RegExp(STUB_TRANSFER_SENDER) })).toBeHidden();
+    await expect(dialog.getByRole('option', { name: new RegExp(STUB_RECIPIENT) })).toBeHidden();
     await suggestion.click();
     await expect(recipient).toHaveValue(STUB_FOLLOWED);
 

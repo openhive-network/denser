@@ -21,6 +21,8 @@ import {
 
 const HYDRATION_TIMEOUT = 30_000;
 const DIALOG_NAME = 'Delegate RC';
+/** On packages/ui/config/lists/bad-actor-list.ts; the stub node has an account for it. */
+const BAD_ACTOR = 'aalpha';
 /** A name the stub node has no account for. */
 const MISSING_ACCOUNT = 'quest4test1zz';
 /** 750 billion RC, as the stub's `vests` asset amount: leaves 250 billion of the max delegatable. */
@@ -373,5 +375,23 @@ test.describe('Delegate RC dialog', () => {
     await expect(amount).toHaveValue('1');
     await expect(amount).toHaveAttribute('aria-invalid', 'true');
     await expect(submit).toBeDisabled();
+  });
+
+  test('WALLET-RC-12 — a recipient on the bad-actor list is refused inline as in the transfer dialog', async ({ page }) => {
+    await gotoTransfers(page);
+    const { dialog } = await openDelegateRcDialog(page);
+    const recipient = dialog.getByLabel('To Account');
+    const submit = dialog.getByRole('button', { name: DIALOG_NAME, exact: true });
+    const warning = dialog.getByText('Use caution sending to this account.', { exact: false });
+
+    await dialog.getByRole('button', { name: '25%' }).click();
+    await recipient.fill(BAD_ACTOR);
+    await expect(warning).toBeVisible();
+    await expect(recipient).toHaveAttribute('aria-invalid', 'true');
+    await expect(submit).toBeDisabled();
+
+    await recipient.fill(STUB_FOLLOWED);
+    await expect(warning).toBeHidden();
+    await expect(submit).toBeEnabled();
   });
 });
