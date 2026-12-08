@@ -39,7 +39,8 @@ list_test_files() {
 }
 
 # The suite a test file runs in: mocha-renderer and mocha-transaction are their
-# packages' mocha globs (package.json `test`), every other group a node --test run
+# packages' mocha globs (package.json `test`, *.test.ts only: another extension there
+# is left unclaimed rather than claimed and never run), every other group a node --test run
 # (TypeScript through node's type stripping). "exclude" marks a file no unit run
 # takes; an empty answer is a file no group claims, which fails the suite.
 test_group() {
@@ -50,8 +51,8 @@ test_group() {
         */playwright/tests/* | playwright/tests/*) echo exclude; return ;;
     esac
     case "$1" in
-        packages/renderer/src/*) echo mocha-renderer ;;
-        packages/transaction/lib/*) echo mocha-transaction ;;
+        packages/renderer/src/*.test.ts) echo mocha-renderer ;;
+        packages/transaction/lib/*.test.ts) echo mocha-transaction ;;
         scripts/ci-helpers/*) echo ci-helpers ;;
         scripts/ci/*) echo ci-scripts ;;
         .aidev/*) echo aidev ;;
