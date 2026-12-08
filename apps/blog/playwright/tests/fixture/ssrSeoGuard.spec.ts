@@ -271,3 +271,19 @@ test.describe('SEO guard — post and profile pages (JS disabled)', () => {
     );
   });
 });
+
+test.describe('SEO guard — default share image (JS disabled)', () => {
+  test('SEO-14 — a feed without its own image previews the share image this site serves', async ({
+    page
+  }) => {
+    await serverHtml(page, '/trending');
+    const imageUrl = siteUrl('/images/hive-blog-share.png');
+    await expect(page.locator('head meta[property="og:image"]')).toHaveAttribute('content', imageUrl);
+    await expect(page.locator('head meta[name="twitter:image"]')).toHaveAttribute('content', imageUrl);
+
+    // The configured site domain may be a public host; ask this server for the same path.
+    const response = await page.request.get(new URL(new URL(imageUrl).pathname, page.url()).href);
+    expect(response.status(), `${imageUrl} status`).toBe(200);
+    expect(response.headers()['content-type']).toBe('image/png');
+  });
+});

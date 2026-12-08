@@ -3,6 +3,7 @@ import { getCommunity } from '@transaction/lib/bridge-api';
 import { HIVE_TAGLINE } from '@transaction/lib/metadata';
 import { joinSentences } from '@ui/lib/locale-format';
 import { getLogger } from '@ui/lib/logging';
+import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 import { isCommunity } from '@ui/lib/utils';
 import { getTranslation } from '@/blog/i18n/server';
 
@@ -38,7 +39,7 @@ export async function buildCommunityTagMetadata(
     const titleSection = sectionLabel ? ` / ${sectionLabel}` : '';
     const title = `${communityName}${titleSection} - Hive`;
     const description = data?.description || fallbackDescription;
-    const image = data?.avatar_url || 'https://hive.blog/images/hive-blog-share.png';
+    const image = data?.avatar_url || DEFAULT_SHARE_IMAGE_PATH;
 
     return {
       title,
@@ -66,7 +67,7 @@ export async function buildCommunityTagMetadata(
     openGraph: {
       title: `#${tag}${sectionLabel ? ` / ${sectionLabel}` : ''} - Hive`,
       description: fallbackDescription,
-      images: ['https://hive.blog/images/hive-blog-share.png']
+      images: [DEFAULT_SHARE_IMAGE_PATH]
     }
   };
 }

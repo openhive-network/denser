@@ -1,10 +1,9 @@
 import { getCommunity } from './bridge-api';
 import { FullAccount, MetadataProps } from '@hive/common-hiveio-packages/wax';
+import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 
 // Re-export MetadataProps type for consumers
 export type { MetadataProps } from '@hive/common-hiveio-packages/wax';
-
-const DEFAULT_IMAGE = 'https://hive.blog/images/hive-blog-share.png';
 
 /** Hive's slogan: page descriptions end with it, untranslated, in every language. */
 export const HIVE_TAGLINE = 'Hive: Communities Without Borders.';
@@ -21,7 +20,7 @@ export const buildAccountMetadata = (account: FullAccount, descriptionText: stri
 
   return {
     title: firstParam,
-    image: account.profile?.profile_image || DEFAULT_IMAGE,
+    image: account.profile?.profile_image || DEFAULT_SHARE_IMAGE_PATH,
     tabTitle:
       displayName === account.name
         ? `${descriptionText} ${displayName} - Hive`
@@ -54,7 +53,7 @@ export const getCommunityMetadata = async (
       return {
         tabTitle: '',
         description: '',
-        image: DEFAULT_IMAGE,
+        image: DEFAULT_SHARE_IMAGE_PATH,
         title: firstParam
       };
     }
@@ -69,7 +68,7 @@ export const getCommunityMetadata = async (
     metadata.tabTitle = `${communityName} / ${firstParam} - Hive`;
     metadata.description =
       data?.description || `${descriptionText} ${secondParam}. ${HIVE_TAGLINE}`;
-    metadata.image = data?.avatar_url || DEFAULT_IMAGE;
+    metadata.image = data?.avatar_url || DEFAULT_SHARE_IMAGE_PATH;
     metadata.title = communityName;
   } catch (error) {
     console.error('Error fetching community:', error);

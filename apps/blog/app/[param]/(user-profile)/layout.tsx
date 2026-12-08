@@ -6,6 +6,7 @@ import { getQueryClient } from '@/blog/lib/react-query';
 import { getProfileAccount, getProfileGlobalProperties, getProfileReputations } from '@/blog/lib/profile-cache';
 import { getTwitterInfo, isThirdPartyApiEnabled } from '@transaction/lib/custom-api';
 import { HIVE_TAGLINE } from '@transaction/lib/metadata';
+import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 import { parseSocialLinks } from '@/blog/features/layouts/user-profile/lib/social-links';
 import { isValidAccountNameFormat } from '@transaction/lib/validation';
 import { isTransportError } from '@transaction/lib/wax-errors';
@@ -41,7 +42,7 @@ export async function generateMetadata(props: { params: Promise<{ param: string 
     }
     // The profile of an account the GDPR or legal list hides shows neither its image nor its about text.
     const listed = isProfileListed(username);
-    const image = (!listed && account?.profile?.profile_image) || 'https://hive.blog/images/hive-blog-share.png';
+    const image = (!listed && account?.profile?.profile_image) || DEFAULT_SHARE_IMAGE_PATH;
     const about = (!listed && account?.profile?.about) || `Profile of @${username} on Hive.`;
     const { t } = await getTranslation('common_blog');
     const title = t('page_titles.user_blog', { username });

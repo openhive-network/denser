@@ -1,8 +1,8 @@
 import type { Entry } from '@hive/common-hiveio-packages/wax';
 import { postSitePath } from './canonical-url.ts';
 import { absoluteSiteUrl } from './site-url.ts';
+import { DEFAULT_SHARE_IMAGE_PATH } from '../../../packages/ui/lib/share-image.ts';
 
-const DEFAULT_SHARE_IMAGE = 'https://hive.blog/images/hive-blog-share.png';
 const DESCRIPTION_LENGTH = 160;
 const HAS_TIME_ZONE = /(Z|[+-]\d\d:?\d\d)$/i;
 
@@ -79,7 +79,10 @@ export function postSeo(post: SeoPost, siteUrl?: string): IPostSeo {
     url: absoluteSiteUrl(postSitePath(post), siteUrl),
     title: post.title,
     description: postDescription(post),
-    image: firstString(metadata?.image) || firstString(metadata?.images) || DEFAULT_SHARE_IMAGE,
+    image:
+      firstString(metadata?.image) ||
+      firstString(metadata?.images) ||
+      absoluteSiteUrl(DEFAULT_SHARE_IMAGE_PATH, siteUrl),
     author: post.author,
     authorUrl: absoluteSiteUrl(`/@${post.author}`, siteUrl),
     published: hiveTimeToIso(post.created),
