@@ -1,4 +1,6 @@
 import dns, { type LookupAddress, type LookupOptions } from 'node:dns';
+import fs from 'node:fs';
+import path from 'node:path';
 import { getLogger } from '@ui/lib/logging';
 
 const logger = getLogger('app');
@@ -54,19 +56,33 @@ const resolveAddresses = async (
 const isNotInDns = (error: unknown): boolean =>
   error instanceof Error && 'code' in error && typeof error.code === 'string' && NOT_IN_DNS.has(error.code);
 
+/** The names a hosts file (`/etc/hosts` format) maps to an address, lower-cased. */
+export function namesInHostsFile(text: string): Set<string> {
+  const names = new Set<string>();
+  for (const line of text.split('\n')) {
+    const [, ...lineNames] = line.replace(/#.*/, '').trim().split(/\s+/);
+    lineNames.forEach((name) => names.add(name.toLowerCase()));
+  }
+  return names;
+}
+
 /**
  * A `dns.lookup` that resolves the names of `hosts` through `resolver` (IPv4 addresses first), so a
  * name whose DNS server never answers holds no thread of libuv's pool, where `getaddrinfo` runs and
- * which every other name's lookup waits for. A name `resolver` finds not in DNS, and every other
- * host, is looked up by `fallback` (`getaddrinfo`). Any other failure of `resolver` (a timeout,
- * SERVFAIL) is the lookup's error.
+ * which every other name's lookup waits for. A name of `hostsFileNames` (the hosts file maps it, and
+ * only `getaddrinfo` reads that file), a name `resolver` finds not in DNS, and every other host, is
+ * looked up by `fallback` (`getaddrinfo`). Any other failure of `resolver` (a timeout, SERVFAIL) is
+ * the lookup's error.
  */
 export function createApiNodeLookup(
   hosts: Iterable<string>,
   resolver: IAddressResolver,
-  fallback: TLookup
+  fallback: TLookup,
+  hostsFileNames: ReadonlySet<string> = new Set()
 ): TLookup {
-  const apiHosts = new Set([...hosts].map((host) => host.toLowerCase()));
+  const apiHosts = new Set(
+    [...hosts].map((host) => host.toLowerCase()).filter((host) => !hostsFileNames.has(host))
+  );
   return (hostname, options, callback) => {
     if (!apiHosts.has(hostname.toLowerCase())) return fallback(hostname, options, callback);
     const all = typeof options === 'object' && options.all === true;
@@ -92,13 +108,35 @@ const hostOf = (node: string): string | null => {
   }
 };
 
+/** The hosts file `getaddrinfo` reads on this platform. */
+const hostsFilePath = (): string =>
+  process.platform === 'win32'
+    ? path.join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'drivers', 'etc', 'hosts')
+    : '/etc/hosts';
+
+const readHostsFileNames = (): Set<string> => {
+  const file = hostsFilePath();
+  try {
+    return namesInHostsFile(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    logger.warn(error, 'Cannot read the hosts file %s, resolving every API node name through DNS', file);
+    return new Set();
+  }
+};
+
 /**
  * Makes `dns.lookup`, which `fetch` connects through, resolve the names of `nodes` (the operator's
- * API nodes) through c-ares, see `createApiNodeLookup`. For the server process only: the browser
- * resolves names itself.
+ * API nodes) through c-ares, see `createApiNodeLookup`. The names the hosts file maps when this is
+ * called (e.g. a container's `extra_hosts`) stay on `getaddrinfo`, which honours that file. For the
+ * server process only: the browser resolves names itself.
  */
 export function installApiNodeLookup(nodes: readonly string[]): void {
-  const hosts = nodes.map(hostOf).filter((host): host is string => host !== null);
+  const hostsFileNames = readHostsFileNames();
+  const named = nodes.map(hostOf).filter((host): host is string => host !== null);
+  const inHostsFile = (host: string) => hostsFileNames.has(host.toLowerCase());
+  const hosts = named.filter((host) => !inHostsFile(host));
+  const pinned = named.filter(inHostsFile);
+  if (pinned.length > 0) logger.info('Resolving API node names from the hosts file: %s', pinned.join(', '));
   if (hosts.length === 0) return;
   // The module's own lookup, taken before `dns.lookup` is replaced below.
   const original = dns.lookup;
@@ -107,7 +145,7 @@ export function installApiNodeLookup(nodes: readonly string[]): void {
     typeof options === 'number'
       ? original(hostname, options, callback)
       : original(hostname, options, callback);
-  const lookup = createApiNodeLookup(hosts, new dns.promises.Resolver(), getaddrinfo);
+  const lookup = createApiNodeLookup(named, new dns.promises.Resolver(), getaddrinfo, hostsFileNames);
   Object.assign(dns, { lookup });
   logger.info('Resolving API node names off the threadpool: %s', hosts.join(', '));
 }
