@@ -18,6 +18,7 @@ import { cookieName, resolveLocale } from '../i18n/settings';
 import { JsonLd } from '../components/json-ld';
 import { INDEX_ROBOTS } from '../lib/seo-robots';
 import { SITE_URL } from '../lib/site-url';
+import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 import { websiteJsonLd } from '../lib/structured-data';
 import LiteApiSeed from '../features/lite-account/lite-api-seed';
 
@@ -43,14 +44,14 @@ const metadata = {
     siteName: 'Hive',
     title: 'Hive',
     description: SITE_DESC,
-    images: ['https://hive.blog/images/hive-blog-share.png']
+    images: [DEFAULT_SHARE_IMAGE_PATH]
   },
   twitter: {
     card: 'summary',
     site: '@hiveblocks',
     title: '#Hive.io',
     description: SITE_DESC,
-    images: ['https://hive.blog/images/hive-blog-twshare.png']
+    images: [DEFAULT_SHARE_IMAGE_PATH]
   }
 } as const satisfies Metadata;
 

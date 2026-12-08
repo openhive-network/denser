@@ -54,7 +54,7 @@ describe('postSeo', () => {
       url: 'https://example.org/blog/trending/photography'
     });
     assert.deepEqual(seo.tags, ['photography']);
-    assert.equal(seo.image, 'https://hive.blog/images/hive-blog-share.png');
+    assert.equal(seo.image, 'https://example.org/blog/images/hive-blog-share.png');
   });
 });
 

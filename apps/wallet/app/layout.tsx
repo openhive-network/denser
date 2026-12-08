@@ -13,6 +13,7 @@ import { ImagesHostHints } from '@ui/components/images-host-hints';
 import { ApiSetsBootstrap } from '@ui/components/api-sets-bootstrap';
 import { StorageCleanup } from '@ui/components/storage-cleanup';
 import { LocaleProvider } from '@ui/components/locale-context';
+import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 import { cookieName, resolveLocale } from '../i18n/settings';
 
 // Get basePath from build-time environment
@@ -35,14 +36,14 @@ const metadata = {
     siteName: 'Hive Wallet',
     title: 'Hive Wallet',
     description: SITE_DESC,
-    images: ['https://hive.blog/images/hive-blog-share.png']
+    images: [DEFAULT_SHARE_IMAGE_PATH]
   },
   twitter: {
     card: 'summary',
     site: '@hiveblocks',
     title: '#Hive',
     description: SITE_DESC,
-    images: ['https://hive.blog/images/hive-blog-share.png']
+    images: [DEFAULT_SHARE_IMAGE_PATH]
   }
 } as const satisfies Metadata;
 
