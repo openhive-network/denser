@@ -29,7 +29,7 @@ const ExtensionSignIn: FC<ExtensionSignInProps> = ({ extensions, i18nNamespace, 
           onClick={() => onSignIn(LoginType.keychain)}
           data-testid="extension-sign-in-keychain-button"
         >
-          <Icons.hivekeychain className="mr-2 h-5 w-5" />
+          <Icons.hivekeychain className="me-2 h-5 w-5" />
           {t('login_form.extension_sign_in.keychain')}
         </Button>
       )}
@@ -42,7 +42,7 @@ const ExtensionSignIn: FC<ExtensionSignInProps> = ({ extensions, i18nNamespace, 
           onClick={() => onSignIn(LoginType.peakvault)}
           data-testid="extension-sign-in-peakvault-button"
         >
-          <Icons.peakvault className="mr-2 h-5 w-5" />
+          <Icons.peakvault className="me-2 h-5 w-5" />
           {t('login_form.extension_sign_in.peakvault')}
         </Button>
       )}

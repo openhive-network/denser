@@ -128,7 +128,7 @@ const Passkey: FC<PasskeyProps> = ({ onSetStep, i18nNamespace, username, onUsern
               {t('login_form.passkey.found', { username })}
             </p>
             <Button type="button" disabled={loading} onClick={() => void submit()} data-testid="passkey-signin-submit">
-              <Icons.keyRound className="mr-2 h-4 w-4" />
+              <Icons.keyRound className="me-2 h-4 w-4" />
               {t('login_form.passkey.sign_in', { username })}
             </Button>
             <Button type="button" variant="ghost" disabled={loading} onClick={() => setFound(false)} data-testid="passkey-signin-again">
@@ -142,7 +142,7 @@ const Passkey: FC<PasskeyProps> = ({ onSetStep, i18nNamespace, username, onUsern
             onClick={() => void findKey()}
             data-testid="passkey-signin-find"
           >
-            <Icons.keyRound className="mr-2 h-4 w-4" />
+            <Icons.keyRound className="me-2 h-4 w-4" />
             {t('login_form.passkey.find')}
           </Button>
         )}
@@ -153,7 +153,7 @@ const Passkey: FC<PasskeyProps> = ({ onSetStep, i18nNamespace, username, onUsern
           onClick={() => onSetStep(Steps.OTHER_LOGIN_OPTIONS)}
           data-testid="passkey-signin-back"
         >
-          <Icons.chevronLeft className="mr-2 h-4 w-4" /> {t('login_form.go_back_button')}
+          <Icons.chevronLeft className="me-2 h-4 w-4" /> {t('login_form.go_back_button')}
         </Button>
       </div>
     </Step>
