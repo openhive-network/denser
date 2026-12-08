@@ -4,16 +4,17 @@ import { WALLET_BASE_PATH } from '../support/basePath';
 import {
   STUB_ACCOUNT,
   STUB_FOLLOWED,
+  STUB_TRANSFER_SENDER,
   logInAsStubAccount,
   startWalletApiStub,
   stubTransfer
 } from '../support/walletApiStub';
 
 /**
- * The recipient suggestions of the Delegate RC dialog list an account that is both in the
- * transfer history and followed once, with its transfer count, and close once the typed text is a
- * suggested account in full. The stub node's history holds one transfer from STUB_FOLLOWED, the
- * one account STUB_ACCOUNT follows.
+ * The recipient suggestions of the Delegate RC dialog list an account that STUB_ACCOUNT sent to and
+ * follows once, with its transfer count, leave out accounts that only sent to STUB_ACCOUNT, and close
+ * once the typed text is a suggested account in full. The stub node's history holds one transfer to
+ * STUB_FOLLOWED, the one account STUB_ACCOUNT follows, and two from STUB_TRANSFER_SENDER.
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -24,10 +25,14 @@ let stub: Server;
 test.beforeAll(async () => {
   stub = await startWalletApiStub(undefined, undefined, {
     [`/hivemind-api/accounts/${STUB_ACCOUNT}/operations`]: () => ({
-      total_operations: 1,
+      total_operations: 3,
       total_pages: 1,
       block_range: { from: 1, to: 100_000_000 },
-      operations_result: [stubTransfer({ from: STUB_FOLLOWED, operationId: '429492434051907584' })]
+      operations_result: [
+        stubTransfer({ from: STUB_TRANSFER_SENDER, operationId: '429492434051907586' }),
+        stubTransfer({ from: STUB_TRANSFER_SENDER, operationId: '429492434051907585' }),
+        stubTransfer({ from: STUB_ACCOUNT, to: STUB_FOLLOWED, operationId: '429492434051907584' })
+      ]
     })
   });
 });
@@ -85,5 +90,15 @@ test.describe('Recipient suggestions', () => {
     await expect(recipient).toHaveAttribute('aria-expanded', 'false');
     await expect(recipient).toHaveValue(STUB_FOLLOWED);
     await expect(dialog).toBeVisible();
+  });
+
+  test('WALLET-SUGGEST-03 — an account that only sent to the user is not suggested', async ({ page }) => {
+    const dialog = await openDelegateRcDialog(page);
+    const recipient = dialog.getByRole('combobox', { name: 'To Account' });
+
+    await recipient.fill('stub-');
+
+    await expect(dialog.getByRole('option', { name: `${STUB_FOLLOWED} (1 previous transfer)` })).toBeVisible();
+    await expect(dialog.getByRole('option', { name: new RegExp(`^${STUB_TRANSFER_SENDER} `) })).toHaveCount(0);
   });
 });

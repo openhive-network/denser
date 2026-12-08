@@ -23,6 +23,7 @@ import { withDecimalPoint } from '@/wallet/lib/decimal-input';
 import { CircleSpinner } from '@ui/components/circle-spinner';
 import { Slider } from '@ui/components/slider';
 import { Autocompleter } from '@/wallet/components/autocompleter';
+import badActorList from '@ui/config/lists/bad-actor-list';
 import { useTranslation } from '@/wallet/i18n/client';
 import { useLocale } from '@ui/components/locale-context';
 import { formatPercent } from '@ui/lib/locale-format';
@@ -55,6 +56,7 @@ const AMOUNT_INPUT_PATTERN = new RegExp(`^\\d*(\\.\\d{0,${RC_INPUT_DECIMALS}})?$
 const ACCOUNT_STATUS_ID = 'delegate-rc-account-status';
 const MINIMUM_NOTE_ID = 'delegate-rc-minimum';
 const AMOUNT_ERROR_ID = 'delegate-rc-amount-error';
+const BAD_ACTOR_ID = 'delegate-rc-bad-actor';
 
 const ACCOUNT_STATUS_KEYS: Partial<Record<AccountLookupStatus, string>> = {
   checking: 'transfers_page.delegate_rc.checking_account',
@@ -83,6 +85,7 @@ const DelegateRCDialog = ({
   const [open, setOpen] = useState(false);
   const toAccount = form.toAccount.trim();
   const accountStatus = useAccountLookup(toAccount);
+  const isBadActor = badActorList.includes(toAccount);
   const existingBillions = rawRcToBillions(
     useExistingRcDelegation(fromAccount, toAccount, accountStatus === 'found')
   );
@@ -162,8 +165,11 @@ const DelegateRCDialog = ({
   }, [delegateMutation.isSuccess]);
 
   const isAmountValid = amountBillions.gt(0) && amountBillions.lte(maxBillions) && !isBelowMinimum;
-  const isFormValid = isAmountValid && accountStatus === 'found' && !delegateMutation.isPending;
+  const isFormValid = isAmountValid && accountStatus === 'found' && !isBadActor && !delegateMutation.isPending;
   const accountStatusKey = ACCOUNT_STATUS_KEYS[accountStatus];
+  const accountDescribedBy =
+    [accountStatusKey ? ACCOUNT_STATUS_ID : null, isBadActor ? BAD_ACTOR_ID : null].filter(Boolean).join(' ') ||
+    undefined;
   const isAmountMisread = form.misreadAmount !== null;
   const amountDescribedBy =
     [isAmountMisread ? AMOUNT_ERROR_ID : null, minBillions === undefined ? null : MINIMUM_NOTE_ID]
@@ -196,8 +202,9 @@ const DelegateRCDialog = ({
               label={t('transfers_page.delegate_rc.to_account')}
               inputProps={{
                 disabled: delegateMutation.isPending,
-                'aria-invalid': accountStatus === 'not_found' || accountStatus === 'unreachable' || accountStatus === 'error',
-                'aria-describedby': accountStatusKey ? ACCOUNT_STATUS_ID : undefined
+                'aria-invalid':
+                  isBadActor || accountStatus === 'not_found' || accountStatus === 'unreachable' || accountStatus === 'error',
+                'aria-describedby': accountDescribedBy
               }}
               onChange={setToAccount}
             />
@@ -208,6 +215,11 @@ const DelegateRCDialog = ({
                 className={accountStatus === 'checking' ? 'text-xs text-primary/70' : 'text-xs text-destructive'}
               >
                 {t(accountStatusKey)}
+              </p>
+            ) : null}
+            {isBadActor ? (
+              <p id={BAD_ACTOR_ID} role="alert" className="text-xs text-destructive">
+                {t('transfers_page.bad_actors_info')}
               </p>
             ) : null}
           </div>

@@ -151,16 +151,18 @@ export const stubAccountProxy = (proxy: string): JsonRpcResults => ({
 /** A `transfer_operation` of the account history, as the hivemind operations API returns it. */
 export const stubTransfer = ({
   from,
+  to = STUB_ACCOUNT,
   operationId,
   memo = ''
 }: {
   from: string;
+  to?: string;
   operationId: string;
   memo?: string;
 }) => ({
   op: {
     type: 'transfer_operation',
-    value: { from, to: STUB_ACCOUNT, amount: hive('1000'), memo }
+    value: { from, to, amount: hive('1000'), memo }
   },
   block: 99_999_000,
   trx_id: '0000000000000000000000000000000000000001',
