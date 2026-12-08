@@ -2,6 +2,7 @@ import {createHighlighterCoreSync, type GrammarState, type HighlighterCore, type
 import {createJavaScriptRawEngine} from 'shiki/engine/javascript';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
+import {grammarTopLevelPatterns} from './GrammarTopLevelPatterns';
 import {type ShikiBlockStyle, tokensToHtml} from './ShikiTokensHtml';
 import type {BlockHighlighter, GrammarLoadingHighlighter} from './SyntaxHighlighterLoader';
 
@@ -55,6 +56,26 @@ function timeLimitPerTheme(lineTimeLimitMs: number): number {
     return Math.max(1, Math.floor(lineTimeLimitMs / Object.keys(THEMES).length));
 }
 
+/**
+ * Subjects a regex is compiled on: V8 compiles a regex apart for one-byte strings and for two-byte
+ * ones, which a line is when its post holds any character beyond Latin-1 (a curly quote), even
+ * outside the code.
+ */
+const COMPILE_SUBJECTS = ['x', 'x\u2019'];
+
+/**
+ * Compiles `regex` for each of COMPILE_SUBJECTS: V8 interprets a regex's first run on a subject
+ * and compiles it to machine code on the second.
+ */
+function compileRegex(regex: RegExp): void {
+    for (const subject of COMPILE_SUBJECTS) {
+        for (let run = 0; run < 2; run++) {
+            regex.lastIndex = 0;
+            regex.exec(subject);
+        }
+    }
+}
+
 class ShikiBlockHighlighter implements BlockHighlighter {
     private readonly lines: string[];
     private readonly tokens: ThemedToken[][] = [];
@@ -104,7 +125,8 @@ class ShikiBlockHighlighter implements BlockHighlighter {
  * Builds the highlighter, with no grammar loaded: the JavaScript raw regex engine (no WASM, and
  * no pattern conversion), both GitHub themes emitted as `--shiki-light`/`--shiki-dark` custom
  * properties (`defaultColor: false`), so one render serves either colour scheme. A block is
- * tokenized a line at a time, carrying the grammar state over.
+ * tokenized a line at a time, carrying the grammar state over. A grammar's top-level rules can be
+ * compiled a regex at a time (see GrammarLoadingHighlighter.topLevelCompileSteps).
  */
 export function createShikiHighlighter(): GrammarLoadingHighlighter {
     const highlighter = createHighlighterCoreSync({
@@ -114,6 +136,7 @@ export function createShikiHighlighter(): GrammarLoadingHighlighter {
     });
     const {themeName = '', rootStyle, fg = ''} = highlighter.codeToTokens('', {...TOKENS_OPTIONS, lang: 'text'});
     const blockStyle: ShikiBlockStyle = {themeName, rootStyle: rootStyle || '', inheritedStyle: fg.toLowerCase()};
+    const topLevelPatterns = new Map<string, RegExp[]>();
     return {
         hasLanguage: (lang) => highlighter.getLoadedLanguages().includes(lang),
         highlightBlock: (code, lang) => {
@@ -124,7 +147,10 @@ export function createShikiHighlighter(): GrammarLoadingHighlighter {
         loadLanguage: async (lang) => {
             const loadGrammar = Object.prototype.hasOwnProperty.call(GRAMMAR_LOADERS, lang) ? GRAMMAR_LOADERS[lang] : undefined;
             if (!loadGrammar) throw new Error(`no grammar for ${lang}`);
-            highlighter.loadLanguageSync((await loadGrammar()).default);
-        }
+            const grammars = (await loadGrammar()).default;
+            highlighter.loadLanguageSync(grammars);
+            for (const grammar of grammars) topLevelPatterns.set(grammar.name, grammarTopLevelPatterns(grammar));
+        },
+        topLevelCompileSteps: (lang) => (topLevelPatterns.get(lang) ?? []).map((regex) => () => compileRegex(regex))
     };
 }

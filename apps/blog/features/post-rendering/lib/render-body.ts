@@ -51,13 +51,18 @@ export function renderBody(
  * A grammar's warm-up (see prepareSyntaxHighlighter) runs in slices of about this much time, a
  * task each, each line in them stopped after about GRAMMAR_WARM_UP_LINE_MILLISECONDS: a cold
  * grammar's line can take tens of milliseconds more than that in regex work V8 cannot interrupt,
- * which keeps a slice's task within 100 ms of the main thread.
+ * which keeps a slice's task within 100 ms of the main thread. The grammar's top-level rules, which
+ * its first line would compile in one search, are compiled a regex at a time before the lines.
  */
 const GRAMMAR_WARM_UP_SLICE_MILLISECONDS = 10;
 const GRAMMAR_WARM_UP_LINE_MILLISECONDS = 4;
 
-/** A grammar's warm-up ends after this many slices, warm or not. */
-const MAX_GRAMMAR_WARM_UP_SLICES = 20;
+/**
+ * A grammar's warm-up ends after this many slices, warm or not. Compiling its top-level rules a
+ * regex at a time takes up to about 20 slices of a cold JavaScript grammar on a phone, before
+ * the lines.
+ */
+const MAX_GRAMMAR_WARM_UP_SLICES = 40;
 
 /** The sources of the code blocks of `html` the browser highlights, by language: not the costly ones. */
 function browserHighlightableCodeIn(html: string): Map<string, string[]> {
