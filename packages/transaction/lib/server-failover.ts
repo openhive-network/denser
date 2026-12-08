@@ -82,6 +82,9 @@ const DEFAULT_POLICY: IFailoverPolicy = {
  */
 const OPTIONAL_HEDGE_SHARE = 1 / 3;
 
+/** Head start of a node of a `lite.*` call whose whole budget is `timeoutMs`, see `slowCallPolicy`. */
+export const optionalHedgeDelayMs = (timeoutMs: number): number => Math.round(timeoutMs * OPTIONAL_HEDGE_SHARE);
+
 /**
  * Policy of a chain derived by `withTimeout(timeoutMs)`, for calls known to be heavy: each node is
  * asked once with the whole `timeoutMs`, a node still working is not raced by the next one, and
@@ -93,7 +96,7 @@ const OPTIONAL_HEDGE_SHARE = 1 / 3;
 const slowCallPolicy = (timeoutMs: number): IFailoverPolicy => ({
   attemptTimeoutMs: timeoutMs,
   retriesPrimary: false,
-  optionalHedgeDelayMs: Math.round(timeoutMs * OPTIONAL_HEDGE_SHARE),
+  optionalHedgeDelayMs: optionalHedgeDelayMs(timeoutMs),
   maxNodes: 2,
   reportsSilence: false
 });

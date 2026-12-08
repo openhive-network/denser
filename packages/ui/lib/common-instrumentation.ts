@@ -43,6 +43,14 @@ export async function commonRegister(appName: string): Promise<void> {
     // Once per server process, before the first request: the engine choosing a node per API set.
     const { installServerApiSets } = await import('@transaction/lib/api-sets/server');
     installServerApiSets({ app: appName });
+    // Before the first request too: a node name whose DNS server never answers must not hold the
+    // threads every other name's lookup waits for.
+    const { apiSetsEnvFromProcess, apiSetsOfApp, resolveServerApiSetsConfig } = await import(
+      '@ui/config/api-sets'
+    );
+    const { installApiNodeLookup } = await import('@transaction/lib/api-node-lookup');
+    const config = resolveServerApiSetsConfig(apiSetsEnvFromProcess(process.env), apiSetsOfApp(appName));
+    installApiNodeLookup(config.nodes);
   }
 }
 
