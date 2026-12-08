@@ -37,6 +37,14 @@ export class HighlightBudget {
             this.timedOut++;
             return false;
         }
+        return this.takeHighlighted(utf8Bytes);
+    }
+
+    /**
+     * Takes one block of `utf8Bytes` that is already highlighted (served from a cache) from the
+     * budget's blocks and bytes, whatever time is left; false, taking nothing, when it does not fit.
+     */
+    public takeHighlighted(utf8Bytes: number): boolean {
         if (this.blocksLeft < 1 || utf8Bytes > this.utf8BytesLeft) {
             this.refused++;
             return false;

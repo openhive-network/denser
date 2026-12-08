@@ -400,6 +400,32 @@ describe('SyntaxHighlightPlugin', () => {
             expect(countHighlighted(plugin.withBudget(later, () => plugin.postProcess(html)))).to.equal(1);
         });
 
+        it('serves a block highlighted before from the cache once the time is spent', () => {
+            const {clock, plugin, budget} = setUp(4);
+            const cached = block('js', lines(3, 'a'));
+            const fresh = block('js', lines(3, 'b'));
+            expect(countHighlighted(plugin.withBudget(budget, () => plugin.postProcess(cached)))).to.equal(1);
+            plugin.withBudget(budget, () => plugin.postProcess(block('js', lines(100, 'x'))));
+            expect(budget.millisecondsLeft()).to.be.at.most(0);
+            const timeBefore = clock.now;
+            const out = plugin.withBudget(budget, () => plugin.postProcess(cached + fresh));
+            expect(countHighlighted(out)).to.equal(1);
+            expect(out).to.include(fresh);
+            expect(clock.now).to.equal(timeBefore);
+        });
+
+        it('still counts a block served from the cache against the blocks and bytes', () => {
+            const {plugin} = setUp(4);
+            const html = block('js', lines(3, 'a'));
+            plugin.postProcess(html);
+            const spentTime = new HighlightBudget(1, 64 * 1024, 0);
+            expect(countHighlighted(plugin.withBudget(spentTime, () => plugin.postProcess(html + html)))).to.equal(1);
+            expect(spentTime.refusedBlocks).to.equal(1);
+            const tooFewBytes = new HighlightBudget(10, 4, 0);
+            expect(plugin.withBudget(tooFewBytes, () => plugin.postProcess(html))).to.equal(html);
+            expect(tooFewBytes.refusedBlocks).to.equal(1);
+        });
+
         it('counts only the time spent highlighting, not the time between blocks or renders', () => {
             const {clock, plugin, budget} = setUp(4);
             clock.now += 10_000;

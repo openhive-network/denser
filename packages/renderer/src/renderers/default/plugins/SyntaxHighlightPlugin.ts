@@ -160,6 +160,8 @@ export function highlightLanguagesIn(html: string): string[] {
  * its input, and a block whose grammar is not loaded stays plain (uncached). Highlighted blocks are cached by language and source. Highlighting takes from a
  * budget, checked before each block and between the lines of one: the one given to withBudget,
  * otherwise a time per postProcess call. A block it refuses, or whose time runs out, stays plain.
+ * A block served from the cache takes no time: once highlighted, it stays so while its blocks and
+ * bytes fit.
  */
 export class SyntaxHighlightPlugin implements RendererPlugin {
     public name = 'syntax-highlight-plugin';
@@ -179,14 +181,19 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         const budget = this.budget ?? new HighlightBudget(Infinity, Infinity, DEFAULT_MILLISECONDS_PER_RENDER);
         return html.replace(blockPattern(), (block: string, fenceLanguage: string, encodedCode: string) => {
             const highlightable = toHighlightableBlock(fenceLanguage, encodedCode);
-            if (!highlightable || !highlighter.hasLanguage(highlightable.lang) || !budget.take(highlightable.utf8Bytes)) return block;
+            if (!highlightable || !highlighter.hasLanguage(highlightable.lang)) return block;
+            const cached = this.cache.get(highlightable.lang, highlightable.code);
+            if (cached === null) return block;
+            if (cached !== undefined) return budget.takeHighlighted(highlightable.utf8Bytes) ? cached : block;
+            if (!budget.take(highlightable.utf8Bytes)) return block;
             return this.highlight(highlighter, highlightable, budget) || block;
         });
     };
 
     /**
      * Runs `render`, taking every block this plugin highlights meanwhile from `budget`. A block
-     * served from the cache counts too: the budget bounds what one render highlights. `render`
+     * served highlighted from the cache counts against its blocks and bytes too, but not its time,
+     * which it does not take: so a block once highlighted stays so after the time is spent. `render`
      * must be synchronous, so no other render on this shared instance can run while the budget
      * applies.
      */
@@ -202,8 +209,6 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
 
     private highlight(highlighter: CodeHighlighter, block: CodeBlock, budget: HighlightBudget): string | null {
         const {lang, code} = block;
-        const cached = this.cache.get(lang, code);
-        if (cached !== undefined) return cached;
         let highlighted: string | null;
         try {
             const sanitized = budget.spend(() => {
