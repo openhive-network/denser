@@ -1399,6 +1399,13 @@ Three sibling specs extend the SSR coverage beyond "what renders":
   the preview and of the posted reply. Every body on a post page carries
   `id="articleBody"`: scope post-body checks with `PostPage.articleBody` (the
   first), or comments' blocks are counted too.
+- **`syntaxHighlightBudget.spec.ts`** — the highlight budget of a post page:
+  `syntaxHighlightBudget` overlays `communityModeratePostFeed` (0003/0004:
+  the HF28 post with 30 one-line python blocks and a dense 15 KiB js block
+  appended). The server highlights 40 blocks and sends the rest plain; the
+  browser highlights deferred ones within its time budget, keeps the server's,
+  leaves the dense block plain (output size bound) and the task that
+  highlights them is no long task over 100 ms (PerformanceObserver).
 - **`feedNavigation.spec.ts`** — JS **enabled**; replay-only on the
   `homeMainPage` recording. Holds the `/hot` feed call (see "observe a pending
   state" recipe), asserts the `feed-navigation-pending` skeleton, then the Hot

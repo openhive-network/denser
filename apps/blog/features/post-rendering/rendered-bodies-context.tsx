@@ -8,7 +8,7 @@ export interface RenderedBody {
   body: string;
   mainPost: boolean;
   html: string;
-  /** code blocks were left plain by the server's highlight budget: the client renders it again */
+  /** code blocks were left plain by the number or size limit of the server's highlight budget: the client highlights them */
   highlightDeferred: boolean;
 }
 

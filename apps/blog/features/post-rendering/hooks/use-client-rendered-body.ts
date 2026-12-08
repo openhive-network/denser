@@ -22,14 +22,15 @@ async function loadRenderBody(): Promise<RenderBodyModule> {
 /**
  * Renders `body` in the browser, for bodies the server didn't render (edits, replies just posted,
  * previews). Returns undefined until the renderer has loaded, or when there is no body. Code
- * blocks are plain until the syntax highlighter has loaded, then the body is rendered again.
+ * blocks are plain until the syntax highlighter has loaded, then the body is rendered again,
+ * highlighting within the page's budget (getBrowserHighlightBudget): blocks past it stay plain.
  *
- * @param untilHighlighted - return undefined, rather than plain code blocks, until the highlighter has loaded
+ * @param preview - the editor's preview of the reader's own text: highlighted within a budget of its own each render
  */
 export function useClientRenderedBody(
   body: string | undefined,
   { author, permlink, mainPost, communityDescription, proxyAuthToken }: RenderBodyOptions,
-  untilHighlighted = false
+  preview = false
 ): string | undefined {
   const [loaded, setLoaded] = useState(() => Boolean(renderBodyModule));
   const [highlighterLoads, setHighlighterLoads] = useState(0);
@@ -52,8 +53,11 @@ export function useClientRenderedBody(
 
   const html = useMemo(() => {
     if (!body || !loaded || !renderBodyModule) return undefined;
+    const { renderBody, withSyntaxHighlightBudget, getBrowserHighlightBudget } = renderBodyModule;
     try {
-      return renderBodyModule.renderBody(body, { author, permlink, mainPost, communityDescription, proxyAuthToken });
+      return withSyntaxHighlightBudget(getBrowserHighlightBudget(preview), () =>
+        renderBody(body, { author, permlink, mainPost, communityDescription, proxyAuthToken })
+      );
     } catch (error) {
       // The renderer throws on some input; one body must not take the whole page down with it.
       logger.error(error, 'Failed to render the body of @%s/%s', author, permlink ?? '');
@@ -69,20 +73,50 @@ export function useClientRenderedBody(
     communityDescription,
     proxyAuthToken,
     highlighterLoads,
-    renderFailedHtml
+    renderFailedHtml,
+    preview
   ]);
   const awaitsHighlighter = useMemo(() => Boolean(html && renderBodyModule?.awaitsSyntaxHighlighter(html)), [html]);
 
   useEffect(() => {
-    if (!awaitsHighlighter || !renderBodyModule) return;
+    if (!awaitsHighlighter || !html || !renderBodyModule) return;
     let active = true;
-    renderBodyModule.loadSyntaxHighlighter().then((ready) => {
+    renderBodyModule.prepareSyntaxHighlighter(html).then((ready) => {
       if (active && ready) setHighlighterLoads((count) => count + 1);
     });
     return () => {
       active = false;
     };
-  }, [awaitsHighlighter]);
+  }, [awaitsHighlighter, html]);
 
-  return untilHighlighted && awaitsHighlighter ? undefined : html;
+  return html;
+}
+
+/**
+ * `html` the server rendered with code blocks left plain (`deferred`), those blocks highlighted
+ * here once the highlighter has loaded, within the page's budget (getBrowserHighlightBudget); the
+ * blocks the server highlighted are kept as they are. Until then, and when not `deferred`, `html`.
+ */
+export function useDeferredCodeHighlight(html: string | undefined, deferred: boolean): string | undefined {
+  const [highlighterLoaded, setHighlighterLoaded] = useState(false);
+
+  useEffect(() => {
+    if (!html || !deferred || highlighterLoaded) return;
+    let active = true;
+    loadRenderBody()
+      .then((loadedModule) => loadedModule.prepareSyntaxHighlighter(html))
+      .then((ready) => {
+        if (active && ready) setHighlighterLoaded(true);
+      })
+      .catch((error) => logger.error(error, 'Failed to load the post renderer'));
+    return () => {
+      active = false;
+    };
+  }, [html, deferred, highlighterLoaded]);
+
+  return useMemo(() => {
+    if (!html || !deferred || !highlighterLoaded || !renderBodyModule) return html;
+    const { highlightPlainCodeBlocks, getBrowserHighlightBudget } = renderBodyModule;
+    return highlightPlainCodeBlocks(html, getBrowserHighlightBudget(false));
+  }, [html, deferred, highlighterLoaded]);
 }

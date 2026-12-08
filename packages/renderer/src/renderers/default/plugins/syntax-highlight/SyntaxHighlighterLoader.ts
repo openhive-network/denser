@@ -1,9 +1,23 @@
 import {Log} from '../../../../Log';
 import {HIGHLIGHT_LANGUAGES} from './SyntaxHighlightLanguages';
 
-/** Highlights one block of source code; returns Shiki's `<pre class="shiki …">` HTML. Throws on failure. */
+/** One block being highlighted a line at a time, so its caller can stop between lines. */
+export interface BlockHighlighter {
+    /** Whether every line has been tokenized. */
+    readonly done: boolean;
+    /**
+     * Tokenizes the next line (with any empty lines after it), spending about `timeLimitMs` on
+     * it at most: the rest of a line that takes longer stays untokenized. Throws on failure.
+     */
+    tokenizeNextLine(timeLimitMs: number): void;
+    /** Shiki's `<pre class="shiki …">` HTML of the block, its untokenized lines as plain text. */
+    toHtml(): string;
+}
+
+/** Highlights blocks of source code. */
 export interface CodeHighlighter {
-    codeToHtml(code: string, lang: string): string;
+    /** Starts highlighting `code` in `lang`. Throws on failure (an unknown language). */
+    highlightBlock(code: string, lang: string): BlockHighlighter;
 }
 
 interface HighlighterRegistry {
@@ -53,13 +67,14 @@ export function loadSyntaxHighlighter(): Promise<boolean> {
 const WARM_UP_SAMPLE = 'x = 1\n';
 
 /**
- * Compiles every grammar of the loaded highlighter (no-op before it is loaded). A grammar is
- * otherwise compiled by its first block, which for C++ costs about a second of CPU.
+ * Compiles the grammars of `langs` (Shiki names, every grammar by default) in the loaded
+ * highlighter (no-op before it is loaded). A grammar is otherwise compiled by its first block,
+ * which for C++ costs about a second of CPU, all of it inside one line.
  */
-export function warmUpSyntaxHighlighter(): void {
+export function warmUpSyntaxHighlighter(langs: Iterable<string> = Object.values(HIGHLIGHT_LANGUAGES)): void {
     const {highlighter} = getRegistry();
     if (!highlighter) return;
-    for (const lang of new Set(Object.values(HIGHLIGHT_LANGUAGES))) {
-        highlighter.codeToHtml(WARM_UP_SAMPLE, lang);
+    for (const lang of new Set(langs)) {
+        highlighter.highlightBlock(WARM_UP_SAMPLE, lang).tokenizeNextLine(Infinity);
     }
 }

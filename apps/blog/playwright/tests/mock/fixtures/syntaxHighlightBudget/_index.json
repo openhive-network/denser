@@ -1,0 +1,9 @@
+{
+  "testName": "syntaxHighlightBudget",
+  "base": "communityModeratePostFeed",
+  "overlayFiles": [
+    "0003-bridge.get_post.json",
+    "0004-bridge.get_discussion.json"
+  ],
+  "note": "communityModeratePostFeed with gtg's HF28 post given 30 more one-line python blocks and a 15 KiB block of dense js after its 16 bash/ini blocks: the server's page budget (40 blocks) highlights the first 24 python blocks and leaves the other 6 and the js block plain for the browser, whose page budget highlights them in time or leaves them plain."
+}

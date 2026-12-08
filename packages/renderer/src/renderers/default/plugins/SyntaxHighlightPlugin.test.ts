@@ -4,7 +4,7 @@ import {expect} from 'chai';
 import 'mocha';
 import {DefaultRenderer, type RendererOptions} from '../DefaultRenderer';
 import {HighlightBudget} from './syntax-highlight/HighlightBudget';
-import {type CodeHighlighter, getSyntaxHighlighter, loadSyntaxHighlighter} from './syntax-highlight/SyntaxHighlighterLoader';
+import {type BlockHighlighter, type CodeHighlighter, getSyntaxHighlighter, loadSyntaxHighlighter} from './syntax-highlight/SyntaxHighlighterLoader';
 import {HIGHLIGHT_LANGUAGES} from './syntax-highlight/SyntaxHighlightLanguages';
 import {SyntaxHighlightPlugin, containsHighlightableCode} from './SyntaxHighlightPlugin';
 
@@ -63,6 +63,41 @@ function findUnexpectedMarkupInHighlightedBlocks(html: string): string[] {
 }
 
 const block = (lang: string, code: string) => `<pre><code class="language-${lang}">${code}</code></pre>`;
+
+/** A block highlighter with nothing to tokenize, its HTML `html`. */
+function doneBlock(html: string): BlockHighlighter {
+    return {done: true, tokenizeNextLine: () => undefined, toHtml: () => html};
+}
+
+/** A clock that moves only when a stub highlighter spends time. */
+interface FakeClock {
+    now: number;
+    lineTimeLimits: number[];
+}
+
+/**
+ * A highlighter that spends `msPerLine` on each line, or the line's time limit when that is less
+ * (as Shiki stops a line at its limit), on `clock`.
+ */
+function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighlighter {
+    return {
+        highlightBlock: (code) => {
+            const lines = code.split('\n');
+            let tokenized = 0;
+            return {
+                get done() {
+                    return tokenized >= lines.length;
+                },
+                tokenizeNextLine: (timeLimitMs) => {
+                    clock.lineTimeLimits.push(timeLimitMs);
+                    clock.now += Math.min(msPerLine, timeLimitMs);
+                    tokenized++;
+                },
+                toHtml: () => `<pre class="shiki"><code>${code}</code></pre>`
+            };
+        }
+    };
+}
 
 describe('SyntaxHighlightPlugin', () => {
     before(async function () {
@@ -172,12 +207,12 @@ describe('SyntaxHighlightPlugin', () => {
     });
 
     describe('with an injected highlighter', () => {
-        const countingHighlighter = (codeToHtml: CodeHighlighter['codeToHtml']) => {
+        const countingHighlighter = (highlightBlock: CodeHighlighter['highlightBlock']) => {
             const calls: string[] = [];
             const highlighter: CodeHighlighter = {
-                codeToHtml: (code, lang) => {
+                highlightBlock: (code, lang) => {
                     calls.push(`${lang}:${code}`);
-                    return codeToHtml(code, lang);
+                    return highlightBlock(code, lang);
                 }
             };
             return {calls, highlighter};
@@ -190,7 +225,8 @@ describe('SyntaxHighlightPlugin', () => {
 
         it('serves a repeated block from the cache', () => {
             const shiki = getSyntaxHighlighter();
-            const {calls, highlighter} = countingHighlighter((code, lang) => shiki.codeToHtml(code, lang));
+            if (!shiki) throw new Error('the highlighter is not loaded');
+            const {calls, highlighter} = countingHighlighter((code, lang) => shiki.highlightBlock(code, lang));
             const plugin = new SyntaxHighlightPlugin(() => highlighter);
             const html = block('js', 'a;\n') + block('python', 'a\n');
             const first = plugin.postProcess(html);
@@ -200,7 +236,7 @@ describe('SyntaxHighlightPlugin', () => {
         });
 
         it('keys the cache by language as well as source', () => {
-            const {calls, highlighter} = countingHighlighter((_code, lang) => `<pre class="shiki"><code>${lang}</code></pre>`);
+            const {calls, highlighter} = countingHighlighter((_code, lang) => doneBlock(`<pre class="shiki"><code>${lang}</code></pre>`));
             const plugin = new SyntaxHighlightPlugin(() => highlighter);
             plugin.postProcess(block('js', 'x\n'));
             plugin.postProcess(block('ts', 'x\n'));
@@ -224,7 +260,7 @@ describe('SyntaxHighlightPlugin', () => {
                 '<pre class="shiki evil" style="--shiki-light:#fff;background:url(https://x.example/)" onclick="alert(1)">' +
                 '<code><span class="line" style="--shiki-dark:red;--shiki-light:#000"><img src=x onerror=alert(1)>a</span>' +
                 '<a href="javascript:alert(1)">b</a><script>alert(1)</script></code></pre>';
-            const plugin = new SyntaxHighlightPlugin(() => ({codeToHtml: () => hostile}));
+            const plugin = new SyntaxHighlightPlugin(() => ({highlightBlock: () => doneBlock(hostile)}));
             const out = plugin.postProcess(block('js', 'a\n'));
             expect(out).to.equal('<pre class="shiki" style="--shiki-light:#fff"><code><span class="line" style="--shiki-light:#000">a</span>b</code></pre>');
         });
@@ -280,6 +316,110 @@ describe('SyntaxHighlightPlugin', () => {
             const html = block('cobol', 'x\n') + '<pre><code>plain\n</code></pre>' + block('js', 'x'.repeat(16 * 1024 + 1)) + block('js', 'a;\n');
             expect(countHighlighted(plugin.withBudget(budget, () => plugin.postProcess(html)))).to.equal(1);
             expect(budget.refusedBlocks).to.equal(0);
+        });
+    });
+
+    describe('withBudget, in time', () => {
+        const BUDGET_MS = 200;
+        const countHighlighted = (html: string) => (html.match(/<pre class="shiki/g) ?? []).length;
+        const countPlain = (html: string) => (html.match(/<pre><code class="language-/g) ?? []).length;
+        const lines = (count: number, prefix: string) => Array.from({length: count}, (_, i) => `${prefix}${i};`).join('\n');
+
+        const setUp = (msPerLine: number) => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, msPerLine));
+            const budget = new HighlightBudget(Infinity, Infinity, BUDGET_MS, () => clock.now);
+            return {clock, plugin, budget};
+        };
+
+        it('stops highlighting many blocks once the time is spent', () => {
+            const {clock, plugin, budget} = setUp(4);
+            const html = Array.from({length: 100}, (_, i) => block('js', lines(3, `b${i}x`))).join('');
+            const out = plugin.withBudget(budget, () => plugin.postProcess(html));
+            expect(clock.now).to.be.at.most(BUDGET_MS);
+            // 12 ms a block: 16 fit, the 17th runs out between its lines.
+            expect(countHighlighted(out)).to.equal(16);
+            expect(countPlain(out)).to.equal(84);
+            expect(budget.timedOutBlocks).to.equal(84);
+            expect(budget.refusedBlocks).to.equal(0);
+        });
+
+        it('leaves one block plain that would take longer than the budget', () => {
+            const {clock, plugin, budget} = setUp(1);
+            const html = block('js', lines(1000, 'x'));
+            expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
+            expect(clock.now).to.be.at.most(BUDGET_MS);
+            expect(budget.timedOutBlocks).to.equal(1);
+        });
+
+        it('shares the time between every body of one render', () => {
+            const {clock, plugin, budget} = setUp(3);
+            const bodies = Array.from({length: 50}, (_, i) => `<p>${i}</p>${block('python', lines(5, `b${i}x`))}${block('js', lines(5, `c${i}x`))}`);
+            const out = plugin.withBudget(budget, () => bodies.map((body) => plugin.postProcess(body)).join(''));
+            expect(clock.now).to.be.at.most(BUDGET_MS);
+            expect(countHighlighted(out)).to.equal(13);
+            expect(countPlain(out)).to.equal(87);
+        });
+
+        it('gives a line no more than a small time limit, nor more than the time left', () => {
+            const {clock, plugin, budget} = setUp(7);
+            plugin.withBudget(budget, () => plugin.postProcess(block('js', lines(40, 'x'))));
+            expect(Math.max(...clock.lineTimeLimits)).to.equal(10);
+            expect(clock.lineTimeLimits[clock.lineTimeLimits.length - 1]).to.equal(BUDGET_MS - 7 * (clock.lineTimeLimits.length - 1));
+        });
+
+        it('highlights a block that ran out of time in a later render with time left', () => {
+            const {clock, plugin, budget} = setUp(5);
+            const html = block('js', lines(100, 'x'));
+            expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
+            const later = new HighlightBudget(Infinity, Infinity, 1000, () => clock.now);
+            expect(countHighlighted(plugin.withBudget(later, () => plugin.postProcess(html)))).to.equal(1);
+        });
+
+        it('counts only the time spent highlighting, not the time between blocks or renders', () => {
+            const {clock, plugin, budget} = setUp(4);
+            clock.now += 10_000;
+            expect(countHighlighted(plugin.withBudget(budget, () => plugin.postProcess(block('js', 'a;'))))).to.equal(1);
+            clock.now += 10_000;
+            expect(countHighlighted(plugin.withBudget(budget, () => plugin.postProcess(block('js', 'b;'))))).to.equal(1);
+            expect(budget.millisecondsLeft()).to.equal(BUDGET_MS - 8);
+        });
+    });
+
+    describe('output size', () => {
+        it('leaves a block plain whose highlighted HTML is over 24 times its source', () => {
+            const code = 'x'.repeat(100);
+            const html = block('js', code);
+            const highlightedAs = (length: number) => new SyntaxHighlightPlugin(() => ({highlightBlock: () => doneBlock(`<pre class="shiki"><code>${'y'.repeat(length)}</code></pre>`)}));
+            expect(highlightedAs(24 * 100 + 512 - 50).postProcess(html)).to.include('class="shiki');
+            expect(highlightedAs(24 * 100 + 512).postProcess(html)).to.equal(html);
+        });
+
+        it('keeps a block of very short lines within the bound', () => {
+            const out = new SyntaxHighlightPlugin().postProcess(block('python', 'x\n'.repeat(1000)));
+            expect(out).to.include('class="shiki');
+            expect(out.length).to.be.at.most(24 * 2000 + 512);
+        });
+    });
+
+    describe('Shiki, a line at a time', () => {
+        const plugin = new SyntaxHighlightPlugin();
+        const COMMENT_COLOR = '--shiki-light:#6A737D';
+
+        it('carries the grammar state from one line to the next', () => {
+            const out = plugin.postProcess(block('js', '/* a\nconst b = 1;\n*/\nconst c = 2;\n'));
+            const outLines = out.split('\n');
+            expect(outLines[1]).to.include(COMMENT_COLOR);
+            expect(outLines[1]).to.include('const b = 1;');
+            expect(outLines[3]).to.not.include(COMMENT_COLOR);
+            expect(outLines[3]).to.include('--shiki-light:#D73A49');
+        });
+
+        it('leaves a line of 400 characters or more untokenized', () => {
+            const long = 'a + '.repeat(100);
+            const out = plugin.postProcess(block('js', `${long}\nconst x = 1;\n`));
+            expect(out).to.include(`<span class="line">${long}</span>`);
+            expect(out).to.include('--shiki-light:#D73A49');
         });
     });
 
