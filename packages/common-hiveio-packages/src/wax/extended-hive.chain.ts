@@ -341,6 +341,11 @@ export interface IFeedHistory {
     base: NaiAsset;
     quote: NaiAsset;
   };
+  // The median of the witness feeds without the HBD hard-limit (haircut) correction.
+  market_median_history: {
+    base: NaiAsset;
+    quote: NaiAsset;
+  };
   price_history: [
     {
       base: NaiAsset;

@@ -70,11 +70,12 @@ const WalletBalancesTable = ({
   const cancelPowerDownMutation = useCancelPowerDownMutation();
 
   // Calculate balances
-  // The median price is base HBD per quote HIVE, and the quote is not always 1.000 HIVE: under the HBD hard
-  // limit hived stores a floor price built from the supplies (600935527.710 HBD / 18092358849.090 HIVE).
-  const medianQuote = convertStringToBig(historyFeedData.current_median_history.quote);
-  const price_per_hive = medianQuote.gt(0)
-    ? convertStringToBig(historyFeedData.current_median_history.base).div(medianQuote)
+  // Price HIVE at the market median. While the HBD hard limit (haircut) applies, current_median_history is a
+  // floor above the market, kept for HBD conversions. A price is base HBD per quote HIVE; the quote varies.
+  const { base: marketBase, quote: marketQuote } = historyFeedData.market_median_history;
+  const marketQuoteHive = convertStringToBig(marketQuote);
+  const price_per_hive = marketQuoteHive.gt(0)
+    ? convertStringToBig(marketBase).div(marketQuoteHive)
     : Big(0);
 
   const hours = dayjs(accountData.next_vesting_withdrawal).diff(dayjs(), 'hour');
