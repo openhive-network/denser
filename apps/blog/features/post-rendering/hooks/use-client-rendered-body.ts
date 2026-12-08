@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { getLogger } from '@ui/lib/logging';
-import { MAX_POST_BODY_LENGTH } from '@transaction/lib/read-answer-checks';
 import { useTranslation } from '@/blog/i18n/client';
+
+// Keep in sync with MAX_POST_BODY_LENGTH in packages/transaction/lib/read-answer-checks.ts.
+// Defined here rather than imported so read-answer-checks (and its validators) stay out of the
+// client bundle, avoiding long tasks during editor rendering (HL-05).
+const MAX_POST_BODY_LENGTH = 65_536;
 import type { RenderBodyOptions } from '../lib/render-body';
 
 const logger = getLogger('app');
