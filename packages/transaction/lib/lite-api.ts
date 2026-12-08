@@ -15,6 +15,11 @@ import { getApiSetNodes, getNodeReadChain, getReadChain, type ReadChain } from '
 import { optionalHedgeDelayMs } from './server-failover';
 import { isApiNotServedError, JsonRpcApiError } from './read-client';
 import { ReadTransportError } from './read-transport';
+import {
+  ReadDeadlineError,
+  renderDeadline as installedRenderDeadline,
+  type IRenderDeadlineSource
+} from './render-deadline';
 
 const logger = getLogger('lite-api');
 
@@ -244,8 +249,27 @@ export interface ILiteNode {
 }
 
 /**
+ * The first of `candidates` to settle with a lite node, or null once every one has settled without
+ * one. Candidates settling together resolve in their order.
+ */
+const firstLiteAnswer = (candidates: readonly Promise<ILiteNode | null>[]): Promise<ILiteNode | null> =>
+  new Promise((resolve) => {
+    let pending = candidates.length;
+    if (pending === 0) resolve(null);
+    const settle = (found: ILiteNode | null) => {
+      pending -= 1;
+      if (found || pending === 0) resolve(found);
+    };
+    for (const candidate of candidates) void candidate.then(settle);
+  });
+
+const liteNodeOf = (node: string, probe: ILiteApiProbe): Promise<ILiteNode | null> =>
+  probe.getInfo(node).then((info) => (info ? { node, info } : null));
+
+/**
  * The first of `nodes` that serves lite posts natively, or null when none does. The first node is
- * asked alone for `headStartMs` (or until it answers); the others are asked together after it. A
+ * asked alone for `headStartMs` (or until it answers); the others are asked together after it, and
+ * the first of them to answer lite-aware wins, so silent ones do not hold up a lite-aware one. A
  * lite-aware answer of the first node wins whenever it arrives before the others have found one, so
  * a silent first node costs the lookup its head start, not its whole timeout.
  */
@@ -256,29 +280,17 @@ export async function findLiteNode(
 ): Promise<ILiteNode | null> {
   const [first, ...others] = nodes;
   if (first === undefined) return null;
-  const firstNode = probe.getInfo(first).then((info) => (info ? { node: first, info } : null));
+  const firstNode = liteNodeOf(first, probe);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const headStart = new Promise<void>((resolve) => {
     timer = setTimeout(resolve, headStartMs);
   });
-  const otherNode = Promise.race([firstNode, headStart]).then(async (found) => {
+  const otherNode = Promise.race([firstNode, headStart]).then((found) => {
     clearTimeout(timer);
     if (found) return null;
-    const infos = await Promise.all(others.map((node) => probe.getInfo(node)));
-    for (const [index, info] of infos.entries()) {
-      if (info) return { node: others[index], info };
-    }
-    return null;
+    return firstLiteAnswer(others.map((node) => liteNodeOf(node, probe)));
   });
-  return new Promise((resolve) => {
-    let pending = 2;
-    const settle = (found: ILiteNode | null) => {
-      pending -= 1;
-      if (found || pending === 0) resolve(found);
-    };
-    void firstNode.then(settle);
-    void otherNode.then(settle);
-  });
+  return firstLiteAnswer([firstNode, otherNode]);
 }
 
 /** Looks up the lite node; by default the chain's current node, when it is lite-aware. */
@@ -305,6 +317,8 @@ export interface IPostsReaderOptions {
   /** See `LITE_READ_COOLDOWN_MS`. */
   cooldownMs?: number;
   now?: () => number;
+  /** Where reads take their render's read deadline from; the installed one by default. */
+  renderDeadline?: IRenderDeadlineSource;
 }
 
 /** A `lite.*` post read (its node's lookup included) that did not settle within its budget. */
@@ -354,13 +368,19 @@ export interface IPostsReadOptions {
  * and reads skip `lite.*` on the node for `cooldownMs`; the node is not marked not lite-aware. The
  * failed request itself is reported to the API sets engine by the chain's failover, as every call is. Any other `lite.*` answer is thrown. A `liteOnly` read throws
  * a `ReadTransportError` instead of reading the stock way, also when no node is lite-aware while a
- * node's lookup failed on transport.
+ * node's lookup failed on transport. A read whose render's read deadline (`renderDeadline`) has
+ * passed rejects with `ReadDeadlineError` without looking up the lite node.
  */
 export function createPostsReader(
   getChain: () => IPostsChain,
   probe: ILiteApiProbe,
   findLite: TFindLiteNode = currentNodeOf(getChain, probe),
-  { budgetMs = LITE_READ_BUDGET_MS, cooldownMs = LITE_READ_COOLDOWN_MS, now = Date.now }: IPostsReaderOptions = {}
+  {
+    budgetMs = LITE_READ_BUDGET_MS,
+    cooldownMs = LITE_READ_COOLDOWN_MS,
+    now = Date.now,
+    renderDeadline = installedRenderDeadline
+  }: IPostsReaderOptions = {}
 ) {
   const skippedUntil = new Map<string, number>();
   const isSkipped = (node: string): boolean => (skippedUntil.get(node) ?? -Infinity) > now();
@@ -382,6 +402,8 @@ export function createPostsReader(
     liteOnly: boolean,
     within: <S>(step: Promise<S>) => Promise<S>
   ): Promise<{ value: T } | null> => {
+    // The lookup may ask nodes through chains without the render's deadline: none may start after it.
+    if (renderDeadline.current()?.aborted) throw new ReadDeadlineError('lite.get_info');
     let lite: ILiteNode | null;
     try {
       lite = await within(findLite());

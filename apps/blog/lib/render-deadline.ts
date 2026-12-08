@@ -11,14 +11,14 @@ import { installRenderDeadline, readRenderDeadlineMs } from '@transaction/lib/re
  *
  * Imported for this side effect by the root layout, so it is installed before the first page or
  * metadata of the process reads anything, and in the server components' layer, whose `cache()` is
- * the request-scoped one.
+ * the request-scoped one. A process keeps the source of the first evaluation of this module.
  */
 
-const requestDeadline = cache((): AbortSignal => AbortSignal.timeout(readRenderDeadlineMs(process.env)));
-
-const outsideRenders = new AsyncLocalStorage<true>();
-
-installRenderDeadline({
-  current: () => (outsideRenders.getStore() ? undefined : requestDeadline()),
-  runOutside: (fn) => outsideRenders.run(true, fn)
+installRenderDeadline(() => {
+  const requestDeadline = cache((): AbortSignal => AbortSignal.timeout(readRenderDeadlineMs(process.env)));
+  const outsideRenders = new AsyncLocalStorage<true>();
+  return {
+    current: () => (outsideRenders.getStore() ? undefined : requestDeadline()),
+    runOutside: (fn) => outsideRenders.run(true, fn)
+  };
 });

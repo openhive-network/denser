@@ -25,6 +25,7 @@ import {
 import { accountOfDid, toFollow } from './lite-social-api';
 import { JsonRpcApiError } from './read-client';
 import { ReadTransportError } from './read-transport';
+import { ReadDeadlineError } from './render-deadline';
 
 const LITE_NODE = 'https://lite.example';
 const STOCK_NODE = 'https://stock.example';
@@ -271,6 +272,19 @@ describe('findLiteNode', () => {
     });
 
     expect(await findLiteNode([LITE_NODE, STOCK_NODE], probe, 10)).to.deep.equal({ node: LITE_NODE, info: LITE_INFO });
+  });
+
+  it('takes the first lite-aware other node to answer, without waiting for silent ones before it', async () => {
+    const third = 'https://third.example';
+    const { probe, requests } = setupDelayedProbe({ [third]: { info: LITE_INFO, afterMs: 10 } });
+    const started = Date.now();
+
+    expect(await findLiteNode([STOCK_NODE, 'https://silent.example', third], probe, 20)).to.deep.equal({
+      node: third,
+      info: LITE_INFO
+    });
+    expect(Date.now() - started).to.be.below(500);
+    expect(requests).to.deep.equal([STOCK_NODE, 'https://silent.example', third]);
   });
 
   it("lets post reads go through lite.* when the lite set's node is not the chain's own", async () => {
@@ -603,6 +617,26 @@ describe('createPostsReader', () => {
     // The read had what was left of the budget after the lookup, not a budget of its own.
     expect(Date.now() - startedAt).to.be.lessThan(140);
     expect(calls).to.deep.equal(['lite.get_post', 'bridge.get_post']);
+  });
+
+  it('rejects a read whose render deadline has passed without looking up the lite node', async () => {
+    const passed = new AbortController();
+    passed.abort();
+    let lookups = 0;
+    const api = { lite: {} as TPostsApi, bridge: {} as TPostsApi };
+    const chain = { endpointUrl: LITE_NODE, api, withTimeout: () => ({ api }) };
+    const read = createPostsReader(
+      () => chain,
+      setupProbe({}).probe,
+      async () => {
+        lookups += 1;
+        return null;
+      },
+      { renderDeadline: { current: () => passed.signal, runOutside: (fn) => fn() } }
+    );
+
+    expect(await read(getPost).catch((e: unknown) => e)).to.be.instanceOf(ReadDeadlineError);
+    expect(lookups).to.equal(0);
   });
 
   it('rethrows for a did:lite: post when no node is lite-aware while one could not be asked', async () => {
