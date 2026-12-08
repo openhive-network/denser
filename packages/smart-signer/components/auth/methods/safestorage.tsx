@@ -548,7 +548,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
           </div>
         )}
         {shownError && (
-          <div className="text-sm text-destructive" data-testid="safe-storage-error">
+          <div className="text-sm text-destructive" data-testid="safe-storage-error" dir="auto">
             {shownError}
           </div>
         )}
@@ -599,6 +599,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                         placeholder={t('login_form.signin_safe_storage.placeholder_username')}
                         type="text"
                         autoComplete="username"
+                        className={authUsers.length ? 'pe-10' : undefined}
                         data-testid="username-input"
                         {...field}
                         onBlur={(event) => {
@@ -612,13 +613,13 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                       {authUsers.length ? (
                         <DropdownMenu>
                           <DropdownMenuTrigger
-                            className="absolute right-0 top-0 p-2"
+                            className="absolute end-0 top-0 p-2"
                             onBlur={passkeyUnlock.onAccountFieldBlur}
                             aria-label={t('login_form.signin_safe_storage.choose_account')}
                           >
                             <Icons.chevronDown />
                           </DropdownMenuTrigger>
-                          <DropdownMenuContent className="absolute -right-7 w-56" side="bottom">
+                          <DropdownMenuContent className="absolute -end-7 w-56" side="bottom">
                             {authUsers.map(({ username }) => {
                               return (
                                 <DropdownMenuItem
@@ -680,6 +681,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                       <Input
                         placeholder={t('login_form.signin_safe_storage.placeholder_password')}
                         type={show.password ? 'text' : 'password'}
+                        className="pe-10"
                         autoComplete="current-password"
                         data-testid="password-input"
                         {...field}
@@ -712,6 +714,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                         <Input
                           placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
                           type={show.wif ? 'text' : 'password'}
+                          className="pe-10"
                           data-testid="wif-input"
                           {...field}
                           onBlur={() => {
