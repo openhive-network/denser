@@ -66,6 +66,8 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | For You feed | feed Per te | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | nodo (API); famiglia di API | unreviewed | /healthchecker (#1725): "Server API per famiglia di API", node states "idoneo", "non supportato", "non raggiungibile", "sconosciuto", "degradato"; "Scelta automatica", "Predefinito", "In uso". |
 | potentially compromised account | account potenzialmente compromesso | unreviewed | The hand-kept compromised list (#1793); phishing kept as "phishing". |
+| weight threshold (authority) | soglia | unreviewed | As the Authorities page: „Soglia: 2”, „la soglia deve essere un numero intero” (#1862). |
+| weight (of a key or account in an authority) | peso | unreviewed | „Peso: 1” (#1862). |
 
 ## Register
 

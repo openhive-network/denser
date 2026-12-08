@@ -1,6 +1,8 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MAX_AUTH_WEIGHT,
+  MAX_WEIGHT_THRESHOLD,
   authorityProblems,
   lockoutRisks,
   rolesLosingKeys,
@@ -52,6 +54,53 @@ describe('authorityProblems', () => {
     ]);
     assert.deepEqual(authorityProblems([role('posting', [], 1)]), [
       { kind: 'unreachable_threshold', level: 'posting', threshold: 1, total: 0 }
+    ]);
+  });
+
+  it('refuses a threshold below 1, a fraction, a negative one, an empty field and one past the chain\'s bound', () => {
+    for (const threshold of [0, 0.5, 1.5, -1, NaN, MAX_WEIGHT_THRESHOLD + 1]) {
+      assert.deepEqual(
+        authorityProblems([role('active', [['STM_A', 1]], threshold)]),
+        [{ kind: 'invalid_threshold', level: 'active' }],
+        `threshold ${threshold}`
+      );
+    }
+  });
+
+  it('accepts a threshold of 1 and the largest the chain takes', () => {
+    assert.deepEqual(authorityProblems([role('active', [['STM_A', 1]], 1)]), []);
+    const heavy = Array.from({ length: 65_538 }, (_, i): [string, number] => [`STM_${i}`, MAX_AUTH_WEIGHT]);
+    assert.deepEqual(authorityProblems([role('active', heavy, MAX_WEIGHT_THRESHOLD)]), []);
+  });
+
+  it('reports a threshold below 1 for every role, and an empty posting role by its threshold', () => {
+    const zero = ACCOUNT.map((r) => ({ ...r, weight_threshold: 0 }));
+    assert.deepEqual(
+      authorityProblems(zero).map(({ kind, level }) => [kind, level]),
+      [
+        ['invalid_threshold', 'owner'],
+        ['invalid_threshold', 'active'],
+        ['invalid_threshold', 'posting']
+      ]
+    );
+    assert.deepEqual(authorityProblems([role('posting', [], 0)]), [{ kind: 'invalid_threshold', level: 'posting' }]);
+  });
+
+  it('refuses a weight outside 1 to 65535 or a fraction, and checks the threshold only on valid weights', () => {
+    assert.deepEqual(
+      authorityProblems([
+        role('active', [['STM_ZERO', 0], ['STM_HALF', 0.5]], 1, [['friend', MAX_AUTH_WEIGHT + 1], ['other', -1]])
+      ]),
+      [
+        { kind: 'invalid_weight', level: 'active', keyOrAccount: 'STM_ZERO' },
+        { kind: 'invalid_weight', level: 'active', keyOrAccount: 'STM_HALF' },
+        { kind: 'invalid_weight', level: 'active', keyOrAccount: 'friend' },
+        { kind: 'invalid_weight', level: 'active', keyOrAccount: 'other' }
+      ]
+    );
+    // A weight of 70000 would reach the threshold, but the chain cannot hold it
+    assert.deepEqual(authorityProblems([role('active', [['STM_A', 70_000]], 2)]), [
+      { kind: 'invalid_weight', level: 'active', keyOrAccount: 'STM_A' }
     ]);
   });
 

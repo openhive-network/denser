@@ -568,6 +568,8 @@
       "invalid_entry": "Esta entrada no es válida: {{detail}}"
     },
     "problems": {
+      "invalid_threshold": "{{authority}}: el umbral debe ser un número entero de 1 a {{max}}.",
+      "invalid_weight": "{{authority}}: el peso de {{name}} debe ser un número entero de 1 a {{max}}.",
       "unreachable_threshold": "{{authority}}: no se puede alcanzar el umbral de {{threshold}}, ya que los pesos suman {{total}}.",
       "owner_empty": "La autoridad de propietario debe conservar al menos una clave o cuenta."
     },
@@ -577,6 +579,18 @@
       "passkey_key": "Quita o reemplaza la clave de publicación derivada de tu passkey: el inicio de sesión con passkey dejará de funcionar.",
       "owner_threshold": "Sube el umbral de la autoridad de propietario por encima de 1: ninguna clave o cuenta de propietario podrá actuar sola por esta cuenta.",
       "confirm": "Actualizar de todos modos"
+    },
+    "confirm": {
+      "title": "Revisa el cambio antes de firmar",
+      "threshold": "Umbral: {{threshold}}",
+      "weight": "Peso: {{weight}}",
+      "keys": "Claves",
+      "accounts": "Cuentas",
+      "account_added_owner": "La cuenta {{account}} se añade a la autoridad de propietario: en cuanto su peso, sola o con otras, alcance el umbral, podrá cambiar todas las claves de esta cuenta y apropiarse de ella.",
+      "account_added_active": "La cuenta {{account}} se añade a la autoridad activa: en cuanto su peso, sola o con otras, alcance el umbral, podrá transferir los fondos de esta cuenta y firmar otras operaciones activas en su nombre.",
+      "acknowledge": "He leído lo que permite este cambio y quiero firmarlo.",
+      "sign": "Firmar el cambio",
+      "no_changes": "No se ha cambiado nada."
     }
   },
   "transfers_page": {

@@ -8,8 +8,9 @@ import enWallet from '../../../locales/en/common_wallet.json';
 
 /**
  * The Authorities page marks the key the session signs with, refuses a role its weights cannot
- * sign for, and asks in a dialog of its own before a change that takes away the session's key. The
- * session is a WIF session signed in with STUB_ACCOUNT's active key, the active role's only key;
+ * sign for or whose threshold is not a whole number of at least 1, shows a change as it will be
+ * signed before signing it, and warns in that dialog before a change that takes away the session's
+ * key. The session is a WIF session signed in with STUB_ACCOUNT's active key, the active role's only key;
  * the API answers come from the stub node (support/accountKeys.ts). Nothing is signed or broadcast.
  */
 
@@ -67,7 +68,7 @@ test.describe('Authorities lockout protection', () => {
     await threshold.fill('2');
     await page.keyboard.press('Tab');
 
-    await expect(page.getByTestId('authority-problems')).toHaveText(
+    await expect(page.getByTestId('authority-problems-active')).toHaveText(
       PAGE.problems.unreachable_threshold
         .replace('{{authority}}', PAGE.active_authority)
         .replace('{{threshold}}', '2')
@@ -86,12 +87,62 @@ test.describe('Authorities lockout protection', () => {
     await page.keyboard.press('Tab');
     await page.getByRole('button', { name: PAGE.update_authority }).click();
 
-    const dialog = page.getByTestId('authority-lockout-dialog');
+    const dialog = page.getByTestId('authority-confirm-dialog');
     await expect(dialog).toContainText(PAGE.lockout.session_key);
     await dialog.getByRole('button', { name: PAGE.cancel }).click();
 
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('dialog')).toHaveCount(0);
+    expect(broadcasts).toEqual([]);
+  });
+
+  test('WALLET-AUTHORITIES-04 — an empty, zero, fractional or negative threshold blocks the update', async ({ page }) => {
+    await editActiveAuthority(page);
+    const threshold = page.locator('#threshold-active');
+    const problem = PAGE.problems.invalid_threshold.replace('{{authority}}', PAGE.active_authority).split('{{max}}')[0];
+
+    for (const typed of ['', '0', '0.5', '-1']) {
+      await threshold.fill(typed);
+      await page.keyboard.press('Tab');
+
+      await expect(threshold, `threshold "${typed}"`).toHaveValue(typed);
+      await expect(threshold).toHaveAttribute('aria-invalid', 'true');
+      await expect(page.getByTestId('authority-problems-active')).toContainText(problem);
+      await expect(page.getByRole('button', { name: PAGE.update_authority })).toBeDisabled();
+    }
+
+    await threshold.fill('1');
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('authority-problems-active')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: PAGE.update_authority })).toBeEnabled();
+    expect(broadcasts).toEqual([]);
+  });
+
+  test('WALLET-AUTHORITIES-05 — a valid change shows the role as it will be signed, and adding an account takes a tick', async ({
+    page
+  }) => {
+    await editActiveAuthority(page);
+    await page.getByRole('button', { name: PAGE.add_key_account }).click();
+    await page.locator('#name').fill('friend');
+    await page.getByRole('button', { name: PAGE.add, exact: true }).click();
+    await page.getByRole('button', { name: PAGE.update_authority }).click();
+
+    const dialog = page.getByTestId('authority-confirm-dialog');
+    const summary = dialog.getByTestId('authority-summary-active');
+    await expect(dialog).toContainText(PAGE.confirm.title);
+    await expect(summary).toContainText(PAGE.confirm.threshold.replace('{{threshold}}', '1'));
+    await expect(summary).toContainText(STUB_KEYS.active.publicKey);
+    await expect(summary).toContainText('friend');
+    await expect(summary).toContainText(PAGE.confirm.account_added_active.replace('{{account}}', 'friend'));
+    await expect(dialog.getByTestId('authority-summary-owner')).toHaveCount(0);
+
+    const sign = dialog.getByRole('button', { name: PAGE.confirm.sign });
+    await expect(sign).toBeDisabled();
+    await dialog.getByLabel(PAGE.confirm.acknowledge).check();
+    await expect(sign).toBeEnabled();
+    await dialog.getByRole('button', { name: PAGE.cancel }).click();
+
+    await expect(dialog).toBeHidden();
     expect(broadcasts).toEqual([]);
   });
 });

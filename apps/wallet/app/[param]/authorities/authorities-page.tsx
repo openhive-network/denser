@@ -8,8 +8,7 @@ import { Accordion, Button } from '@ui/components';
 import useWindowSize from '@/wallet/components/hooks/use-window-size';
 import AuthoritesGroup from '@/wallet/components/authorities-group';
 import MemoAccordionItem from '@/wallet/components/memo-accordion-item';
-import AuthorityLockoutDialog from '@/wallet/components/authority-lockout-dialog';
-import AuthorityProblems from '@/wallet/components/authority-problems';
+import AuthorityConfirmDialog from '@/wallet/components/authority-confirm-dialog';
 import { CircleSpinner } from '@ui/components/circle-spinner';
 import { toast } from '@ui/components/hooks/use-toast';
 import { useAuthorityOperations } from '@/wallet/components/hooks/use-authority-operation';
@@ -40,11 +39,13 @@ export default function AuthoritiesPage({ username }: { username: string }) {
   const accountOwner = isOwnAccount(user, username);
   // Marked from the chain's authorities: a key added in the edit is not yet one any signer holds
   const marks = useKeyMarks(user, username, initial.authorityLevels);
-  const { problems, risks, requestSubmit, confirmSubmit, cancelSubmit } = useGuardedAuthoritySubmit({
+  const { problems, confirmation, requestSubmit, confirmSubmit, cancelSubmit } = useGuardedAuthoritySubmit({
     user,
     username,
     initial: initial.authorityLevels,
     current: authorityLevels,
+    initialMemo: initial.memo?.value,
+    currentMemo: memo?.value,
     marks,
     submit: handleSubmit,
     submitSuccess
@@ -80,7 +81,6 @@ export default function AuthoritiesPage({ username }: { username: string }) {
       <div className="flex flex-col gap-8 p-6">
         {accountOwner ? (
           <div className="mx-8 flex flex-col items-end gap-2">
-            <AuthorityProblems problems={problems} />
             <Button
               variant="redHover"
               className="w-fit"
@@ -116,12 +116,13 @@ export default function AuthoritiesPage({ username }: { username: string }) {
               accordionControl={setOpenState}
               authoritiesActions={authoritiesAction}
               marks={marks}
+              problems={accountOwner ? problems : []}
             />
           ))}
         </Accordion>
       </div>
-      <AuthorityLockoutDialog
-        risks={risks}
+      <AuthorityConfirmDialog
+        confirmation={confirmation}
         loginType={user.loginType}
         onConfirm={confirmSubmit}
         onCancel={cancelSubmit}

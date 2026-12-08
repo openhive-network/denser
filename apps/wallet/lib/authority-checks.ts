@@ -38,13 +38,29 @@ export function signingKeysIn(authorities: readonly RoleAuthority[], signing: Si
   return marked;
 }
 
+/** The chain's bounds of a role's weight threshold (a uint32) */
+export const MAX_WEIGHT_THRESHOLD = 4_294_967_295;
+/** The chain's bounds of the weight of a key or account in a role (a uint16) */
+export const MAX_AUTH_WEIGHT = 65_535;
+
+/** Whether `value` is a weight threshold the chain takes: a whole number from 1 to MAX_WEIGHT_THRESHOLD */
+export const isWeightThreshold = (value: number) =>
+  Number.isInteger(value) && value >= 1 && value <= MAX_WEIGHT_THRESHOLD;
+
+/** Whether `value` is a weight the chain takes: a whole number from 1 to MAX_AUTH_WEIGHT */
+export const isAuthWeight = (value: number) => Number.isInteger(value) && value >= 1 && value <= MAX_AUTH_WEIGHT;
+
 export type AuthorityProblem =
+  | { kind: 'invalid_threshold'; level: string }
+  | { kind: 'invalid_weight'; level: string; keyOrAccount: string }
   | { kind: 'unreachable_threshold'; level: string; threshold: number; total: number }
   | { kind: 'owner_empty'; level: string };
 
 /**
- * Why `authorities` cannot be submitted: a role whose threshold its keys' and accounts' weights
- * cannot reach together, and an owner role left with no key or account.
+ * Why `authorities` cannot be submitted: a threshold or weight that is not a whole number in the
+ * chain's bounds (an empty field reads as NaN), a role whose threshold its keys' and accounts'
+ * weights cannot reach together, and an owner role left with no key or account. Whether the weights
+ * reach the threshold is checked only once all of them are in bounds.
  */
 export function authorityProblems(authorities: readonly RoleAuthority[]): AuthorityProblem[] {
   const problems: AuthorityProblem[] = [];
@@ -55,8 +71,13 @@ export function authorityProblems(authorities: readonly RoleAuthority[]): Author
       problems.push({ kind: 'owner_empty', level });
       continue;
     }
-    const total = auths.reduce((sum, { thresholdWeight }) => sum + thresholdWeight, 0);
     const threshold = role.weight_threshold;
+    const thresholdValid = isWeightThreshold(threshold);
+    if (!thresholdValid) problems.push({ kind: 'invalid_threshold', level });
+    const invalidWeights = auths.filter(({ thresholdWeight }) => !isAuthWeight(thresholdWeight));
+    invalidWeights.forEach(({ keyOrAccount }) => problems.push({ kind: 'invalid_weight', level, keyOrAccount }));
+    if (!thresholdValid || invalidWeights.length) continue;
+    const total = auths.reduce((sum, { thresholdWeight }) => sum + thresholdWeight, 0);
     if (total < threshold) problems.push({ kind: 'unreachable_threshold', level, threshold, total });
   }
   return problems;

@@ -66,6 +66,8 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | For You feed | лента «Для вас» | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | узел (API); семейство API | unreviewed | /healthchecker (#1725): «API-серверы по семействам API», node states «доступен», «не поддерживается», «недоступен», «неизвестно», «работает с перебоями»; «Автоматический выбор», «По умолчанию», «Используется». |
 | potentially compromised account | потенциально взломанный аккаунт | unreviewed | The hand-kept compromised list (#1793); phishing фишинг. |
+| weight threshold (authority) | порог | unreviewed | As the Authorities page: „Порог: 2”, „порог должен быть целым числом” (#1862). |
+| weight (of a key or account in an authority) | вес | unreviewed | „Вес: 1” (#1862). |
 
 ## Register
 
