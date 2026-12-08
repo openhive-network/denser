@@ -825,6 +825,8 @@
     "preview_placeholder": "Zacznij pisać, aby zobaczyć podgląd posta",
     "metadata_section": "Metadane",
     "publishing_section": "Publikacja",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "Ten szkic ustawia beneficjentów: {{beneficiaries}}",
     "title": "Tytuł",
     "insert_images_by_dragging": "Wstaw obrazy, przeciągając je i upuszczając lub wybierając je z dysku",
     "insert_images_info": "Wybór zdjęcia odbywa się przez ikone obrazka na pasku narzędzi edytora",
@@ -878,6 +880,7 @@
     "advanced_settings_dialog": {
       "load": "Załaduj",
       "template_loaded": "Szablon załadowany",
+      "template_sets_beneficiaries": "Ten szablon ustawia beneficjentów: {{beneficiaries}}",
       "changes_saved": "Zmiany zostały zapisane",
       "advanced_settings": "Zaawansowane ustawienia",
       "maximum_accepted_payout": "Maksymalna akceptowana wypłata",

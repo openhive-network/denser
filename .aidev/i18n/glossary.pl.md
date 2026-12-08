@@ -32,6 +32,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | curation rewards | nagrody kuratorskie | agreed (#1188) | „Nagroda kuratorska za:”. |
 | author rewards / benefactor rewards | nagrody autorskie / nagrody beneficjenta | agreed (#1188) | Wallet tabs and titles too: „Nagrody autorskie”, „Nagrody kuratorskie” (#1698). |
 | beneficiary | beneficjent | unreviewed | „beneficjenci” in the post editor's advanced options. |
+| post draft / post template | szkic / szablon | unreviewed | #1847 |
 | posting key | klucz Posting; on the keys page „Klucz publikowania (Posting)” | agreed (#1188, #1603) | Key names stay English in prompts (#1603): „Wprowadź klucz Active”. Mid-sentence use `{{keyType, capitalize}}` (#1609): „klucz Active”. |
 | active key | klucz Active; keys page „Klucz aktywny (Active)” | agreed (#1188, #1603) | As above. |
 | owner key | klucz Owner; keys page „Klucz właściciela (Owner)” | agreed (#1188) | |

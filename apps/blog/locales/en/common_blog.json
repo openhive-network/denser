@@ -809,6 +809,8 @@
     "preview_placeholder": "Start typing to see a preview of your post",
     "metadata_section": "Metadata",
     "publishing_section": "Publishing",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "This draft sets beneficiaries: {{beneficiaries}}",
     "title": "Title",
     "insert_images_by_dragging": "Insert images by dragging & dropping or by selecting them",
     "insert_images_info": "Selecting image is provide in editor toolbar via picture icon",
@@ -862,6 +864,7 @@
     "advanced_settings_dialog": {
       "load": "Load",
       "template_loaded": "Template loaded",
+      "template_sets_beneficiaries": "This template sets beneficiaries: {{beneficiaries}}",
       "changes_saved": "Changes saved",
       "advanced_settings": "Advanced settings",
       "maximum_accepted_payout": "Maximum Accepted Payout",

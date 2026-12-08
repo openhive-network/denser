@@ -801,6 +801,8 @@
     "preview_placeholder": "入力を始めると投稿のプレビューが表示されます",
     "metadata_section": "メタデータ",
     "publishing_section": "公開設定",
+    "beneficiary_share": "{{account}}（{{share}}）",
+    "draft_sets_beneficiaries": "この下書きには受益者が設定されています：{{beneficiaries}}",
     "title": "タイトル",
     "insert_images_by_dragging": "画像はドラッグ＆ドロップするか、選択して挿入できます",
     "insert_images_info": "画像の選択は、画像アイコンを介してエディターのツールバーに表示されます",
@@ -854,6 +856,7 @@
     "advanced_settings_dialog": {
       "load": "ロード",
       "template_loaded": "テンプレートが読み込まれました",
+      "template_sets_beneficiaries": "このテンプレートには受益者が設定されています：{{beneficiaries}}",
       "changes_saved": "変更が保存されました",
       "advanced_settings": "高度な設定",
       "maximum_accepted_payout": "最大受け入れ支払い額",

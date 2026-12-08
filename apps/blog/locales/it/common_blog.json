@@ -817,6 +817,8 @@
     "preview_placeholder": "Inizia a scrivere per vedere un'anteprima del tuo post",
     "metadata_section": "Metadati",
     "publishing_section": "Pubblicazione",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "Questa bozza imposta dei beneficiari: {{beneficiaries}}",
     "title": "Titolo",
     "insert_images_by_dragging": "Inserisci immagini trascinandole e rilasciandole o selezionandole",
     "insert_images_info": "La selezione dell'immagine viene fornita nella barra degli strumenti dell'editor tramite l'icona dell'immagine",
@@ -870,6 +872,7 @@
     "advanced_settings_dialog": {
       "load": "Caricare",
       "template_loaded": "Modello caricato",
+      "template_sets_beneficiaries": "Questo modello imposta dei beneficiari: {{beneficiaries}}",
       "changes_saved": "Modifiche salvate",
       "advanced_settings": "Impostazioni avanzate",
       "maximum_accepted_payout": "Pagamento massimo accettato",

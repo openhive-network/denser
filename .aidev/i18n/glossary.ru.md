@@ -29,6 +29,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | rewards / claim rewards | вознаграждения / Получить вознаграждения | unreviewed | "вознаграждение" in 30 of 48 strings, "награда" in 15. |
 | curation rewards | кураторские вознаграждения | unreviewed | |
 | beneficiary | бенефициар | unreviewed | |
+| post draft / post template | черновик / шаблон | unreviewed | #1847 |
 | posting / active / owner / memo key | ключ публикации / активный ключ / ключ владельца / ключ MEMO | unreviewed | |
 | Keys & Permissions / Authorities | Ключи и разрешения / Полномочия | unreviewed | |
 | memo | заметка | unreviewed | The transfer field. |

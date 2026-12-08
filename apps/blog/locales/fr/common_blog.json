@@ -817,6 +817,8 @@
     "preview_placeholder": "Commencez à écrire pour voir un aperçu de votre article",
     "metadata_section": "Métadonnées",
     "publishing_section": "Publication",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "Ce brouillon définit des bénéficiaires : {{beneficiaries}}",
     "title": "Titre",
     "insert_images_by_dragging": "Insérez des images par glisser-déposer ou en les sélectionnant",
     "insert_images_info": "La sélection de l'image est fournie dans la barre d'outils de l'éditeur via l'icône d'image",
@@ -870,6 +872,7 @@
     "advanced_settings_dialog": {
       "load": "Charger",
       "template_loaded": "Modèle chargé",
+      "template_sets_beneficiaries": "Ce modèle définit des bénéficiaires : {{beneficiaries}}",
       "changes_saved": "Changements enregistrés",
       "advanced_settings": "Paramètres avancés",
       "maximum_accepted_payout": "Gains maximaux acceptés",

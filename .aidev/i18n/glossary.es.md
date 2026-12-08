@@ -28,6 +28,7 @@ most as of 2026-11-19.
 | rewards / claim rewards | recompensas / Canjear recompensas | unreviewed | Button "Canjear". |
 | curation rewards | recompensas de curación | unreviewed | |
 | beneficiary | beneficiario | unreviewed | |
+| post draft / post template | borrador / plantilla | unreviewed | #1847 |
 | posting / active / owner / memo key | clave de publicación / clave activa / clave de propietario / clave de memo | unreviewed | |
 | Keys & Permissions / Authorities | Claves y permisos / Autoridades | unreviewed | |
 | memo | memo | unreviewed | |

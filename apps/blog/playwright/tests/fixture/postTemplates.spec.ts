@@ -231,6 +231,12 @@ test.describe('Post creation — post templates (§2.4)', () => {
     await modal.loadSelectedTemplate();
     await expect(modal.advancedSettingsTitleElement).toBeHidden();
     await expect(page.getByText('Template loaded', { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(
+        `This template sets beneficiaries: ${TPL_04_BENEFICIARY} (${TPL_04_BENE_WEIGHT_PCT}%)`,
+        { exact: true }
+      )
+    ).toHaveCount(1);
 
     // Pre-submit sanity: the publishing panel reflects the template's
     // custom max + 50/50 + 1 beneficiary settings before we hit Submit.

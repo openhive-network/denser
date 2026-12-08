@@ -29,6 +29,7 @@ markup and plural keys, not their wording.
 | rewards / claim rewards | 보상 / 보상 받기 | unreviewed | |
 | curation rewards | 큐레이션 보상 | unreviewed | |
 | beneficiary | 수혜자 | unreviewed | |
+| post draft / post template | 임시 저장 글 / 템플릿 | unreviewed | The post editor says 임시 저장 글; lite-account strings say 초안 (#1847). |
 | posting / active / owner / memo key | 포스팅 키 / 액티브 키 / 소유자 키 / 메모 키 | unreviewed | |
 | Keys & Permissions / Authorities | 키 및 권한 / 계정 권한 | unreviewed | |
 | memo | 메모 | unreviewed | |

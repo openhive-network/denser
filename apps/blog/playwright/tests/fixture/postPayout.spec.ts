@@ -15,6 +15,8 @@ import {
   submitPost,
   configureAdvancedSettings,
   expectPublishingPanelOptions,
+  expectPublishingBeneficiaries,
+  seedNewPostDraft,
   hbdAsset,
   waitForAutosaveFlushed,
   type AdvancedSettingsConfig
@@ -562,9 +564,7 @@ test.describe('Post creation — payout & rewards combinations (§2.3, top-level
       ]
     };
     await configureAdvancedSettings(page, settings);
-    // PUBLISHING line displays the *count* only ("Beneficiaries: 2 set"),
-    // not the individual account names — sort/order doesn't surface
-    // here, so the assertion is identical regardless of input order.
+    // The PUBLISHING panel lists the accounts in broadcast order ([A, B]).
     await expectPublishingPanelOptions(page, settings);
 
     await submitPost(page);
@@ -580,6 +580,69 @@ test.describe('Post creation — payout & rewards combinations (§2.3, top-level
         { account: BENEFICIARY_B, weight: 1000 }
       ]
     });
+  });
+});
+
+/**
+ * Beneficiaries the author did not set in this visit (§2.3 PAY-16): a stored
+ * draft carries them, as a draft migrated from condenser can. The publishing
+ * panel lists each account and share without opening the advanced settings,
+ * loading the draft says so once, and the listed values are the ones the
+ * broadcast's comment_options carries.
+ */
+test.describe('Post creation — beneficiaries from a stored draft (§2.3)', () => {
+  test('PAY-16: a draft with beneficiaries lists them as broadcast', async ({ page }) => {
+    const broadcast = await installBroadcastInterceptor(page, undefined, {
+      confirmInBlock: true
+    });
+    await seedNewPostDraft(page, {
+      title: 'PAY-16 fixture-test post',
+      postArea: 'PAY-16 body content',
+      tags: DEFAULT_TAG,
+      beneficiaries: [
+        { account: BENEFICIARY_B, weight: '10' },
+        { account: BENEFICIARY_A, weight: '5' }
+      ]
+    });
+    await gotoSubmitLoggedIn(page);
+    await expect(page.getByTestId('post-title-input')).toHaveValue('PAY-16 fixture-test post');
+
+    await expectPublishingBeneficiaries(page, [
+      { account: BENEFICIARY_A, weight: 5 },
+      { account: BENEFICIARY_B, weight: 10 }
+    ]);
+    const note = page.getByText(
+      `This draft sets beneficiaries: ${BENEFICIARY_A} (5%) and ${BENEFICIARY_B} (10%)`,
+      { exact: true }
+    );
+    await expect(note).toHaveCount(1);
+
+    await submitPost(page);
+    await broadcast.waitForCount(1);
+
+    expectCommentOptionsOperation(broadcast.calls[0], {
+      author: POST_AUTHOR,
+      permlinkPattern: /pay-16-fixture-test-post$/,
+      max_accepted_payout: hbdAsset(1000000),
+      percent_hbd: 10000,
+      beneficiaries: [
+        { account: BENEFICIARY_A, weight: 500 },
+        { account: BENEFICIARY_B, weight: 1000 }
+      ]
+    });
+  });
+
+  test('PAY-17: a draft without beneficiaries shows none', async ({ page }) => {
+    await seedNewPostDraft(page, {
+      title: 'PAY-17 fixture-test post',
+      postArea: 'PAY-17 body content',
+      tags: DEFAULT_TAG
+    });
+    await gotoSubmitLoggedIn(page);
+    await expect(page.getByTestId('post-title-input')).toHaveValue('PAY-17 fixture-test post');
+
+    await expectPublishingBeneficiaries(page, []);
+    await expect(page.getByText(/^This draft sets beneficiaries:/)).toHaveCount(0);
   });
 });
 

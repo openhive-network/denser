@@ -384,6 +384,11 @@
   {
     "spec": "postPayout.spec.ts",
     "method": "bridge.get_post_header",
+    "hash": "af8588cbf725dd9f"
+  },
+  {
+    "spec": "postPayout.spec.ts",
+    "method": "bridge.get_post_header",
     "hash": "c66df5e65bac593f"
   },
   {

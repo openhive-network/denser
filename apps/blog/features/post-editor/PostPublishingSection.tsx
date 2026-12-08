@@ -17,6 +17,7 @@ import { DEFAULT_OBSERVER } from "@/blog/lib/utils";
 import { getSubscriptions } from "@transaction/lib/bridge-api";
 import { useTranslation } from "@/blog/i18n/client";
 import { AdvancedSettingsPostForm } from "@/blog/features/post-editor/advanced-settings-post-form";
+import { PublishingBeneficiaries } from "@/blog/features/post-editor/publishing-beneficiaries";
 import { useLoggedUserManabars } from "@/blog/features/votes/hooks/use-logged-user";
 import { Community, Entry } from "@hive/common-hiveio-packages/wax";
 import { AccountFormValues } from "@/blog/features/post-editor/types";
@@ -81,13 +82,7 @@ export function PostPublishingSection({
             </span>
           ) : null}
 
-          {watchedValues.beneficiaries.length > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              {t("submit_page.advanced_settings_dialog.beneficiaries", {
-                num: watchedValues.beneficiaries.length,
-              })}
-            </span>
-          ) : null}
+          <PublishingBeneficiaries beneficiaries={watchedValues.beneficiaries} />
 
           <span className="text-xs text-muted-foreground" data-testid="author-rewards-description">
             {t("submit_page.author_rewards_summary", {

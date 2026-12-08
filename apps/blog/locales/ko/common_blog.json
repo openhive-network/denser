@@ -801,6 +801,8 @@
     "preview_placeholder": "입력을 시작하면 게시물 미리보기가 표시됩니다",
     "metadata_section": "메타데이터",
     "publishing_section": "게시",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "이 임시 저장 글에는 수혜자가 설정되어 있습니다: {{beneficiaries}}",
     "title": "제목",
     "insert_images_by_dragging": "이미지를 드래그 앤 드롭하거나 직접 선택하여 삽입하세요",
     "insert_images_info": "이미지 선택은 편집기 도구 모음의 사진 아이콘에서 할 수 있습니다",
@@ -854,6 +856,7 @@
     "advanced_settings_dialog": {
       "load": "불러오기",
       "template_loaded": "템플릿을 불러왔습니다",
+      "template_sets_beneficiaries": "이 템플릿에는 수혜자가 설정되어 있습니다: {{beneficiaries}}",
       "changes_saved": "변경 사항이 저장되었습니다",
       "advanced_settings": "고급 설정",
       "maximum_accepted_payout": "최대 허용 지급액",

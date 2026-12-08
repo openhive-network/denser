@@ -801,6 +801,8 @@
     "preview_placeholder": "开始输入即可预览你的帖子",
     "metadata_section": "元数据",
     "publishing_section": "发布",
+    "beneficiary_share": "{{account}}（{{share}}）",
+    "draft_sets_beneficiaries": "此草稿设置了受益人：{{beneficiaries}}",
     "title": "标题",
     "insert_images_by_dragging": "通过拖放或选择图片来插入图片",
     "insert_images_info": "通过图片图标在编辑器工具栏中提供选择图像",
@@ -854,6 +856,7 @@
     "advanced_settings_dialog": {
       "load": "加载",
       "template_loaded": "模板已加载",
+      "template_sets_beneficiaries": "此模板设置了受益人：{{beneficiaries}}",
       "changes_saved": "更改已保存",
       "advanced_settings": "高级设置",
       "maximum_accepted_payout": "最高可接受收益",

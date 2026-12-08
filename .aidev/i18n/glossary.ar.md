@@ -25,6 +25,7 @@ Arabic string yet; add them here when the first one is written.
 | rewards | المكافآت | unreviewed | |
 | curation rewards | مكافآت التنسيق | unreviewed | |
 | beneficiary | المستفيد | unreviewed | |
+| post draft / post template | مسودة / قالب | unreviewed | #1847 |
 | posting / active key | مفتاح النشر / المفتاح النشط | unreviewed | |
 | Resource Credits (RC) | رصيد الموارد (RC) | unreviewed | |
 | upvote / downvote | التصويت الإيجابي / التصويت السلبي | unreviewed | |

@@ -30,6 +30,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | claim rewards | Réclamer les gains | agreed (#1727) | |
 | curation rewards | récompenses de curation | agreed (#1727) | "Récompenses de curation", "Récompense de curation pour :". |
 | beneficiary | bénéficiaire | unreviewed | |
+| post draft / post template | brouillon / modèle | unreviewed | #1847 |
 | posting / active / owner / memo key | clé de publication / clé active / clé propriétaire / clé mémo | unreviewed | |
 | Keys & Permissions / Authorities | Clés et permissions / Autorités | unreviewed | |
 | memo | mémo | unreviewed | 18 of 28 strings; the rest "memo". |
