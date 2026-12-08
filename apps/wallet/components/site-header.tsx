@@ -54,7 +54,8 @@ const calculateRcStats = (userRc: RcAccount[]) => {
 const SiteHeader: FC = () => {
   const { t } = useTranslation('common_wallet');
   const { user } = useUserClient();
-  const loginAuthority = useLoginAuthorityLabels(user);
+  // On every page: reading safe storage's keys would load wax; the menu reads them when opened
+  const loginAuthority = useLoginAuthorityLabels(user, { deferSafeStorage: true });
   const avatarUrl = useUserAvatarUrl(user?.username || '', 'small');
   const [isClient, setIsClient] = useState(false);
   useEffect(() => {

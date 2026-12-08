@@ -46,7 +46,8 @@ const MainBar: FC = () => {
   const { t } = useTranslation('common_blog');
   const pathname = usePathname();
   const { user } = useUserClient();
-  const loginAuthority = useLoginAuthorityLabels(user);
+  // On every page: reading safe storage's keys would load wax; the menu reads them when opened
+  const loginAuthority = useLoginAuthorityLabels(user, { deferSafeStorage: true });
   const avatarUrl = useUserAvatarUrl(user?.username || '', 'small');
   const [isClient, setIsClient] = useState(false);
   // Here, as the header outlives every page a sign-out leaves, For You or one without its content

@@ -432,6 +432,11 @@
     "hash": "4987c816a2e46259"
   },
   {
+    "spec": "safeStorageNoWasmPost.spec.ts",
+    "method": "bridge.get_profile",
+    "hash": "27c21eb5844992c1"
+  },
+  {
     "spec": "socialUnmute.spec.ts",
     "method": "bridge.does_user_follow_any_lists",
     "hash": "d3614786e01e0963"
