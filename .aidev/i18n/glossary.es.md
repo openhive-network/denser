@@ -66,7 +66,7 @@ most as of 2026-11-19.
 | Balance API | API de saldos | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | feed Para ti | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | nodo (de API); familia de APIs | unreviewed | /healthchecker (#1725): "Servidores de API por familia de APIs", node states "apto", "no compatible", "caído", "desconocido", "degradado"; "Elección automática", "Predeterminado", "En uso". |
-| potentially compromised account | cuenta potencialmente comprometida | unreviewed | The hand-kept compromised list (#1793); phishing kept as "phishing". |
+| flagged account | cuenta señalada | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing kept as "phishing". |
 | weight threshold (authority) | umbral | unreviewed | As the Authorities page: „Umbral: 2”, „el umbral debe ser un número entero” (#1862). |
 | weight (of a key or account in an authority) | peso | unreviewed | „Peso: 1” (#1862). |
 | app allowed to post for you (an account in the posting authority) | aplicaciones y cuentas autorizadas a publicar por ti | unreviewed | Password change (#1861). |

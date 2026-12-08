@@ -48,7 +48,7 @@
     "check_permlink_or_node": "Vérifiez que le permalien est correct ou que le nœud fonctionne normalement.",
     "unexpected_error": "Une erreur inattendue s'est produite. Veuillez réessayer.",
     "page_load_failed": "Impossible de charger cette page. Veuillez réessayer.",
-    "compromised_account_note": "Ce compte figure sur la liste des comptes potentiellement compromis. Méfiez-vous du phishing et des arnaques : ses liens et ses images sont désactivés, et ne saisissez jamais vos clés sur un site qu'il indique."
+    "compromised_account_note": "Ce compte figure sur une liste de comptes signalés pour phishing, arnaques ou abus (la liste peut contenir des erreurs). Ses liens et ses images sont désactivés ; ne saisissez jamais vos clés sur un site vers lequel il renvoie."
   },
   "navigation": {
     "main_nav_bar": {
@@ -296,7 +296,7 @@
       "reason_parent_muted": "le contenu parent est masqué",
       "reason_low_reputation": "réputation faible",
       "reason_community_role": "masqué dans la communauté",
-      "reason_compromised": "compte potentiellement compromis",
+      "reason_compromised": "compte signalé",
       "collapse_comment": "Réduire le commentaire",
       "expand_comment": "Développer le commentaire",
       "expand_comment_with_replies": "Développer le commentaire, {{replies}}"
@@ -690,7 +690,7 @@
       "the_link_youve_clicked": "Le lien sur lequel vous avez cliqué vous mènera au site web suivant :",
       "we_are_just_verifying": "Nous vérifions simplement que vous souhaitez continuer.",
       "open_link": "Ouvrir le lien",
-      "content_hidden_compromised": "Contenu masqué : ce compte figure sur la liste des comptes potentiellement compromis. Méfiez-vous du phishing et des arnaques.",
+      "content_hidden_compromised": "Contenu masqué : ce compte figure sur une liste de comptes signalés. Méfiez-vous du phishing et des arnaques.",
       "render_failed": "Ce contenu ne peut pas être affiché."
     },
     "footer": {
@@ -798,7 +798,7 @@
     },
     "cross_posted_banner": "<author>{{author}}</author> a partagé <post>cet article</post> dans <community>{{community}}</community>",
     "authored_by": "(écrit par <author>@{{author}}</author>)",
-    "compromised_account": "Compte potentiellement compromis : méfiez-vous du phishing et des arnaques"
+    "compromised_account": "Compte signalé : méfiez-vous du phishing et des arnaques."
   },
   "submit_page": {
     "log_in_to_post": "Connectez-vous pour publier.",

@@ -175,6 +175,16 @@ const isVoteFreeCall = (call: IJsonRpcCall): boolean => call.method.endsWith('_v
 /** hivemind's BM25 similar posts, which hivemind before `search-api.find_similar` (hivemind#428) lacks. */
 const isFindSimilarCall = (call: IJsonRpcCall): boolean => call.method === 'search-api.find_similar';
 
+/**
+ * The root layout's read of @hive.blog's blacklist (`lib/onchain-compromised-accounts.ts`). The server
+ * makes it at times no spec chooses (once per process start, then every ten minutes, or every minute
+ * after a failure), so a spec's recording cannot be expected to hold it.
+ */
+const isOnChainCompromisedListCall = (call: IJsonRpcCall): boolean =>
+  call.method === 'bridge.get_follow_list' &&
+  call.params.observer === 'hive.blog' &&
+  call.params.follow_type === 'blacklisted';
+
 /** What such a hivemind answers a method it lacks, the namespace mangled as it mangles it. */
 const unknownMethodError = (method: string) => ({
   code: -32602,
@@ -665,6 +675,12 @@ export async function createReplayProxy(
         jsonrpc: '2.0',
         error: unknownMethodError(jsonRpc.method)
       });
+      return;
+    }
+
+    // A recording without it answers as an empty blacklist does: no account is flagged on chain.
+    if ((!entries || entries.length === 0) && jsonRpc && isOnChainCompromisedListCall(jsonRpc)) {
+      res.status(200).json({ id: (reqBody as { id?: unknown })?.id ?? 0, jsonrpc: '2.0', result: [] });
       return;
     }
 

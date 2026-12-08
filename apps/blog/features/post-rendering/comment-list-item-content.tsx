@@ -10,7 +10,7 @@ import { StorageTTL } from '@ui/lib/storage-with-ttl';
 import { handleError } from '@ui/lib/handle-error';
 import dmcaUserList from '@hive/ui/config/lists/dmca-user-list';
 import userIllegalContent from '@hive/ui/config/lists/user-illegal-content';
-import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@hive/ui/config/lists/compromised-accounts';
 import type { Entry } from '@hive/common-hiveio-packages/wax';
 import { selectIsLoggedIn, selectUsername, useUserSelect } from '@smart-signer/lib/auth/use-user-select';
 import { useTranslation } from '@/blog/i18n/client';
@@ -174,7 +174,7 @@ const CommentListItemContent = memo(function CommentListItemContent({
           />
         ) : (
           <CardDescription data-testid="comment-card-description">
-            {compromisedAccounts.includes(comment.author) ? <CompromisedAccountNote /> : null}
+            {isCompromisedAccount(comment.author) ? <CompromisedAccountNote /> : null}
             <RendererContainer
               body={comment.body}
               author={comment.author}

@@ -2,7 +2,7 @@ import type { Entry } from '@hive/common-hiveio-packages/wax';
 import { getUserAvatarUrl } from '@ui/lib/avatar-utils';
 import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import imageUserBlocklist from '@ui/config/lists/image-user-blocklist';
-import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@ui/config/lists/compromised-accounts';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import { customEndsWith } from '@/blog/lib/ends-with';
@@ -92,7 +92,7 @@ function isAuthorImageRestricted(author: string): boolean {
   return (
     dmcaUserList.includes(author) ||
     imageUserBlocklist.includes(author) ||
-    compromisedAccounts.includes(author) ||
+    isCompromisedAccount(author) ||
     userIllegalContent.includes(author)
   );
 }

@@ -5,7 +5,7 @@ import { RENDERER_PLUGINS } from './renderer-plugins';
 import { isLinkSafe } from './link-safety';
 
 import imageUserBlocklist from '@hive/ui/config/lists/image-user-blocklist';
-import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@hive/ui/config/lists/compromised-accounts';
 
 import { configuredSiteDomain } from '@hive/ui/config/public-vars';
 
@@ -71,7 +71,7 @@ const rendererCompromised = new DefaultRenderer({
  *   so it loads eagerly at high priority instead of lazily
  */
 export function getRenderer(author: string = '', mainPost = false): DefaultRenderer {
-  if (!!author && compromisedAccounts.includes(author)) {
+  if (!!author && isCompromisedAccount(author)) {
     return rendererCompromised;
   }
   if (!!author && imageUserBlocklist.includes(author)) {
@@ -90,7 +90,7 @@ export function getPreviewRenderer(token: string, author: string = ''): DefaultR
     imageProxyFn: (url: string) => proxifyImageSrc(url, 1536, 0, 'match', token),
     imageSrcSetFn: (url: string) => getBodyImageSrcSet(url, token),
   };
-  if (!!author && compromisedAccounts.includes(author)) {
+  if (!!author && isCompromisedAccount(author)) {
     return new DefaultRenderer({ ...options, doNotShowImages: true, doNotShowLinks: true });
   }
   if (!!author && imageUserBlocklist.includes(author)) {

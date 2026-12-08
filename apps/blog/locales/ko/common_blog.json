@@ -44,7 +44,7 @@
     "check_permlink_or_node": "퍼머링크가 올바른지, 노드가 정상적으로 작동하는지 확인하세요.",
     "unexpected_error": "예기치 않은 오류가 발생했습니다. 다시 시도하세요.",
     "page_load_failed": "이 페이지를 불러오지 못했습니다. 다시 시도하세요.",
-    "compromised_account_note": "이 계정은 탈취되었을 가능성이 있는 계정 목록에 있습니다. 피싱과 사기에 주의하세요. 이 계정의 링크와 이미지는 비활성화되어 있으며, 이 계정이 안내하는 사이트에는 절대 키를 입력하지 마세요."
+    "compromised_account_note": "이 계정은 피싱, 사기 또는 악용으로 신고된 계정 목록에 있습니다(목록에 오류가 있을 수 있습니다). 이 계정의 링크와 이미지는 비활성화되어 있으며, 이 계정이 안내하는 사이트에는 절대 키를 입력하지 마세요."
   },
   "navigation": {
     "main_nav_bar": {
@@ -292,7 +292,7 @@
       "reason_parent_muted": "상위 콘텐츠가 뮤트됨",
       "reason_low_reputation": "낮은 평판",
       "reason_community_role": "커뮤니티에서 뮤트됨",
-      "reason_compromised": "탈취되었을 가능성이 있는 계정",
+      "reason_compromised": "신고된 계정",
       "collapse_comment": "댓글 접기",
       "expand_comment": "댓글 펼치기",
       "expand_comment_with_replies": "댓글 펼치기, {{replies}}"
@@ -674,7 +674,7 @@
       "the_link_youve_clicked": "클릭한 링크는 다음 웹사이트로 연결됩니다:",
       "we_are_just_verifying": "계속 진행할지 확인하는 중입니다.",
       "open_link": "링크 열기",
-      "content_hidden_compromised": "콘텐츠 숨김: 이 계정은 탈취되었을 가능성이 있는 계정 목록에 있습니다. 피싱과 사기에 주의하세요.",
+      "content_hidden_compromised": "콘텐츠 숨김: 이 계정은 신고된 계정 목록에 있습니다. 피싱과 사기에 주의하세요.",
       "render_failed": "이 콘텐츠는 표시할 수 없습니다."
     },
     "footer": {
@@ -782,7 +782,7 @@
     },
     "cross_posted_banner": "<author>{{author}}</author>님이 <post>이 게시물</post>을 <community>{{community}}</community>에 크로스 포스팅했습니다",
     "authored_by": "(작성자: <author>@{{author}}</author>)",
-    "compromised_account": "탈취되었을 가능성이 있는 계정: 피싱과 사기에 주의하세요"
+    "compromised_account": "신고된 계정: 피싱과 사기에 주의하세요."
   },
   "submit_page": {
     "log_in_to_post": "게시물을 작성하려면 로그인하세요.",
