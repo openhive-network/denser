@@ -12,6 +12,7 @@ import { isLiteEnabled } from '@ui/config/lite';
 import { getLogger } from '@ui/lib/logging';
 import { probeAnswerOf } from './api-sets/probe-answers';
 import { getApiSetNodes, getNodeReadChain, getReadChain, type ReadChain } from './chain';
+import { optionalHedgeDelayMs } from './server-failover';
 import { isApiNotServedError, JsonRpcApiError } from './read-client';
 import { ReadTransportError } from './read-transport';
 
@@ -244,21 +245,40 @@ export interface ILiteNode {
 
 /**
  * The first of `nodes` that serves lite posts natively, or null when none does. The first node is
- * asked alone; the others, needed only when it is not lite-aware, are asked together.
+ * asked alone for `headStartMs` (or until it answers); the others are asked together after it. A
+ * lite-aware answer of the first node wins whenever it arrives before the others have found one, so
+ * a silent first node costs the lookup its head start, not its whole timeout.
  */
 export async function findLiteNode(
   nodes: readonly string[],
-  probe: ILiteApiProbe
+  probe: ILiteApiProbe,
+  headStartMs: number = optionalHedgeDelayMs(LITE_READ_BUDGET_MS)
 ): Promise<ILiteNode | null> {
   const [first, ...others] = nodes;
   if (first === undefined) return null;
-  const firstInfo = await probe.getInfo(first);
-  if (firstInfo) return { node: first, info: firstInfo };
-  const infos = await Promise.all(others.map((node) => probe.getInfo(node)));
-  for (const [index, info] of infos.entries()) {
-    if (info) return { node: others[index], info };
-  }
-  return null;
+  const firstNode = probe.getInfo(first).then((info) => (info ? { node: first, info } : null));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const headStart = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, headStartMs);
+  });
+  const otherNode = Promise.race([firstNode, headStart]).then(async (found) => {
+    clearTimeout(timer);
+    if (found) return null;
+    const infos = await Promise.all(others.map((node) => probe.getInfo(node)));
+    for (const [index, info] of infos.entries()) {
+      if (info) return { node: others[index], info };
+    }
+    return null;
+  });
+  return new Promise((resolve) => {
+    let pending = 2;
+    const settle = (found: ILiteNode | null) => {
+      pending -= 1;
+      if (found || pending === 0) resolve(found);
+    };
+    void firstNode.then(settle);
+    void otherNode.then(settle);
+  });
 }
 
 /** Looks up the lite node; by default the chain's current node, when it is lite-aware. */
@@ -550,7 +570,11 @@ const rememberLiteNode = (found: ILiteNode | null): ILiteNode | null => {
 
 // With lite accounts off no node is asked: every read below then takes its stock path.
 const lookupLiteNode = async (): Promise<ILiteNode | null> =>
-  rememberLiteNode(isLiteEnabled() ? await findLiteNode(await getLiteNodes(), liteApiProbe) : null);
+  rememberLiteNode(
+    isLiteEnabled()
+      ? await findLiteNode(await getLiteNodes(), liteApiProbe, optionalHedgeDelayMs(liteReadBudgetMs))
+      : null
+  );
 
 /**
  * The node `lite.*` reads go to and its `lite.get_info`, or null when no node of the lite API set is

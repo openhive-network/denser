@@ -231,6 +231,48 @@ describe('findLiteNode', () => {
     expect(await findLiteNode([], probe)).to.equal(null);
   });
 
+  /** A probe whose nodes answer `answers` after their delay in ms; a node without one never answers. */
+  const setupDelayedProbe = (answers: Record<string, { info: unknown; afterMs: number }>) => {
+    const requests: string[] = [];
+    const probe = createLiteApiProbe({
+      fetchInfo: (endpoint) => {
+        requests.push(endpoint);
+        const answer = answers[endpoint];
+        if (!answer) return new Promise(() => undefined);
+        return new Promise((resolve) => setTimeout(() => resolve(answer.info), answer.afterMs));
+      }
+    });
+    return { probe, requests };
+  };
+
+  it('asks the other nodes after the head start of a silent first node, without waiting for it', async () => {
+    const { probe, requests } = setupDelayedProbe({ [LITE_NODE]: { info: LITE_INFO, afterMs: 0 } });
+    const started = Date.now();
+
+    expect(await findLiteNode([STOCK_NODE, LITE_NODE], probe, 20)).to.deep.equal({ node: LITE_NODE, info: LITE_INFO });
+    expect(Date.now() - started).to.be.below(1_000);
+    expect(requests).to.deep.equal([STOCK_NODE, LITE_NODE]);
+  });
+
+  it('keeps the first node when it is found lite-aware after its head start but before the others', async () => {
+    const { probe, requests } = setupDelayedProbe({
+      [LITE_NODE]: { info: LITE_INFO, afterMs: 30 },
+      [STOCK_NODE]: { info: LITE_INFO, afterMs: 200 }
+    });
+
+    expect(await findLiteNode([LITE_NODE, STOCK_NODE], probe, 10)).to.deep.equal({ node: LITE_NODE, info: LITE_INFO });
+    expect(requests).to.deep.equal([LITE_NODE, STOCK_NODE]);
+  });
+
+  it('waits for a slow first node when the others are not lite-aware', async () => {
+    const { probe } = setupDelayedProbe({
+      [LITE_NODE]: { info: LITE_INFO, afterMs: 40 },
+      [STOCK_NODE]: { info: null, afterMs: 0 }
+    });
+
+    expect(await findLiteNode([LITE_NODE, STOCK_NODE], probe, 10)).to.deep.equal({ node: LITE_NODE, info: LITE_INFO });
+  });
+
   it("lets post reads go through lite.* when the lite set's node is not the chain's own", async () => {
     const calls: string[] = [];
     const postsApi = (namespace: string): TPostsApi =>
