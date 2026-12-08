@@ -6,16 +6,24 @@ import 'mocha';
 import {AssetEmbedderOptions} from './AssetEmbedder';
 import {HtmlDOMParser} from './HtmlDOMParser';
 
-const TIMING_RUNS = 3;
+const TIMING_RUNS = 5;
 const PULL_COLUMN_SLOWDOWN_LIMIT = 40;
+const PULL_COLUMN_GROWTH_OPENERS = 1400;
+const PULL_COLUMN_GROWTH_FACTOR = 4;
+const PULL_COLUMN_GROWTH_LIMIT = 2.5;
 
-/** The fastest of a few runs, so a run the host delayed does not decide the result. */
-function fastestRunMs(run: () => void): number {
-    let fastest = Infinity;
+/**
+ * The fastest of a few runs of each callback, taken in turns: a run the host delayed does not
+ * decide the result, and a stretch of host load slows every callback alike.
+ */
+function fastestRunsMs(...runs: Array<() => void>): number[] {
+    const fastest = runs.map(() => Infinity);
     for (let i = 0; i < TIMING_RUNS; i++) {
-        const started = performance.now();
-        run();
-        fastest = Math.min(fastest, performance.now() - started);
+        runs.forEach((run, index) => {
+            const started = performance.now();
+            run();
+            fastest[index] = Math.min(fastest[index], performance.now() - started);
+        });
     }
     return fastest;
 }
@@ -308,11 +316,31 @@ describe('HtmlDOMParser', () => {
             expect(rendered).to.include('x'.repeat(50000));
             expect(rendered).to.not.include('pull-columns');
             // Timed against the same bodies without the column class, which skip the column pass, so host
-            // load slows both sides. The column pass makes them about 4 times as slow; the cubic pass it
-            // replaced made them over 500 times as slow.
-            const pullTime = fastestRunMs(() => renderRuns('pull-left'));
-            const baselineTime = fastestRunMs(() => renderRuns('plain-left'));
+            // load slows both sides. The column pass adds little to them; the cubic pass of #1823 made them
+            // over 500 times as slow.
+            const [pullTime, baselineTime] = fastestRunsMs(
+                () => renderRuns('pull-left'),
+                () => renderRuns('plain-left')
+            );
             expect(pullTime).to.be.lessThan(PULL_COLUMN_SLOWDOWN_LIMIT * baselineTime);
+        }).timeout(30000);
+
+        it('keeps the pull-left render time linear in the number of nested openers', () => {
+            const renderNested = (className: string, openers: number) => () => {
+                expect(() => render(`<div class="${className}">`.repeat(openers) + '</div>')).to.throw('Parsing error');
+            };
+            const larger = PULL_COLUMN_GROWTH_OPENERS * PULL_COLUMN_GROWTH_FACTOR;
+            const [pullSmall, pullLarge, plainSmall, plainLarge] = fastestRunsMs(
+                renderNested('pull-left', PULL_COLUMN_GROWTH_OPENERS),
+                renderNested('pull-left', larger),
+                renderNested('plain-left', PULL_COLUMN_GROWTH_OPENERS),
+                renderNested('plain-left', larger)
+            );
+            // How much faster the pull-left time grows than the time of the same bodies without the column
+            // class, so host speed cancels out: about 1 for a linear column pass, about the growth factor
+            // (4) for a quadratic one.
+            const growth = pullLarge / pullSmall / (plainLarge / plainSmall);
+            expect(growth).to.be.lessThan(PULL_COLUMN_GROWTH_LIMIT);
         }).timeout(30000);
 
         it('refuses elements nested deeper than the limit and renders below it', () => {
