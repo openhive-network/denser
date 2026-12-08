@@ -326,7 +326,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                 {t(`login_form.signin_safe_storage.add_key_info_${selectedKeyType}`)}
               </div>
             )}
-            {shownError && <div className="text-sm text-destructive">{shownError}</div>}
+            {shownError && <div className="text-sm text-destructive" dir="auto">{shownError}</div>}
             {updateSuccess && (
               <div className="text-sm text-green-500">
                 {t('login_form.signin_safe_storage.key_updated_success')}
@@ -397,6 +397,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                       <Input
                         {...field}
                         type={showPassword ? 'text' : 'password'}
+                        className="pe-10"
                         placeholder={t('login_form.signin_safe_storage.placeholder_password')}
                         disabled={!registeredUser}
                         data-testid="login-form-password"
@@ -430,6 +431,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                           keyCheck.checkEnteredKey();
                         }}
                         type={showWif ? 'text' : 'password'}
+                        className="pe-10"
                         placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
                         disabled={!registeredUser}
                         data-testid="login-form-wif"
