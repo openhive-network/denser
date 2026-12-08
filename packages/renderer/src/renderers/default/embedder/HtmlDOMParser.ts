@@ -27,6 +27,15 @@ const LITE_NAME_PATTERN = /^(?=.{3,16}$)[a-z][a-z0-9-]+[a-z0-9](\.[a-z][a-z0-9-]
  */
 const MAX_NESTING_DEPTH = 1000;
 
+/**
+ * An iframe element that stands inside this many other iframe elements is still walked, so its links
+ * and images are checked and its source is reported, but it is not copied into a wrapper of its own.
+ * The copy serializes and parses the whole subtree again, so a chain of several hundred nested iframe
+ * elements took many seconds (quadratic time). A browser shows nothing of what stands inside an iframe
+ * element, and the first levels are wrapped as before.
+ */
+const MAX_WRAPPED_IFRAME_NESTING = 3;
+
 /** Longest plain-text URL that is shown as an image (see linkify) */
 const MAX_LINKIFIED_IMAGE_URL_LENGTH = 2048;
 
@@ -204,7 +213,7 @@ export class HtmlDOMParser {
                 } finally {
                     this.iframeDepth--;
                 }
-                this.processIframeTag(child as HTMLObjectElement);
+                this.processIframeTag(child as HTMLObjectElement, this.iframeDepth < MAX_WRAPPED_IFRAME_NESTING);
                 return;
             } else if (tag === 'a') {
                 this.processLinkTag(child as HTMLObjectElement);
@@ -279,17 +288,18 @@ export class HtmlDOMParser {
      * - Maintains the original iframe attributes and content
      *
      * @param child - The iframe element to process
+     * @param wrap - Whether the iframe may be copied into a wrapper (false for deeply nested ones)
      * @private
      *
      * @example
      * // Input:  <iframe src="https://youtube.com/embed/123"></iframe>
      * // Output: <div class="videoWrapper"><iframe src="https://youtube.com/embed/123"></iframe></div>
      */
-    private processIframeTag(child: HTMLObjectElement) {
+    private processIframeTag(child: HTMLObjectElement, wrap: boolean) {
         const url = child.getAttribute('src');
         if (url) this.reportIframeLink(url);
 
-        if (!this.mutate) {
+        if (!this.mutate || !wrap) {
             return;
         }
 
@@ -1457,9 +1467,11 @@ function createColumnStartPattern(): RegExp {
  * Creates a regex pattern to find the second column after the first.
  * Handles optional whitespace, empty paragraphs, and text-justify wrappers.
  * The pattern is sticky: set its `lastIndex` to where the second column must begin.
+ * The white space around the optional `</div>` is written as `\s*(?:</div>\s*)?`: it accepts the same
+ * text as `\s*(?:</div>)?\s*`, but a long run of white space is read once instead of once per split.
  */
 function createSecondColumnPattern(className: string): RegExp {
-    return new RegExp(`\\s*(?:</div>)?\\s*(?:<p>\\s*</p>\\s*)*(?:<div\\s+class="text-justify"\\s*>\\s*)?<div\\s+class="${className}"\\s*>`, 'iy');
+    return new RegExp(`\\s*(?:</div>\\s*)?(?:<p>\\s*</p>\\s*)*(?:<div\\s+class="text-justify"\\s*>\\s*)?<div\\s+class="${className}"\\s*>`, 'iy');
 }
 
 /**

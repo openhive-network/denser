@@ -3,6 +3,7 @@ import {AbstractEmbedder} from './AbstractEmbedder';
 import {YoutubeEmbedder} from './YoutubeEmbedder';
 import {SpotifyEmbedder} from './SpotifyEmbedder';
 import {VimeoEmbedder} from './VimeoEmbedder';
+import {HtmlDOMParser} from '../HtmlDOMParser';
 
 const TOKEN = '0123456789abcdef01234567';
 const marker = (id: string, type: string) => `~~~ embed:${TOKEN} ${id} ${type} ~~~`;
@@ -152,6 +153,42 @@ describe('AbstractEmbedder', () => {
             expect(result).to.include('After text');
             // YouTube now uses facade pattern
             expect(result).to.include('youtube-facade');
+        });
+    });
+
+    describe('marker token of a rendered body', () => {
+        const parser = new HtmlDOMParser({
+            ipfsPrefix: '',
+            imageProxyFn: (url: string) => url,
+            usertagUrlFn: (account: string) => `/@${account}`,
+            hashtagUrlFn: (hashtag: string) => `/trending/${hashtag}`,
+            baseUrl: 'https://hive.blog/',
+            width: 640,
+            height: 480,
+            hideImages: false
+        });
+        const markedBody = (html: string) => parser.parse(`<html>${html}</html>`).getParsedDocumentAsString();
+        const tokenOf = (parsed: string) => {
+            const match = parsed.match(/~~~ embed:([0-9a-f]+) dQw4w9WgXcQ youtube ~~~/);
+            expect(match, parsed).to.not.equal(null);
+            return match?.[1] ?? '';
+        };
+        const video = '<p>https://www.youtube.com/watch?v=dQw4w9WgXcQ</p>';
+
+        it('is fresh for every body the same parser renders', () => {
+            const tokens = new Set(Array.from({length: 20}, () => tokenOf(markedBody(video))));
+            expect(tokens.size).to.equal(20);
+            for (const token of tokens) {
+                expect(token).to.match(/^[0-9a-f]{24}$/);
+            }
+        });
+
+        it('does not expand a marker an author copied from an earlier render', () => {
+            const earlier = tokenOf(markedBody(video));
+            const copied = `<p>~~~ embed:${earlier} dQw4w9WgXcQ youtube ~~~</p>`;
+            const rendered = parser.embedder.insertAssets(markedBody(copied));
+            expect(rendered).to.include(`~~~ embed:${earlier} dQw4w9WgXcQ youtube ~~~`);
+            expect(rendered).to.not.include('youtube-facade');
         });
     });
 });

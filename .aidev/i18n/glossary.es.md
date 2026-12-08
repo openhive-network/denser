@@ -69,6 +69,7 @@ most as of 2026-11-19.
 | potentially compromised account | cuenta potencialmente comprometida | unreviewed | The hand-kept compromised list (#1793); phishing kept as "phishing". |
 | weight threshold (authority) | umbral | unreviewed | As the Authorities page: „Umbral: 2”, „el umbral debe ser un número entero” (#1862). |
 | weight (of a key or account in an authority) | peso | unreviewed | „Peso: 1” (#1862). |
+| app allowed to post for you (an account in the posting authority) | aplicaciones y cuentas autorizadas a publicar por ti | unreviewed | Password change (#1861). |
 
 ## Register
 

@@ -11,6 +11,7 @@ const PULL_COLUMN_SLOWDOWN_LIMIT = 40;
 const PULL_COLUMN_GROWTH_OPENERS = 1400;
 const PULL_COLUMN_GROWTH_FACTOR = 4;
 const PULL_COLUMN_GROWTH_LIMIT = 2.5;
+const IFRAME_NESTING_SLOWDOWN_LIMIT = 10;
 
 /**
  * The fastest of a few runs of each callback, taken in turns: a run the host delayed does not
@@ -342,6 +343,57 @@ describe('HtmlDOMParser', () => {
             const growth = pullLarge / pullSmall / (plainLarge / plainSmall);
             expect(growth).to.be.lessThan(PULL_COLUMN_GROWTH_LIMIT);
         }).timeout(30000);
+
+        it('stays fast on a long run of white space after a column with no second column', () => {
+            const renderSpaced = (className: string) => () => render(`<div class="${className}">a</div>${' '.repeat(60000)}x`);
+            expect(renderSpaced('pull-left')()).to.include('pull-left');
+            // Timed against the same body without the column class, which skips the column pass
+            const [pullTime, baselineTime] = fastestRunsMs(renderSpaced('pull-left'), renderSpaced('plain-left'));
+            expect(pullTime).to.be.lessThan(PULL_COLUMN_SLOWDOWN_LIMIT * baselineTime);
+        }).timeout(30000);
+
+        it('pairs two columns across what may stand between them, and not across anything else', () => {
+            const pair = (between: string) => render(`<div class="pull-left">L</div>${between}<div class="pull-right">R</div>`);
+            for (const between of ['', ' \n\t ', '</div>', ' </div> ', '<p></p>', ' <p> </p> <p></p> ', '</div><p></p><div class="text-justify">']) {
+                expect(pair(between), JSON.stringify(between)).to.include('class="pull-columns"');
+            }
+            for (const between of ['x', '</div></div>', '<p>x</p>', '<div class="text-justify"></div>', '<p></p></div>']) {
+                expect(pair(between), JSON.stringify(between)).to.not.include('class="pull-columns"');
+            }
+        });
+
+        it('stays fast on deeply nested iframe elements and still checks what stands inside them', () => {
+            const inside = '<a href="https://steewit.com/signup">sign up</a>';
+            const renderNested = (tag: string) => () =>
+                render(`<${tag} src="https://example.com/x">`.repeat(900) + inside + `</${tag}>`.repeat(900));
+            const res = renderNested('iframe')();
+            expect(res).to.include(phishy);
+            expect(res).to.not.include('<a ');
+            // Timed against the same nesting of a tag that is not copied into a wrapper
+            const [iframeTime, baselineTime] = fastestRunsMs(renderNested('iframe'), renderNested('span'));
+            expect(iframeTime).to.be.lessThan(IFRAME_NESTING_SLOWDOWN_LIMIT * baselineTime);
+        }).timeout(30000);
+
+        it('wraps an iframe element, and the iframe elements nested in it up to three levels, as before', () => {
+            const nested = (levels: number) => render('<iframe src="https://example.com/x">'.repeat(levels) + '</iframe>'.repeat(levels));
+            const count = (html: string, piece: string) => html.split(piece).length - 1;
+            expect(count(nested(1), 'class="videoWrapper"')).to.equal(1);
+            expect(count(nested(2), 'class="videoWrapper"')).to.equal(2);
+            expect(count(nested(3), 'class="videoWrapper"')).to.equal(3);
+            // deeper ones are kept, but not copied into a wrapper of their own
+            expect(count(nested(8), 'class="videoWrapper"')).to.equal(3);
+            expect(count(nested(8), '<iframe')).to.equal(8);
+        });
+
+        it('reports the source of an iframe element nested deeper than the wrapped levels', () => {
+            const deepest = '<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>';
+            const outer = '<iframe src="https://example.com/x">'.repeat(5);
+            const state = new HtmlDOMParser(htmlParserOptions)
+                .parse(`<html>${outer}${deepest}${'</iframe>'.repeat(5)}</html>`)
+                .getState();
+            expect([...state.links]).to.include('https://www.youtube.com/embed/dQw4w9WgXcQ');
+            expect([...state.images]).to.include('https://img.youtube.com/vi/dQw4w9WgXcQ/0.jpg');
+        });
 
         it('refuses elements nested deeper than the limit and renders below it', () => {
             const nested = (levels: number) => '<b>'.repeat(levels) + 'x' + '</b>'.repeat(levels);

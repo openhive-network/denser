@@ -14,6 +14,7 @@ import {
 import { findImgTagSrc } from '@/blog/lib/body-image-url';
 import type { TrimmedEntry, CardEntry } from './card-entry';
 import { proxifyCardImage } from './card-image-src';
+import { firstMarkdownImageTarget } from './markdown-image';
 
 // The first feed images are the LCP candidates, so they must not wait for lazy-loading.
 export const PRIORITY_IMAGE_COUNT = 2;
@@ -46,10 +47,9 @@ export function find_first_img(post: Entry) {
       }
       return proxifyCardImage(post.json_metadata.image[0]);
     }
-    const regex_any_img = /!\[.*?\]\((.*?)\)/;
-    const match = post.body.match(regex_any_img);
-    if (match && match[1]) {
-      return proxifyCardImage(match[1]);
+    const firstImageTarget = firstMarkdownImageTarget(post.body);
+    if (firstImageTarget) {
+      return proxifyCardImage(firstImageTarget);
     }
     if (post.json_metadata.images && post.json_metadata.images[0]) {
       return proxifyCardImage(post.json_metadata.images[0]);

@@ -61,6 +61,12 @@ import {
   UnconfirmedBroadcasts
 } from './lib/unconfirmed-broadcasts';
 import { notifyBroadcastSettled } from './lib/broadcast-settlement';
+import {
+  PasswordChangeRefusedError,
+  passwordChangeRefusal,
+  type PasswordChangeRole
+} from './lib/password-change';
+import { roleWithThresholdBelowOne } from './lib/authority-threshold';
 
 export { PUBLISHING_APP } from './lib/publishing-app';
 export type { ProfileMetadataUpdate } from './lib/profile-metadata';
@@ -863,6 +869,11 @@ export class TransactionService {
     operations: AccountAuthorityUpdateOperation,
     transactionOptions: TransactionOptions = {}
   ) {
+    // The Authorities page refuses these already; this keeps any other caller from signing one
+    const lowThresholdRole = roleWithThresholdBelowOne((level) => operations.role(level));
+    if (lowThresholdRole) {
+      throw new Error(`The ${lowThresholdRole} authority needs a threshold of at least 1`);
+    }
     return await this.processHiveAppOperation((builder) => {
       builder.pushOperation(operations);
     }, transactionOptions);
@@ -1090,12 +1101,17 @@ export class TransactionService {
   }
 
   /**
-   * Replaces the owner, active and posting keys of `account`, each `old` key for its `new` one. Without
-   * `keys.posting` the posting authority is left as it is.
+   * Replaces the owner, active and posting keys of `account`, each `old` key for its `new` one, and sets
+   * `newMemoKey`. Without `keys.posting` the posting authority is left as it is; with it, the accounts
+   * (apps) allowed to post for `account` are dropped.
+   *
+   * @throws {PasswordChangeRefusedError} before signing, when a replaced role would hold anything but its
+   *   new key with weight 1 under a threshold of 1
    */
   async changeMasterPassword(
     account: string,
     keys: Record<'owner' | 'active', { old: string; new: string }> & { posting?: { old: string; new: string } },
+    newMemoKey: string,
     transactionOptions: TransactionOptions
   ) {
     try {
@@ -1120,12 +1136,33 @@ export class TransactionService {
 
       accountAuthorityUpdateOp.role('owner').replace(owner.old, 1, owner.new);
       accountAuthorityUpdateOp.role('active').replace(active.old, 1, active.new);
-      if (posting) accountAuthorityUpdateOp.role('posting').replace(posting.old, 1, posting.new);
+      if (posting) {
+        const postingRole = accountAuthorityUpdateOp.role('posting');
+        postingRole.replace(posting.old, 1, posting.new);
+        for (const authorizedAccount of Object.keys(postingRole.value.account_auths)) {
+          postingRole.remove(authorizedAccount);
+        }
+      }
+
+      // Everything else in these authorities comes from the API node's answer, so none of it is signed
+      const replaced: Array<[PasswordChangeRole, string]> = [
+        ['owner', owner.new],
+        ['active', active.new]
+      ];
+      if (posting) replaced.push(['posting', posting.new]);
+      for (const [role, newKey] of replaced) {
+        const reason = passwordChangeRefusal(accountAuthorityUpdateOp.role(role).value, newKey);
+        if (reason) throw new PasswordChangeRefusedError(role, reason);
+      }
+
+      accountAuthorityUpdateOp.role('memo').set(newMemoKey);
 
       return await this.processHiveAppOperation(async (builder) => {
         builder.pushOperation(accountAuthorityUpdateOp);
       }, transactionOptions);
     } catch (error) {
+      if (error instanceof PasswordChangeRefusedError) throw error;
+
       const isKeyError = error instanceof Error && error.message.includes('import key');
 
       if (isKeyError) {

@@ -467,29 +467,35 @@
       "m2": "主密码可以推导出所有其他密钥",
       "m3": "丢失的密钥无法恢复",
       "m4": "切勿与他人分享你的私钥",
+      "m5": "更改密码会移除所有可以代你发帖的应用和账户。如果你仍在使用它们，请在更改后重新授权。",
       "confirm_security": "我了解并接受这些安全事项"
     },
     "save_all": "全部保存",
     "current_credential": "当前主密码或 Owner 密钥",
     "current_credential_help": "更改密码会替换你的密钥，这需要 Owner 密钥：请输入可派生它的主密码，或 Owner 私钥本身。",
+    "posting_accounts_lose_permission": "以下应用和账户将失去代你发帖的权限：{{accounts}}",
     "sign_in_notice": "请以 @{{username}} 身份登录以更改其密钥。",
     "errors": {
       "required_credential": "请输入当前主密码或 Owner 密钥",
       "generate_first": "请先生成新密码",
       "wrong_password": "此主密码无法派生该账户的密钥：{{role}}。",
       "not_owner_key": "此私钥不是该账户的 Owner 密钥。",
-      "role_not_single_key": "该账户有多个此类密钥：{{role}}。Owner 密钥无法判断要替换哪一个：请输入主密码，或在权限页面更改密钥。"
+      "role_not_single_key": "该账户有多个此类密钥：{{role}}。Owner 密钥无法判断要替换哪一个：请输入主密码，或在权限页面更改密钥。",
+      "refused_threshold": "此密钥权限的阈值不是 1：{{role}}。未签署任何内容：请改为在权限页面更改密钥。",
+      "refused_account": "此密钥的权限中列有其他账户：{{role}}。未签署任何内容：请改为在权限页面更改密钥。",
+      "refused_other_key": "此密钥的权限中除主密码的密钥外还有其他密钥：{{role}}。未签署任何内容：请改为在权限页面更改密钥。"
     },
     "confirm": {
       "title": "要更改密码吗？",
-      "replaces_keys": "此账户的 Owner、Active 和 Posting 密钥将被替换为新密码派生的密钥。",
-      "keep_posting_key": "保留我当前的 Posting 密钥（只更改 Owner 和 Active 密钥）",
+      "replaces_keys": "此账户的 Owner、Active、Posting 和 Memo 密钥将被替换为新密码派生的密钥。",
+      "keep_posting_key": "保留我当前的 Posting 密钥（只更改 Owner、Active 和 Memo 密钥）",
       "proceed": "更改密码",
       "cancel": "取消"
     },
     "success": {
       "title": "密码已更改",
-      "description": "你的主密码已更改。"
+      "description": "你的主密码已更改。",
+      "posting_accounts_dropped": "以下应用和账户不能再代你发帖：{{accounts}}。如果你仍在使用它们，请重新授权。"
     }
   },
   "delegations_page": {

@@ -3,6 +3,8 @@ import { expect } from 'chai';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
+import * as passwordChange from './password-change';
+import * as authorityThreshold from './authority-threshold';
 
 type TBuilderCallback = (builder: { pushOperation: (operation: unknown) => void }) => void;
 
@@ -46,6 +48,8 @@ const STUBS: Record<string, unknown> = {
   './lib/transaction-expiration': {},
   './lib/unconfirmed-broadcasts': { UnconfirmedBroadcasts: class {} },
   './lib/broadcast-settlement': {},
+  './lib/password-change': passwordChange,
+  './lib/authority-threshold': authorityThreshold,
   './lib/validate-hive-account': {},
   './lib/validation': {}
 };

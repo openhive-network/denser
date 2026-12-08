@@ -506,29 +506,35 @@
       "m2": "Z hasła głównego można wygenerować wszystkie pozostałe klucze",
       "m3": "Utraconych kluczy nie da się odzyskać",
       "m4": "Nigdy nikomu nie udostępniaj swoich kluczy prywatnych",
+      "m5": "Zmiana hasła usuwa wszystkie aplikacje i konta, które mogą publikować w Twoim imieniu. Jeśli nadal ich używasz, upoważnij je ponownie po zmianie.",
       "confirm_security": "Rozumiem i akceptuję te zasady bezpieczeństwa"
     },
     "save_all": "Zapisz wszystkie",
     "current_credential": "Obecne hasło główne lub klucz Owner",
     "current_credential_help": "Zmiana hasła zastępuje Twoje klucze, do czego potrzebny jest klucz Owner: wprowadź hasło główne, które go generuje, albo sam prywatny klucz Owner.",
+    "posting_accounts_lose_permission": "Te aplikacje i konta stracą możliwość publikowania w Twoim imieniu: {{accounts}}",
     "sign_in_notice": "Zaloguj się jako @{{username}}, aby zmienić klucze tego konta.",
     "errors": {
       "required_credential": "Wprowadź obecne hasło główne lub klucz Owner",
       "generate_first": "Najpierw wygeneruj nowe hasło",
       "wrong_password": "To hasło główne nie generuje klucza konta: {{role}}.",
       "not_owner_key": "Ten klucz prywatny nie jest kluczem Owner konta.",
-      "role_not_single_key": "Konto ma kilka kluczy tego rodzaju: {{role}}. Po kluczu Owner nie da się ustalić, który zastąpić: wprowadź hasło główne albo zmień klucze na stronie Upoważnienia."
+      "role_not_single_key": "Konto ma kilka kluczy tego rodzaju: {{role}}. Po kluczu Owner nie da się ustalić, który zastąpić: wprowadź hasło główne albo zmień klucze na stronie Upoważnienia.",
+      "refused_threshold": "Upoważnienie tego klucza ma próg inny niż 1: {{role}}. Nic nie zostało podpisane: zmień klucze na stronie Upoważnienia.",
+      "refused_account": "W upoważnieniu tego klucza jest inne konto: {{role}}. Nic nie zostało podpisane: zmień klucze na stronie Upoważnienia.",
+      "refused_other_key": "Upoważnienie tego klucza zawiera inne klucze niż klucz z hasła głównego: {{role}}. Nic nie zostało podpisane: zmień klucze na stronie Upoważnienia."
     },
     "confirm": {
       "title": "Zmienić hasło?",
-      "replaces_keys": "Klucze Owner, Active i Posting tego konta zostaną zastąpione kluczami wygenerowanymi z nowego hasła.",
-      "keep_posting_key": "Zachowaj obecny klucz Posting (zmień tylko klucze Owner i Active)",
+      "replaces_keys": "Klucze Owner, Active, Posting i Memo tego konta zostaną zastąpione kluczami wygenerowanymi z nowego hasła.",
+      "keep_posting_key": "Zachowaj obecny klucz Posting (zmień tylko klucze Owner, Active i Memo)",
       "proceed": "Zmień hasło",
       "cancel": "Anuluj"
     },
     "success": {
       "title": "Hasło zostało zmienione",
-      "description": "Twoje hasło główne zostało zmienione."
+      "description": "Twoje hasło główne zostało zmienione.",
+      "posting_accounts_dropped": "Te aplikacje i konta nie mogą już publikować w Twoim imieniu: {{accounts}}. Upoważnij je ponownie, jeśli nadal ich używasz."
     }
   },
   "delegations_page": {

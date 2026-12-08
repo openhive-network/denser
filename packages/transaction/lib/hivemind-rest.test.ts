@@ -707,6 +707,57 @@ describe('hivemind REST reads', function () {
     ]);
   });
 
+  describe('cross-posts', () => {
+    // bob/cross shares alice/middle, which is itself a cross-post of carol/deep
+    const crossPostOf = (author: string, permlink: string, originalAuthor: string, originalPermlink: string) => ({
+      ...post,
+      author,
+      permlink,
+      json_metadata: { tags: ['cross-post'], original_author: originalAuthor, original_permlink: originalPermlink }
+    });
+    const top = crossPostOf('bob', 'cross', 'alice', 'middle');
+    const middle = crossPostOf('alice', 'middle', 'carol', 'deep');
+    const postPath = (author: string, permlink: string) => `/hivemind-api/posts/${author}/${permlink}`;
+    const singlePostReads = () =>
+      rest.requests.map((request) => request.split('?')[0]).filter((path) => path.startsWith('/hivemind-api/posts/'));
+    const expectResolvedOneLevel = (entry: unknown) => {
+      expect(entry).to.have.nested.property('original_entry.permlink', 'middle');
+      expect(entry).to.not.have.nested.property('original_entry.original_entry');
+    };
+
+    beforeEach(() => {
+      rest.routes[postPath('bob', 'cross')] = { body: top };
+      rest.routes[postPath('alice', 'middle')] = { body: middle };
+      rest.routes[postPath('carol', 'deep')] = { body: post };
+    });
+
+    it('resolves the original of a single post (post page, resolve route) one level only', async () => {
+      expectResolvedOneLevel(await getPost('bob', 'cross', 'dave'));
+      expect(singlePostReads()).to.deep.equal([postPath('bob', 'cross'), postPath('alice', 'middle')]);
+    });
+
+    it("resolves the originals of a feed's cross-posts one level only", async () => {
+      rest.routes['/hivemind-api/posts'] = { body: [top] };
+      rest.routes['/hivemind-api/accounts/bob/posts'] = { body: [top] };
+      for (const readFeed of [
+        () => getPostsRanked('created', '', '', '', 'dave'),
+        () => getAccountPosts('posts', 'bob', 'dave')
+      ]) {
+        rest.requests.length = 0;
+        const [entry] = (await readFeed()) ?? [];
+        expectResolvedOneLevel(entry);
+        expect(singlePostReads()).to.deep.equal([postPath('alice', 'middle')]);
+      }
+    });
+
+    it('does not read a cross-post that names itself as its original', async () => {
+      rest.routes[postPath('bob', 'self')] = { body: crossPostOf('bob', 'self', 'bob', 'self') };
+
+      expect(await getPost('bob', 'self', 'dave')).to.not.have.property('original_entry');
+      expect(singlePostReads()).to.deep.equal([postPath('bob', 'self')]);
+    });
+  });
+
   it('encodes each path placeholder, so its value stays one path segment', async () => {
     const api = getHivemindRestApi();
     rest.routes['/hivemind-api/posts/alice/a%2Fb%3Fc'] = { body: post };

@@ -2,6 +2,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 import { getLogger } from '@ui/lib/logging';
 import { safeJsonForScript } from '@hive/ui';
 import { NONCE_HEADER, parseNonce } from '@hive/middleware/lib/csp';
+import { RETURN_URL_CHECK_SCRIPT } from '@smart-signer/lib/google-drive-return-url';
 
 const logger = getLogger('google-drive-callback');
 
@@ -92,19 +93,7 @@ export default async function handler(
       }
 
       // Validate return URL is same-origin (prevent open redirect attacks)
-      function isValidReturnUrl(url) {
-        // Allow relative paths starting with /
-        if (url.startsWith('/') && !url.startsWith('//')) {
-          return true;
-        }
-        // For absolute URLs, check if same origin
-        try {
-          var parsed = new URL(url);
-          return parsed.origin === window.location.origin;
-        } catch (e) {
-          return false;
-        }
-      }
+      ${RETURN_URL_CHECK_SCRIPT}
 
       if (error) {
         sessionStorage.setItem('google_oauth_error', error);
