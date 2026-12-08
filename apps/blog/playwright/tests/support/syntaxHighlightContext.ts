@@ -145,3 +145,64 @@ export async function expectCodeBlocksMarkdownRendered(body: Locator): Promise<v
   await expect(inlineCode(body)).toHaveText('answer = 42');
   await expect(inlineCode(body).locator('span')).toHaveCount(0);
 }
+
+/**
+ * Markdown of `count` different multi-line `js` blocks, using constructs (classes, regexes,
+ * templates, async methods, optional chaining) whose grammar rules a one-line sample doesn't reach.
+ */
+export function jsBlocksMarkdown(count: number): string {
+  return Array.from({ length: count }, (_, index) =>
+    [
+      `Script ${index}:`,
+      '',
+      '```js',
+      `class Service${index} extends BaseService {`,
+      `  #retries = ${index + 1};`,
+      '  constructor(options = {}) {',
+      `    super({ ...options, name: \`service-${index}\` });`,
+      `    this.pattern = /^\\/api\\/v${index}\\/(\\w+)$/i;`,
+      '  }',
+      '  async handle(request) {',
+      '    const [, resource] = request.url.match(this.pattern) ?? [];',
+      `    return resource ? await this.db?.query('SELECT 1', [resource, 0x1f + ${index}]) : null;`,
+      '  }',
+      '}',
+      '```',
+      ''
+    ].join('\n')
+  ).join('\n');
+}
+
+interface TaskTiming {
+  startTime: number;
+  duration: number;
+}
+
+type LongTaskWindow = Window & { longTasks?: TaskTiming[] };
+
+/** Init script: records the page's long tasks. Read with longTasksSinceScripts. */
+export function observeLongTasks(): void {
+  // Keeps the resource timing of every script, read by longTasksSinceScripts (250 by default).
+  performance.setResourceTimingBufferSize(10_000);
+  const longTasks: TaskTiming[] = [];
+  (window as LongTaskWindow).longTasks = longTasks;
+  new PerformanceObserver((list) => {
+    for (const { startTime, duration } of list.getEntries()) longTasks.push({ startTime, duration });
+  }).observe({ type: 'longtask', buffered: true });
+}
+
+/**
+ * The long tasks observeLongTasks recorded that started once the page began loading the first of
+ * `scriptUrls` (from collectScriptsContaining): those of the highlighter's load and its work.
+ */
+export async function longTasksSinceScripts(page: Page, scriptUrls: string[]): Promise<TaskTiming[]> {
+  return page.evaluate((urls) => {
+    const starts = performance
+      .getEntriesByType('resource')
+      .filter(({ name }) => urls.includes(name))
+      .map(({ startTime }) => startTime);
+    if (starts.length === 0) return [];
+    const since = Math.min(...starts);
+    return ((window as LongTaskWindow).longTasks ?? []).filter(({ startTime }) => startTime >= since);
+  }, scriptUrls);
+}

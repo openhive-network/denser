@@ -1,0 +1,1948 @@
+{
+  "httpMethod": "POST",
+  "requestPath": "/",
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "method": "bridge.get_discussion",
+    "params": {
+      "author": "gtg",
+      "permlink": "hive-hardfork-28-jump-starter-kit",
+      "observer": "guest4test"
+    },
+    "id": 1
+  },
+  "requestHash": "785cd14e2af06aca",
+  "method": "bridge.get_discussion",
+  "params": {
+    "author": "gtg",
+    "permlink": "hive-hardfork-28-jump-starter-kit",
+    "observer": "guest4test"
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "gtg/t5z84l": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/t5z84l",
+        "body": "Can you feel it? ;-)",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0.024,
+        "created": "2025-11-19T13:57:57",
+        "reblogs": 0,
+        "replies": [
+          "curamax/re-gtg-20251119t21594864z"
+        ],
+        "updated": "2025-11-19T13:57:57",
+        "category": "hive-160391",
+        "children": 6,
+        "permlink": "t5z84l",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T13:57:57",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 166944263140,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "curamax",
+            "rshares": 166944263140
+          }
+        ],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "curamax",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-t5z0h8",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.012 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.012 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/t5z866": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/t5z866",
+        "body": "That sounds sooooo fake",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0,
+        "created": "2025-11-19T13:58:54",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T13:58:54",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "t5z866",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T13:58:54",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "aftabirshad",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t5yv0g",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/t5z88j": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/t5z88j",
+        "body": "See? :-) flawless victory! ;-)",
+        "depth": 4,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0,
+        "created": "2025-11-19T14:00:18",
+        "reblogs": 0,
+        "replies": [
+          "curamax/re-gtg-t5z8bg",
+          "uwelang/re-gtg-t5zbj8"
+        ],
+        "updated": "2025-11-19T14:00:18",
+        "category": "hive-160391",
+        "children": 4,
+        "permlink": "t5z88j",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T14:00:18",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 27073247353,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "manncpt",
+            "rshares": 27073247353
+          }
+        ],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "curamax",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-20251119t21594864z",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/t5zbca": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/t5zbca",
+        "body": "I'm sorry to disappoint you.. ;-)",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0.582,
+        "created": "2025-11-19T15:07:21",
+        "reblogs": 0,
+        "replies": [
+          "nonameslefttouse/re-gtg-t5zc0r",
+          "detlev/re-gtg-t61kzf"
+        ],
+        "updated": "2025-11-19T15:07:21",
+        "category": "hive-160391",
+        "children": 2,
+        "permlink": "t5zbca",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T15:07:21",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 3756859226220,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "nonameslefttouse",
+            "rshares": 460428826602
+          },
+          {
+            "voter": "schlees",
+            "rshares": 3296430399618
+          }
+        ],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "nonameslefttouse",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-t5z9r9",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.291 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.291 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/t61jb3": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/t61jb3",
+        "body": "Witness:\n```\n3.9G\t/run/hive/comments-rocksdb-storage\n3.8G\t/run/hive/shared_memory.bin\n7.7G\ttotal\n```\nExchange:\n```\n1.6G\t/run/hive/account-history-rocksdb-storage\n3.9G\t/run/hive/comments-rocksdb-storage\n4.9G\t/run/hive/shared_memory.bin\n11G\ttotal\n```\nCould be, I've tested it, but on machines with bigger amount of RAM. As long as the kernel has enough memory you don't even need to explicitly tie shared_memory.bin to RAM, as it will handle cache pretty well. As for the rocksdb (both account history in case of exchanges, and comments for all the nodes), it usually makes a better use of that memory than \"wasting\" it for database storage. To a large extent it depends on a performance ratio between RAM and storage.",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0,
+        "created": "2025-11-20T19:54:39",
+        "reblogs": 0,
+        "replies": [
+          "smooth/t61tlc"
+        ],
+        "updated": "2025-11-20T19:54:39",
+        "category": "hive-160391",
+        "children": 1,
+        "permlink": "t61jb3",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T19:54:39",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "smooth",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t61hxf",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "hakeke/t60tob": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@hakeke/t60tob",
+        "body": "Sorry",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 4,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "hakeke",
+        "payout": 0,
+        "created": "2025-11-20T10:41:00",
+        "reblogs": 0,
+        "replies": [
+          "gtg/re-hakeke-1763645178882"
+        ],
+        "updated": "2025-11-21T01:14:09",
+        "category": "hive-160391",
+        "children": 1,
+        "permlink": "t60tob",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T10:41:00",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": -62365480603241,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": -62365480603241
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 53.28,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "smooth/t61hxf": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@smooth/t61hxf",
+        "body": "With 8GB of physical RAM it might be better to move the comments-rocksdb-storage back to a regular drive from the ramdisk, but it's hard to tell without testing. The physical size of shared memory plus the comments db is about 10GB.",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 3
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "smooth",
+        "payout": 0.245,
+        "created": "2025-11-20T19:24:51",
+        "reblogs": 0,
+        "replies": [
+          "gtg/t61jb3"
+        ],
+        "updated": "2025-11-20T19:24:51",
+        "category": "hive-160391",
+        "children": 2,
+        "permlink": "t61hxf",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T19:24:51",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 1629608236424,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 623642950463
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1827677131
+          },
+          {
+            "voter": "hurtlocker",
+            "rshares": 1004137608830
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 73.52,
+        "author_payout_value": "0.122 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.123 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "smooth/t61tlc": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@smooth/t61tlc",
+        "body": "Interesting. I'm seeing 4.1G for comments (and more for shared_memory but I have a few extra plugins so that's explainable). Not sure why.",
+        "depth": 3,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "smooth",
+        "payout": 0,
+        "created": "2025-11-20T23:36:48",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-20T23:36:48",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "t61tlc",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T23:36:48",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t61jb3",
+        "author_reputation": 73.52,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "bpcvoter1/t6ywuc": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@bpcvoter1/t6ywuc",
+        "body": "BPC Locked On Mc Franko & The Franko\n\nhttps://youtu.be/x8mDpyvIFqg\n\n**Blurt Stands — While Hive Stumbles Under the Weight of Its Own Shadows**\n\n\n<a href=\"https://imgflip.com/i/adk0tv\"><img src=\"https://i.imgflip.com/adk0tv.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n<a href=\"https://imgflip.com/i/adk0qt\"><img src=\"https://i.imgflip.com/adk0qt.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\nFriends, creators, truth-tellers—\n\nLet us not whisper this truth, but proclaim it with the clarity of dawn breaking over a weary land: **Blurt.blog is not just another platform. It is a refuge. A rebellion. A return to what Hive.blog was always meant to be.**\n\nThere is no downvote button on Blurt.  \nNot because we fear dissent—but because we honor creation.  \nBecause we understand that a voice, once raised in sincerity, deserves space—not sabotage.  \n\nOn Blurt, your words are your words.  \nThey are not hunted by algorithmic hounds or shadow armies masquerading as “curators.”  \nHere, you are not judged by the grudges of gatekeepers, but met with the quiet dignity of a community that believes expression should be encouraged—*especially* when it is bold, raw, or inconvenient.\n\nContrast this with what festers elsewhere.\n\nOn Hive.blog—a place once brimming with promise—a rot has taken root. Not in its code, but in its culture. A handful of self-anointed enforcers—@themarkymark, @Buildawhale, @Hurtlocker, and their legion of coordinated puppets—have turned the downvote into a weapon of mass discouragement. They strike not at “low-quality content,” but at *independent thought*, at *rising voices*, at *anyone who dares thrive outside their narrow corridors of control*.\n\nAnd when confronted, they shrug.  \n“Oh, it’s not censorship,” they say, as if semantics could scrub the stain of suppression from their hands.  \n\nBut let us be unequivocal:  \n**When a system allows a few to systematically silence many—under the guise of “community standards” or “curation”—that is not moderation. That is censorship by another name.**  \n\nIt is the velvet glove over the iron fist.  \nIt is exclusion dressed as discernment.  \nIt is power pretending to be principle.\n\nMeanwhile, Blurt stands clean-handed and open-hearted.  \nNo downvotes.  \nNo hidden juries.  \nNo farms of phantom accounts casting ballots in the dark.  \n\nJust you.  \nYour words.  \nAnd a community that meets you not with suspicion, but with solidarity.\n\nSo let us carry this truth far and wide—not with bitterness, but with quiet certainty:\n\n**If you seek a place where your voice is not a target—but a gift—come to Blurt.**  \nIf you are tired of building on ground that shifts with every whim of a whale or warlord of votes—lay your bricks here.  \nIf you believe the future of free expression must be *free*—not just from corporations, but from the petty tyrants who replace them—then stand with us.\n\nThe world needs to know.  \nNot because Blurt is perfect—but because it is *principled*.  \nNot because it is loud—but because it *listens*.\n\nAnd in an age where so many platforms echo with the clatter of control,  \nBlurt offers something radical:  \n**Silence for the bullies.  \nSpace for the rest of us.**\n\nKeep speaking.  \nKeep sharing.  \nKeep building.\n\nFreedom doesn’t advertise itself—  \nit is passed, person to person, like a torch in the night.  \n\nAnd tonight, the torch burns bright on Blurt.\n\n@themarkymark, @buildawhale, @usainvote, and associated accounts:  \n\nRepeated downvotes targeting transparency efforts raise urgent questions about Hive’s governance. Automated tactics, coordinated curation trails, and alt-account farming undermine trust in the platform. When truth is silenced without dialogue, it erodes Hive’s decentralized ethos.  \n\n**Key Concerns:**  \n1. **Systemic Manipulation**:  \n   - Coordinated downvotes from high-HP accounts suppress dissent, creating a chilling effect on free expression.  \n   - Automation and alt-account networks allegedly exploit rewards, distorting organic curation.  \n\n2. **Community Exodus**:  \n   - Creators flee to platforms like Blurt, where downvotes don’t exist, fearing punitive curation over engagement.  \n\n3. **Governance Crisis**:  \n   - Hive’s credibility hinges on accountability. Who decides what content thrives? How do we audit power structures?  \n\n**Solutions Needed:**  \n- **Curation Transparency**: Publish clear rationales for downvotes to foster trust.  \n- **Community Audits**: Leverage blockchain data (e.g., Bilpcoin’s analyses) to identify abusive patterns.  \n- **Reward Reform**: Adjust algorithms to penalize manipulation and reward authentic engagement.  \n\nThe Bilpcoin team advocates for open dialogue, not division. Hive’s future depends on collaboration—not coercion. Let’s rebuild a platform where truth isn’t buried but debated, strengthened, and celebrated.  \n\n*Transparency isn’t optional—it’s the foundation of trust.*  \n\n#HiveTransparency #BilpcoinExposed #DecentralizePower\"  \n\n<a href=\"https://imgflip.com/i/9ys0m8\"><img src=\"https://i.imgflip.com/9ys0m8.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\n\nA Message to @themarkymark, @buildawhale, and Associates  \n \n\nEvery downvote cast in shadow, every silence imposed without dialogue, is not a victory—it is a confession. A confession that truth cannot be stifled, only delayed. With each punitive click, you dig deeper into the bedrock of credibility, crafting a chasm between your actions and the community’s trust.\n\n<a href=\"https://imgflip.com/i/9ypi3u\"><img src=\"https://i.imgflip.com/9ypi3u.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\n@themarkymark, @buildawhale & Co,  \n\nHow can you continue to downvote the truth, LOL? It’s almost comical how blatantly you attempt to suppress what cannot be hidden. The blockchain records everything—every action, every transaction, every move you make. Yet still, you persist in this futile game of trying to silence what is undeniable.  \n\n<a href=\"https://imgflip.com/i/9ykhrj\"><img src=\"https://i.imgflip.com/9ykhrj.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\n@themarkymark, @buildawhale, and Co: While our opinions may differ, on-chain transparency reveals repeated patterns of concern. Coordinated downvotes without explanation, 'farming' schemes (e.g., #buildawhalefarm), and adversarial engagement harm Hive’s community-driven ethos.  \n\n**Key Issues to Address:**  \n1. **Downvote Practices**: Silencing dissent erodes trust. Constructive dialogue, not punitive curation, fosters growth.  \n2. **Accountability**: Transactions and curation trails are public. Scrutiny is inevitable—integrity demands addressing concerns openly.  \n3. **Community Impact**: Driving users to platforms like Blurt/Steemit weakens Hive. Creators seek ecosystems that value collaboration over conflict.  \n\n**A Path Forward:**  \n- Engage in open discussions about governance and fairness.  \n- Audit curation practices to align with Hive’s decentralized values.  \n- Prioritize transparency—publish explanations for downvotes or collaborative reforms.  \n\nThe Bilpcoin team remains committed to exposing truth *and* advocating for solutions. Let’s work toward healing, not division.  \n\n*Note: All claims are based on publicly verifiable blockchain data. Constructive dialogue is encouraged.*  \n\n#HiveTransparency #CommunityFirst #BilpcoinSupport\" \n\n<a href=\"https://imgflip.com/i/9ygose\"><img src=\"https://i.imgflip.com/9ygose.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n@themarkymark & Co, the choice is yours. Stop the bad downvotes. Turn off the BuildaWhale scam farm. Cease playing with people’s livelihoods. Let Hive thrive as it was meant to—as a beacon of hope, creativity, and collaboration.  \n\nOr step aside and let those who truly care take the reins.  \n\nBecause the truth won’t disappear. No amount of lies can change it.  \n\nIt’s over.\n\n<a href=\"https://imgflip.com/i/9ydeh5\"><img src=\"https://i.imgflip.com/9ydeh5.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\nThe Bilpcoin team brings these truths not out of malice but necessity. We have no need to fabricate lies or cloak our intentions CALL US WHAT YOU LIKE —for the facts speak loudly enough on their own. What we present here is not conjecture but reality, laid bare for anyone willing to see. \n\n<a href=\"https://imgflip.com/i/9y9ntr\"><img src=\"https://i.imgflip.com/9y9ntr.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n@themarkymark & Co we urge you once more: **STOP**. Stop hiding behind tactics that harm others. Stop clinging to practices that erode trust within the Hive community. Let the truth stand—not because we proclaim it, but because it exists independent of any one person’s approval or disdain.  \n\n\n<a href=\"https://imgflip.com/i/9x8g1h\"><img src=\"https://i.imgflip.com/9x8g1h.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n**TURN OFF THE BUILDAWHALE SCAM FARM**  \n- **STOP THE BAD DOWNVOTES**  \n- **STOP PLAYING WITH PEOPLE’S LIVELIHOODS**  \n\n\n### Key Issues That Demand Immediate Attention:  \nThe problems are glaring, undeniable, and corrosive to the Hive ecosystem. They must be addressed without delay:  \n- **Downvote abuse**  \n- **Farming schemes**  \n- **Speaking disrespectfully to others**  \n- **Encouraging people to avoid certain users out of personal dislike**  \n- **Self-voting with alt accounts**  \n- **Self-funding projects through self-votes**  \n- **Promoting games that don’t even exist** (LOL)  \n\nThese practices harm not just individual users—they undermine the very foundation of Hive, eroding trust and poisoning the community. Such actions are unethical and outright destructive.  \n\n---\n\n### @buildawhale Wallet:  \n- **HIVE (Primary Token):** 0.012  \n- **Staked HIVE (HP):** 66,400.611  \n- **Total HP:** 2,421,539.226  \n- **Delegated HIVE:** +2,355,138.615 HP  \n  - Received: **2,355,080 HP from @blocktrades** (Aug 16, 2020)  \n\n### @usainvote Wallet:  \n- **HIVE (Primary Token):** 0.066  \n- **Staked HIVE (HP):** 138,123.296  \n- **Total HP:** 715,745.407  \n- **Delegated HIVE:** +577,622.111 HP  \n  - Received: **577,622 HP from @blocktrades** (Aug 16, 2020)  \n\n[@buildawhale/wallet](https://peakd.com/@buildawhale/wallet) | [@usainvote/wallet](https://peakd.com/@usainvote/wallet)  \n\n---\n\n### @ipromote Wallet:  \n- **Author Rewards:** 2,181.16  \n- **Curation Rewards:** 4,015.61  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** NaN  \n\n- **HIVE:** 25,203.749  \n- **Staked HIVE (HP):** 0.000  \n- **Delegated HIVE:** 0.000  \n- **Estimated Account Value:** $6,946.68  \n\n**Recent Activity:**  \n- Sent to alpha-5,196.000 HIVE (21 hours ago)  \n- Sent to hiveswap-1,000.000 HIVE (2 days ago)  \n- Withdraw vesting from @proposalalert to @ipromote 0.447 HIVE (3 days ago)  \n- Received from proposalalert 4.003 HIVE (5 days ago)  \n- Received from themarkymark 1,775.684 HIVE (9 days ago)  \n- Sent to alpha-4,245.000 HIVE (9 days ago)  \n- Received from themarkymark 4,280.527 HIVE (17 days ago)  \n\n---\n\n### @leovoter Wallet:  \n- **Author Rewards:** 194.75  \n- **Curation Rewards:** 193.88  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** **388,632.00** *(Suspiciously High)*  \n\n- **HIVE:** 0.000  \n- **Staked HIVE (HP):** 0.001  \n- **Total:** 16.551  \n- **Delegated HIVE:** +16.550  \n\n**Recent Activity:**  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 29, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 22, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 15, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 8, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 1, 2024)  \n\n---\n\n### @abide Wallet:  \n**Recent Activity:**  \n- Sent to ipromote -2,459.000 HIVE (22 days ago)  \n- Sent to ipromote -2,486.200 HIVE (Apr 1, 2025)  \n- Received from yabapmatt 20,000.000 HIVE (Apr 1, 2025)  \n- Sent to ipromote -2,130.400 HIVE (Mar 8, 2025)  \n- Sent to ipromote -2,248.000 HIVE (Feb 2, 2025)  \n- Sent to yabapmatt -5,000.000 HIVE (Jan 25, 2025)  \n\n---\n\n### @proposalalert Wallet:  \n- **Author Rewards:** 639.99  \n- **Curation Rewards:** 0.00  \n- **Staked HIVE (HP):** 6.03  \n- **Rewards/Stake Co-efficient (KE):** 106.12  \n\n**Recent Activity:**  \n- Withdraw vesting from @proposalalert to @ipromote 0.447 HIVE (3 days ago)  \n- Sent to ipromote -4.003 HIVE (5 days ago)  \n- Sent to themarkymark -0.012 HBD (5 days ago)  \n- Withdraw vesting from @proposalalert to @ipromote 0.447 HIVE (10 days ago)  \n- Withdraw vesting from @proposalalert to @ipromote 0.446 HIVE (17 days ago)  \n\n---\n\n### @stemgeeks Wallet:  \n- **Author Rewards:** 4,391.77  \n- **Curation Rewards:** 304.26  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** **4,696,032.00** *(Extremely Suspicious)*  \n\n**Recent Activity:**  \n- Sent to themarkymark -1.556 HBD (Jun 14, 2024)  \n- Claim rewards: 1.556 HBD, 5.912 HP (Jun 14, 2024)  \n- Withdraw vesting from @stemgeeks to @ipromote 6.160 HIVE (Jun 8, 2024)  \n- Sent to themarkymark -1.601 HBD (Jun 7, 2024)  \n- Withdraw vesting from @stemgeeks to @ipromote 6.157 HIVE (Jun 1, 2024)  \n- Sent to ipromote -1.618 HBD (May 31, 2024)  \n\n---\n\n### @theycallmemarky Wallet:  \n- **Author Rewards:** 458.89  \n- **Curation Rewards:** 0.00  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** **458,886.00** *(Highly Suspicious)*  \n\n**Recent Activity:**  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.728 HIVE (Jan 12, 2025)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.727 HIVE (Jan 5, 2025)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.727 HIVE (Dec 29, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.727 HIVE (Dec 22, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.726 HIVE (Dec 15, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.726 HIVE (Dec 8, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.725 HIVE (Dec 1, 2024)  \n- Sent to ipromote -9.202 HIVE (Oct 17, 2024)  \n\n---\n\n### @apeminingclub Wallet:  \n- **Author Rewards:** 432.57  \n- **Curation Rewards:** 2,829.11  \n- **Staked HIVE (HP):** 30.51  \n- **Rewards/Stake Co-efficient (KE):** 106.90  \n\n**Recent Activity:**  \n- Scheduled unstake (power down): ~2.351 HIVE (in 4 days, remaining 7 weeks)  \n- Total Staked HIVE: 1,292.019  \n- Delegated HIVE: +1,261.508  \n  - Received delegations:  \n    - @xykorlz: 624 HP (Jan 26, 2024)  \n    - @bashadow: 111 HP (Sep 20, 2021)  \n    - @dechuck: 104 HP (Mar 10, 2024)  \n    - @hironakamura: 76 HP (Aug 23, 2022)  \n\n- Withdraw vesting from @apeminingclub to @blockheadgames 2.348 HIVE (10 days ago)  \n- Claim rewards: 0.290 HP (10 days ago)  \n\n#bilpcoin",
+        "depth": 1,
+        "stats": {
+          "gray": true,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1,
+          "muted_reasons": [
+            3,
+            4
+          ]
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "bpcvoter1",
+        "payout": 0,
+        "created": "2025-12-08T20:21:00",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-12-08T20:21:00",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "t6ywuc",
+        "community": "hive-160391",
+        "payout_at": "2025-12-15T20:21:00",
+        "blacklists": [
+          "reputation-0"
+        ],
+        "is_paidout": true,
+        "author_role": "muted",
+        "net_rshares": -1833318248,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "spaminator",
+            "rshares": -1833318248
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1",
+          "tags": [
+            "bilpcoinexposed",
+            "decentralizepower",
+            "buildawhalefarm",
+            "communityfirst",
+            "bilpcoinsupport"
+          ],
+          "image": [
+            "https://img.youtube.com/vi/x8mDpyvIFqg/0.jpg",
+            "https://i.imgflip.com/adk0tv.jpg",
+            "https://i.imgflip.com/adk0qt.jpg",
+            "https://i.imgflip.com/9ys0m8.jpg",
+            "https://i.imgflip.com/9ypi3u.jpg",
+            "https://i.imgflip.com/9ykhrj.jpg",
+            "https://i.imgflip.com/9ygose.jpg",
+            "https://i.imgflip.com/9ydeh5.jpg",
+            "https://i.imgflip.com/9y9ntr.jpg",
+            "https://i.imgflip.com/9x8g1h.jpg"
+          ],
+          "links": [
+            "https://youtu.be/x8mDpyvIFqg\n<p><strong>Blurt"
+          ],
+          "users": [
+            "themarkymark",
+            "buildawhale",
+            "hurtlocker",
+            "usainvote",
+            "blocktrades",
+            "ipromote",
+            "proposalalert",
+            "leovoter",
+            "abide",
+            "stemgeeks",
+            "theycallmemarky",
+            "apeminingclub",
+            "xykorlz",
+            "bashadow",
+            "dechuck",
+            "hironakamura",
+            "blockheadgames"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": -12.81,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "bpcvoter1/t7hivz": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@bpcvoter1/t7hivz",
+        "body": "https://youtu.be/hwn7H9noMP4\n\nhttps://youtu.be/8q3phtmG-Bo\n\nBPC Locked On Mc Franko & The Franko\n\nhttps://youtu.be/x8mDpyvIFqg\n\n**Blurt Stands — While Hive Stumbles Under the Weight of Its Own Shadows**\n\n\n<a href=\"https://imgflip.com/i/adk0tv\"><img src=\"https://i.imgflip.com/adk0tv.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n<a href=\"https://imgflip.com/i/adk0qt\"><img src=\"https://i.imgflip.com/adk0qt.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\nFriends, creators, truth-tellers—\n\nLet us not whisper this truth, but proclaim it with the clarity of dawn breaking over a weary land: **Blurt.blog is not just another platform. It is a refuge. A rebellion. A return to what Hive.blog was always meant to be.**\n\nThere is no downvote button on Blurt.  \nNot because we fear dissent—but because we honor creation.  \nBecause we understand that a voice, once raised in sincerity, deserves space—not sabotage.  \n\nOn Blurt, your words are your words.  \nThey are not hunted by algorithmic hounds or shadow armies masquerading as “curators.”  \nHere, you are not judged by the grudges of gatekeepers, but met with the quiet dignity of a community that believes expression should be encouraged—*especially* when it is bold, raw, or inconvenient.\n\nContrast this with what festers elsewhere.\n\nOn Hive.blog—a place once brimming with promise—a rot has taken root. Not in its code, but in its culture. A handful of self-anointed enforcers—@themarkymark, @Buildawhale, @Hurtlocker, and their legion of coordinated puppets—have turned the downvote into a weapon of mass discouragement. They strike not at “low-quality content,” but at *independent thought*, at *rising voices*, at *anyone who dares thrive outside their narrow corridors of control*.\n\nAnd when confronted, they shrug.  \n“Oh, it’s not censorship,” they say, as if semantics could scrub the stain of suppression from their hands.  \n\nBut let us be unequivocal:  \n**When a system allows a few to systematically silence many—under the guise of “community standards” or “curation”—that is not moderation. That is censorship by another name.**  \n\nIt is the velvet glove over the iron fist.  \nIt is exclusion dressed as discernment.  \nIt is power pretending to be principle.\n\nMeanwhile, Blurt stands clean-handed and open-hearted.  \nNo downvotes.  \nNo hidden juries.  \nNo farms of phantom accounts casting ballots in the dark.  \n\nJust you.  \nYour words.  \nAnd a community that meets you not with suspicion, but with solidarity.\n\nSo let us carry this truth far and wide—not with bitterness, but with quiet certainty:\n\n**If you seek a place where your voice is not a target—but a gift—come to Blurt.**  \nIf you are tired of building on ground that shifts with every whim of a whale or warlord of votes—lay your bricks here.  \nIf you believe the future of free expression must be *free*—not just from corporations, but from the petty tyrants who replace them—then stand with us.\n\nThe world needs to know.  \nNot because Blurt is perfect—but because it is *principled*.  \nNot because it is loud—but because it *listens*.\n\nAnd in an age where so many platforms echo with the clatter of control,  \nBlurt offers something radical:  \n**Silence for the bullies.  \nSpace for the rest of us.**\n\nKeep speaking.  \nKeep sharing.  \nKeep building.\n\nFreedom doesn’t advertise itself—  \nit is passed, person to person, like a torch in the night.  \n\nAnd tonight, the torch burns bright on Blurt.\n\n@themarkymark, @buildawhale, @usainvote, and associated accounts:  \n\nRepeated downvotes targeting transparency efforts raise urgent questions about Hive’s governance. Automated tactics, coordinated curation trails, and alt-account farming undermine trust in the platform. When truth is silenced without dialogue, it erodes Hive’s decentralized ethos.  \n\n**Key Concerns:**  \n1. **Systemic Manipulation**:  \n   - Coordinated downvotes from high-HP accounts suppress dissent, creating a chilling effect on free expression.  \n   - Automation and alt-account networks allegedly exploit rewards, distorting organic curation.  \n\n2. **Community Exodus**:  \n   - Creators flee to platforms like Blurt, where downvotes don’t exist, fearing punitive curation over engagement.  \n\n3. **Governance Crisis**:  \n   - Hive’s credibility hinges on accountability. Who decides what content thrives? How do we audit power structures?  \n\n**Solutions Needed:**  \n- **Curation Transparency**: Publish clear rationales for downvotes to foster trust.  \n- **Community Audits**: Leverage blockchain data (e.g., Bilpcoin’s analyses) to identify abusive patterns.  \n- **Reward Reform**: Adjust algorithms to penalize manipulation and reward authentic engagement.  \n\nThe Bilpcoin team advocates for open dialogue, not division. Hive’s future depends on collaboration—not coercion. Let’s rebuild a platform where truth isn’t buried but debated, strengthened, and celebrated.  \n\n*Transparency isn’t optional—it’s the foundation of trust.*  \n\n#HiveTransparency #BilpcoinExposed #DecentralizePower\"  \n\n<a href=\"https://imgflip.com/i/9ys0m8\"><img src=\"https://i.imgflip.com/9ys0m8.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\n\nA Message to @themarkymark, @buildawhale, and Associates  \n \n\nEvery downvote cast in shadow, every silence imposed without dialogue, is not a victory—it is a confession. A confession that truth cannot be stifled, only delayed. With each punitive click, you dig deeper into the bedrock of credibility, crafting a chasm between your actions and the community’s trust.\n\n<a href=\"https://imgflip.com/i/9ypi3u\"><img src=\"https://i.imgflip.com/9ypi3u.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\n@themarkymark, @buildawhale & Co,  \n\nHow can you continue to downvote the truth, LOL? It’s almost comical how blatantly you attempt to suppress what cannot be hidden. The blockchain records everything—every action, every transaction, every move you make. Yet still, you persist in this futile game of trying to silence what is undeniable.  \n\n<a href=\"https://imgflip.com/i/9ykhrj\"><img src=\"https://i.imgflip.com/9ykhrj.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\n@themarkymark, @buildawhale, and Co: While our opinions may differ, on-chain transparency reveals repeated patterns of concern. Coordinated downvotes without explanation, 'farming' schemes (e.g., #buildawhalefarm), and adversarial engagement harm Hive’s community-driven ethos.  \n\n**Key Issues to Address:**  \n1. **Downvote Practices**: Silencing dissent erodes trust. Constructive dialogue, not punitive curation, fosters growth.  \n2. **Accountability**: Transactions and curation trails are public. Scrutiny is inevitable—integrity demands addressing concerns openly.  \n3. **Community Impact**: Driving users to platforms like Blurt/Steemit weakens Hive. Creators seek ecosystems that value collaboration over conflict.  \n\n**A Path Forward:**  \n- Engage in open discussions about governance and fairness.  \n- Audit curation practices to align with Hive’s decentralized values.  \n- Prioritize transparency—publish explanations for downvotes or collaborative reforms.  \n\nThe Bilpcoin team remains committed to exposing truth *and* advocating for solutions. Let’s work toward healing, not division.  \n\n*Note: All claims are based on publicly verifiable blockchain data. Constructive dialogue is encouraged.*  \n\n#HiveTransparency #CommunityFirst #BilpcoinSupport\" \n\n<a href=\"https://imgflip.com/i/9ygose\"><img src=\"https://i.imgflip.com/9ygose.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n@themarkymark & Co, the choice is yours. Stop the bad downvotes. Turn off the BuildaWhale scam farm. Cease playing with people’s livelihoods. Let Hive thrive as it was meant to—as a beacon of hope, creativity, and collaboration.  \n\nOr step aside and let those who truly care take the reins.  \n\nBecause the truth won’t disappear. No amount of lies can change it.  \n\nIt’s over.\n\n<a href=\"https://imgflip.com/i/9ydeh5\"><img src=\"https://i.imgflip.com/9ydeh5.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n\nThe Bilpcoin team brings these truths not out of malice but necessity. We have no need to fabricate lies or cloak our intentions CALL US WHAT YOU LIKE —for the facts speak loudly enough on their own. What we present here is not conjecture but reality, laid bare for anyone willing to see. \n\n<a href=\"https://imgflip.com/i/9y9ntr\"><img src=\"https://i.imgflip.com/9y9ntr.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n@themarkymark & Co we urge you once more: **STOP**. Stop hiding behind tactics that harm others. Stop clinging to practices that erode trust within the Hive community. Let the truth stand—not because we proclaim it, but because it exists independent of any one person’s approval or disdain.  \n\n\n<a href=\"https://imgflip.com/i/9x8g1h\"><img src=\"https://i.imgflip.com/9x8g1h.jpg\" title=\"made at imgflip.com\"/></a><div><a href=\"https://imgflip.com/memegenerator\">from Imgflip Meme Generator</a></div>\n\n**TURN OFF THE BUILDAWHALE SCAM FARM**  \n- **STOP THE BAD DOWNVOTES**  \n- **STOP PLAYING WITH PEOPLE’S LIVELIHOODS**  \n\n\n### Key Issues That Demand Immediate Attention:  \nThe problems are glaring, undeniable, and corrosive to the Hive ecosystem. They must be addressed without delay:  \n- **Downvote abuse**  \n- **Farming schemes**  \n- **Speaking disrespectfully to others**  \n- **Encouraging people to avoid certain users out of personal dislike**  \n- **Self-voting with alt accounts**  \n- **Self-funding projects through self-votes**  \n- **Promoting games that don’t even exist** (LOL)  \n\nThese practices harm not just individual users—they undermine the very foundation of Hive, eroding trust and poisoning the community. Such actions are unethical and outright destructive.  \n\n---\n\n### @buildawhale Wallet:  \n- **HIVE (Primary Token):** 0.012  \n- **Staked HIVE (HP):** 66,400.611  \n- **Total HP:** 2,421,539.226  \n- **Delegated HIVE:** +2,355,138.615 HP  \n  - Received: **2,355,080 HP from @blocktrades** (Aug 16, 2020)  \n\n### @usainvote Wallet:  \n- **HIVE (Primary Token):** 0.066  \n- **Staked HIVE (HP):** 138,123.296  \n- **Total HP:** 715,745.407  \n- **Delegated HIVE:** +577,622.111 HP  \n  - Received: **577,622 HP from @blocktrades** (Aug 16, 2020)  \n\n[@buildawhale/wallet](https://peakd.com/@buildawhale/wallet) | [@usainvote/wallet](https://peakd.com/@usainvote/wallet)  \n\n---\n\n### @ipromote Wallet:  \n- **Author Rewards:** 2,181.16  \n- **Curation Rewards:** 4,015.61  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** NaN  \n\n- **HIVE:** 25,203.749  \n- **Staked HIVE (HP):** 0.000  \n- **Delegated HIVE:** 0.000  \n- **Estimated Account Value:** $6,946.68  \n\n**Recent Activity:**  \n- Sent to alpha-5,196.000 HIVE (21 hours ago)  \n- Sent to hiveswap-1,000.000 HIVE (2 days ago)  \n- Withdraw vesting from @proposalalert to @ipromote 0.447 HIVE (3 days ago)  \n- Received from proposalalert 4.003 HIVE (5 days ago)  \n- Received from themarkymark 1,775.684 HIVE (9 days ago)  \n- Sent to alpha-4,245.000 HIVE (9 days ago)  \n- Received from themarkymark 4,280.527 HIVE (17 days ago)  \n\n---\n\n### @leovoter Wallet:  \n- **Author Rewards:** 194.75  \n- **Curation Rewards:** 193.88  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** **388,632.00** *(Suspiciously High)*  \n\n- **HIVE:** 0.000  \n- **Staked HIVE (HP):** 0.001  \n- **Total:** 16.551  \n- **Delegated HIVE:** +16.550  \n\n**Recent Activity:**  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 29, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 22, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 15, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 8, 2024)  \n- Withdraw vesting from @leovoter to @ipromote 0.053 HIVE (Sep 1, 2024)  \n\n---\n\n### @abide Wallet:  \n**Recent Activity:**  \n- Sent to ipromote -2,459.000 HIVE (22 days ago)  \n- Sent to ipromote -2,486.200 HIVE (Apr 1, 2025)  \n- Received from yabapmatt 20,000.000 HIVE (Apr 1, 2025)  \n- Sent to ipromote -2,130.400 HIVE (Mar 8, 2025)  \n- Sent to ipromote -2,248.000 HIVE (Feb 2, 2025)  \n- Sent to yabapmatt -5,000.000 HIVE (Jan 25, 2025)  \n\n---\n\n### @proposalalert Wallet:  \n- **Author Rewards:** 639.99  \n- **Curation Rewards:** 0.00  \n- **Staked HIVE (HP):** 6.03  \n- **Rewards/Stake Co-efficient (KE):** 106.12  \n\n**Recent Activity:**  \n- Withdraw vesting from @proposalalert to @ipromote 0.447 HIVE (3 days ago)  \n- Sent to ipromote -4.003 HIVE (5 days ago)  \n- Sent to themarkymark -0.012 HBD (5 days ago)  \n- Withdraw vesting from @proposalalert to @ipromote 0.447 HIVE (10 days ago)  \n- Withdraw vesting from @proposalalert to @ipromote 0.446 HIVE (17 days ago)  \n\n---\n\n### @stemgeeks Wallet:  \n- **Author Rewards:** 4,391.77  \n- **Curation Rewards:** 304.26  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** **4,696,032.00** *(Extremely Suspicious)*  \n\n**Recent Activity:**  \n- Sent to themarkymark -1.556 HBD (Jun 14, 2024)  \n- Claim rewards: 1.556 HBD, 5.912 HP (Jun 14, 2024)  \n- Withdraw vesting from @stemgeeks to @ipromote 6.160 HIVE (Jun 8, 2024)  \n- Sent to themarkymark -1.601 HBD (Jun 7, 2024)  \n- Withdraw vesting from @stemgeeks to @ipromote 6.157 HIVE (Jun 1, 2024)  \n- Sent to ipromote -1.618 HBD (May 31, 2024)  \n\n---\n\n### @theycallmemarky Wallet:  \n- **Author Rewards:** 458.89  \n- **Curation Rewards:** 0.00  \n- **Staked HIVE (HP):** 0.00  \n- **Rewards/Stake Co-efficient (KE):** **458,886.00** *(Highly Suspicious)*  \n\n**Recent Activity:**  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.728 HIVE (Jan 12, 2025)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.727 HIVE (Jan 5, 2025)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.727 HIVE (Dec 29, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.727 HIVE (Dec 22, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.726 HIVE (Dec 15, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.726 HIVE (Dec 8, 2024)  \n- Withdraw vesting from @theycallmemarky to @ipromote 0.725 HIVE (Dec 1, 2024)  \n- Sent to ipromote -9.202 HIVE (Oct 17, 2024)  \n\n---\n\n### @apeminingclub Wallet:  \n- **Author Rewards:** 432.57  \n- **Curation Rewards:** 2,829.11  \n- **Staked HIVE (HP):** 30.51  \n- **Rewards/Stake Co-efficient (KE):** 106.90  \n\n**Recent Activity:**  \n- Scheduled unstake (power down): ~2.351 HIVE (in 4 days, remaining 7 weeks)  \n- Total Staked HIVE: 1,292.019  \n- Delegated HIVE: +1,261.508  \n  - Received delegations:  \n    - @xykorlz: 624 HP (Jan 26, 2024)  \n    - @bashadow: 111 HP (Sep 20, 2021)  \n    - @dechuck: 104 HP (Mar 10, 2024)  \n    - @hironakamura: 76 HP (Aug 23, 2022)  \n\n- Withdraw vesting from @apeminingclub to @blockheadgames 2.348 HIVE (10 days ago)  \n- Claim rewards: 0.290 HP (10 days ago)  \n\n#bilpcoin exposed #buildawhalescam #buildawhalefarm #themarkymarkscam #themarkymarkfarm #hurtlockerscam #hurtlockerfarm #acidyoscam #acidyofarm #jacobtothescam #hivepopescam",
+        "depth": 1,
+        "stats": {
+          "gray": true,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1,
+          "muted_reasons": [
+            3,
+            4
+          ]
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "bpcvoter1",
+        "payout": 0,
+        "created": "2025-12-18T21:33:45",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-12-18T21:33:45",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "t7hivz",
+        "community": "hive-160391",
+        "payout_at": "2025-12-25T21:33:45",
+        "blacklists": [
+          "reputation-0"
+        ],
+        "is_paidout": true,
+        "author_role": "muted",
+        "net_rshares": -1831292186,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "spaminator",
+            "rshares": -1831292186
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1",
+          "tags": [
+            "bilpcoinexposed",
+            "decentralizepower",
+            "buildawhalefarm",
+            "communityfirst",
+            "bilpcoinsupport",
+            "buildawhalescam",
+            "themarkymarkscam",
+            "themarkymarkfarm"
+          ],
+          "image": [
+            "https://img.youtube.com/vi/hwn7H9noMP4/0.jpg",
+            "https://img.youtube.com/vi/8q3phtmG-Bo/0.jpg",
+            "https://i.imgflip.com/adk0tv.jpg",
+            "https://i.imgflip.com/adk0qt.jpg",
+            "https://i.imgflip.com/9ys0m8.jpg",
+            "https://i.imgflip.com/9ypi3u.jpg",
+            "https://i.imgflip.com/9ykhrj.jpg",
+            "https://i.imgflip.com/9ygose.jpg",
+            "https://i.imgflip.com/9ydeh5.jpg",
+            "https://i.imgflip.com/9y9ntr.jpg",
+            "https://i.imgflip.com/9x8g1h.jpg"
+          ],
+          "links": [
+            "https://youtu.be/hwn7H9noMP4"
+          ],
+          "users": [
+            "themarkymark",
+            "buildawhale",
+            "hurtlocker",
+            "usainvote",
+            "blocktrades",
+            "ipromote",
+            "proposalalert",
+            "leovoter",
+            "abide",
+            "stemgeeks",
+            "theycallmemarky",
+            "apeminingclub",
+            "xykorlz",
+            "bashadow",
+            "dechuck",
+            "hironakamura",
+            "blockheadgames"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": -12.81,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "aftabirshad/t5yv0g": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@aftabirshad/t5yv0g",
+        "body": "This is an excellent and very clear guide for setting up a Hive HF28 node. The step-by-step recipes for different node types (seed, witness, wallet, API) are especially helpful, and I appreciate the tips on snapshots, block_log reuse, and Docker setup. Great work making it easy for both beginners and experienced users to get a node running efficiently!",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "aftabirshad",
+        "payout": 0,
+        "created": "2025-11-19T09:14:39",
+        "reblogs": 0,
+        "replies": [
+          "gtg/t5z866"
+        ],
+        "updated": "2025-11-19T09:14:39",
+        "category": "hive-160391",
+        "children": 1,
+        "permlink": "t5yv0g",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T09:14:39",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 55.66,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "bilpcoinbpc/t6gd9w": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@bilpcoinbpc/t6gd9w",
+        "body": "Reckoning Mc Franko & Keni #bpcaimusic #bilpcoinbpc #bilpcoinrecords\n\nhttps://youtu.be/hwn7H9noMP4",
+        "depth": 1,
+        "stats": {
+          "gray": true,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1,
+          "muted_reasons": [
+            3,
+            4
+          ]
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "bilpcoinbpc",
+        "payout": 0,
+        "created": "2025-11-28T20:01:42",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-28T20:01:42",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "t6gd9w",
+        "community": "hive-160391",
+        "payout_at": "2025-12-05T20:01:42",
+        "blacklists": [
+          "reputation-0"
+        ],
+        "is_paidout": true,
+        "author_role": "muted",
+        "net_rshares": -1833528689,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "spaminator",
+            "rshares": -1833528689
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hiveblog/0.1",
+          "tags": [
+            "bpcaimusic",
+            "bilpcoinbpc",
+            "bilpcoinrecords"
+          ],
+          "image": [
+            "https://img.youtube.com/vi/hwn7H9noMP4/0.jpg"
+          ],
+          "links": [
+            "https://youtu.be/hwn7H9noMP4"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": -12.05,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "detlev/re-gtg-t61kzf": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@detlev/re-gtg-t61kzf",
+        "body": "Seems all your testing worked well!\n\nI still think to run such docker on a Synology RS1619xs+ \n> Do you see any issues?\n\nMight need a SSD or NVME - but it is black week",
+        "depth": 3,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "detlev",
+        "payout": 0,
+        "created": "2025-11-20T20:30:51",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-20T20:30:51",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-t61kzf",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T20:30:51",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.4",
+          "tags": [
+            "hive-160391"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t5zbca",
+        "author_reputation": 81.47,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "curamax/re-gtg-t5z0h8": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@curamax/re-gtg-t5z0h8",
+        "body": "Will we feel the HF? I mean will there be halt to the dApps?",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "curamax",
+        "payout": 0.095,
+        "created": "2025-11-19T11:12:45",
+        "reblogs": 0,
+        "replies": [
+          "gtg/t5z84l"
+        ],
+        "updated": "2025-11-19T11:12:45",
+        "category": "hive-160391",
+        "children": 7,
+        "permlink": "re-gtg-t5z0h8",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T11:12:45",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 625122439158,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 623294762027
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1827677131
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.3",
+          "tags": [
+            "hive-160391"
+          ],
+          "image": [],
+          "users": []
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 79.74,
+        "author_payout_value": "0.048 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.047 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "curamax/re-gtg-t5z8bg": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@curamax/re-gtg-t5z8bg",
+        "body": "countdown is gone, so it already happened. cheers man!\n\nsmooth HF\n\n![image.png](https://files.peakd.com/file/peakd-hive/curamax/23tw7xZUiWPo2kPx42KYHJE4XYcHubHZxy1T7gT7pZsbhNbirrsEWN7acjbDhPT8K6P6p.png)\n",
+        "depth": 5,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "curamax",
+        "payout": 0,
+        "created": "2025-11-19T14:02:06",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T14:02:06",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-t5z8bg",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T14:02:06",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 27073247353,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "manncpt",
+            "rshares": 27073247353
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.3",
+          "tags": [
+            "hive-160391"
+          ],
+          "image": [
+            "https://files.peakd.com/file/peakd-hive/curamax/23tw7xZUiWPo2kPx42KYHJE4XYcHubHZxy1T7gT7pZsbhNbirrsEWN7acjbDhPT8K6P6p.png"
+          ],
+          "users": []
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t5z88j",
+        "author_reputation": 79.74,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "uwelang/re-gtg-t5zbj8": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@uwelang/re-gtg-t5zbj8",
+        "body": "what changed again :-)?",
+        "depth": 5,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "uwelang",
+        "payout": 0.095,
+        "created": "2025-11-19T15:11:33",
+        "reblogs": 0,
+        "replies": [
+          "gtg/re-uwelang-1763567308561"
+        ],
+        "updated": "2025-11-19T15:11:33",
+        "category": "hive-160391",
+        "children": 2,
+        "permlink": "re-gtg-t5zbj8",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T15:11:33",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 625132081135,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 623304404004
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1827677131
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.4",
+          "tags": [
+            "hive-160391"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t5z88j",
+        "author_reputation": 78.54,
+        "author_payout_value": "0.048 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.047 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "uwelang/re-gtg-t5zf9d": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@uwelang/re-gtg-t5zf9d",
+        "body": "Haha, thanks mate  -good job it seems - next time more progressive with anti inflation :-)",
+        "depth": 7,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "uwelang",
+        "payout": 0,
+        "created": "2025-11-19T16:32:03",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T16:32:03",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-t5zf9d",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T16:32:03",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.4",
+          "tags": [
+            "hive-160391"
+          ],
+          "image": [],
+          "users": []
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-uwelang-1763567308561",
+        "author_reputation": 78.54,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/re-gtg-1763721548991": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/re-gtg-1763721548991",
+        "body": "Update to myself: I just ran replay on those two machines and it was:\n`58553`\nvs\n`58266`\nSo still one is consistently slower, but by a very small amount (just 4m47s = 0.5%)",
+        "depth": 3,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0,
+        "created": "2025-11-21T10:39:12",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-21T10:39:12",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-1763721548991",
+        "community": "hive-160391",
+        "payout_at": "2025-11-28T10:39:12",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "@hiveio/wax/1.27.12-rc3-251105101534",
+          "format": "markdown+html"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-miosha-1763642087059",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "themyscira/re-gtg-t5yv6t": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@themyscira/re-gtg-t5yv6t",
+        "body": "I really like the video; I wish I could create something like that. However, my skills lie more in vegetables and gardening. Good luck to everyone involved in the ranking. ",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "themyscira",
+        "payout": 0.095,
+        "created": "2025-11-19T09:18:33",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T09:18:33",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-t5yv6t",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T09:18:33",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 625122439158,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 623294762027
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1827677131
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.3",
+          "tags": [
+            "hive-160391"
+          ],
+          "image": [],
+          "users": []
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 74.02,
+        "author_payout_value": "0.048 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.047 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "hivebuzz/notify-1763519798": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@hivebuzz/notify-1763519798",
+        "body": "Congratulations @gtg! Your post has been a top performer on the Hive blockchain and you have been rewarded with this rare badge\n\n<table><tr><td><img src=\"https://images.hive.blog/60x60/https://hivebuzz.me/badges/toppayoutday.png\"></td><td>Post with the highest payout of the day.</td></tr>\n</table>\n\n<sub>_You can view your badges on [your board](https://hivebuzz.me/@gtg) and compare yourself to others in the [Ranking](https://hivebuzz.me/ranking)_</sub>\n<sub>_If you no longer want to receive notifications, reply to this comment with the word_ `STOP`</sub>\n\n",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "hivebuzz",
+        "payout": 0,
+        "created": "2025-11-19T02:36:36",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T02:36:36",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "notify-1763519798",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T02:36:36",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 27073247353,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "manncpt",
+            "rshares": 27073247353
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "image": [
+            "https://hivebuzz.me/notify.t6.png"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 74.23,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "hivebuzz/notify-1763955283": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@hivebuzz/notify-1763955283",
+        "body": "Congratulations @gtg! Your post has been a top performer on the Hive blockchain and you have been rewarded with this rare badge\n\n<table><tr><td><img src=\"https://images.hive.blog/60x60/https://hivebuzz.me/badges/toppayoutweek.png\"></td><td>Post with the highest payout of the week.</td></tr>\n</table>\n\n<sub>_You can view your badges on [your board](https://hivebuzz.me/@gtg) and compare yourself to others in the [Ranking](https://hivebuzz.me/ranking)_</sub>\n<sub>_If you no longer want to receive notifications, reply to this comment with the word_ `STOP`</sub>\n\n",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "hivebuzz",
+        "payout": 0,
+        "created": "2025-11-24T03:34:42",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-24T03:34:42",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "notify-1763955283",
+        "community": "hive-160391",
+        "payout_at": "2025-12-01T03:34:42",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "image": [
+            "https://hivebuzz.me/notify.t6.png"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 74.23,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/re-hakeke-1763645178882": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/re-hakeke-1763645178882",
+        "body": "You’re posting a price rant under a technical guide for running a Hive node. That’s off-topic and doesn’t add anything to the discussion.\n\nHive is an opt-in, stake-based system where content is evaluated by upvotes and downvotes by design. That’s how it has worked from the start.\n\nIf you don’t like how this chain works or where it’s going, that’s entirely your choice, but then the straightforward option is to use a different platform, not to hang around here trying to spoil it for people who are actually building and running infrastructure.",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0.085,
+        "created": "2025-11-20T13:26:21",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-20T13:26:21",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-hakeke-1763645178882",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T13:26:21",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 566545934948,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "hurtlocker",
+            "rshares": 566545934948
+          }
+        ],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "@hiveio/wax/1.27.12-rc3-251105101534",
+          "format": "markdown+html"
+        },
+        "parent_author": "hakeke",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t60tob",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.042 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.043 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/re-miosha-1763642087059": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/re-miosha-1763642087059",
+        "body": "I have an interesting one, resync from scratch with checkpoint at 101M\nexact same hardware, same software, same datacenter, same rack, same switch\nand even sync started at the exact same time\n`68315 2025-11-20T10:39:31.750 database.cpp:5937             apply_hardfork       ] HARDFORK 28 at block 101319928`\nvs\n`65696 2025-11-20T09:55:52.858 database.cpp:5937             apply_hardfork       ] HARDFORK 28 at block 101319928`\nFull resync took 18-19 hours more or less.. but the thing is that the difference is so big:\n43m39s (4%)\n\nTwo facotors that comes to my mind: difference between wear of disks (those are far from being bran new, so it might be significant at this point), and the other - difference in \"luck\" when it comes to finding optimal peers.",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0,
+        "created": "2025-11-20T12:34:45",
+        "reblogs": 0,
+        "replies": [
+          "gtg/re-gtg-1763721548991"
+        ],
+        "updated": "2025-11-20T12:34:45",
+        "category": "hive-160391",
+        "children": 1,
+        "permlink": "re-miosha-1763642087059",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T12:34:45",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "@hiveio/wax/1.27.12-rc3-251105101534",
+          "format": "markdown+html"
+        },
+        "parent_author": "miosha",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-1763600282114",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "miosha/re-gtg-1763600282114": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@miosha/re-gtg-1763600282114",
+        "body": "Wow!\n```\nPerformance report (total). Blocks: 101240373. Elapsed time: 42386318 ms (real), 51344322 ms (cpu). Memory usage: 12638244 (current), 13218128 (peak) kilobytes. Free space in SHM: 4181002 kilobytes.\n```\n42386 seconds is 11 hours and a bit short of 47 minutes. For a replay from scratch to over 101M, no RAM disk, 8GB SHM and block log on an external USB-C HDD.\nLooks like number of blocks grows but the time to replay shrinks :o)",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "miosha",
+        "payout": 0.095,
+        "created": "2025-11-20T00:58:00",
+        "reblogs": 0,
+        "replies": [
+          "gtg/re-miosha-1763642087059"
+        ],
+        "updated": "2025-11-20T00:58:00",
+        "category": "hive-160391",
+        "children": 2,
+        "permlink": "re-gtg-1763600282114",
+        "community": "hive-160391",
+        "payout_at": "2025-11-27T00:58:00",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 625426136741,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 623598459610
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1827677131
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "@hiveio/wax/1.27.12-rc3-251105101534",
+          "format": "markdown+html"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 66.95,
+        "author_payout_value": "0.048 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.047 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/re-guruvaj-1763543653157": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/re-guruvaj-1763543653157",
+        "body": "Haha, thanks, but no need, I did that for THE FORK (when the Hive was born) so I'm more than happy with this kind of achievements ;-)",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0,
+        "created": "2025-11-19T09:14:12",
+        "reblogs": 0,
+        "replies": [
+          "guruvaj/re-gtg-20251119t203954632z"
+        ],
+        "updated": "2025-11-19T09:14:12",
+        "category": "hive-160391",
+        "children": 1,
+        "permlink": "re-guruvaj-1763543653157",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T09:14:12",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "@hiveio/wax/1.27.12-rc3-251105101534",
+          "format": "markdown+html"
+        },
+        "parent_author": "guruvaj",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-20251119t104955326z",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/re-uwelang-1763567308561": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gtg/re-uwelang-1763567308561",
+        "body": "[this and that](https://github.com/openhive-network/hive/releases/tag/1.28.3)",
+        "depth": 6,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 0.15,
+        "created": "2025-11-19T15:48:33",
+        "reblogs": 0,
+        "replies": [
+          "uwelang/re-gtg-t5zf9d"
+        ],
+        "updated": "2025-11-19T15:48:33",
+        "category": "hive-160391",
+        "children": 1,
+        "permlink": "re-uwelang-1763567308561",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T15:48:33",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 987654441394,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "uwelang",
+            "rshares": 716471967870
+          },
+          {
+            "voter": "manncpt",
+            "rshares": 271182473524
+          }
+        ],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "@hiveio/wax/1.27.12-rc3-251105101534",
+          "format": "markdown+html"
+        },
+        "parent_author": "uwelang",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-t5zbj8",
+        "author_reputation": 76.01,
+        "author_payout_value": "0.075 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.075 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gabrielatravels/re-gtg-t5ysm3": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@gabrielatravels/re-gtg-t5ysm3",
+        "body": "Posts like this make the whole ecosystem stronger. 😁",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "gabrielatravels",
+        "payout": 0.092,
+        "created": "2025-11-19T08:22:54",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T08:22:54",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-t5ysm3",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T08:22:54",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 605332793959,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 603602611914
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1730182045
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.3",
+          "tags": [
+            "hive-160391"
+          ],
+          "image": [],
+          "users": []
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 78.64,
+        "author_payout_value": "0.046 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.046 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "nonameslefttouse/re-gtg-t5z9r9": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@nonameslefttouse/re-gtg-t5z9r9",
+        "body": "So.  When explosion?",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "nonameslefttouse",
+        "payout": 0.096,
+        "created": "2025-11-19T14:33:09",
+        "reblogs": 0,
+        "replies": [
+          "gtg/t5zbca",
+          "yusaymon/re-nonameslefttouse-t5znuf"
+        ],
+        "updated": "2025-11-19T14:33:09",
+        "category": "hive-160391",
+        "children": 4,
+        "permlink": "re-gtg-t5z9r9",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T14:33:09",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 625128442659,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 623300765528
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1827677131
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.3",
+          "tags": [
+            "hive-160391"
+          ],
+          "image": [],
+          "users": []
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 76.74,
+        "author_payout_value": "0.048 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.048 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "nonameslefttouse/re-gtg-t5zc0r": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@nonameslefttouse/re-gtg-t5zc0r",
+        "body": "Came to watch the fireworks but all I got was, *it works.*\n\nGood job, everyone.  \n\n",
+        "depth": 3,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "nonameslefttouse",
+        "payout": 0,
+        "created": "2025-11-19T15:22:03",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T15:52:39",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-t5zc0r",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T15:22:03",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.4",
+          "tags": [
+            "hive-160391"
+          ]
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t5zbca",
+        "author_reputation": 76.74,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "curamax/re-gtg-20251119t21594864z": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@curamax/re-gtg-20251119t21594864z",
+        "body": "Huh? is it done? LOL didn't felt anything",
+        "depth": 3,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "curamax",
+        "payout": 0,
+        "created": "2025-11-19T13:59:06",
+        "reblogs": 0,
+        "replies": [
+          "gtg/t5z88j"
+        ],
+        "updated": "2025-11-19T13:59:06",
+        "category": "hive-160391",
+        "children": 5,
+        "permlink": "re-gtg-20251119t21594864z",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T13:59:06",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "ecency/4.3.1-vision",
+          "tags": [
+            "ecency"
+          ],
+          "format": "markdown+html"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "t5z84l",
+        "author_reputation": 79.74,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "guruvaj/re-gtg-20251119t104955326z": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@guruvaj/re-gtg-20251119t104955326z",
+        "body": "Hope you catch the 1st block at hf28",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 3
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "guruvaj",
+        "payout": 0.092,
+        "created": "2025-11-19T02:49:54",
+        "reblogs": 0,
+        "replies": [
+          "gtg/re-guruvaj-1763543653157"
+        ],
+        "updated": "2025-11-19T02:49:54",
+        "category": "hive-160391",
+        "children": 2,
+        "permlink": "re-gtg-20251119t104955326z",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T02:49:54",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 604511555463,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 603486209958
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1729960109
+          },
+          {
+            "voter": "spaminator",
+            "rshares": -704614604
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "ecency/3.3.5-mobile",
+          "tags": [
+            "hive-160391",
+            "hivepressure",
+            "dev",
+            "witness-category",
+            "hive",
+            "doc",
+            "faq"
+          ],
+          "type": "comment",
+          "links": [],
+          "format": "markdown+html"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 66.97,
+        "author_payout_value": "0.046 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.046 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "guruvaj/re-gtg-20251119t203954632z": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@guruvaj/re-gtg-20251119t203954632z",
+        "body": "Hoping that more stuff be build on Hive.",
+        "depth": 3,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 1
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "guruvaj",
+        "payout": 0,
+        "created": "2025-11-19T12:39:54",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T12:39:54",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-20251119t203954632z",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T12:39:54",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": -704614604,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "spaminator",
+            "rshares": -704614604
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "ecency/3.3.5-mobile",
+          "tags": [
+            "ecency"
+          ],
+          "type": "comment",
+          "links": [],
+          "format": "markdown+html"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-guruvaj-1763543653157",
+        "author_reputation": 66.97,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "yusaymon/re-nonameslefttouse-t5znuf": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@yusaymon/re-nonameslefttouse-t5znuf",
+        "body": "lol",
+        "depth": 2,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "yusaymon",
+        "payout": 0,
+        "created": "2025-11-19T19:37:30",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T19:37:30",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-nonameslefttouse-t5znuf",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T19:37:30",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2025.11.4",
+          "tags": [
+            "hive-160391"
+          ]
+        },
+        "parent_author": "nonameslefttouse",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "re-gtg-t5z9r9",
+        "author_reputation": 72.7,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "gtg/hive-hardfork-28-jump-starter-kit": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit",
+        "body": "Docker and docker-compose for PHP development, the deferred-highlight variant.\n\nCommand 0:\n\n```bash\ndocker compose run --rm php-0 composer install --no-interaction\n```\n\nCommand 1:\n\n```bash\ndocker compose run --rm php-1 composer install --no-interaction\n```\n\nCommand 2:\n\n```bash\ndocker compose run --rm php-2 composer install --no-interaction\n```\n\nCommand 3:\n\n```bash\ndocker compose run --rm php-3 composer install --no-interaction\n```\n\nCommand 4:\n\n```bash\ndocker compose run --rm php-4 composer install --no-interaction\n```\n\nCommand 5:\n\n```bash\ndocker compose run --rm php-5 composer install --no-interaction\n```\n\nCommand 6:\n\n```bash\ndocker compose run --rm php-6 composer install --no-interaction\n```\n\nCommand 7:\n\n```bash\ndocker compose run --rm php-7 composer install --no-interaction\n```\n\nCommand 8:\n\n```bash\ndocker compose run --rm php-8 composer install --no-interaction\n```\n\nCommand 9:\n\n```bash\ndocker compose run --rm php-9 composer install --no-interaction\n```\n\nCommand 10:\n\n```bash\ndocker compose run --rm php-10 composer install --no-interaction\n```\n\nCommand 11:\n\n```bash\ndocker compose run --rm php-11 composer install --no-interaction\n```\n\nCommand 12:\n\n```bash\ndocker compose run --rm php-12 composer install --no-interaction\n```\n\nCommand 13:\n\n```bash\ndocker compose run --rm php-13 composer install --no-interaction\n```\n\nCommand 14:\n\n```bash\ndocker compose run --rm php-14 composer install --no-interaction\n```\n\nCommand 15:\n\n```bash\ndocker compose run --rm php-15 composer install --no-interaction\n```\n\nCommand 16:\n\n```bash\ndocker compose run --rm php-16 composer install --no-interaction\n```\n\nCommand 17:\n\n```bash\ndocker compose run --rm php-17 composer install --no-interaction\n```\n\nCommand 18:\n\n```bash\ndocker compose run --rm php-18 composer install --no-interaction\n```\n\nCommand 19:\n\n```bash\ndocker compose run --rm php-19 composer install --no-interaction\n```\n\nCommand 20:\n\n```bash\ndocker compose run --rm php-20 composer install --no-interaction\n```\n\nCommand 21:\n\n```bash\ndocker compose run --rm php-21 composer install --no-interaction\n```\n\nCommand 22:\n\n```bash\ndocker compose run --rm php-22 composer install --no-interaction\n```\n\nCommand 23:\n\n```bash\ndocker compose run --rm php-23 composer install --no-interaction\n```\n\nCommand 24:\n\n```bash\ndocker compose run --rm php-24 composer install --no-interaction\n```\n\nCommand 25:\n\n```bash\ndocker compose run --rm php-25 composer install --no-interaction\n```\n\nCommand 26:\n\n```bash\ndocker compose run --rm php-26 composer install --no-interaction\n```\n\nCommand 27:\n\n```bash\ndocker compose run --rm php-27 composer install --no-interaction\n```\n\nCommand 28:\n\n```bash\ndocker compose run --rm php-28 composer install --no-interaction\n```\n\nCommand 29:\n\n```bash\ndocker compose run --rm php-29 composer install --no-interaction\n```\n\nCommand 30:\n\n```bash\ndocker compose run --rm php-30 composer install --no-interaction\n```\n\nCommand 31:\n\n```bash\ndocker compose run --rm php-31 composer install --no-interaction\n```\n\nCommand 32:\n\n```bash\ndocker compose run --rm php-32 composer install --no-interaction\n```\n\nCommand 33:\n\n```bash\ndocker compose run --rm php-33 composer install --no-interaction\n```\n\nCommand 34:\n\n```bash\ndocker compose run --rm php-34 composer install --no-interaction\n```\n\nCommand 35:\n\n```bash\ndocker compose run --rm php-35 composer install --no-interaction\n```\n\nCommand 36:\n\n```bash\ndocker compose run --rm php-36 composer install --no-interaction\n```\n\nCommand 37:\n\n```bash\ndocker compose run --rm php-37 composer install --no-interaction\n```\n\nCommand 38:\n\n```bash\ndocker compose run --rm php-38 composer install --no-interaction\n```\n\nCommand 39:\n\n```bash\ndocker compose run --rm php-39 composer install --no-interaction\n```\n\nScript 0:\n\n```js\n// Step 0: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-0.json' assert { type: 'json' };\n\nclass Service0 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-0` });\n    this.pattern = /^\\/api\\/v0\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service0(config).handle(req, res)).listen(0x1f90 + 0);\n```\n\nScript 1:\n\n```js\n// Step 1: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-1.json' assert { type: 'json' };\n\nclass Service1 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-1` });\n    this.pattern = /^\\/api\\/v1\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service1(config).handle(req, res)).listen(0x1f90 + 1);\n```\n\nScript 2:\n\n```js\n// Step 2: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-2.json' assert { type: 'json' };\n\nclass Service2 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-2` });\n    this.pattern = /^\\/api\\/v2\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service2(config).handle(req, res)).listen(0x1f90 + 2);\n```\n\nScript 3:\n\n```js\n// Step 3: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-3.json' assert { type: 'json' };\n\nclass Service3 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-3` });\n    this.pattern = /^\\/api\\/v3\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service3(config).handle(req, res)).listen(0x1f90 + 3);\n```\n\nScript 4:\n\n```js\n// Step 4: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-4.json' assert { type: 'json' };\n\nclass Service4 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-4` });\n    this.pattern = /^\\/api\\/v4\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service4(config).handle(req, res)).listen(0x1f90 + 4);\n```\n\nScript 5:\n\n```js\n// Step 5: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-5.json' assert { type: 'json' };\n\nclass Service5 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-5` });\n    this.pattern = /^\\/api\\/v5\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service5(config).handle(req, res)).listen(0x1f90 + 5);\n```\n\nScript 6:\n\n```js\n// Step 6: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-6.json' assert { type: 'json' };\n\nclass Service6 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-6` });\n    this.pattern = /^\\/api\\/v6\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service6(config).handle(req, res)).listen(0x1f90 + 6);\n```\n\nScript 7:\n\n```js\n// Step 7: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-7.json' assert { type: 'json' };\n\nclass Service7 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-7` });\n    this.pattern = /^\\/api\\/v7\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service7(config).handle(req, res)).listen(0x1f90 + 7);\n```\n\nScript 8:\n\n```js\n// Step 8: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-8.json' assert { type: 'json' };\n\nclass Service8 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-8` });\n    this.pattern = /^\\/api\\/v8\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service8(config).handle(req, res)).listen(0x1f90 + 8);\n```\n\nScript 9:\n\n```js\n// Step 9: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-9.json' assert { type: 'json' };\n\nclass Service9 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-9` });\n    this.pattern = /^\\/api\\/v9\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service9(config).handle(req, res)).listen(0x1f90 + 9);\n```\n\nScript 10:\n\n```js\n// Step 10: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-10.json' assert { type: 'json' };\n\nclass Service10 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-10` });\n    this.pattern = /^\\/api\\/v10\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service10(config).handle(req, res)).listen(0x1f90 + 10);\n```\n\nScript 11:\n\n```js\n// Step 11: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-11.json' assert { type: 'json' };\n\nclass Service11 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-11` });\n    this.pattern = /^\\/api\\/v11\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service11(config).handle(req, res)).listen(0x1f90 + 11);\n```\n\nScript 12:\n\n```js\n// Step 12: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-12.json' assert { type: 'json' };\n\nclass Service12 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-12` });\n    this.pattern = /^\\/api\\/v12\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service12(config).handle(req, res)).listen(0x1f90 + 12);\n```\n\nScript 13:\n\n```js\n// Step 13: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-13.json' assert { type: 'json' };\n\nclass Service13 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-13` });\n    this.pattern = /^\\/api\\/v13\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service13(config).handle(req, res)).listen(0x1f90 + 13);\n```\n\nScript 14:\n\n```js\n// Step 14: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-14.json' assert { type: 'json' };\n\nclass Service14 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-14` });\n    this.pattern = /^\\/api\\/v14\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service14(config).handle(req, res)).listen(0x1f90 + 14);\n```\n\nScript 15:\n\n```js\n// Step 15: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-15.json' assert { type: 'json' };\n\nclass Service15 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-15` });\n    this.pattern = /^\\/api\\/v15\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service15(config).handle(req, res)).listen(0x1f90 + 15);\n```\n\nScript 16:\n\n```js\n// Step 16: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-16.json' assert { type: 'json' };\n\nclass Service16 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-16` });\n    this.pattern = /^\\/api\\/v16\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service16(config).handle(req, res)).listen(0x1f90 + 16);\n```\n\nScript 17:\n\n```js\n// Step 17: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-17.json' assert { type: 'json' };\n\nclass Service17 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-17` });\n    this.pattern = /^\\/api\\/v17\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service17(config).handle(req, res)).listen(0x1f90 + 17);\n```\n\nScript 18:\n\n```js\n// Step 18: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-18.json' assert { type: 'json' };\n\nclass Service18 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-18` });\n    this.pattern = /^\\/api\\/v18\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service18(config).handle(req, res)).listen(0x1f90 + 18);\n```\n\nScript 19:\n\n```js\n// Step 19: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-19.json' assert { type: 'json' };\n\nclass Service19 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-19` });\n    this.pattern = /^\\/api\\/v19\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service19(config).handle(req, res)).listen(0x1f90 + 19);\n```\n\nScript 20:\n\n```js\n// Step 20: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-20.json' assert { type: 'json' };\n\nclass Service20 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-20` });\n    this.pattern = /^\\/api\\/v20\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service20(config).handle(req, res)).listen(0x1f90 + 20);\n```\n\nScript 21:\n\n```js\n// Step 21: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-21.json' assert { type: 'json' };\n\nclass Service21 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-21` });\n    this.pattern = /^\\/api\\/v21\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service21(config).handle(req, res)).listen(0x1f90 + 21);\n```\n\nScript 22:\n\n```js\n// Step 22: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-22.json' assert { type: 'json' };\n\nclass Service22 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-22` });\n    this.pattern = /^\\/api\\/v22\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service22(config).handle(req, res)).listen(0x1f90 + 22);\n```\n\nScript 23:\n\n```js\n// Step 23: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-23.json' assert { type: 'json' };\n\nclass Service23 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-23` });\n    this.pattern = /^\\/api\\/v23\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service23(config).handle(req, res)).listen(0x1f90 + 23);\n```\n\nScript 24:\n\n```js\n// Step 24: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-24.json' assert { type: 'json' };\n\nclass Service24 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-24` });\n    this.pattern = /^\\/api\\/v24\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service24(config).handle(req, res)).listen(0x1f90 + 24);\n```\n\nScript 25:\n\n```js\n// Step 25: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-25.json' assert { type: 'json' };\n\nclass Service25 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-25` });\n    this.pattern = /^\\/api\\/v25\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service25(config).handle(req, res)).listen(0x1f90 + 25);\n```\n\nScript 26:\n\n```js\n// Step 26: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-26.json' assert { type: 'json' };\n\nclass Service26 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-26` });\n    this.pattern = /^\\/api\\/v26\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service26(config).handle(req, res)).listen(0x1f90 + 26);\n```\n\nScript 27:\n\n```js\n// Step 27: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-27.json' assert { type: 'json' };\n\nclass Service27 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-27` });\n    this.pattern = /^\\/api\\/v27\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service27(config).handle(req, res)).listen(0x1f90 + 27);\n```\n\nScript 28:\n\n```js\n// Step 28: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-28.json' assert { type: 'json' };\n\nclass Service28 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-28` });\n    this.pattern = /^\\/api\\/v28\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service28(config).handle(req, res)).listen(0x1f90 + 28);\n```\n\nScript 29:\n\n```js\n// Step 29: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-29.json' assert { type: 'json' };\n\nclass Service29 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-29` });\n    this.pattern = /^\\/api\\/v29\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service29(config).handle(req, res)).listen(0x1f90 + 29);\n```\n\nScript 30:\n\n```js\n// Step 30: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-30.json' assert { type: 'json' };\n\nclass Service30 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-30` });\n    this.pattern = /^\\/api\\/v30\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service30(config).handle(req, res)).listen(0x1f90 + 30);\n```\n\nScript 31:\n\n```js\n// Step 31: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-31.json' assert { type: 'json' };\n\nclass Service31 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-31` });\n    this.pattern = /^\\/api\\/v31\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service31(config).handle(req, res)).listen(0x1f90 + 31);\n```\n\nScript 32:\n\n```js\n// Step 32: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-32.json' assert { type: 'json' };\n\nclass Service32 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-32` });\n    this.pattern = /^\\/api\\/v32\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service32(config).handle(req, res)).listen(0x1f90 + 32);\n```\n\nScript 33:\n\n```js\n// Step 33: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-33.json' assert { type: 'json' };\n\nclass Service33 extends BaseService {\n  #retries = 4;\n  constructor(options = {}) {\n    super({ ...options, name: `service-33` });\n    this.pattern = /^\\/api\\/v33\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service33(config).handle(req, res)).listen(0x1f90 + 33);\n```\n\nScript 34:\n\n```js\n// Step 34: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-34.json' assert { type: 'json' };\n\nclass Service34 extends BaseService {\n  #retries = 5;\n  constructor(options = {}) {\n    super({ ...options, name: `service-34` });\n    this.pattern = /^\\/api\\/v34\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service34(config).handle(req, res)).listen(0x1f90 + 34);\n```\n\nScript 35:\n\n```js\n// Step 35: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-35.json' assert { type: 'json' };\n\nclass Service35 extends BaseService {\n  #retries = 1;\n  constructor(options = {}) {\n    super({ ...options, name: `service-35` });\n    this.pattern = /^\\/api\\/v35\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service35(config).handle(req, res)).listen(0x1f90 + 35);\n```\n\nScript 36:\n\n```js\n// Step 36: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-36.json' assert { type: 'json' };\n\nclass Service36 extends BaseService {\n  #retries = 2;\n  constructor(options = {}) {\n    super({ ...options, name: `service-36` });\n    this.pattern = /^\\/api\\/v36\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service36(config).handle(req, res)).listen(0x1f90 + 36);\n```\n\nScript 37:\n\n```js\n// Step 37: wire the service container\nconst { createServer } = require('node:http');\nimport config from './config/app-37.json' assert { type: 'json' };\n\nclass Service37 extends BaseService {\n  #retries = 3;\n  constructor(options = {}) {\n    super({ ...options, name: `service-37` });\n    this.pattern = /^\\/api\\/v37\\/(\\w+)$/i;\n  }\n\n  async handle(request, response) {\n    const [, resource] = request.url.match(this.pattern) ?? [];\n    if (!resource) return response.writeHead(404).end();\n    const rows = await this.db.query('SELECT * FROM items WHERE id = $1', [resource]);\n    response.setHeader('Content-Type', 'application/json');\n    return response.end(JSON.stringify(rows.map((row) => ({ ...row, at: Date.now() / 1e3 }))));\n  }\n}\n\nexport default createServer((req, res) => new Service37(config).handle(req, res)).listen(0x1f90 + 37);\n```\n\nLoader 0:\n\n```python\nimport os\nfrom pathlib import Path\n\nclass Loader0:\n    \"\"\"Reads the settings of stage 0.\"\"\"\n    def load(self, name: str = \"app\") -> dict:\n        path = Path(os.environ.get(\"CONF_DIR\", \"/etc\")) / f\"{name}-0.toml\"\n        return {\"path\": str(path), \"exists\": path.exists(), \"size\": 0 * 1024}\n```\n\nLoader 1:\n\n```python\nimport os\nfrom pathlib import Path\n\nclass Loader1:\n    \"\"\"Reads the settings of stage 1.\"\"\"\n    def load(self, name: str = \"app\") -> dict:\n        path = Path(os.environ.get(\"CONF_DIR\", \"/etc\")) / f\"{name}-1.toml\"\n        return {\"path\": str(path), \"exists\": path.exists(), \"size\": 1 * 1024}\n```\n\nLoader 2:\n\n```python\nimport os\nfrom pathlib import Path\n\nclass Loader2:\n    \"\"\"Reads the settings of stage 2.\"\"\"\n    def load(self, name: str = \"app\") -> dict:\n        path = Path(os.environ.get(\"CONF_DIR\", \"/etc\")) / f\"{name}-2.toml\"\n        return {\"path\": str(path), \"exists\": path.exists(), \"size\": 2 * 1024}\n```\n\nLoader 3:\n\n```python\nimport os\nfrom pathlib import Path\n\nclass Loader3:\n    \"\"\"Reads the settings of stage 3.\"\"\"\n    def load(self, name: str = \"app\") -> dict:\n        path = Path(os.environ.get(\"CONF_DIR\", \"/etc\")) / f\"{name}-3.toml\"\n        return {\"path\": str(path), \"exists\": path.exists(), \"size\": 3 * 1024}\n```\n\nLoader 4:\n\n```python\nimport os\nfrom pathlib import Path\n\nclass Loader4:\n    \"\"\"Reads the settings of stage 4.\"\"\"\n    def load(self, name: str = \"app\") -> dict:\n        path = Path(os.environ.get(\"CONF_DIR\", \"/etc\")) / f\"{name}-4.toml\"\n        return {\"path\": str(path), \"exists\": path.exists(), \"size\": 4 * 1024}\n```\n\nA C++ helper:\n\n```cpp\n#include <iostream>\nint main() { std::cout << \"hello\" << std::endl; return 0; }\n```\n",
+        "depth": 0,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "is_pinned": true,
+          "flag_weight": 0,
+          "total_votes": 881
+        },
+        "title": "Hive HardFork 28 Jump Starter Kit",
+        "author": "gtg",
+        "payout": 97.224,
+        "created": "2025-11-18T14:55:24",
+        "reblogs": 35,
+        "replies": [
+          "hivebuzz/notify-1763519798",
+          "guruvaj/re-gtg-20251119t104955326z",
+          "alessandrawhite/re-gtg-20251119t72346123z",
+          "gabrielatravels/re-gtg-t5ysm3",
+          "aftabirshad/t5yv0g",
+          "themyscira/re-gtg-t5yv6t",
+          "curamax/re-gtg-t5z0h8",
+          "nonameslefttouse/re-gtg-t5z9r9",
+          "miosha/re-gtg-1763600282114",
+          "hakeke/t60tob",
+          "smooth/t61hxf",
+          "hivebuzz/notify-1763955283",
+          "bilpcoinbpc/t6gd9w",
+          "bpcvoter1/t6ywuc",
+          "bpcvoter1/t7hivz"
+        ],
+        "updated": "2025-11-18T18:31:48",
+        "category": "hive-160391",
+        "children": 34,
+        "permlink": "hive-hardfork-28-jump-starter-kit",
+        "community": "hive-160391",
+        "payout_at": "2025-11-25T14:55:24",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "mod",
+        "net_rshares": 623866785470150,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "smooth",
+            "rshares": 31212402036251
+          },
+          {
+            "voter": "blocktrades",
+            "rshares": 67383026498110
+          },
+          {
+            "voter": "abit",
+            "rshares": 25111593756253
+          },
+          {
+            "voter": "adm",
+            "rshares": 21486549249334
+          },
+          {
+            "voter": "gandalf",
+            "rshares": 5149449887
+          },
+          {
+            "voter": "guest4test",
+            "rshares": 0
+          }
+        ],
+        "author_title": "Wizard",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "hive.blog/0.9",
+          "tags": [
+            "hivepressure",
+            "dev",
+            "witness-category",
+            "hive",
+            "doc",
+            "faq"
+          ],
+          "image": [
+            "youtu-vlW9lDE3DuI"
+          ],
+          "author": "gandalf",
+          "format": "markdown+html",
+          "summary": ""
+        },
+        "community_title": "Blockchain Wizardry",
+        "author_reputation": 76.01,
+        "author_payout_value": "48.634 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "48.590 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      "alessandrawhite/re-gtg-20251119t72346123z": {
+        "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit#@alessandrawhite/re-gtg-20251119t72346123z",
+        "body": "Oh, @gtg…maybe *one* day! ",
+        "depth": 1,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "RE: Hive HardFork 28 Jump Starter Kit",
+        "author": "alessandrawhite",
+        "payout": 0.091,
+        "created": "2025-11-19T06:23:45",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2025-11-19T06:23:45",
+        "category": "hive-160391",
+        "children": 0,
+        "permlink": "re-gtg-20251119t72346123z",
+        "community": "hive-160391",
+        "payout_at": "2025-11-26T06:23:45",
+        "blacklists": [],
+        "is_paidout": true,
+        "author_role": "guest",
+        "net_rshares": 605453431140,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "gtg",
+            "rshares": 603723366587
+          },
+          {
+            "voter": "justinw",
+            "rshares": 1730064553
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "ecency/3.3.5-mobile",
+          "tags": [
+            "hive-160391",
+            "hivepressure",
+            "dev",
+            "witness-category",
+            "hive",
+            "doc",
+            "faq"
+          ],
+          "type": "comment",
+          "links": [],
+          "format": "markdown+html"
+        },
+        "parent_author": "gtg",
+        "community_title": "Blockchain Wizardry",
+        "parent_permlink": "hive-hardfork-28-jump-starter-kit",
+        "author_reputation": 71.04,
+        "author_payout_value": "0.046 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.045 HBD",
+        "pending_payout_value": "0.000 HBD"
+      }
+    },
+    "id": 1
+  },
+  "responseStatus": 200,
+  "responseContentType": "application/json"
+}

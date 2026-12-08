@@ -9,10 +9,11 @@ import {
     type CodeHighlighter,
     getSyntaxHighlighter,
     loadSyntaxHighlighter,
+    warmUpGrammar,
     warmUpSyntaxHighlighter
 } from './syntax-highlight/SyntaxHighlighterLoader';
 import {HIGHLIGHT_LANGUAGES, MAIN_THREAD_COSTLY_LANGUAGES} from './syntax-highlight/SyntaxHighlightLanguages';
-import {SyntaxHighlightPlugin, containsHighlightableCode} from './SyntaxHighlightPlugin';
+import {SyntaxHighlightPlugin, containsHighlightableCode, highlightableCodeIn} from './SyntaxHighlightPlugin';
 
 const XSS_PAYLOAD_DIR = path.join(__dirname, '../../../../test-data/xss-payloads');
 
@@ -484,6 +485,13 @@ describe('SyntaxHighlightPlugin', () => {
             expect(await loadSyntaxHighlighter(['cobol'])).to.equal(false);
             expect(getSyntaxHighlighter()?.hasLanguage('cobol')).to.equal(false);
             expect(() => warmUpSyntaxHighlighter(['cobol'])).to.not.throw();
+            expect(() => warmUpGrammar('cobol', ['x'], Infinity)).to.not.throw();
+        });
+
+        it('warms a grammar up on given code for about its time limit, at most', () => {
+            const startedAt = performance.now();
+            warmUpGrammar('python', ['x = 1\n'.repeat(5000)], 5);
+            expect(performance.now() - startedAt).to.be.below(100);
         });
 
         it('loads a grammar for every highlighted language, the costly ones included', () => {
@@ -505,6 +513,24 @@ describe('SyntaxHighlightPlugin', () => {
             expect(containsHighlightableCode(block('cobol', 'x'))).to.equal(false);
             expect(containsHighlightableCode(block('js', 'x'.repeat(16 * 1024 + 1)))).to.equal(false);
             expect(containsHighlightableCode(block('js', '<b>x</b>'))).to.equal(false);
+        });
+    });
+
+    describe('highlightableCodeIn', () => {
+        it('gives the decoded sources of the highlightable blocks by language, in their order', () => {
+            const html = [
+                block('js', 'a &lt; b'),
+                block('python', 'x = 1'),
+                block('cobol', 'DISPLAY X'),
+                '<pre><code>untagged</code></pre>',
+                block('javascript', 'c &amp;&amp; d'),
+                block('js', 'x'.repeat(16 * 1024 + 1))
+            ].join('');
+            expect([...highlightableCodeIn(html)]).to.deep.equal([
+                ['javascript', ['a < b', 'c && d']],
+                ['python', ['x = 1']]
+            ]);
+            expect(highlightableCodeIn('<p>no code</p>').size).to.equal(0);
         });
     });
 

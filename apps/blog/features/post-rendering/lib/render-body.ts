@@ -1,9 +1,9 @@
 import {
   getSyntaxHighlighter,
-  highlightLanguagesIn,
+  highlightableCodeIn,
   loadSyntaxHighlighter,
   MAIN_THREAD_COSTLY_LANGUAGES,
-  warmUpSyntaxHighlighter,
+  warmUpGrammar,
   type DefaultRenderer
 } from '@hive/renderer';
 import { getRenderer, getPreviewRenderer } from './renderer';
@@ -23,7 +23,7 @@ export interface RenderBodyOptions {
 }
 
 export { highlightPlainCodeBlocks, withSyntaxHighlightBudget } from './renderer';
-export { getBrowserHighlightBudget } from './browser-highlight-budget';
+export { highlightWithinBrowserBudget } from './browser-highlight-budget';
 
 let previewRenderer: { key: string; renderer: DefaultRenderer } | undefined;
 
@@ -46,9 +46,17 @@ export function renderBody(
   return deferTwitchIframes(insertFacadeThumbnails(html, { prioritizeLeading: mainPost, proxyAuthToken }));
 }
 
-/** The languages of the code blocks of `html` the browser highlights: not the costly ones. */
-function browserHighlightLanguagesIn(html: string): string[] {
-  return highlightLanguagesIn(html).filter((lang) => !MAIN_THREAD_COSTLY_LANGUAGES.has(lang));
+/**
+ * A grammar's warm-up (see prepareSyntaxHighlighter) takes a task of its own, of about this much
+ * time, within 100 ms of the main thread.
+ */
+const GRAMMAR_WARM_UP_MILLISECONDS = 50;
+
+/** The sources of the code blocks of `html` the browser highlights, by language: not the costly ones. */
+function browserHighlightableCodeIn(html: string): Map<string, string[]> {
+  const sources = highlightableCodeIn(html);
+  for (const lang of MAIN_THREAD_COSTLY_LANGUAGES) sources.delete(lang);
+  return sources;
 }
 
 /**
@@ -57,26 +65,26 @@ function browserHighlightLanguagesIn(html: string): string[] {
  */
 export function awaitsSyntaxHighlighter(html: string): boolean {
   const highlighter = getSyntaxHighlighter();
-  return browserHighlightLanguagesIn(html).some((lang) => !highlighter?.hasLanguage(lang));
+  return [...browserHighlightableCodeIn(html).keys()].some((lang) => !highlighter?.hasLanguage(lang));
 }
 
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
  * Loads the syntax highlighter, then the grammar each language of the code blocks of `html` (from
- * renderBody) needs and compiles it, each step in a task of its own, so that no step blocks the
- * main thread for long and a render highlighting them spends its budget on highlighting, not on a
- * grammar's one-time load and compilation. Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES)
- * or one whose grammar fails to load (logged) stay plain. Resolves false when the highlighter
- * itself failed to load.
+ * renderBody) needs, and warms it up on those blocks, each step in a task of its own, so that no
+ * step blocks the main thread for long and a render highlighting them spends its budget on
+ * highlighting, not on a grammar's one-time load and the compilation of the rules the blocks use.
+ * Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES) or one whose grammar fails to load
+ * (logged) stay plain. Resolves false when the highlighter itself failed to load.
  */
 export async function prepareSyntaxHighlighter(html: string): Promise<boolean> {
   if (!(await loadSyntaxHighlighter([]))) return false;
-  for (const lang of browserHighlightLanguagesIn(html)) {
+  for (const [lang, sources] of browserHighlightableCodeIn(html)) {
     await nextTask();
     if (!(await loadSyntaxHighlighter([lang]))) continue;
     await nextTask();
-    warmUpSyntaxHighlighter([lang]);
+    warmUpGrammar(lang, sources, GRAMMAR_WARM_UP_MILLISECONDS);
   }
   return true;
 }

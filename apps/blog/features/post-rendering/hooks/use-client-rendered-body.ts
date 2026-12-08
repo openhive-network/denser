@@ -19,11 +19,51 @@ async function loadRenderBody(): Promise<RenderBodyModule> {
   return renderBodyModule;
 }
 
+/** HTML a render highlighted code in, and whether it left blocks plain a later task may highlight. */
+interface HighlightedHtml {
+  html: string;
+  unfinished: boolean;
+}
+
+/**
+ * At most this many passes over one body after its render: 40 tasks of 50 ms are a page's 2 s of
+ * highlighting (browser-highlight-budget). It also ends the passes of the editor preview, which
+ * has no page time to run out of.
+ */
+const MAX_HIGHLIGHT_PASSES = 40;
+
+/**
+ * `rendered`'s HTML, its code blocks left plain for lack of time highlighted afterwards: a pass at
+ * a time, each in a task of its own, while the last one left such blocks (see
+ * highlightWithinBrowserBudget), at most MAX_HIGHLIGHT_PASSES times.
+ */
+function useRemainingCodeHighlight(rendered: HighlightedHtml | undefined, preview: boolean): string | undefined {
+  const [pass, setPass] = useState<{ of: HighlightedHtml; highlighted: HighlightedHtml; count: number }>();
+  const current = pass?.of === rendered ? pass : undefined;
+  const latest = current?.highlighted ?? rendered;
+  const count = current?.count ?? 0;
+
+  useEffect(() => {
+    if (!rendered || !latest?.unfinished || count >= MAX_HIGHLIGHT_PASSES || !renderBodyModule) return;
+    const { highlightPlainCodeBlocks, highlightWithinBrowserBudget } = renderBodyModule;
+    const timer = setTimeout(() => {
+      const { result, unfinished } = highlightWithinBrowserBudget(preview, (budget) =>
+        highlightPlainCodeBlocks(latest.html, budget)
+      );
+      setPass({ of: rendered, highlighted: { html: result, unfinished }, count: count + 1 });
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [rendered, latest, count, preview]);
+
+  return latest?.html;
+}
+
 /**
  * Renders `body` in the browser, for bodies the server didn't render (edits, replies just posted,
  * previews). Returns undefined until the renderer has loaded, or when there is no body. Code
  * blocks are plain until the syntax highlighter has loaded, then the body is rendered again,
- * highlighting within the page's budget (getBrowserHighlightBudget): blocks past it stay plain.
+ * highlighting within the browser's budget (highlightWithinBrowserBudget), and the blocks it left
+ * plain for lack of time are highlighted in later tasks while the page has time left.
  *
  * @param preview - the editor's preview of the reader's own text: highlighted within a budget of its own each render
  */
@@ -51,17 +91,20 @@ export function useClientRenderedBody(
   const { t } = useTranslation('common_blog');
   const renderFailedHtml = `<p><em>${escapeHtmlText(t('post_content.body.render_failed'))}</em></p>`;
 
-  const html = useMemo(() => {
+  const rendered = useMemo((): HighlightedHtml | undefined => {
     if (!body || !loaded || !renderBodyModule) return undefined;
-    const { renderBody, withSyntaxHighlightBudget, getBrowserHighlightBudget } = renderBodyModule;
+    const { renderBody, withSyntaxHighlightBudget, highlightWithinBrowserBudget } = renderBodyModule;
     try {
-      return withSyntaxHighlightBudget(getBrowserHighlightBudget(preview), () =>
-        renderBody(body, { author, permlink, mainPost, communityDescription, proxyAuthToken })
+      const { result, unfinished } = highlightWithinBrowserBudget(preview, (budget) =>
+        withSyntaxHighlightBudget(budget, () =>
+          renderBody(body, { author, permlink, mainPost, communityDescription, proxyAuthToken })
+        )
       );
+      return { html: result, unfinished };
     } catch (error) {
       // The renderer throws on some input; one body must not take the whole page down with it.
       logger.error(error, 'Failed to render the body of @%s/%s', author, permlink ?? '');
-      return renderFailedHtml;
+      return { html: renderFailedHtml, unfinished: false };
     }
     // highlighterLoads: render again once the highlighter has loaded
   }, [
@@ -76,26 +119,32 @@ export function useClientRenderedBody(
     renderFailedHtml,
     preview
   ]);
-  const awaitsHighlighter = useMemo(() => Boolean(html && renderBodyModule?.awaitsSyntaxHighlighter(html)), [html]);
+  const html = useRemainingCodeHighlight(rendered, preview);
+  const renderedHtml = rendered?.html;
+  const awaitsHighlighter = useMemo(
+    () => Boolean(renderedHtml && renderBodyModule?.awaitsSyntaxHighlighter(renderedHtml)),
+    [renderedHtml]
+  );
 
   useEffect(() => {
-    if (!awaitsHighlighter || !html || !renderBodyModule) return;
+    if (!awaitsHighlighter || !renderedHtml || !renderBodyModule) return;
     let active = true;
-    renderBodyModule.prepareSyntaxHighlighter(html).then((ready) => {
+    renderBodyModule.prepareSyntaxHighlighter(renderedHtml).then((ready) => {
       if (active && ready) setHighlighterLoads((count) => count + 1);
     });
     return () => {
       active = false;
     };
-  }, [awaitsHighlighter, html]);
+  }, [awaitsHighlighter, renderedHtml]);
 
   return html;
 }
 
 /**
  * `html` the server rendered with code blocks left plain (`deferred`), those blocks highlighted
- * here once the highlighter has loaded, within the page's budget (getBrowserHighlightBudget); the
- * blocks the server highlighted are kept as they are. Until then, and when not `deferred`, `html`.
+ * here once the highlighter has loaded, within the browser's budget (highlightWithinBrowserBudget),
+ * in as many tasks as that takes while the page has time left; the blocks the server highlighted
+ * are kept as they are. Until then, and when not `deferred`, `html`.
  */
 export function useDeferredCodeHighlight(html: string | undefined, deferred: boolean): string | undefined {
   const [highlighterLoaded, setHighlighterLoaded] = useState(false);
@@ -114,9 +163,11 @@ export function useDeferredCodeHighlight(html: string | undefined, deferred: boo
     };
   }, [html, deferred, highlighterLoaded]);
 
-  return useMemo(() => {
-    if (!html || !deferred || !highlighterLoaded || !renderBodyModule) return html;
-    const { highlightPlainCodeBlocks, getBrowserHighlightBudget } = renderBodyModule;
-    return highlightPlainCodeBlocks(html, getBrowserHighlightBudget(false));
+  const highlighted = useMemo((): HighlightedHtml | undefined => {
+    if (!html || !deferred || !highlighterLoaded || !renderBodyModule) return undefined;
+    const { highlightPlainCodeBlocks, highlightWithinBrowserBudget } = renderBodyModule;
+    const { result, unfinished } = highlightWithinBrowserBudget(false, (budget) => highlightPlainCodeBlocks(html, budget));
+    return { html: result, unfinished };
   }, [html, deferred, highlighterLoaded]);
+  return useRemainingCodeHighlight(highlighted, false) ?? html;
 }

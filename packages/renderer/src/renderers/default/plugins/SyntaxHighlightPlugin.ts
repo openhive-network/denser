@@ -138,16 +138,22 @@ export function containsHighlightableCode(html: string): boolean {
     return false;
 }
 
-/** The languages (Shiki names) of the blocks in rendered `html` SyntaxHighlightPlugin would highlight. */
-export function highlightLanguagesIn(html: string): string[] {
-    if (!html.includes(BLOCK_MARKER)) return [];
-    const langs = new Set<string>();
+/**
+ * The sources of the blocks in rendered `html` SyntaxHighlightPlugin would highlight, decoded, in
+ * their order, by language (a Shiki name).
+ */
+export function highlightableCodeIn(html: string): Map<string, string[]> {
+    const sources = new Map<string, string[]>();
+    if (!html.includes(BLOCK_MARKER)) return sources;
     const pattern = blockPattern();
     for (let match = pattern.exec(html); match; match = pattern.exec(html)) {
         const block = toHighlightableBlock(match[1], match[2]);
-        if (block) langs.add(block.lang);
+        if (!block) continue;
+        const langSources = sources.get(block.lang);
+        if (langSources) langSources.push(block.code);
+        else sources.set(block.lang, [block.code]);
     }
-    return [...langs];
+    return sources;
 }
 
 /**

@@ -1,0 +1,9 @@
+{
+  "testName": "syntaxHighlightDeferredJs",
+  "base": "syntaxHighlightBudget",
+  "overlayFiles": [
+    "0003-bridge.get_post.json",
+    "0004-bridge.get_discussion.json"
+  ],
+  "note": "syntaxHighlightBudget with gtg's HF28 post body replaced by 40 one-line bash blocks, 38 multi-line js blocks, 5 python blocks and a C++ block: the server's page budget (40 blocks) highlights the bash blocks and leaves the js, python and C++ blocks plain for the browser, which highlights the js and python ones and keeps C++ plain."
+}
