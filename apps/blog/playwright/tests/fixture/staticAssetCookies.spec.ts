@@ -1,6 +1,6 @@
 import type { APIResponse } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
-import { BASELINE_SECURITY_HEADERS, baselineHeadersOf, nonceOf } from '../support/csp';
+import { BASELINE_SECURITY_HEADERS, HB_AUTH_WORKER_CSP, baselineHeadersOf, nonceOf } from '../support/csp';
 
 /**
  * Static asset and page responses carry no cookies.
@@ -10,7 +10,7 @@ import { BASELINE_SECURITY_HEADERS, baselineHeadersOf, nonceOf } from '../suppor
  * comes from /api/auth/challenge (loginChallenge.spec.ts). proxy.ts's matcher
  * leaves /_next/static, /_next/image and public files out of the middleware.
  * Those carry only the baseline security headers next.config.js sets on every
- * path. Pages, including the .html ones and account pages whose names end in
+ * path (hb-auth's worker with a CSP of its own, which lets it run WebAssembly). Pages, including the .html ones and account pages whose names end in
  * what looks like an extension, still get the middleware's CSP.
  *
  * Each request is made from a fresh context: one that kept a response's cookies
@@ -55,7 +55,11 @@ test.describe('Static assets and pages — no cookies', () => {
       const asset = await get(path);
       expect(asset.status, path).toBe(200);
       expect(asset.cookies, path).toEqual([]);
-      expect(baselineHeadersOf(asset.headers), path).toEqual(BASELINE_SECURITY_HEADERS);
+      expect(baselineHeadersOf(asset.headers), path).toEqual(
+        path === '/auth/worker.js'
+          ? { ...BASELINE_SECURITY_HEADERS, 'content-security-policy': HB_AUTH_WORKER_CSP }
+          : BASELINE_SECURITY_HEADERS
+      );
     }
   });
 
