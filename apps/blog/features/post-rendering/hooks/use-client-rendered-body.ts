@@ -33,9 +33,9 @@ interface HighlightedHtml {
 const MAX_HIGHLIGHT_PASSES = 40;
 
 /**
- * `rendered`'s HTML, its code blocks left plain for lack of time highlighted afterwards: a pass at
- * a time, each in a task of its own, while the last one left such blocks (see
- * highlightWithinBrowserBudget), at most MAX_HIGHLIGHT_PASSES times.
+ * `rendered`'s HTML, its code blocks left plain for lack of the task's budget highlighted
+ * afterwards: a pass at a time, each in a task of its own, while the last one left such blocks
+ * (see highlightWithinBrowserBudget), at most MAX_HIGHLIGHT_PASSES times.
  */
 function useRemainingCodeHighlight(rendered: HighlightedHtml | undefined, preview: boolean): string | undefined {
   const [pass, setPass] = useState<{ of: HighlightedHtml; highlighted: HighlightedHtml; count: number }>();
@@ -63,7 +63,7 @@ function useRemainingCodeHighlight(rendered: HighlightedHtml | undefined, previe
  * previews). Returns undefined until the renderer has loaded, or when there is no body. Code
  * blocks are plain until the syntax highlighter has loaded, then the body is rendered again,
  * highlighting within the browser's budget (highlightWithinBrowserBudget), and the blocks it left
- * plain for lack of time are highlighted in later tasks while the page has time left.
+ * plain for lack of the task's budget are highlighted in later tasks while the page has time left.
  *
  * @param preview - the editor's preview of the reader's own text: highlighted within a budget of its own each render
  */

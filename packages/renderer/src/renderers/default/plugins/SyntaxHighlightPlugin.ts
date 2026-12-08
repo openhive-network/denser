@@ -30,6 +30,12 @@ const MAX_CACHED_BLOCKS = 512;
 /** Total size of the cache's keys (sources) and values (highlighted HTML), in UTF-16 code units. */
 const MAX_CACHED_CODE_UNITS = 8 * 1024 * 1024;
 
+/**
+ * How many blocks whose highlighting outran all of a budget's time are remembered, so that a
+ * budget with no more time than that skips them (see SyntaxHighlightPlugin).
+ */
+const MAX_OUTRUN_BLOCKS = 64;
+
 const BLOCK_MARKER = '<pre><code class="language-';
 
 /**
@@ -167,7 +173,12 @@ export function highlightableCodeIn(html: string): Map<string, string[]> {
  * budget, checked before each block and between the lines of one: the one given to withBudget,
  * otherwise a time per postProcess call. A block it refuses, or whose time runs out, stays plain.
  * A block served from the cache takes no time: once highlighted, it stays so while its blocks and
- * bytes fit.
+ * bytes fit (always, with a budget that does not limit cached blocks).
+ *
+ * A block whose time runs out though it was taken with all of its budget's time (the first block
+ * the budget highlights) is remembered with that time: a later budget with no more time left skips
+ * it, taking nothing and counting it nowhere, so it no longer spends the time of the blocks after
+ * it. One with more time tries it again.
  */
 export class SyntaxHighlightPlugin implements RendererPlugin {
     public name = 'syntax-highlight-plugin';
@@ -175,6 +186,9 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
     private readonly cache = new HighlightCache(MAX_CACHED_BLOCKS, MAX_CACHED_CODE_UNITS);
 
     private budget: HighlightBudget | undefined;
+
+    /** Blocks (by cache key) whose time ran out with all of a budget's time: that time, in milliseconds. */
+    private readonly outrun = new Map<string, number>();
 
     /** @param getHighlighter - the highlighter to use, undefined while it is not loaded */
     public constructor(private readonly getHighlighter: () => CodeHighlighter | undefined = getSyntaxHighlighter) {}
@@ -188,18 +202,15 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         return html.replace(blockPattern(), (block: string, fenceLanguage: string, encodedCode: string) => {
             const highlightable = toHighlightableBlock(fenceLanguage, encodedCode);
             if (!highlightable || !highlighter.hasLanguage(highlightable.lang)) return block;
-            const cached = this.cache.get(highlightable.lang, highlightable.code);
-            if (cached === null) return block;
-            if (cached !== undefined) return budget.takeHighlighted(highlightable.utf8Bytes) ? cached : block;
-            if (!budget.take(highlightable.utf8Bytes)) return block;
-            return this.highlight(highlighter, highlightable, budget) || block;
+            return this.serveOrHighlight(highlighter, highlightable, budget) || block;
         });
     };
 
     /**
      * Runs `render`, taking every block this plugin highlights meanwhile from `budget`. A block
-     * served highlighted from the cache counts against its blocks and bytes too, but not its time,
-     * which it does not take: so a block once highlighted stays so after the time is spent. `render`
+     * served highlighted from the cache counts against its blocks and bytes too (unless the budget
+     * does not limit cached blocks), but not its time, which it does not take: so a block once
+     * highlighted stays so after the time is spent. `render`
      * must be synchronous, so no other render on this shared instance can run while the budget
      * applies.
      */
@@ -213,7 +224,23 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         }
     }
 
-    private highlight(highlighter: CodeHighlighter, block: CodeBlock, budget: HighlightBudget): string | null {
+    /** The block's highlighted HTML, from the cache or highlighted within `budget`; null when it stays plain. */
+    private serveOrHighlight(highlighter: CodeHighlighter, block: CodeBlock, budget: HighlightBudget): string | null {
+        const {lang, code, utf8Bytes} = block;
+        const cached = this.cache.get(lang, code);
+        if (cached !== undefined) return cached !== null && budget.takeHighlighted(utf8Bytes) ? cached : null;
+        const outrunKey = `${lang}\n${code}`;
+        if ((this.outrun.get(outrunKey) ?? -Infinity) >= budget.millisecondsLeft()) return null;
+        const freshMilliseconds = budget.isUnspent() ? budget.millisecondsLeft() : undefined;
+        if (!budget.take(utf8Bytes)) return null;
+        const highlighted = this.highlight(highlighter, block, budget);
+        if (highlighted !== undefined) return highlighted;
+        if (freshMilliseconds !== undefined) this.recordOutrun(outrunKey, freshMilliseconds);
+        return null;
+    }
+
+    /** The block's highlighted HTML, null when it stays plain, undefined when its time ran out. */
+    private highlight(highlighter: CodeHighlighter, block: CodeBlock, budget: HighlightBudget): string | null | undefined {
         const {lang, code} = block;
         let highlighted: string | null;
         try {
@@ -224,7 +251,7 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
             // Not cached: with more time left, a later render may highlight it.
             if (sanitized === undefined) {
                 budget.recordTimedOut();
-                return null;
+                return undefined;
             }
             highlighted = withinGrowthLimit(sanitized, code) ? sanitized : null;
         } catch (err) {
@@ -233,5 +260,12 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         }
         this.cache.set(lang, code, highlighted);
         return highlighted;
+    }
+
+    private recordOutrun(key: string, milliseconds: number): void {
+        this.outrun.delete(key);
+        this.outrun.set(key, milliseconds);
+        const oldest = this.outrun.keys().next().value;
+        if (this.outrun.size > MAX_OUTRUN_BLOCKS && oldest !== undefined) this.outrun.delete(oldest);
     }
 }

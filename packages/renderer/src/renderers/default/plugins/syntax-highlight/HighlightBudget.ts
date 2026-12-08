@@ -20,12 +20,15 @@ export class HighlightBudget {
     /**
      * @param maxMilliseconds - the time highlighting may take in total, counted only while spend runs
      * @param clock - the clock the time is read from
+     * @param limitsCachedBlocks - whether blocks served from a cache (takeHighlighted) count against
+     *   the blocks and bytes too; when false, those bound only the blocks highlighted anew
      */
     public constructor(
         maxBlocks: number,
         maxUtf8Bytes: number,
         private readonly maxMilliseconds = Infinity,
-        private readonly clock: Clock = performanceClock
+        private readonly clock: Clock = performanceClock,
+        private readonly limitsCachedBlocks = true
     ) {
         this.blocksLeft = maxBlocks;
         this.utf8BytesLeft = maxUtf8Bytes;
@@ -37,14 +40,24 @@ export class HighlightBudget {
             this.timedOut++;
             return false;
         }
-        return this.takeHighlighted(utf8Bytes);
+        return this.takeBlock(utf8Bytes);
     }
 
     /**
      * Takes one block of `utf8Bytes` that is already highlighted (served from a cache) from the
-     * budget's blocks and bytes, whatever time is left; false, taking nothing, when it does not fit.
+     * budget's blocks and bytes, whatever time is left, unless the budget does not limit such
+     * blocks; false, taking nothing, when it does not fit.
      */
     public takeHighlighted(utf8Bytes: number): boolean {
+        return !this.limitsCachedBlocks || this.takeBlock(utf8Bytes);
+    }
+
+    /** Whether no time has been spent yet: a block taken now has all of the budget's time. */
+    public isUnspent(): boolean {
+        return this.spentMilliseconds === 0 && this.spendingSince === undefined;
+    }
+
+    private takeBlock(utf8Bytes: number): boolean {
         if (this.blocksLeft < 1 || utf8Bytes > this.utf8BytesLeft) {
             this.refused++;
             return false;

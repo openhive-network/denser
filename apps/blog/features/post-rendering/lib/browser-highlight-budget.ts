@@ -5,7 +5,9 @@ import { HighlightBudget } from '@hive/renderer';
  * together: those the server left partly plain, and those rendered here (edits, replies just
  * posted). 50 ms of highlighting keeps the task well within 100 ms of the main thread. Blocks left
  * once it is spent stay plain, until a render in a later task highlights them, as long as the
- * page has highlighting time left.
+ * page has highlighting time left. The blocks and bytes bound only the code highlighted anew:
+ * blocks served from the cache take neither, so a body rendered again keeps every block an
+ * earlier task highlighted.
  */
 const MAX_HIGHLIGHTED_BLOCKS_PER_TASK = 100;
 const MAX_HIGHLIGHTED_UTF8_BYTES_PER_TASK = 512 * 1024;
@@ -51,7 +53,13 @@ function createTask(preview: boolean): TaskHighlightBudget {
     MAX_HIGHLIGHT_MILLISECONDS_PER_TASK,
     MAX_HIGHLIGHT_MILLISECONDS_PER_PAGE - taskPage.spentMilliseconds
   );
-  const budget = new HighlightBudget(MAX_HIGHLIGHTED_BLOCKS_PER_TASK, MAX_HIGHLIGHTED_UTF8_BYTES_PER_TASK, maxMilliseconds);
+  const budget = new HighlightBudget(
+    MAX_HIGHLIGHTED_BLOCKS_PER_TASK,
+    MAX_HIGHLIGHTED_UTF8_BYTES_PER_TASK,
+    maxMilliseconds,
+    undefined,
+    false
+  );
   return { budget, maxMilliseconds, page: taskPage };
 }
 
@@ -76,22 +84,24 @@ function getTask(preview: boolean): TaskHighlightBudget {
   return task;
 }
 
+const leftPlainBlocks = (budget: HighlightBudget): number => budget.timedOutBlocks + budget.refusedBlocks;
+
 const hasPageTimeLeft = (task: TaskHighlightBudget): boolean =>
   !task.page || task.page.spentMilliseconds + spentInTask(task) < MAX_HIGHLIGHT_MILLISECONDS_PER_PAGE;
 
 /**
  * Runs `render`, which highlights code within the budget it is given: the current task's (see
  * getTask), the editor's `preview` with one of its own. `unfinished` when blocks stayed plain
- * because the time ran out, and the page has time left (always, for the preview): a render in a
- * later task may highlight them.
+ * because the task's time, blocks or bytes ran out, and the page has time left (always, for the
+ * preview): a render in a later task, with a budget of its own, may highlight them.
  */
 export function highlightWithinBrowserBudget<T>(
   preview: boolean,
   render: (budget: HighlightBudget) => T
 ): { result: T; unfinished: boolean } {
   const task = getTask(preview);
-  const timedOutBefore = task.budget.timedOutBlocks;
+  const leftPlainBefore = leftPlainBlocks(task.budget);
   const result = render(task.budget);
-  const timedOut = task.budget.timedOutBlocks > timedOutBefore;
-  return { result, unfinished: timedOut && hasPageTimeLeft(task) };
+  const leftPlain = leftPlainBlocks(task.budget) > leftPlainBefore;
+  return { result, unfinished: leftPlain && hasPageTimeLeft(task) };
 }

@@ -427,6 +427,71 @@ describe('SyntaxHighlightPlugin', () => {
             expect(tooFewBytes.refusedBlocks).to.equal(1);
         });
 
+        /**
+         * Renders `html` as the browser's passes do (browser-highlight-budget): each pass in a task
+         * budget of its own, which does not limit cached blocks, again while the last one left
+         * blocks plain for time, blocks or bytes, at most 40 times. The time each pass spent.
+         */
+        const renderInTaskPasses = (plugin: SyntaxHighlightPlugin, clock: FakeClock, html: string) => {
+            const passMilliseconds: number[] = [];
+            let out = html;
+            for (let pass = 0; pass < 40; pass++) {
+                const budget = new HighlightBudget(100, 512 * 1024, 50, () => clock.now, false);
+                const startedAt = clock.now;
+                out = plugin.withBudget(budget, () => plugin.postProcess(out));
+                passMilliseconds.push(clock.now - startedAt);
+                if (budget.timedOutBlocks + budget.refusedBlocks === 0) break;
+            }
+            return {out, passMilliseconds};
+        };
+
+        it('moves on to the blocks after one that outran all of a task budget', () => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
+            const slow = block('js', lines(1000, 'slow'));
+            const ordinary = Array.from({length: 20}, (_, i) => block('js', lines(3, `b${i}x`))).join('');
+            const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, slow + ordinary);
+            expect(countHighlighted(out)).to.equal(20);
+            expect(out.startsWith(slow)).to.equal(true);
+            // The slow block once, then 60 ms of ordinary blocks, the one cut off at 50 ms again.
+            expect(passMilliseconds).to.deep.equal([50, 50, 12]);
+        });
+
+        it('skips a block that outran all of a budget only for budgets with no more time', () => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
+            const slow = block('js', lines(80, 'slow'));
+            const first = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
+            expect(plugin.withBudget(first, () => plugin.postProcess(slow))).to.equal(slow);
+            const same = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
+            const timeBefore = clock.now;
+            expect(plugin.withBudget(same, () => plugin.postProcess(slow))).to.equal(slow);
+            expect(clock.now).to.equal(timeBefore);
+            expect(same.timedOutBlocks + same.refusedBlocks).to.equal(0);
+            const more = new HighlightBudget(Infinity, Infinity, 100, () => clock.now);
+            expect(countHighlighted(plugin.withBudget(more, () => plugin.postProcess(slow)))).to.equal(1);
+        });
+
+        it('keeps trying a block that ran out of time after other blocks had spent the budget', () => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
+            const html = block('js', lines(30, 'a')) + block('js', lines(30, 'b'));
+            const first = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
+            expect(countHighlighted(plugin.withBudget(first, () => plugin.postProcess(html)))).to.equal(1);
+            const later = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
+            expect(countHighlighted(plugin.withBudget(later, () => plugin.postProcess(html)))).to.equal(2);
+        });
+
+        it('highlights 150 short blocks over several tasks and keeps them after a render again', () => {
+            const clock: FakeClock = {now: 0, lineTimeLimits: []};
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 0.1));
+            const html = Array.from({length: 150}, (_, i) => block('js', `const x${i} = ${i};`)).join('');
+            expect(countHighlighted(renderInTaskPasses(plugin, clock, html).out)).to.equal(150);
+            const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, html);
+            expect(countHighlighted(out)).to.equal(150);
+            expect(passMilliseconds).to.deep.equal([0]);
+        });
+
         it('counts only the time spent highlighting, not the time between blocks or renders', () => {
             const {clock, plugin, budget} = setUp(4);
             clock.now += 10_000;
