@@ -19,7 +19,7 @@ export const reuseHiveChain = (): HiveChain | undefined => undefined;
 export const setRpcEndpoint = (_endpoint: string): void => {
   throw new Error(STUB_ERROR_MESSAGE);
 };
-export const setAutoRpcEndpoint = (_endpoint: string): void => {
+export const setAutoRpcEndpoint = (_endpoint: string): boolean => {
   throw new Error(STUB_ERROR_MESSAGE);
 };
 export const setAiEndpoint = (_endpoint: string): void => {

@@ -1,6 +1,11 @@
 import type { IWaxOptionsChain, TWaxExtended, TWaxRestExtended } from '@hiveio/wax';
 import { siteConfig } from '@hive/ui/config/site'; // Maybe move this to package specific only to config
-import { configuredAIDomain } from '@hive/ui/config/public-vars';
+import {
+  configuredAIDomain,
+  configuredAllowedApiNodes,
+  configuredApiSetPreferences
+} from '@hive/ui/config/public-vars';
+import { parseNodeList, preferredNodes, resolveServerApiSetsConfig, toNodeUrl } from '@hive/ui/config/api-sets';
 import { ExtendedNodeApi, ExtendedRestApi } from './extended-hive.chain';
 import { EXTENDED_REST_API_DEFINITION } from './rest-api-definition';
 import { getLogger } from '@hive/ui/lib/logging';
@@ -28,6 +33,29 @@ const isAutoRpcEndpoint = (value: unknown): value is IAutoRpcEndpoint =>
   'node' in value &&
   typeof value.node === 'string';
 
+/**
+ * Whether `node` is one of the operator's API nodes the browser fails over across: the site's API
+ * endpoint, the allowed nodes and the core set's preferences. An automatic pick is kept to those
+ * (DR-006): a public catalog node is used only as the user's explicit choice.
+ */
+const isOperatorApiNode = (node: string): boolean => {
+  const coreConfig = resolveServerApiSetsConfig(
+    {
+      apiEndpoint: siteConfig.endpoint,
+      allowedNodes: configuredAllowedApiNodes,
+      setPreferences: configuredApiSetPreferences
+    },
+    ['core']
+  );
+  const operatorNodes = [
+    siteConfig.endpoint,
+    ...preferredNodes(coreConfig, 'core'),
+    ...parseNodeList(configuredAllowedApiNodes)
+  ].map(toNodeUrl);
+  const url = toNodeUrl(node);
+  return url !== undefined && operatorNodes.includes(url);
+};
+
 const getSessionStorage = (): Storage | undefined =>
   typeof window === 'object' && window.sessionStorage ? window.sessionStorage : undefined;
 
@@ -37,6 +65,11 @@ const getAutoRpcEndpoint = (configuredNode: string): string | undefined => {
   if (!stored) return undefined;
   try {
     const parsed: unknown = JSON.parse(stored);
+    if (isAutoRpcEndpoint(parsed) && !isOperatorApiNode(parsed.node)) {
+      logger.warn('Dropping stored %s %s: not an operator API node', AUTO_RPC_ENDPOINT_KEY, parsed.node);
+      getSessionStorage()?.removeItem(AUTO_RPC_ENDPOINT_KEY);
+      return undefined;
+    }
     // A pick made for another configured node no longer applies once the user chose a node.
     return isAutoRpcEndpoint(parsed) && parsed.replaced === configuredNode ? parsed.node : undefined;
   } catch (err) {
@@ -165,9 +198,15 @@ export const setRpcEndpoint = (newEndpoint: string): void => {
  * Switches API calls to `newEndpoint` for the rest of the browser session, after the configured
  * node failed. The configured node (the user's explicit choice or the site default) stays stored
  * and is used again by the next session; picking the configured node itself drops the switch.
+ * Returns `false`, switching nothing, for a node that is neither the configured node nor one of
+ * the operator's API nodes.
  */
-export const setAutoRpcEndpoint = (newEndpoint: string): void => {
+export const setAutoRpcEndpoint = (newEndpoint: string): boolean => {
   const configuredNode = getStoredRpcEndpoint() || siteConfig.endpoint;
+  if (newEndpoint !== configuredNode && !isOperatorApiNode(newEndpoint)) {
+    logger.warn('Not switching API node to %s: not an operator API node', newEndpoint);
+    return false;
+  }
   logger.warn('Switching API node to %s for this session, replacing %s', newEndpoint, configuredNode);
 
   pointChainAt(newEndpoint);
@@ -184,6 +223,7 @@ export const setAutoRpcEndpoint = (newEndpoint: string): void => {
   if (hiveChain) {
     hiveChain.restApi.endpointUrl = getDefaultClientOptions().restApiEndpoint;
   }
+  return true;
 };
 
 export const setRestApiEndpoint = (newEndpoint: string): void => {

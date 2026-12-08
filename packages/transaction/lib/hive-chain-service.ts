@@ -27,9 +27,12 @@ export class HiveChainService {
     setRpcEndpoint(newEndpoint);
   }
 
-  /** Switches to `newEndpoint` for this browser session only, keeping the user's stored choice. */
-  public setAutoHiveChainEndpoint(newEndpoint: string): void {
-    setAutoRpcEndpoint(newEndpoint);
+  /**
+   * Switches to `newEndpoint` for this browser session only, keeping the user's stored choice;
+   * `false` when it refused a node outside the operator's API nodes.
+   */
+  public setAutoHiveChainEndpoint(newEndpoint: string): boolean {
+    return setAutoRpcEndpoint(newEndpoint);
   }
 
   public async setAiSearchEndpoint(newEndpoint: string) {

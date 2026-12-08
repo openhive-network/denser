@@ -5,8 +5,10 @@ import { NodeHealth } from '../node-health';
 import { JsonRpcApiError } from '../read-client';
 import { ReadTransportError } from '../read-transport';
 import { createApiSetRouting, type IBrowserEndpoints } from './call-routing';
-import { createStaticView, provideApiSetView, type IApiSetsBootstrap } from './router';
+import { createEngineView } from './engine-view';
+import { createStaticView, provideApiSetView, type IApiSetEngine, type IApiSetsBootstrap } from './router';
 import type { TApiSetId } from '@ui/config/api-set-ids';
+import { resolveApiSetsConfig } from '@ui/config/api-sets';
 
 /** The browser's calls routed by API set, as `chain.ts` wires them, against the failover wrapper. */
 
@@ -40,6 +42,7 @@ const setup = (
   const endpoints: IBrowserEndpoints = { apiEndpoint, restApiEndpoint: apiEndpoint };
   const switches: string[] = [];
   const announced: string[] = [];
+  const asked: string[] = [];
   const switchApiNode = (node: string) => {
     switches.push(node);
     endpoints.apiEndpoint = node;
@@ -55,6 +58,7 @@ const setup = (
 
   const makeChain = (node: string): IFakeChain => {
     const answer = (namespace: TNamespace, method: string) => async () => {
+      asked.push(node);
       const outcome = answers[node]?.[namespace] ?? 'ok';
       if (outcome === 'ok') return { node };
       if (outcome === 'api-not-found') {
@@ -94,8 +98,19 @@ const setup = (
     // Retries run at once; a hedge never starts, so a node is asked only after the previous one failed.
     sleep: (ms) => (ms === HEDGE_DELAY_MS ? new Promise<void>(() => undefined) : Promise.resolve())
   });
-  return { chain, routing, switches, announced, endpoints };
+  return { chain, routing, switches, announced, asked, endpoints };
 };
+
+/**
+ * An engine as /healthchecker leaves it once its check ran with the operator's nodes failing: a
+ * public catalog node is the only eligible one of every set; `chosen` is the user's selection.
+ */
+const engineServingOnly = (node: string, chosen: { selection: string }): IApiSetEngine => ({
+  fallbackOrder: () => (chosen.selection === 'auto' ? [node] : [...new Set([chosen.selection, node])]),
+  rankings: () => [{ node, state: 'eligible' }],
+  selection: () => chosen.selection,
+  report: () => true
+});
 
 const ROUTES: IApiSetsBootstrap = {
   routes: { core: [CONFIGURED, LITE_NODE], bridge: [CONFIGURED, LITE_NODE], lite: [CONFIGURED, LITE_NODE] }
@@ -215,6 +230,52 @@ describe('routing the browser calls by API set', () => {
     });
     expect(switches).to.deep.equal([]);
     expect(announced).to.deep.equal([`core ${CHOSEN} -> ${CONFIGURED}`]);
+  });
+
+  describe('with an engine finding only a public node serving, the operator nodes failing', () => {
+    const config = resolveApiSetsConfig({ apiEndpoint: CONFIGURED, allowedNodes: `${CONFIGURED} ${LITE_NODE}` }, [
+      'core',
+      'bridge'
+    ]);
+    const failing: TAnswers = {
+      [CONFIGURED]: { database_api: 'transport' },
+      [LITE_NODE]: { database_api: 'transport' }
+    };
+    const PUBLIC_NODE = CHOSEN;
+
+    it('fails a core call without asking the public node, and switches nothing', async () => {
+      const { chain, routing, switches, asked } = setup(failing, ROUTES);
+      provideApiSetView(() => createEngineView(engineServingOnly(PUBLIC_NODE, { selection: 'auto' }), config));
+
+      expect(await routing.nodesOf('core', [CONFIGURED, LITE_NODE])).to.deep.equal([CONFIGURED, LITE_NODE]);
+      const error = await chain.api.database_api.get_dynamic_global_properties({}).catch((e: unknown) => e);
+      expect(error).to.be.instanceOf(ReadTransportError);
+      expect(asked).to.not.include(PUBLIC_NODE);
+      expect(asked).to.include.members([CONFIGURED, LITE_NODE]);
+      expect(switches).to.deep.equal([]);
+    });
+
+    it('sends the calls of a set to the public node once the user chose it', async () => {
+      const { chain, switches, announced } = setup(failing, ROUTES);
+      provideApiSetView(() =>
+        createEngineView(engineServingOnly(PUBLIC_NODE, { selection: PUBLIC_NODE }), config)
+      );
+
+      expect(await chain.api.database_api.get_dynamic_global_properties({})).to.deep.equal({ node: PUBLIC_NODE });
+      expect(switches).to.deep.equal([]);
+      expect(announced).to.deep.equal([]);
+    });
+
+    it("fails a chosen public node over to the operator's nodes, saying so", async () => {
+      const { chain, switches, announced } = setup({ [PUBLIC_NODE]: { database_api: 'transport' } }, ROUTES);
+      provideApiSetView(() =>
+        createEngineView(engineServingOnly(PUBLIC_NODE, { selection: PUBLIC_NODE }), config)
+      );
+
+      expect(await chain.api.database_api.get_dynamic_global_properties({})).to.deep.equal({ node: CONFIGURED });
+      expect(switches).to.deep.equal([]);
+      expect(announced).to.deep.equal([`core ${PUBLIC_NODE} -> ${CONFIGURED}`]);
+    });
   });
 
   it('pins nothing and switches nothing on the server', async () => {
