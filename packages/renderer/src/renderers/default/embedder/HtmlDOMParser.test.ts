@@ -6,6 +6,20 @@ import 'mocha';
 import {AssetEmbedderOptions} from './AssetEmbedder';
 import {HtmlDOMParser} from './HtmlDOMParser';
 
+const TIMING_RUNS = 3;
+const PULL_COLUMN_SLOWDOWN_LIMIT = 40;
+
+/** The fastest of a few runs, so a run the host delayed does not decide the result. */
+function fastestRunMs(run: () => void): number {
+    let fastest = Infinity;
+    for (let i = 0; i < TIMING_RUNS; i++) {
+        const started = performance.now();
+        run();
+        fastest = Math.min(fastest, performance.now() - started);
+    }
+    return fastest;
+}
+
 describe('HtmlDOMParser', () => {
     const htmlParserOptions: AssetEmbedderOptions = {
         ipfsPrefix: '',
@@ -284,14 +298,22 @@ describe('HtmlDOMParser', () => {
         });
 
         it('stays fast on long runs of pull-left openers with one closing tag', () => {
-            const started = Date.now();
-            // 64 KB nested too deep to render: the column pass still runs on all of it first
-            expect(() => render('<div class="pull-left">'.repeat(2800) + '</div>')).to.throw('Parsing error');
-            const rendered = render(`${'<div class="pull-left">'.repeat(900)}${'x'.repeat(50000)}</div>`);
+            const renderRuns = (className: string) => {
+                const opener = `<div class="${className}">`;
+                // 64 KB nested too deep to render: the column pass still runs on all of it first
+                expect(() => render(opener.repeat(2800) + '</div>')).to.throw('Parsing error');
+                return render(`${opener.repeat(900)}${'x'.repeat(50000)}</div>`);
+            };
+            const rendered = renderRuns('pull-left');
             expect(rendered).to.include('x'.repeat(50000));
             expect(rendered).to.not.include('pull-columns');
-            expect(Date.now() - started).to.be.lessThan(500);
-        });
+            // Timed against the same bodies without the column class, which skip the column pass, so host
+            // load slows both sides. The column pass makes them about 4 times as slow; the cubic pass it
+            // replaced made them over 500 times as slow.
+            const pullTime = fastestRunMs(() => renderRuns('pull-left'));
+            const baselineTime = fastestRunMs(() => renderRuns('plain-left'));
+            expect(pullTime).to.be.lessThan(PULL_COLUMN_SLOWDOWN_LIMIT * baselineTime);
+        }).timeout(30000);
 
         it('refuses elements nested deeper than the limit and renders below it', () => {
             const nested = (levels: number) => '<b>'.repeat(levels) + 'x' + '</b>'.repeat(levels);
