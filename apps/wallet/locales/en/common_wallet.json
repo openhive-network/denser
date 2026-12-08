@@ -479,29 +479,35 @@
       "m2": "The master password can derive all other keys",
       "m3": "Lost keys cannot be recovered",
       "m4": "Never share your private keys",
+      "m5": "Changing the password removes every app and account allowed to post for you. Allow them again afterwards if you still use them.",
       "confirm_security": "I understand and accept these security implications"
     },
     "save_all": "Save All",
     "current_credential": "Current master password or owner key",
     "current_credential_help": "Changing the password replaces your keys, which needs the owner key: enter the master password, which derives it, or the owner private key itself.",
+    "posting_accounts_lose_permission": "These apps and accounts lose their permission to post for you: {{accounts}}",
     "sign_in_notice": "Sign in as @{{username}} to change its keys.",
     "errors": {
       "required_credential": "Enter the current master password or owner key",
       "generate_first": "Generate a new password first",
       "wrong_password": "This master password does not derive the account's key: {{role}}.",
       "not_owner_key": "This private key is not the account's owner key.",
-      "role_not_single_key": "The account has several keys of this kind: {{role}}. The owner key cannot tell which one to replace: enter the master password, or change the keys on the Authorities page."
+      "role_not_single_key": "The account has several keys of this kind: {{role}}. The owner key cannot tell which one to replace: enter the master password, or change the keys on the Authorities page.",
+      "refused_threshold": "The authority of this key has a threshold other than 1: {{role}}. Nothing was signed: change the keys on the Authorities page instead.",
+      "refused_account": "Another account is listed in the authority of this key: {{role}}. Nothing was signed: change the keys on the Authorities page instead.",
+      "refused_other_key": "The authority of this key holds other keys besides the master password's: {{role}}. Nothing was signed: change the keys on the Authorities page instead."
     },
     "confirm": {
       "title": "Change the password?",
-      "replaces_keys": "The owner, active and posting keys of this account will be replaced with the ones the new password derives.",
-      "keep_posting_key": "Keep my current posting key (change only the owner and active keys)",
+      "replaces_keys": "The owner, active, posting and memo keys of this account will be replaced with the ones the new password derives.",
+      "keep_posting_key": "Keep my current posting key (change only the owner, active and memo keys)",
       "proceed": "Change password",
       "cancel": "Cancel"
     },
     "success": {
       "title": "Password changed",
-      "description": "Your master password has been changed."
+      "description": "Your master password has been changed.",
+      "posting_accounts_dropped": "These apps and accounts can no longer post for you: {{accounts}}. Allow them again if you still use them."
     }
   },
   "delegations_page": {

@@ -6,6 +6,7 @@ import {
   credentialKind,
   currentPublicKeys,
   passwordChange,
+  postingAccountsOf,
   roleAuthoritiesOf,
   type ChangedRole,
   type KeyDerivation
@@ -97,14 +98,30 @@ describe('passwordChange', () => {
         active: { old: 'PUB_active_old', new: 'PUB_active_new' },
         posting: { old: 'PUB_posting_old', new: 'PUB_posting_new' }
       },
-      wifs: { owner: 'WIF:PUB_owner_new', active: 'WIF:PUB_active_new', posting: 'WIF:PUB_posting_new' }
+      wifs: { owner: 'WIF:PUB_owner_new', active: 'WIF:PUB_active_new', posting: 'WIF:PUB_posting_new' },
+      memoKey: 'PUB_memo_new'
     });
   });
 
-  it('keeps the posting key when asked to', () => {
+  it('keeps the posting key when asked to, and still sets the new memo key', () => {
     const change = passwordChange('alice', current, 'new', derivation, true);
     assert.deepEqual(Object.keys(change.keys), ['owner', 'active']);
     assert.deepEqual(Object.keys(change.wifs), ['owner', 'active']);
+    assert.equal(change.memoKey, 'PUB_memo_new');
+  });
+});
+
+describe('postingAccountsOf', () => {
+  it('names the accounts allowed to post for a chain account, and none when there are none', () => {
+    const posting = (accounts: string[]) => ({
+      posting: {
+        weight_threshold: 1,
+        account_auths: accounts.map((name): [string, number] => [name, 1]),
+        key_auths: [['PUB_p', 1]] as [string, number][]
+      }
+    });
+    assert.deepEqual(postingAccountsOf(posting(['ecency.app', 'peakd.app'])), ['ecency.app', 'peakd.app']);
+    assert.deepEqual(postingAccountsOf(posting([])), []);
   });
 });
 

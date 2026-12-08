@@ -492,29 +492,35 @@
       "m2": "Dalla master password si possono derivare tutte le altre chiavi",
       "m3": "Le chiavi perse non possono essere recuperate",
       "m4": "Non condividere mai le tue chiavi private",
+      "m5": "Cambiare la password rimuove tutte le app e gli account autorizzati a pubblicare per te. Autorizzali di nuovo dopo, se li usi ancora.",
       "confirm_security": "Ho compreso e accetto queste implicazioni di sicurezza"
     },
     "save_all": "Salva tutto",
     "current_credential": "Password principale attuale o chiave Owner",
     "current_credential_help": "Cambiare la password sostituisce le tue chiavi, il che richiede la chiave Owner: inserisci la password principale, che la deriva, oppure la chiave privata Owner stessa.",
+    "posting_accounts_lose_permission": "Queste app e questi account perdono l'autorizzazione a pubblicare per te: {{accounts}}",
     "sign_in_notice": "Accedi come @{{username}} per cambiarne le chiavi.",
     "errors": {
       "required_credential": "Inserisci la password principale attuale o la chiave Owner",
       "generate_first": "Genera prima una nuova password",
       "wrong_password": "Questa password principale non deriva la chiave dell'account: {{role}}.",
       "not_owner_key": "Questa chiave privata non è la chiave Owner dell'account.",
-      "role_not_single_key": "L'account ha più chiavi di questo tipo: {{role}}. La chiave Owner non può sapere quale sostituire: inserisci la password principale o cambia le chiavi nella pagina Autorità."
+      "role_not_single_key": "L'account ha più chiavi di questo tipo: {{role}}. La chiave Owner non può sapere quale sostituire: inserisci la password principale o cambia le chiavi nella pagina Autorità.",
+      "refused_threshold": "L'autorità di questa chiave ha una soglia diversa da 1: {{role}}. Non è stato firmato nulla: cambia invece le chiavi nella pagina Autorità.",
+      "refused_account": "Un altro account è presente nell'autorità di questa chiave: {{role}}. Non è stato firmato nulla: cambia invece le chiavi nella pagina Autorità.",
+      "refused_other_key": "L'autorità di questa chiave contiene altre chiavi oltre a quella della password principale: {{role}}. Non è stato firmato nulla: cambia invece le chiavi nella pagina Autorità."
     },
     "confirm": {
       "title": "Cambiare la password?",
-      "replaces_keys": "Le chiavi Owner, Active e Posting di questo account verranno sostituite con quelle derivate dalla nuova password.",
-      "keep_posting_key": "Mantieni la mia chiave Posting attuale (cambia solo le chiavi Owner e Active)",
+      "replaces_keys": "Le chiavi Owner, Active, Posting e Memo di questo account verranno sostituite con quelle derivate dalla nuova password.",
+      "keep_posting_key": "Mantieni la mia chiave Posting attuale (cambia solo le chiavi Owner, Active e Memo)",
       "proceed": "Cambia password",
       "cancel": "Annulla"
     },
     "success": {
       "title": "Password cambiata",
-      "description": "La tua password principale è stata cambiata."
+      "description": "La tua password principale è stata cambiata.",
+      "posting_accounts_dropped": "Queste app e questi account non possono più pubblicare per te: {{accounts}}. Autorizzali di nuovo se li usi ancora."
     }
   },
   "delegations_page": {

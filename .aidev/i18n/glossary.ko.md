@@ -69,6 +69,7 @@ markup and plural keys, not their wording.
 | potentially compromised account | 탈취되었을 가능성이 있는 계정 | unreviewed | The hand-kept compromised list (#1793); phishing 피싱, scam 사기. |
 | weight threshold (authority) | 임계값 | unreviewed | As the Authorities page: „임계값: 2”, „임계값은 …까지의 정수” (#1862). |
 | weight (of a key or account in an authority) | 가중치 | unreviewed | „가중치: 1” (#1862). |
+| app allowed to post for you (an account in the posting authority) | 나를 대신해 게시할 수 있는 앱과 계정 | unreviewed | Password change (#1861). |
 
 ## Register
 

@@ -492,29 +492,35 @@
       "m2": "La contraseña maestra permite derivar todas las demás claves",
       "m3": "Las claves perdidas no se pueden recuperar",
       "m4": "Nunca compartas tus claves privadas",
+      "m5": "Al cambiar la contraseña se eliminan todas las aplicaciones y cuentas autorizadas a publicar por ti. Vuelve a autorizarlas después si aún las usas.",
       "confirm_security": "Entiendo y acepto estas implicaciones de seguridad"
     },
     "save_all": "Guardar todo",
     "current_credential": "Contraseña maestra actual o clave de propietario",
     "current_credential_help": "Cambiar la contraseña reemplaza tus claves, lo que necesita la clave de propietario: introduce la contraseña maestra, que la deriva, o la propia clave privada de propietario.",
+    "posting_accounts_lose_permission": "Estas aplicaciones y cuentas pierden su permiso para publicar por ti: {{accounts}}",
     "sign_in_notice": "Inicia sesión como @{{username}} para cambiar sus claves.",
     "errors": {
       "required_credential": "Introduce la contraseña maestra actual o la clave de propietario",
       "generate_first": "Primero genera una nueva contraseña",
       "wrong_password": "Esta contraseña maestra no deriva la clave de la cuenta: {{role}}.",
       "not_owner_key": "Esta clave privada no es la clave de propietario de la cuenta.",
-      "role_not_single_key": "La cuenta tiene varias claves de este tipo: {{role}}. La clave de propietario no puede saber cuál reemplazar: introduce la contraseña maestra o cambia las claves en la página de Autoridades."
+      "role_not_single_key": "La cuenta tiene varias claves de este tipo: {{role}}. La clave de propietario no puede saber cuál reemplazar: introduce la contraseña maestra o cambia las claves en la página de Autoridades.",
+      "refused_threshold": "La autoridad de esta clave tiene un umbral distinto de 1: {{role}}. No se ha firmado nada: cambia las claves en la página de Autoridades.",
+      "refused_account": "Otra cuenta figura en la autoridad de esta clave: {{role}}. No se ha firmado nada: cambia las claves en la página de Autoridades.",
+      "refused_other_key": "La autoridad de esta clave contiene otras claves además de la de la contraseña maestra: {{role}}. No se ha firmado nada: cambia las claves en la página de Autoridades."
     },
     "confirm": {
       "title": "¿Cambiar la contraseña?",
-      "replaces_keys": "Las claves de propietario, activa y de publicación de esta cuenta se reemplazarán por las que deriva la nueva contraseña.",
-      "keep_posting_key": "Conservar mi clave de publicación actual (cambiar solo las claves de propietario y activa)",
+      "replaces_keys": "Las claves de propietario, activa, de publicación y de memo de esta cuenta se reemplazarán por las que deriva la nueva contraseña.",
+      "keep_posting_key": "Conservar mi clave de publicación actual (cambiar solo las claves de propietario, activa y de memo)",
       "proceed": "Cambiar contraseña",
       "cancel": "Cancelar"
     },
     "success": {
       "title": "Contraseña cambiada",
-      "description": "Tu contraseña maestra se ha cambiado."
+      "description": "Tu contraseña maestra se ha cambiado.",
+      "posting_accounts_dropped": "Estas aplicaciones y cuentas ya no pueden publicar por ti: {{accounts}}. Vuelve a autorizarlas si aún las usas."
     }
   },
   "delegations_page": {

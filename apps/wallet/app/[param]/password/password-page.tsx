@@ -25,16 +25,22 @@ import { handleError } from '@ui/lib/handle-error';
 import { Icons } from '@ui/components/icons';
 import { getChain } from '@transaction/lib/chain';
 import { getAccount } from '@transaction/lib/hive-api';
+import { PasswordChangeRefusedError } from '@transaction/lib/password-change';
+import { toast } from '@ui/components/hooks/use-toast';
+import { useLocale } from '@ui/components/locale-context';
+import { formatList } from '@ui/lib/locale-format';
 import { cn } from '@ui/lib/utils';
 import Loading from '@ui/components/loading';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import ChangePasswordConfirmDialog from '@/wallet/components/change-password-confirm-dialog';
+import { usePostingAccounts } from '@/wallet/components/hooks/use-posting-accounts';
 import KeyChangeFollowUp from '@/wallet/components/key-change-follow-up';
 import { isOwnAccount } from '@/wallet/lib/account-keys';
 import {
   CredentialError,
   currentPublicKeys,
   passwordChange,
+  postingAccountsOf,
   roleAuthoritiesOf,
   type ChangedRole,
   type KeyDerivation
@@ -54,6 +60,12 @@ interface KeyDisplay {
   type: 'master' | 'owner' | 'active' | 'posting' | 'memo';
   value: string;
   description: string;
+}
+
+/** The replaced keys, proven by the current credential, and the accounts allowed to post, as read then */
+interface PendingChange {
+  keys: Record<ChangedRole, string>;
+  postingAccounts: string[];
 }
 
 async function waxDerivation(): Promise<KeyDerivation> {
@@ -88,9 +100,12 @@ export default function PasswordPage({ username }: { username: string }) {
 
 function ChangePasswordForm({ username }: { username: string }) {
   const { t } = useTranslation('common_wallet');
+  const { locale } = useLocale();
   const { loginType } = useUserClient().user;
-  // The replaced keys, proven by the current credential, while the change awaits confirmation
-  const [pendingKeys, setPendingKeys] = useState<Record<ChangedRole, string> | null>(null);
+  // While the change awaits confirmation
+  const [pending, setPending] = useState<PendingChange | null>(null);
+  // Shown only: the change drops whatever the API node lists when it is signed
+  const { data: postingAccounts } = usePostingAccounts(username);
   const [isKeyGenerated, setIsKeyGenerated] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -149,7 +164,10 @@ function ChangePasswordForm({ username }: { username: string }) {
     setLoading(true);
     try {
       const [derivation, account] = await Promise.all([waxDerivation(), getAccount(username)]);
-      setPendingKeys(currentPublicKeys(username, data.curr_password, roleAuthoritiesOf(account), derivation));
+      setPending({
+        keys: currentPublicKeys(username, data.curr_password, roleAuthoritiesOf(account), derivation),
+        postingAccounts: postingAccountsOf(account)
+      });
     } catch (error) {
       if (!(error instanceof CredentialError)) {
         handleError(error, { method: 'changePasswordCredential', params: { account: username } });
@@ -165,14 +183,23 @@ function ChangePasswordForm({ username }: { username: string }) {
     }
   }
 
-  async function onConfirm(current: Record<ChangedRole, string>, keepPosting: boolean) {
-    setPendingKeys(null);
+  async function onConfirm({ keys, postingAccounts: dropped }: PendingChange, keepPosting: boolean) {
+    setPending(null);
     setLoading(true);
     try {
-      const change = passwordChange(username, current, generatedPassword, await waxDerivation(), keepPosting);
-      await changePasswordMutation.mutateAsync(change);
+      const change = passwordChange(username, keys, generatedPassword, await waxDerivation(), keepPosting);
+      await changePasswordMutation.mutateAsync({ ...change, droppedPostingAccounts: keepPosting ? [] : dropped });
       form.reset();
     } catch (error) {
+      if (error instanceof PasswordChangeRefusedError) {
+        toast({
+          description: t(`change_password_page.errors.refused_${error.reason}`, {
+            role: t(`permissions.${error.role}_key.name`)
+          }),
+          variant: 'destructive'
+        });
+        return;
+      }
       handleError(error, { method: 'changePassword', params: { account: username, keepPosting } });
     } finally {
       setLoading(false);
@@ -285,6 +312,7 @@ IMPORTANT:
             <li>{t('change_password_page.security_notes.m2')}</li>
             <li>{t('change_password_page.security_notes.m3')}</li>
             <li>{t('change_password_page.security_notes.m4')}</li>
+            <li className="font-semibold">{t('change_password_page.security_notes.m5')}</li>
           </ul>
           <div className="mt-3">
             <FormField
@@ -473,6 +501,13 @@ IMPORTANT:
             />
             <div className="rounded bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200">
               <KeyChangeFollowUp loginType={loginType} />
+              {postingAccounts && postingAccounts.length > 0 ? (
+                <p className="mt-2 break-words font-semibold" data-testid="change-password-posting-accounts">
+                  {t('change_password_page.posting_accounts_lose_permission', {
+                    accounts: formatList(postingAccounts, locale)
+                  })}
+                </p>
+              ) : null}
             </div>
             <Button
               type="submit"
@@ -490,10 +525,11 @@ IMPORTANT:
         </Form>
       </div>
       <ChangePasswordConfirmDialog
-        open={pendingKeys !== null}
+        open={pending !== null}
         loginType={loginType}
-        onConfirm={(keepPosting) => pendingKeys && onConfirm(pendingKeys, keepPosting)}
-        onCancel={() => setPendingKeys(null)}
+        postingAccounts={pending?.postingAccounts ?? []}
+        onConfirm={(keepPosting) => pending && onConfirm(pending, keepPosting)}
+        onCancel={() => setPending(null)}
       />
     </>
   );

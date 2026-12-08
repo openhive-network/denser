@@ -29,13 +29,18 @@ export function roleAuthoritiesOf(account: Record<ChangedRole, ChainAuthority>):
   }));
 }
 
+/** The accounts (apps) allowed to post for a chain account, which a password change that replaces its posting key drops */
+export function postingAccountsOf(account: Record<'posting', ChainAuthority>): string[] {
+  return account.posting.account_auths.map((entry) => entry[0]);
+}
+
 /** The key computations of wax a password change needs */
 export interface KeyDerivation {
   /** Throws when `wif` is not a private key */
   publicKeyOf: (wif: string) => string;
   keyFromPassword: (
     username: string,
-    role: ChangedRole,
+    role: ChangedRole | 'memo',
     password: string
   ) => { wifPrivateKey: string; associatedPublicKey: string };
 }
@@ -112,11 +117,14 @@ export interface PasswordChange {
   keys: Record<'owner' | 'active', KeyReplacement> & { posting?: KeyReplacement };
   /** The new private keys, of the roles `keys` replaces */
   wifs: Partial<Record<ChangedRole, string>>;
+  /** The new public memo key */
+  memoKey: string;
 }
 
 /**
  * The key replacements of a change of `username`'s master password to `newPassword`: every role's
- * current key for the one `newPassword` derives, but the posting key's when `keepPosting`.
+ * current key for the one `newPassword` derives, but the posting key's when `keepPosting`, and the memo
+ * key `newPassword` derives.
  */
 export function passwordChange(
   username: string,
@@ -135,6 +143,7 @@ export function passwordChange(
       active: replacement('active'),
       ...(next.posting ? { posting: replacement('posting') } : {})
     },
-    wifs: Object.fromEntries(roles.map((role) => [role, next[role].wifPrivateKey]))
+    wifs: Object.fromEntries(roles.map((role) => [role, next[role].wifPrivateKey])),
+    memoKey: derivation.keyFromPassword(username, 'memo', newPassword).associatedPublicKey
   };
 }

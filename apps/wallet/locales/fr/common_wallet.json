@@ -492,29 +492,35 @@
       "m2": "Le mot de passe principal permet de dériver toutes les autres clés",
       "m3": "Les clés perdues ne peuvent pas être récupérées",
       "m4": "Ne partagez jamais vos clés privées",
+      "m5": "Changer le mot de passe retire toutes les applications et tous les comptes autorisés à publier pour vous. Autorisez-les de nouveau ensuite si vous les utilisez encore.",
       "confirm_security": "Je comprends et j'accepte ces implications de sécurité"
     },
     "save_all": "Tout enregistrer",
     "current_credential": "Mot de passe principal actuel ou clé propriétaire",
     "current_credential_help": "Changer le mot de passe remplace vos clés, ce qui nécessite la clé propriétaire : saisissez le mot de passe principal, qui la dérive, ou la clé privée propriétaire elle-même.",
+    "posting_accounts_lose_permission": "Ces applications et comptes perdent leur autorisation de publier pour vous : {{accounts}}",
     "sign_in_notice": "Connectez-vous en tant que @{{username}} pour changer ses clés.",
     "errors": {
       "required_credential": "Saisissez le mot de passe principal actuel ou la clé propriétaire",
       "generate_first": "Générez d'abord un nouveau mot de passe",
       "wrong_password": "Ce mot de passe principal ne dérive pas la clé du compte : {{role}}.",
       "not_owner_key": "Cette clé privée n'est pas la clé propriétaire du compte.",
-      "role_not_single_key": "Le compte possède plusieurs clés de ce type : {{role}}. La clé propriétaire ne permet pas de savoir laquelle remplacer : saisissez le mot de passe principal, ou changez les clés sur la page Autorités."
+      "role_not_single_key": "Le compte possède plusieurs clés de ce type : {{role}}. La clé propriétaire ne permet pas de savoir laquelle remplacer : saisissez le mot de passe principal, ou changez les clés sur la page Autorités.",
+      "refused_threshold": "L'autorité de cette clé a un seuil différent de 1 : {{role}}. Rien n'a été signé : changez plutôt les clés sur la page Autorités.",
+      "refused_account": "Un autre compte figure dans l'autorité de cette clé : {{role}}. Rien n'a été signé : changez plutôt les clés sur la page Autorités.",
+      "refused_other_key": "L'autorité de cette clé contient d'autres clés que celle du mot de passe principal : {{role}}. Rien n'a été signé : changez plutôt les clés sur la page Autorités."
     },
     "confirm": {
       "title": "Changer le mot de passe ?",
-      "replaces_keys": "Les clés propriétaire, active et de publication de ce compte seront remplacées par celles que dérive le nouveau mot de passe.",
-      "keep_posting_key": "Conserver ma clé de publication actuelle (changer uniquement les clés propriétaire et active)",
+      "replaces_keys": "Les clés propriétaire, active, de publication et mémo de ce compte seront remplacées par celles que dérive le nouveau mot de passe.",
+      "keep_posting_key": "Conserver ma clé de publication actuelle (changer uniquement les clés propriétaire, active et mémo)",
       "proceed": "Changer le mot de passe",
       "cancel": "Annuler"
     },
     "success": {
       "title": "Mot de passe changé",
-      "description": "Votre mot de passe principal a été changé."
+      "description": "Votre mot de passe principal a été changé.",
+      "posting_accounts_dropped": "Ces applications et comptes ne peuvent plus publier pour vous : {{accounts}}. Autorisez-les de nouveau si vous les utilisez encore."
     }
   },
   "delegations_page": {

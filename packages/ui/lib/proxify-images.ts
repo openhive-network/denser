@@ -36,6 +36,25 @@ export function getLatestUrl(str: string): string {
  */
 export const MAX_PROXIED_IMAGE_URL_LENGTH = 2048;
 
+// A rendered image asks for its proxy path once for its src and once per srcset width, so the
+// last paths are kept: each image URL is encoded once. The oldest goes first when it is full.
+const MAX_CACHED_PROXY_PATHS = 1000;
+const proxyPaths = new Map<string, string>();
+
+/** The base58 proxy path of `encodedUrl`, encoded once while it stays among the last ones asked for. */
+function proxyPathOf(encodedUrl: string): string {
+  const cached = proxyPaths.get(encodedUrl);
+  if (cached !== undefined) return cached;
+  // Use TextEncoder for browser compatibility instead of Buffer
+  const path = multihash.toB58String(new TextEncoder().encode(encodedUrl));
+  if (proxyPaths.size >= MAX_CACHED_PROXY_PATHS) {
+    const oldest = proxyPaths.keys().next();
+    if (!oldest.done) proxyPaths.delete(oldest.value);
+  }
+  proxyPaths.set(encodedUrl, path);
+  return path;
+}
+
 export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'match', token?: string) {
   if (!url || typeof url !== 'string') {
     return '';
@@ -101,10 +120,5 @@ export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'm
     return '';
   }
 
-  // Use TextEncoder for browser compatibility instead of Buffer
-  const encoder = new TextEncoder();
-  const bytes = encoder.encode(encodedUrl);
-  const b58url = multihash.toB58String(bytes);
-
-  return `${proxyBase}/p/${b58url}?${qs}${tokenSuffix}`;
+  return `${proxyBase}/p/${proxyPathOf(encodedUrl)}?${qs}${tokenSuffix}`;
 }

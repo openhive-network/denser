@@ -7,6 +7,9 @@ import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import type { PasswordChange } from '@/wallet/lib/change-password-keys';
 import { needsWalletUpdate, keyChangeFollowUp } from '@/wallet/lib/account-keys';
 import { useTranslation } from '@/wallet/i18n/client';
+import { useLocale } from '@ui/components/locale-context';
+import { formatList, joinSentences } from '@ui/lib/locale-format';
+import { POSTING_ACCOUNTS_QUERY_KEY } from './use-posting-accounts';
 import { keyChangeFollowUpText } from '../key-change-follow-up';
 
 /** Re-imports the new keys of every key type the account keeps in safe storage. */
@@ -29,30 +32,54 @@ function replaceTabKeys({ account, wifs }: PasswordChange) {
   }
 }
 
+interface ChangePasswordParams extends PasswordChange {
+  /** The accounts (apps) allowed to post for the account, which the change drops */
+  droppedPostingAccounts: readonly string[];
+}
+
 /** Makes change master password transaction. */
 export const useChangePasswordMutation = () => {
   const { t } = useTranslation('common_wallet');
+  const { locale } = useLocale();
   const { loginType } = useUserClient().user;
   return useOperationMutation({
     name: 'useChangePasswordMutation',
-    run: async (params: PasswordChange) => {
-      const broadcastResult = await transactionService.changeMasterPassword(params.account, params.keys, {
-        observe: true,
-        singleSignKeyType: 'owner'
-      });
+    run: async (params: ChangePasswordParams) => {
+      const broadcastResult = await transactionService.changeMasterPassword(
+        params.account,
+        params.keys,
+        params.memoKey,
+        { observe: true, singleSignKeyType: 'owner' }
+      );
       replaceTabKeys(params);
       await replaceStoredKeys(params);
       return { account: params.account, broadcastResult };
     },
-    successToast: () => ({
-      title: t('change_password_page.success.title'),
-      description: needsWalletUpdate(keyChangeFollowUp(loginType))
-        ? keyChangeFollowUpText(t, loginType)
-        : t('change_password_page.success.description'),
-      // Long enough to read what is left to do
-      duration: needsWalletUpdate(keyChangeFollowUp(loginType)) ? 20_000 : undefined
-    }),
-    invalidate: (params) => [['authority', params.account], ['signingKeys']],
+    successToast: (_data, { droppedPostingAccounts }) => {
+      const followUp = needsWalletUpdate(keyChangeFollowUp(loginType));
+      const dropped = droppedPostingAccounts.length > 0;
+      const sentences = [
+        followUp ? keyChangeFollowUpText(t, loginType) : t('change_password_page.success.description'),
+        ...(dropped
+          ? [
+              t('change_password_page.success.posting_accounts_dropped', {
+                accounts: formatList(droppedPostingAccounts, locale)
+              })
+            ]
+          : [])
+      ];
+      return {
+        title: t('change_password_page.success.title'),
+        description: joinSentences(sentences, locale),
+        // Long enough to read what is left to do
+        duration: followUp || dropped ? 20_000 : undefined
+      };
+    },
+    invalidate: (params) => [
+      ['authority', params.account],
+      ['signingKeys'],
+      [POSTING_ACCOUNTS_QUERY_KEY, params.account]
+    ],
     reportErrors: false
   });
 };
