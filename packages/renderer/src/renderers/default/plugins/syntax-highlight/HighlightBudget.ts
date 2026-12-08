@@ -16,19 +16,24 @@ export class HighlightBudget {
     private spendingSince: number | undefined;
     private refused = 0;
     private timedOut = 0;
+    private skipped = 0;
 
     /**
      * @param maxMilliseconds - the time highlighting may take in total, counted only while spend runs
      * @param clock - the clock the time is read from
      * @param limitsCachedBlocks - whether blocks served from a cache (takeHighlighted) count against
      *   the blocks and bytes too; when false, those bound only the blocks highlighted anew
+     * @param skipsOutrunBlocks - whether a block that has outrun budgets with as much time as this
+     *   one has left is skipped instead of tried again (see SyntaxHighlightPlugin). Only for budgets
+     *   whose skipped blocks a later budget tries again: the browser's per-task budgets
      */
     public constructor(
         maxBlocks: number,
         maxUtf8Bytes: number,
         private readonly maxMilliseconds = Infinity,
         private readonly clock: Clock = performanceClock,
-        private readonly limitsCachedBlocks = true
+        private readonly limitsCachedBlocks = true,
+        public readonly skipsOutrunBlocks = false
     ) {
         this.blocksLeft = maxBlocks;
         this.utf8BytesLeft = maxUtf8Bytes;
@@ -90,6 +95,11 @@ export class HighlightBudget {
         this.timedOut++;
     }
 
+    /** Records a block skipped because it outran earlier budgets with no less time: it stays plain. */
+    public recordSkipped(): void {
+        this.skipped++;
+    }
+
     /** How many blocks the budget has refused so far for their number or size, not for time. */
     public get refusedBlocks(): number {
         return this.refused;
@@ -98,5 +108,10 @@ export class HighlightBudget {
     /** How many blocks stayed plain so far because the time was spent. */
     public get timedOutBlocks(): number {
         return this.timedOut;
+    }
+
+    /** How many blocks stayed plain so far because they outran earlier budgets (recordSkipped). */
+    public get skippedBlocks(): number {
+        return this.skipped;
     }
 }

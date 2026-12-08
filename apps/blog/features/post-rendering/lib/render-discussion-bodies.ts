@@ -35,7 +35,7 @@ function orderedEntries(post: Entry | null, discussion: Record<string, Entry> | 
  * body that fails to render, is left out and rendered by the client instead. Code is highlighted
  * within one budget for the whole page; a body with blocks left plain by its number or size limit
  * is marked `highlightDeferred`, unless its time ran out on one of the body's blocks: those all
- * stay plain.
+ * stay plain. A body with a block skipped for outrunning earlier budgets is always marked.
  */
 export function renderDiscussionBodies(post: Entry | null, replies: Record<string, Entry> | null): RenderedBodies {
   const budget = new HighlightBudget(
@@ -49,9 +49,12 @@ export function renderDiscussionBodies(post: Entry | null, replies: Record<strin
     const mainPost = depth === 0;
     const refusedBefore = budget.refusedBlocks;
     const timedOutBefore = budget.timedOutBlocks;
+    const skippedBefore = budget.skippedBlocks;
     try {
       const html = withSyntaxHighlightBudget(budget, () => renderBody(body, { author, permlink, mainPost }));
-      const highlightDeferred = budget.refusedBlocks > refusedBefore && budget.timedOutBlocks === timedOutBefore;
+      const highlightDeferred =
+        budget.skippedBlocks > skippedBefore ||
+        (budget.refusedBlocks > refusedBefore && budget.timedOutBlocks === timedOutBefore);
       rendered[key] = { body, mainPost, html, highlightDeferred };
     } catch (error) {
       logger.error(error, 'Failed to render the body of %s on the server', key);

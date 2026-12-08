@@ -32,7 +32,7 @@ const MAX_CACHED_CODE_UNITS = 8 * 1024 * 1024;
 
 /**
  * How many blocks whose highlighting outran all of a budget's time are remembered, so that a
- * budget with no more time than that skips them (see SyntaxHighlightPlugin).
+ * budget that skips such blocks, with no more time than that, skips them (see SyntaxHighlightPlugin).
  */
 const MAX_OUTRUN_BLOCKS = 64;
 
@@ -100,6 +100,14 @@ const SHIKI_OUTPUT_SANITIZE_CONFIG: sanitize.IOptions = {
     },
     allowedSchemes: []
 };
+
+/** A block whose highlighting outran all of a budget's time. */
+interface Outrun {
+    /** The least time, in milliseconds, of the budgets it outran. */
+    milliseconds: number;
+    /** Whether it outran more than one budget: only then is it skipped. */
+    repeated: boolean;
+}
 
 interface CodeBlock {
     lang: string;
@@ -175,10 +183,13 @@ export function highlightableCodeIn(html: string): Map<string, string[]> {
  * A block served from the cache takes no time: once highlighted, it stays so while its blocks and
  * bytes fit (always, with a budget that does not limit cached blocks).
  *
- * A block whose time runs out though it was taken with all of its budget's time (the first block
- * the budget highlights) is remembered with that time: a later budget with no more time left skips
- * it, taking nothing and counting it nowhere, so it no longer spends the time of the blocks after
- * it. One with more time tries it again.
+ * A budget that skips outrun blocks (HighlightBudget.skipsOutrunBlocks) remembers a block whose
+ * time runs out though it was taken with all of that budget's time (the first block the budget
+ * highlights). Once a block has outrun two such budgets, a later one with no more time left than
+ * either skips it, taking nothing and counting it only as skipped, so it no longer spends the time
+ * of the blocks after it. One with more time tries it again. A single outrun is not enough: its
+ * cause may have passed (the first use of a grammar compiles the rest of it, a pause of the host).
+ * Other budgets neither remember nor skip blocks.
  */
 export class SyntaxHighlightPlugin implements RendererPlugin {
     public name = 'syntax-highlight-plugin';
@@ -187,8 +198,8 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
 
     private budget: HighlightBudget | undefined;
 
-    /** Blocks (by cache key) whose time ran out with all of a budget's time: that time, in milliseconds. */
-    private readonly outrun = new Map<string, number>();
+    /** Blocks (by cache key) whose time ran out with all of a budget's time. */
+    private readonly outrun = new Map<string, Outrun>();
 
     /** @param getHighlighter - the highlighter to use, undefined while it is not loaded */
     public constructor(private readonly getHighlighter: () => CodeHighlighter | undefined = getSyntaxHighlighter) {}
@@ -230,8 +241,11 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         const cached = this.cache.get(lang, code);
         if (cached !== undefined) return cached !== null && budget.takeHighlighted(utf8Bytes) ? cached : null;
         const outrunKey = `${lang}\n${code}`;
-        if ((this.outrun.get(outrunKey) ?? -Infinity) >= budget.millisecondsLeft()) return null;
-        const freshMilliseconds = budget.isUnspent() ? budget.millisecondsLeft() : undefined;
+        if (budget.skipsOutrunBlocks && this.outrunsTimeLeft(outrunKey, budget)) {
+            budget.recordSkipped();
+            return null;
+        }
+        const freshMilliseconds = budget.skipsOutrunBlocks && budget.isUnspent() ? budget.millisecondsLeft() : undefined;
         if (!budget.take(utf8Bytes)) return null;
         const highlighted = this.highlight(highlighter, block, budget);
         if (highlighted !== undefined) return highlighted;
@@ -262,9 +276,19 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         return highlighted;
     }
 
+    /** Whether the block has outrun more than one budget, each with no less time than `budget` has left. */
+    private outrunsTimeLeft(key: string, budget: HighlightBudget): boolean {
+        const outrun = this.outrun.get(key);
+        return outrun !== undefined && outrun.repeated && outrun.milliseconds >= budget.millisecondsLeft();
+    }
+
     private recordOutrun(key: string, milliseconds: number): void {
+        const previous = this.outrun.get(key);
         this.outrun.delete(key);
-        this.outrun.set(key, milliseconds);
+        this.outrun.set(
+            key,
+            previous ? {milliseconds: Math.min(previous.milliseconds, milliseconds), repeated: true} : {milliseconds, repeated: false}
+        );
         const oldest = this.outrun.keys().next().value;
         if (this.outrun.size > MAX_OUTRUN_BLOCKS && oldest !== undefined) this.outrun.delete(oldest);
     }
