@@ -15,7 +15,9 @@ import { useChangePasswordMutation } from '@/wallet/components/hooks/use-change-
 import { handleError } from '@ui/lib/handle-error';
 import { Icons } from '@ui/components/icons';
 import { getChain } from '@transaction/lib/chain';
+import { getAccount } from '@transaction/lib/hive-api';
 import { cn } from '@ui/lib/utils';
+import { useQuery } from '@tanstack/react-query';
 
 // New type for derived keys
 interface DerivedKeys {
@@ -42,6 +44,12 @@ export default function PasswordPage({ username }: { username: string }) {
   const [generatedPassword, setGeneratedPassword] = useState<string>('');
   const [derivedKeys, setDerivedKeys] = useState<DerivedKeys | null>(null);
   const [securityAccepted, setSecurityAccepted] = useState(false);
+  // Only shown to the user: the password change drops every posting account entry, whatever is listed here.
+  const { data: postingApps } = useQuery(
+    ['postingAccountAuths', username],
+    async () => (await getAccount(username)).posting.account_auths.map((auth) => auth[0]),
+    { enabled: Boolean(username) }
+  );
 
   const accountFormSchema = useMemo(
     () =>
@@ -88,7 +96,7 @@ export default function PasswordPage({ username }: { username: string }) {
     setLoading(true);
     try {
       const components = await resolveChangePasswordComponents(_data.curr_password);
-      await changePasswordMutation.mutateAsync({ ...components });
+      await changePasswordMutation.mutateAsync({ ...components, droppedApps: postingApps ?? [] });
       form.reset();
     } catch (error) {
       handleError(error, { method: 'changePassword', params: { ..._data } });
@@ -251,7 +259,12 @@ IMPORTANT:
             <li>{t('change_password_page.security_notes.m2')}</li>
             <li>{t('change_password_page.security_notes.m3')}</li>
             <li>{t('change_password_page.security_notes.m4')}</li>
-            <li>{t('change_password_page.security_notes.m5')}</li>
+            <li className="font-semibold">{t('change_password_page.security_notes.m5')}</li>
+            {postingApps && postingApps.length > 0 ? (
+              <li className="font-semibold">
+                {t('change_password_page.security_notes.m6', { accounts: postingApps.join(', ') })}
+              </li>
+            ) : null}
           </ul>
           <div className="mt-3">
             <FormField

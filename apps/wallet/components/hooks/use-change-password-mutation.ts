@@ -20,6 +20,7 @@ export function useChangePasswordMutation() {
       keys: Record<string, { old: string; new: string }>;
       wifs: Record<string, string>;
       memoKey: string;
+      droppedApps: string[];
     }) => {
       const broadcastResult = await transactionService.changeMasterPassword(
         params.account,
@@ -52,7 +53,10 @@ export function useChangePasswordMutation() {
 
       toast({
         title: 'Master password changed',
-        description: 'Your master password has been changed successfully',
+        description:
+          params.droppedApps.length > 0
+            ? `Your master password has been changed successfully. These can no longer post for you: ${params.droppedApps.join(', ')}. Allow them again if you still use them.`
+            : 'Your master password has been changed successfully',
         variant: 'success'
       });
       logger.info('Done change master password transaction: %o', response);
