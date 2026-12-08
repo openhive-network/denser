@@ -1,11 +1,13 @@
 import { WaxRequestError } from '@hiveio/wax';
 import { ReadTransportError, WAX_REQUEST_ERROR_NAMES } from './read-transport';
+import { CacheLoadTimeoutError } from './stale-while-revalidate-cache';
 
 /**
  * True when an error means we could not get a usable answer from the API node — an HTTP non-2xx
  * (e.g. `429` / `5xx`), a request timeout, a network/CORS failure, or a malformed-JSON response.
  * These are surfaced by `@hiveio/wax` as the `WaxRequestError` family, and by the read client's
- * transport as `ReadTransportError`.
+ * transport as `ReadTransportError`. A server cache's load that did not settle in time
+ * (`CacheLoadTimeoutError`) counts as one too: its reads got no answer.
  *
  * It is deliberately NOT true for a definitive API answer that the requested content does not
  * exist: hivemind returns "Post …/… does not exist" as an HTTP-200 JSON-RPC error, which wax
@@ -18,7 +20,11 @@ import { ReadTransportError, WAX_REQUEST_ERROR_NAMES } from './read-transport';
  * indexable as "missing"). See hive/denser#926.
  */
 export function isTransportError(error: unknown): boolean {
-  if (error instanceof WaxRequestError || error instanceof ReadTransportError) {
+  if (
+    error instanceof WaxRequestError ||
+    error instanceof ReadTransportError ||
+    error instanceof CacheLoadTimeoutError
+  ) {
     return true;
   }
 

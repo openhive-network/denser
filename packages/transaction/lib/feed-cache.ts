@@ -1,5 +1,5 @@
 import type { CacheBudget } from './cache-budget';
-import { StaleWhileRevalidateCache } from './stale-while-revalidate-cache';
+import { StaleWhileRevalidateCache, type TSetTimer } from './stale-while-revalidate-cache';
 
 const DEFAULT_TTL_S = 30;
 const DEFAULT_STALE_S = 30;
@@ -61,7 +61,10 @@ export interface IFeedCacheOptions {
    */
   anonymousObserver: string;
   onRevalidateError?: (error: unknown, key: string) => void;
+  /** Deadline of one load, see `IStaleWhileRevalidateOptions.loadTimeoutMs`. */
+  loadTimeoutMs?: number;
   now?: () => number;
+  setTimer?: TSetTimer;
 }
 
 export interface IAnonymousReadCacheOptions<T> extends IFeedCacheOptions {
@@ -99,7 +102,9 @@ export function createAnonymousReadCache<R extends IObservedRequest, T>(
     sizeOf: (value) => utf8.encode(JSON.stringify(value) ?? '').byteLength,
     cacheIf: options.cacheIf,
     onRevalidateError: options.onRevalidateError,
-    now: options.now
+    loadTimeoutMs: options.loadTimeoutMs,
+    now: options.now,
+    setTimer: options.setTimer
   });
   return {
     get: (request, load) =>
