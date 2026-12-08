@@ -18,6 +18,7 @@ import { NodeHealth } from './node-health';
 import { createReadClient, IReadClient, IReadClientConfig } from './read-client';
 import { fetchReadTransport, isRestApiUnavailable, ReadTransportError } from './read-transport';
 import { announceApiNodeSwitch } from './api-node-switch';
+import { renderDeadline } from './render-deadline';
 import { getBrowserConnectivity } from './connectivity';
 import { warmSigner } from './warm-signer';
 import { createApiSetRouting } from './api-sets/call-routing';
@@ -67,6 +68,9 @@ const switchApiNode = (node: string): void => {
 
 const onFailover = isServer ? undefined : switchApiNode;
 
+// A server render's reads stop at its read deadline (render-deadline.ts); the browser's have none.
+const deadline = isServer ? renderDeadline.current : undefined;
+
 // Offline, the browser asks one node per call instead of sweeping every node on every call.
 const connectivity = getBrowserConnectivity();
 
@@ -83,13 +87,17 @@ const apiSetRouting = createApiSetRouting(
 );
 
 /** The health record and routing a kind of read chain fails over with. */
-type TReadFailover = Pick<IServerFailoverOptions<ReadChain>, 'health' | 'routeFor' | 'onFailover' | 'connectivity'>;
+type TReadFailover = Pick<
+  IServerFailoverOptions<ReadChain>,
+  'health' | 'routeFor' | 'onFailover' | 'connectivity' | 'deadline'
+>;
 
 const sharedFailover: TReadFailover = {
   health: nodeHealth,
   routeFor: apiSetRouting.routeCall,
   onFailover,
-  connectivity
+  connectivity,
+  deadline
 };
 
 // A reader's search is a heavy query a node may be slow on while it serves every other call well:
@@ -102,7 +110,8 @@ const searchFailover: TReadFailover = {
     const route = await apiSetRouting.routeCall(root, path, configured);
     return route && { nodes: route.nodes, family: route.family };
   },
-  connectivity
+  connectivity,
+  deadline
 };
 
 /**
@@ -140,6 +149,7 @@ const withFailover = (baseChain: Chain): Chain =>
     health: nodeHealth,
     onFailover,
     connectivity,
+    deadline,
     createNodeChain: (node, timeoutMs) =>
       baseChain.extendConfig({
         chainId: baseChain.chainId,
@@ -188,6 +198,11 @@ const createReadChain = (getConfig: () => IReadClientConfig): ReadChain =>
     })
   );
 
+// The requests of a failover read chain are aborted at the read deadline of the render they are
+// made for; a read outside the failover (a question about one node) has no deadline.
+const createFailoverReadChain = (getConfig: () => IReadClientConfig): ReadChain =>
+  createReadChain(() => ({ ...getConfig(), signal: deadline?.() }));
+
 // Every REST API moves to `node`: a call is failed over only to nodes of its own API family.
 const readClientConfigOn = (node: string, timeoutMs: number): IReadClientConfig => ({
   ...getReadClientConfig(),
@@ -200,7 +215,7 @@ const readClientConfigOn = (node: string, timeoutMs: number): IReadClientConfig 
 const readChainWith = (failover: TReadFailover): ReadChain => {
   const fallbackNodes = getFallbackNodes();
   return cachedReadChain(readChains, failover, fallbackNodes.join(' '), () =>
-    wrapChainWithServerFailover(createReadChain(getReadClientConfig), {
+    wrapChainWithServerFailover(createFailoverReadChain(getReadClientConfig), {
       ...failover,
       fallbackNodes,
       // The read client fails only with ReadTransportError on transport; checking for it keeps
@@ -208,7 +223,8 @@ const readChainWith = (failover: TReadFailover): ReadChain => {
       isTransportError: (error) => error instanceof ReadTransportError,
       // REST reads (balance-api, hafah-api, hafbe-api, hivemind-api) fail over too: not every node serves them.
       isRestApiUnavailable,
-      createNodeChain: (node, timeoutMs) => createReadChain(() => readClientConfigOn(node, timeoutMs))
+      createNodeChain: (node, timeoutMs) =>
+        createFailoverReadChain(() => readClientConfigOn(node, timeoutMs))
     })
   );
 };
@@ -267,7 +283,7 @@ const getHivemindRestNodes = (): string[] =>
 
 const createHivemindRestChain = (
   nodes: readonly string[],
-  { health, routeFor, connectivity }: TReadFailover
+  { health, routeFor, connectivity, deadline }: TReadFailover
 ): ReadChain => {
   const configFor = (node: string, timeoutMs?: number) => (): IReadClientConfig => {
     const config = getReadClientConfig();
@@ -279,14 +295,15 @@ const createHivemindRestChain = (
       timeoutMs: timeoutMs ?? config.timeoutMs
     };
   };
-  return wrapChainWithServerFailover(createReadChain(configFor(nodes[0])), {
+  return wrapChainWithServerFailover(createFailoverReadChain(configFor(nodes[0])), {
     fallbackNodes: nodes.slice(1),
     routeFor,
     health,
     connectivity,
+    deadline,
     isTransportError: (error) => error instanceof ReadTransportError,
     isRestApiUnavailable,
-    createNodeChain: (node, timeoutMs) => createReadChain(configFor(node, timeoutMs))
+    createNodeChain: (node, timeoutMs) => createFailoverReadChain(configFor(node, timeoutMs))
   });
 };
 

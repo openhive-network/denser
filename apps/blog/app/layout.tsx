@@ -22,6 +22,8 @@ import { DEFAULT_SHARE_IMAGE_PATH } from '@ui/lib/share-image';
 import { websiteJsonLd } from '../lib/structured-data';
 import LiteApiSeed from '../features/lite-account/lite-api-seed';
 import { isLiteEnabled } from '@ui/config/lite';
+// Installs the read deadline of every server render before any page reads (see there).
+import '../lib/render-deadline';
 
 // Get basePath from build-time environment
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';

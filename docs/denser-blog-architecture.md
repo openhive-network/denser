@@ -214,6 +214,12 @@ literals instead (e.g. `AssetName` in `ui/lib/asset-constants.ts`).
   503). It only works for routes that have not started streaming when the page throws, i.e. without a
   `loading.tsx` above the page; a streamed route keeps its 200.
 - Never swallow such a failure into a 200 with a loading skeleton: crawlers index it as empty.
+- A render's reads share one read deadline, `DENSER_RENDER_READ_DEADLINE_S` (default 10 s, counted
+  from its first read; `apps/blog/lib/render-deadline.ts`) on top of each call's own failover budget.
+  Past it no failover call starts an attempt, running requests are aborted, and the read fails with
+  `ReadDeadlineError`, a transport error, so the page answers 503 as above. A request waiting on a
+  shared server-cache load stops waiting at its own deadline; the load runs outside every render's
+  deadline and keeps its own load timeout for the other waiters and the cache.
 
 ---
 

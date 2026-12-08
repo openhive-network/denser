@@ -2,6 +2,7 @@ import { getLogger } from '@ui/lib/logging';
 import type { NodeHealth, TNodeAdmission } from './node-health';
 import { isApiNotServedError } from './read-client';
 import { isConnectionFailure, isEndpointMissing } from './read-transport';
+import { ReadDeadlineError, settleWithin } from './render-deadline';
 
 const logger = getLogger('app');
 
@@ -173,6 +174,13 @@ export interface IServerFailoverOptions<T extends IFailoverChain<T>> {
    * over and without recording the outcome against the node: offline every node fails alike.
    */
   connectivity?: IFailoverConnectivity;
+  /**
+   * The read deadline of the server render a call is made for (see `render-deadline.ts`), asked at
+   * the start of each call; undefined for none. Past it the call starts no attempt or hedge and
+   * rejects with `ReadDeadlineError`, while attempts already running are left to the deadline's
+   * own abort and are not recorded against their node.
+   */
+  deadline?: () => AbortSignal | undefined;
   /** Clock and sleep, injectable for tests. */
   now?: () => number;
   sleep?: (ms: number) => Promise<void>;
@@ -355,6 +363,10 @@ export function parseFallbackNodes(
  * silence: a heavy query may stall on every node while the network works. A `lite.*` call of it
  * is hedged after a third of `timeoutMs`, so a stalled first node does not use up its budget.
  *
+ * With `deadline`, the budget of each call is capped by the read deadline of the render it is made
+ * for: a render making several calls in turn answers once that deadline has passed, however many
+ * of its calls are left.
+ *
  * On the server one node blip would otherwise turn a whole page render into an error; in the browser
  * the selected node being unreachable would otherwise fail every client-side read.
  */
@@ -379,6 +391,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
     isRestApiUnavailable,
     onFailover,
     connectivity,
+    deadline: currentDeadline,
     now = Date.now,
     sleep = defaultSleep
   } = options;
@@ -431,7 +444,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
     return route && route.nodes.length > 0 ? route : undefined;
   };
 
-  const callWithFailover = async (call: IFailoverCall<T>) => {
+  const failOver = async (call: IFailoverCall<T>, deadline: AbortSignal | undefined) => {
     const startedAt = now();
     const { label, healthKey } = call;
     const configuredNodes = [...new Set(call.nodes)];
@@ -453,6 +466,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
         : configuredNodes;
     const { budgetMs, maxNodes = Infinity } = policy;
     const fitsBudget = () => budgetMs === undefined || now() - startedAt + policy.attemptTimeoutMs <= budgetMs;
+    const canStart = () => !deadline?.aborted && fitsBudget();
     const tried: string[] = [];
     let settled = false;
     let failures = 0;
@@ -487,7 +501,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
       for (const [index, target] of attemptsOn(call, node, admission).entries()) {
         if (index > 0) {
           await sleep(RETRY_DELAY_MS);
-          if (settled || !fitsBudget()) break;
+          if (settled || !canStart()) break;
         }
         try {
           const value = await call.invoke(target(), node);
@@ -495,6 +509,8 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
           call.report?.(node, { ok: true, latencyMs: now() - nodeStartedAt });
           return { kind: 'served', value };
         } catch (error) {
+          // An attempt cut short by the render's read deadline says nothing about the node.
+          if (deadline?.aborted) return { kind: 'failed' };
           if (!(await call.isNodeFailure(error))) {
             markUp(node);
             call.report?.(node, { ok: true, latencyMs: now() - nodeStartedAt });
@@ -544,13 +560,13 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
       const hedge = canHedge && hedgeDelayMs !== undefined ? [sleep(hedgeDelayMs).then(() => undefined)] : [];
       const finished = await Promise.race([...running.values(), ...hedge]);
       if (!finished) {
-        canHedge = fitsBudget() && startNextNode();
+        canHedge = canStart() && startNextNode();
         continue;
       }
       const { node, outcome } = finished;
       running.delete(node);
       if (outcome.kind === 'failed') {
-        canHedge = fitsBudget() && startNextNode();
+        canHedge = canStart() && startNextNode();
         continue;
       }
       settled = true;
@@ -574,6 +590,10 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
     }
 
     settled = true;
+    if (deadline?.aborted) {
+      logger.warn("%s stopped at the render's read deadline after trying %s", label, tried.join(', '));
+      throw new ReadDeadlineError(label);
+    }
     logger.error(
       lastError,
       '%s failed on every node tried (%s) within %d ms',
@@ -582,6 +602,12 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
       now() - startedAt
     );
     throw lastError;
+  };
+
+  const callWithFailover = async (call: IFailoverCall<T>): Promise<unknown> => {
+    const deadline = currentDeadline?.();
+    if (deadline?.aborted) throw new ReadDeadlineError(call.label);
+    return settleWithin(failOver(call, deadline), deadline, call.label);
   };
 
   const callJsonRpc = async (path: readonly string[], invoke: TInvoke): Promise<unknown> => {

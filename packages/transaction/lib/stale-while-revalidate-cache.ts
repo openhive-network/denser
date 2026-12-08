@@ -1,4 +1,10 @@
 import type { CacheBudget } from './cache-budget';
+import {
+  ReadDeadlineError,
+  renderDeadline as installedRenderDeadline,
+  settleWithin,
+  type IRenderDeadlineSource
+} from './render-deadline';
 import { FAILOVER_BUDGET_MS } from './server-failover';
 
 /**
@@ -47,6 +53,12 @@ export interface IStaleWhileRevalidateOptions<T> {
    * whenever it comes, is never stored.
    */
   loadTimeoutMs?: number;
+  /**
+   * Where a caller's server render takes its read deadline from (default: the installed one, see
+   * `render-deadline.ts`). A caller waits for a load until its own deadline, then gets a
+   * `ReadDeadlineError`; the load itself runs outside every render's deadline and on for the others.
+   */
+  renderDeadline?: IRenderDeadlineSource;
   /** Clock and timer, injectable for tests. */
   now?: () => number;
   setTimer?: TSetTimer;
@@ -71,7 +83,8 @@ interface IEntry<T> {
  * until it expires. A resolved value `cacheIf` rejects is handled the same way, except that it is
  * returned to the callers of that load instead of an error.
  * Concurrent loads of one key share a single `load` call, foreground or background, which is
- * abandoned once it has taken `loadTimeoutMs` (see there).
+ * abandoned once it has taken `loadTimeoutMs` (see there). Each caller stops waiting for it at its
+ * own render's read deadline (see `renderDeadline`).
  */
 export class StaleWhileRevalidateCache<T> {
   private readonly entries = new Map<string, IEntry<T>>();
@@ -80,17 +93,24 @@ export class StaleWhileRevalidateCache<T> {
   private readonly now: () => number;
   private readonly setTimer: TSetTimer;
   private readonly loadTimeoutMs: number;
+  private readonly renderDeadline: IRenderDeadlineSource;
 
   constructor(private readonly options: IStaleWhileRevalidateOptions<T>) {
     this.now = options.now ?? Date.now;
     this.setTimer = options.setTimer ?? defaultSetTimer;
     this.loadTimeoutMs = options.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS;
+    this.renderDeadline = options.renderDeadline ?? installedRenderDeadline;
   }
 
   get(key: string, load: () => Promise<T>): Promise<T> {
     const entry = this.entries.get(key);
     const now = this.now();
-    if (!entry || now >= entry.staleUntil) return this.load(key, load);
+    if (!entry || now >= entry.staleUntil) {
+      // A render past its deadline starts no load: none of its reads may start any more.
+      const deadline = this.renderDeadline.current();
+      if (deadline?.aborted) return Promise.reject(new ReadDeadlineError(key));
+      return settleWithin(this.load(key, load), deadline, key);
+    }
 
     this.options.budget.touch(entry);
     if (now >= entry.freshUntil && !this.inFlight.has(key)) {
@@ -110,7 +130,7 @@ export class StaleWhileRevalidateCache<T> {
     const endFlight = () => {
       if (isCurrent()) this.inFlight.delete(key);
     };
-    const loaded = load().then((value) => {
+    const loaded = this.renderDeadline.runOutside(load).then((value) => {
       if (isCurrent() && (this.options.cacheIf?.(value) ?? true)) this.store(key, value);
       return value;
     });

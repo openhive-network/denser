@@ -24,6 +24,8 @@ export interface IReadClientConfig {
   jsonRpcEndpoints?: Readonly<Record<string, string>>;
   /** Endpoints of individual REST APIs, keyed by path (`'hivesense-api'`); the longest matching path wins. */
   restEndpoints?: Readonly<Record<string, string>>;
+  /** Aborts every request made with this config, e.g. at a server render's read deadline. */
+  signal?: AbortSignal;
 }
 
 export interface IReadRequest {
@@ -33,6 +35,8 @@ export interface IReadRequest {
   timeout: number;
   data?: string | object;
   responseType: 'json';
+  /** Aborts the request before its `timeout`. */
+  signal?: AbortSignal;
 }
 
 /** Performs one HTTP request and rejects with a transport error (see `isTransportError`) when it fails. */
@@ -192,7 +196,8 @@ export function createReadClient<TApi extends object, TRestApi extends object>({
       url: '',
       timeout: config.timeoutMs,
       data: JSON.stringify({ jsonrpc: '2.0', method, params, id: 1 }),
-      responseType: 'json'
+      responseType: 'json',
+      ...(config.signal && { signal: config.signal })
     });
     if (isRecord(response) && 'result' in response) return response.result;
     throw new JsonRpcApiError(method, response, endpoint);
@@ -212,7 +217,8 @@ export function createReadClient<TApi extends object, TRestApi extends object>({
       url: path + query,
       timeout: config.timeoutMs,
       data: isQueryOnly || !isRecord(rest) ? undefined : rest,
-      responseType: 'json'
+      responseType: 'json',
+      ...(config.signal && { signal: config.signal })
     });
     return response;
   };
