@@ -51,7 +51,7 @@
       "years": " years",
       "a_year": " a year"
     },
-    "compromised_account_note": "このアカウントは乗っ取られた可能性のあるアカウントのリストに載っています。フィッシングや詐欺に注意してください。リンクと画像は無効になっています。このアカウントが示すサイトで鍵を入力しないでください。"
+    "compromised_account_note": "このアカウントは、フィッシング、詐欺、迷惑行為で要注意とされたアカウントのリストに載っています（リストには誤りが含まれる場合があります）。リンクと画像は無効になっています。リンク先のサイトでは決して鍵を入力しないでください。"
   },
   "navigation": {
     "main_nav_bar": {
@@ -226,7 +226,7 @@
       "reason_parent_muted": "親コンテンツがミュートされています",
       "reason_low_reputation": "低い評価",
       "reason_community_role": "コミュニティでミュート",
-      "reason_compromised": "乗っ取られた可能性のあるアカウント"
+      "reason_compromised": "要注意アカウント"
     }
   },
   "amount_hover_card": {
@@ -431,7 +431,7 @@
       "the_link_youve_clicked": "The link you've clicked on will lead you to the following website:",
       "we_are_just_verifying": "We are just verifying with you that you want to continue.",
       "open_link": "Open Link",
-      "content_hidden_compromised": "コンテンツは非表示です。このアカウントは乗っ取られた可能性のあるアカウントのリストに載っています。フィッシングや詐欺に注意してください。"
+      "content_hidden_compromised": "コンテンツは非表示です：このアカウントは要注意アカウントのリストに載っています。フィッシングや詐欺に注意してください。"
     },
     "footer": {
       "and_more": "and {{value}} more",
@@ -491,7 +491,7 @@
       "cancel": "キャンセル",
       "ok": "OK"
     },
-    "compromised_account": "乗っ取られた可能性のあるアカウント：フィッシングや詐欺に注意してください"
+    "compromised_account": "要注意アカウント：フィッシングや詐欺に注意してください。"
   },
   "submit_page": {
     "log_in_to_post": "投稿するにはログインしてください。",
