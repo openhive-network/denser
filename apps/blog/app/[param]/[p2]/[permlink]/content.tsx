@@ -55,7 +55,7 @@ import dmcaList from '@ui/config/lists/dmca-list';
 import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
-import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@ui/config/lists/compromised-accounts';
 import { handleError } from '@ui/lib/handle-error';
 import parseDate from '@ui/lib/parse-date';
 import { buildSafePath } from '@ui/lib/sanitize-url';
@@ -171,7 +171,7 @@ const PostContent = () => {
       handleError(error, { method: 'getPost', params: { author, permlink, observer } });
     }
   });
-  const compromisedAuthor = !!postData?.author && compromisedAccounts.includes(postData.author);
+  const compromisedAuthor = !!postData?.author && isCompromisedAccount(postData.author);
   const [mutedPost, setMutedPost] = useState<boolean>(postData?.stats?.gray || compromisedAuthor);
   // Single reblog query shared by header and footer ReblogTrigger components
   const { data: isReblogged } = useRebloggedByQuery(
@@ -200,7 +200,7 @@ const PostContent = () => {
   // list and the muting of that post apply to the body it lends, not only those of the cross-poster.
   const bodyAuthor = crossPostData?.author ?? postData?.author ?? '';
   const compromisedBodyAuthor =
-    compromisedAuthor || (!!crossPostData?.author && compromisedAccounts.includes(crossPostData.author));
+    compromisedAuthor || (!!crossPostData?.author && isCompromisedAccount(crossPostData.author));
   const hiddenByDefault =
     (postData?.stats?.gray ?? false) || (crossPostData?.stats?.gray ?? false) || compromisedBodyAuthor;
 

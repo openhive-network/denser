@@ -9,7 +9,7 @@ import { Separator } from '@ui/components/separator';
 import { Badge } from '@ui/components/badge';
 import dmcaUserList from '@ui/config/lists/dmca-user-list';
 import imageUserBlocklist from '@ui/config/lists/image-user-blocklist';
-import compromisedAccounts from '@ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@ui/config/lists/compromised-accounts';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import TimeAgo from '@ui/components/time-ago';
@@ -95,7 +95,7 @@ const PostListItem = memo(
   const blacklistCheck = blacklist ? blacklist.some((e) => e.name === post.author) : false;
   const userFromDMCA = dmcaUserList.includes(post.author);
   const userFromImageBlockList =
-    imageUserBlocklist.includes(post.author) || compromisedAccounts.includes(post.author);
+    imageUserBlocklist.includes(post.author) || isCompromisedAccount(post.author);
   const legalBlockedUser = userIllegalContent.includes(post.author);
 
   if (gdprUserList.includes(post.author)) return null;

@@ -1,6 +1,10 @@
 import { describe, it } from 'mocha';
 import { expect } from 'chai';
-import compromisedAccounts, { isFromCompromisedAccount } from './compromised-accounts';
+import compromisedAccounts, {
+  isCompromisedAccount,
+  isFromCompromisedAccount,
+  setOnChainCompromisedAccounts
+} from './compromised-accounts';
 
 describe('compromised-accounts', () => {
   it('lists one account name per entry', () => {
@@ -18,5 +22,15 @@ describe('compromised-accounts', () => {
     expect(isFromCompromisedAccount({ msg: '@alice mentioned you', url: '@alice/post' })).to.equal(false);
     expect(isFromCompromisedAccount({ msg: '@alice replied to @iscrak', url: '@alice/re-iscrak' })).to.equal(false);
     expect(isFromCompromisedAccount({ msg: '@iscrakx mentioned you', url: '@iscrakx/post' })).to.equal(false);
+  });
+
+  it('also checks the names of the on-chain list', () => {
+    setOnChainCompromisedAccounts(['onchain-only']);
+    expect(isCompromisedAccount('onchain-only')).to.equal(true);
+    expect(isCompromisedAccount('iscrak')).to.equal(true);
+    expect(isFromCompromisedAccount({ msg: '@onchain-only mentioned you', url: '' })).to.equal(true);
+    setOnChainCompromisedAccounts([]);
+    expect(isCompromisedAccount('onchain-only')).to.equal(false);
+    expect(isCompromisedAccount(undefined)).to.equal(false);
   });
 });

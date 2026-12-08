@@ -22,7 +22,7 @@ import { StorageTTL } from '@ui/lib/storage-with-ttl';
 import { PostDeleteDialog } from './post-delete-dialog';
 import dmcaUserList from '@hive/ui/config/lists/dmca-user-list';
 import userIllegalContent from '@hive/ui/config/lists/user-illegal-content';
-import compromisedAccounts from '@hive/ui/config/lists/compromised-accounts';
+import { isCompromisedAccount } from '@hive/ui/config/lists/compromised-accounts';
 import CompromisedAccountNote from './compromised-account-note';
 import gdprUserList from '@ui/config/lists/gdpr-user-list';
 import RendererContainer from './rendererContainer';
@@ -77,7 +77,7 @@ const CommentListItem = memo(function CommentListItem({
   const isMutedByViewer = mutedList?.some((x) => x.name === comment.author);
   const isGrayedByStats = comment.stats?.gray;
   const isBlacklisted = comment.blacklists && comment.blacklists.length > 0;
-  const isCompromised = compromisedAccounts.includes(comment.author);
+  const isCompromised = isCompromisedAccount(comment.author);
   // Gray/muted comments always start collapsed/dimmed regardless of the list-level filter;
   // the filter (comment-list.tsx) only decides whether they are rendered at all.
   const isOriginallyHidden = !!(isGrayedByStats || isMutedByViewer || isCompromised);

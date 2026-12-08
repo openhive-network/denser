@@ -9,6 +9,8 @@ import { Providers } from '../features/layouts/providers';
 import { StorageCleanup } from '@hive/ui';
 import CondenserMigration from '../components/condenser-migration';
 import { getEnvVersion } from '../lib/env-version';
+import { getOnChainCompromisedAccounts } from '../lib/onchain-compromised-accounts';
+import OnChainCompromisedAccounts from '../features/layouts/onchain-compromised-accounts';
 
 // Get basePath from build-time environment
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -68,6 +70,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Generate stable version hash for __ENV.js cache-busting
   // Only changes when REACT_APP_* env variables change
   const envVersion = getEnvVersion();
+  // @hive.blog's blacklist, the same for the server render and the browser (cached on the server).
+  const onChainCompromisedAccounts = await getOnChainCompromisedAccounts();
 
   return (
     <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'}>
@@ -76,6 +80,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script src={`${basePath}/__ENV.js?v=${envVersion}`} />
       </head>
       <body className="bg-background-secondary">
+        <OnChainCompromisedAccounts names={onChainCompromisedAccounts} />
         <div className="min-h-screen">
           <Providers>
             <>
