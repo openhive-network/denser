@@ -30,6 +30,13 @@ export interface GrammarLoadingHighlighter extends CodeHighlighter {
      * (a language with no grammar, a chunk that fails to load).
      */
     loadLanguage(lang: string): Promise<void>;
+    /**
+     * Steps that each compile one regex of the top-level rules of `lang`'s grammar (a Shiki name;
+     * none when it is not loaded). A cold grammar's first line otherwise compiles them all within a
+     * single regex search, which no line time limit can interrupt: over 100 ms on a phone for
+     * JavaScript. A step is cheap once its regex is compiled.
+     */
+    topLevelCompileSteps(lang: string): ReadonlyArray<() => void>;
 }
 
 interface HighlighterRegistry {
@@ -150,8 +157,10 @@ const WARM_LINES_TO_FINISH = 10;
 
 /**
  * Starts warming `lang` (a Shiki name) up on `sources`, like warmUpGrammar but a slice at a time,
- * for a caller to run each slice in a task of its own. A cold grammar's first lines compile the
- * regexes they reach, tens of milliseconds a line: each line is stopped after about
+ * for a caller to run each slice in a task of its own. It first compiles the grammar's top-level
+ * rules a regex at a time (see GrammarLoadingHighlighter.topLevelCompileSteps), then tokenizes
+ * the sources. A cold grammar's first lines compile the nested rules' regexes they reach, tens of
+ * milliseconds a line: each line is stopped after about
  * `lineTimeLimitMs`, its rest left untokenized, so that a slice stays short. Over once the
  * sources are tokenized, or once WARM_LINES_TO_FINISH lines of some length in a row each took
  * WARM_LINE_MILLISECONDS at most; at once when the grammar is not loaded, and when a source
@@ -160,6 +169,8 @@ const WARM_LINES_TO_FINISH = 10;
 export function startGrammarWarmUp(lang: string, sources: Iterable<string>, lineTimeLimitMs: number): GrammarWarmUp {
     const {highlighter} = getRegistry();
     if (!highlighter?.hasLanguage(lang)) return {runSlice: () => true};
+    const compileSteps = highlighter.topLevelCompileSteps(lang);
+    let compiled = 0;
     const remaining = sources[Symbol.iterator]();
     let block: BlockHighlighter | undefined;
     let warmLines = 0;
@@ -185,6 +196,10 @@ export function startGrammarWarmUp(lang: string, sources: Iterable<string>, line
         runSlice: (timeLimitMs) => {
             const deadline = performance.now() + timeLimitMs;
             try {
+                for (; compiled < compileSteps.length; compiled++) {
+                    if (performance.now() >= deadline) return false;
+                    compileSteps[compiled]();
+                }
                 while (!over) {
                     const current = nextBlock();
                     if (!current || warmLines >= WARM_LINES_TO_FINISH) over = true;
