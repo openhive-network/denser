@@ -370,6 +370,10 @@ export interface IFeedHistory {
     base: NaiAsset;
     quote: NaiAsset;
   };
+  market_median_history: {
+    base: NaiAsset;
+    quote: NaiAsset;
+  };
   price_history: [
     {
       base: NaiAsset;
