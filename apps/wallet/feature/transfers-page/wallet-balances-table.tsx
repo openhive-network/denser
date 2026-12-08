@@ -14,9 +14,9 @@ import { formatAmount, formatDollars, formatDuration, formatNumber } from '@ui/l
 import Big from 'big.js';
 import { convertStringToBig, isHive } from '@ui/lib/helpers';
 import { createNaiAsset } from '@ui/lib/asset-constants';
-import { hiveToHbdSatoshis } from '@ui/lib/asset-math';
 import { formatAsset } from '@ui/lib/asset-format';
 import { getCurrentHpApr } from '@/wallet/lib/utils';
+import { estimatedAccountValueHbdSatoshis } from '@/wallet/lib/estimated-account-value';
 import RCRow from './rc-row';
 import { BalanceAction, BalanceMenu } from './balance-menu';
 import { CancelPowerDownDialog } from './cancel-power-down-dialog';
@@ -113,10 +113,9 @@ const WalletBalancesTable = ({
     hiveOrdersNai
   ]);
   const totalHbdSatoshis = sumSatoshis([accountData.hbd_balance, accountData.savings_hbd_balance, hbdOrdersNai]);
-  const { base, quote } = historyFeedData.current_median_history;
   const totalValueHbd = createNaiAsset(
     'HBD',
-    hiveToHbdSatoshis(totalHiveSatoshis, BigInt(base.amount), BigInt(quote.amount)) + totalHbdSatoshis
+    estimatedAccountValueHbdSatoshis(totalHiveSatoshis, totalHbdSatoshis, historyFeedData)
   );
 
   const total_value = formatDollars(convertStringToBig(totalValueHbd), locale);

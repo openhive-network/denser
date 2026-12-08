@@ -191,6 +191,7 @@ const JSON_RPC_RESULTS: JsonRpcResults = {
   'database_api.get_witness_schedule': () => ({ median_props: { account_creation_fee: hive('3000') } }),
   'database_api.get_feed_history': () => ({
     current_median_history: { base: hbd('250'), quote: hive('1000') },
+    market_median_history: { base: hbd('250'), quote: hive('1000') },
     price_history: []
   }),
   'database_api.find_savings_withdrawals': () => ({ withdrawals: [] }),
