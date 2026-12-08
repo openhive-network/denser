@@ -31,8 +31,11 @@ export default function PayoutHoverContent({ post }: { post: Entry }) {
     return <Loading loading />;
   }
   const historyFeedArr = data?.price_history;
-  const price_per_hive = convertStringToBig(historyFeedArr[historyFeedArr.length - 1].base.amount);
-  const normalized_price = price_per_hive.toNumber() / 1000;
+  // A feed is base HBD per quote HIVE, and the quote is not always 1.000 HIVE: divide, as condenser does.
+  const lastFeed = historyFeedArr?.[historyFeedArr.length - 1];
+  const feedQuote = lastFeed ? convertStringToBig(lastFeed.quote) : Big(0);
+  const normalized_price =
+    lastFeed && feedQuote.gt(0) ? convertStringToBig(lastFeed.base).div(feedQuote).toNumber() : 0;
   const percent_hbd = post.percent_hbd / 20000;
   const pending_payout = amt(post.pending_payout_value);
   // Portion of the payout designated to be paid in HBD, before the print-rate "haircut".

@@ -70,10 +70,12 @@ const WalletBalancesTable = ({
   const cancelPowerDownMutation = useCancelPowerDownMutation();
 
   // Calculate balances
-  const price_per_hive = Big(
-    Number(historyFeedData.current_median_history.base.amount) *
-      10 ** -historyFeedData.current_median_history.base.precision
-  );
+  // The median price is base HBD per quote HIVE, and the quote is not always 1.000 HIVE: under the HBD hard
+  // limit hived stores a floor price built from the supplies (600935527.710 HBD / 18092358849.090 HIVE).
+  const medianQuote = convertStringToBig(historyFeedData.current_median_history.quote);
+  const price_per_hive = medianQuote.gt(0)
+    ? convertStringToBig(historyFeedData.current_median_history.base).div(medianQuote)
+    : Big(0);
 
   const hours = dayjs(accountData.next_vesting_withdrawal).diff(dayjs(), 'hour');
   const days = Math.floor(hours / 24);
