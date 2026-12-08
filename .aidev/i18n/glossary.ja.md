@@ -27,6 +27,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | rewards / claim rewards | 報酬 / 報酬を受け取る | unreviewed | |
 | curation rewards | キュレーション報酬 | unreviewed | |
 | beneficiary | 受益者 | unreviewed | |
+| post draft / post template | 下書き / テンプレート | unreviewed | #1847 |
 | posting / active / owner / memo key | 投稿キー / アクティブキー / オーナーキー / メモキー | unreviewed | |
 | Keys & Permissions / Authorities | キーと権限 / 権限 | unreviewed | |
 | memo | メモ | unreviewed | |

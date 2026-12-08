@@ -825,6 +825,8 @@
     "preview_placeholder": "Начните печатать, чтобы увидеть превью поста",
     "metadata_section": "Метаданные",
     "publishing_section": "Публикация",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "В этом черновике заданы бенефициары: {{beneficiaries}}",
     "title": "Заголовок",
     "insert_images_by_dragging": "Вставляйте изображения перетаскиванием или выбрав их",
     "insert_images_info": "Выбор изображения осуществляется на панели инструментов редактора с помощью значка изображения.",
@@ -878,6 +880,7 @@
     "advanced_settings_dialog": {
       "load": "Загрузка",
       "template_loaded": "Шаблон загружен",
+      "template_sets_beneficiaries": "В этом шаблоне заданы бенефициары: {{beneficiaries}}",
       "changes_saved": "Изменения сохранены",
       "advanced_settings": "Расширенные настройки",
       "maximum_accepted_payout": "Максимальная принятая выплата",

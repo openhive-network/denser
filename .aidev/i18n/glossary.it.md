@@ -29,6 +29,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | rewards / claim rewards | ricompense / Riscatta ricompense | unreviewed | |
 | curation rewards | ricompense da curatore | unreviewed | |
 | beneficiary | beneficiario | unreviewed | |
+| post draft / post template | bozza / modello | unreviewed | #1847 |
 | posting / active / owner / memo key | chiave di pubblicazione / chiave attiva / chiave Owner / chiave Memo | unreviewed | Owner is a tie: 10 strings "Owner", 10 "proprietario". |
 | Keys & Permissions / Authorities | Chiavi e permessi / Autorità | unreviewed | |
 | memo | memo | unreviewed | |

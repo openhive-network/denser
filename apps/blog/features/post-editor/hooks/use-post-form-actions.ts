@@ -9,6 +9,7 @@ import { getLogger } from "@ui/lib/logging";
 import { Entry } from "@hive/common-hiveio-packages/wax";
 import { parseTags } from "@/blog/features/post-editor/lib/utils";
 import { hasFailedUploadPlaceholder } from "@/blog/features/post-editor/lib/image-markdown";
+import { toBroadcastBeneficiaries } from "@/blog/features/post-editor/lib/broadcast-beneficiaries";
 import { usePostMutation } from "@/blog/features/post-editor/hooks/use-post-mutation";
 import { AccountFormValues } from "@/blog/features/post-editor/types";
 
@@ -144,15 +145,7 @@ export function usePostFormActions({
         percentHbd: newPercentHbd,
         maxAcceptedPayout,
         tags,
-        beneficiaries: data.beneficiaries
-          ? data.beneficiaries
-              .map(({ account, weight }) => ({
-                account,
-                weight: Number(weight) * 100,
-              }))
-              .filter((b) => b.weight > 0)
-              .sort((a, b) => a.account.localeCompare(b.account))
-          : [],
+        beneficiaries: toBroadcastBeneficiaries(data.beneficiaries),
         rewardOptionsChanged,
       };
       try {

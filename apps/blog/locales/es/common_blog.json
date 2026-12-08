@@ -817,6 +817,8 @@
     "preview_placeholder": "Empieza a escribir para ver una vista previa de tu publicación",
     "metadata_section": "Metadatos",
     "publishing_section": "Publicación",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "Este borrador establece beneficiarios: {{beneficiaries}}",
     "title": "Título",
     "insert_images_by_dragging": "Inserta imágenes arrastrándolas y soltándolas o seleccionándolas",
     "insert_images_info": "La selección de imagen se proporciona en la barra de herramientas del editor a través del ícono de imagen",
@@ -870,6 +872,7 @@
     "advanced_settings_dialog": {
       "load": "Cargar",
       "template_loaded": "Plantilla cargada",
+      "template_sets_beneficiaries": "Esta plantilla establece beneficiarios: {{beneficiaries}}",
       "changes_saved": "Cambios guardados",
       "advanced_settings": "Configuración avanzada",
       "maximum_accepted_payout": "Pago máximo aceptado",

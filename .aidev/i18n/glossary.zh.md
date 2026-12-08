@@ -30,6 +30,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | rewards / claim rewards | 奖励 / 领取奖励 | unreviewed | 45 of 48 strings. |
 | curation rewards | 策展奖励 | agreed (#1727) | The established Steem/Ecency term; 点赞收益 is fine in explanatory text. Never 审查, which reads as "inspection, censorship". |
 | beneficiary | 受益人 | unreviewed | |
+| post draft / post template | 草稿 / 模板 | unreviewed | #1847 |
 | posting / active / owner / memo key | 发帖密钥 / 活动密钥 / Owner 密钥 / Memo 密钥 | unreviewed | Posting and Active are also kept in English in about 16 strings each; owner is 所有者密钥 in 9. |
 | Keys & Permissions / Authorities | 密钥与权限 / 权限 | unreviewed | |
 | memo | 备注 | unreviewed | The transfer field. |

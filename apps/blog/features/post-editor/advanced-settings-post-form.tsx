@@ -21,6 +21,7 @@ import badActorList from '@ui/config/lists/bad-actor-list';
 import clsx from 'clsx';
 import { useTranslation } from '@/blog/i18n/client';
 import { Beneficiary } from './beneficiary-item';
+import { useBeneficiaryShares } from './hooks/use-beneficiary-shares';
 import { maxAcceptedPayout } from './lib/utils';
 import { PostOptionRadioGroup } from './post-option-radio-group';
 
@@ -61,6 +62,7 @@ export function AdvancedSettingsPostForm({
   updateForm: (data: AccountFormValues) => void;
 }) {
   const { t } = useTranslation('common_blog');
+  const { describeShares } = useBeneficiaryShares();
   const idPrefix = useId();
   const maxPayoutHeadingId = `${idPrefix}-max-payout`;
   const authorRewardsHeadingId = `${idPrefix}-author-rewards`;
@@ -218,8 +220,14 @@ export function AdvancedSettingsPostForm({
     });
     setSelectTemplate('/');
     setOpen(false);
+    const templateBeneficiaries = describeShares(beneficiaries);
     toast({
       title: t('submit_page.advanced_settings_dialog.template_loaded'),
+      description: templateBeneficiaries
+        ? t('submit_page.advanced_settings_dialog.template_sets_beneficiaries', {
+            beneficiaries: templateBeneficiaries
+          })
+        : undefined,
       variant: 'success'
     });
   }

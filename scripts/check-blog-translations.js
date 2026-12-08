@@ -52,7 +52,9 @@ const POLICY = {
       'vote_removal_dialog.confirm',
       // Example input formats (a Nostr public key prefix, a Bluesky handle), not text
       'settings_page.social_placeholders.nostr',
-      'settings_page.social_placeholders.bsky'
+      'settings_page.social_placeholders.bsky',
+      // A beneficiary's account and share: placeholders and punctuation only
+      'submit_page.beneficiary_share'
     ]),
     pl: new Set([
       // Polish uses the same word

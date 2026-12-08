@@ -27,6 +27,7 @@ translate the terms below. Status values and how to use this file:
 | rewards / claim rewards | unreviewed | "Claim rewards", button "Redeem". |
 | curation rewards / author rewards | unreviewed | |
 | beneficiary | unreviewed | An account receiving a share of a post's author rewards. |
+| post draft / post template | unreviewed | A post saved in this browser before publishing / a stored set of post options the advanced settings load (#1847). |
 | posting / active / owner / memo key | unreviewed | Lower case in sentences ("your active key"); title case in key-page headings ("Owner Key"). Other locales keep the key names Posting, Active, Owner, Memo recognisable (#1603). |
 | Keys & Permissions / Authorities | unreviewed | Two separate wallet tabs; translations must keep them distinct (#1188). |
 | memo | unreviewed | The transfer message. "#" at the start encrypts it. |

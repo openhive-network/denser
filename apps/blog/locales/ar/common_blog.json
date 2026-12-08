@@ -841,6 +841,8 @@
     "preview_placeholder": "ابدأ الكتابة لرؤية معاينة لمشاركتك",
     "metadata_section": "البيانات الوصفية",
     "publishing_section": "النشر",
+    "beneficiary_share": "{{account}} ({{share}})",
+    "draft_sets_beneficiaries": "تحدد هذه المسودة المستفيدين: {{beneficiaries}}",
     "title": "العنوان",
     "insert_images_by_dragging": "أدرج الصور عن طريق السحب والإفلات أو عن طريق تحديدها",
     "insert_images_info": "تتوفر إمكانية تحديد الصورة في شريط أدوات المحرر عبر رمز الصورة",
@@ -894,6 +896,7 @@
     "advanced_settings_dialog": {
       "load": "تحميل",
       "template_loaded": "تم تحميل القالب",
+      "template_sets_beneficiaries": "يحدد هذا القالب المستفيدين: {{beneficiaries}}",
       "changes_saved": "تم حفظ التغييرات",
       "advanced_settings": "الإعدادات المتقدمة",
       "maximum_accepted_payout": "أقصى مبلغ مقبول للدفع",

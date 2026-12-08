@@ -95,6 +95,55 @@ export async function gotoSubmitLoggedIn(page: Page): Promise<void> {
   });
 }
 
+/** A stored new-post draft as the editor keeps it under `postData-new-<user>`. */
+export interface NewPostDraft {
+  title: string;
+  postArea: string;
+  postSummary: string;
+  tags: string;
+  author: string;
+  category: string;
+  beneficiaries: { account: string; weight: string }[];
+  maxAcceptedPayout: number;
+  payoutType: string;
+}
+
+/**
+ * Store a new-post draft for POST_AUTHOR, as the editor's autosave would have
+ * left it, so the next page load of the editor picks it up. Written by an init
+ * script before the page's own scripts run, once per tab, so it costs no extra
+ * navigation (and no API calls a fixture set would have to record).
+ */
+export async function seedNewPostDraft(page: Page, draft: Partial<NewPostDraft>): Promise<void> {
+  const value: NewPostDraft = {
+    title: '',
+    postArea: '',
+    postSummary: '',
+    tags: '',
+    author: '',
+    category: 'blog',
+    beneficiaries: [],
+    maxAcceptedPayout: 1000000,
+    payoutType: '50%',
+    ...draft
+  };
+  await page.addInitScript(
+    ([user, stored, ttlMs]) => {
+      const seededFlag = 'e2e-new-post-draft-seeded';
+      if (window.sessionStorage.getItem(seededFlag)) return;
+      window.sessionStorage.setItem(seededFlag, '1');
+      const now = Date.now();
+      // Mirror @ui/lib/storage-with-ttl setStorageItem layout: a wrapper
+      // with `value`, `expiresAt` (now + ttl) and `createdAt`.
+      window.localStorage.setItem(
+        `postData-new-${user}`,
+        JSON.stringify({ value: stored, expiresAt: now + ttlMs, createdAt: now })
+      );
+    },
+    [POST_AUTHOR, value, 30 * 24 * 60 * 60 * 1000] as const
+  );
+}
+
 /**
  * Land on the post editor pre-targeted to the community used by POST-03.
  * Reproduces the end-state of clicking "New Post" on the community page,
@@ -103,7 +152,7 @@ export async function gotoSubmitLoggedIn(page: Page): Promise<void> {
  *      `category: <community>` (TTL-wrapped via setStorageItem)
  *   2. <Link> navigates to `/submit.html?category=<community>`
  *
- * We seed (1) directly via page.evaluate and then goto (2). A live
+ * We seed (1) directly (seedNewPostDraft) and then goto (2). A live
  * click-through is layout-fragile: the button is rendered both in
  * `community-info-sidebar` (xl+) and `community-simple-description-sidebar`
  * (md..lg) and the visible instance depends on viewport AND
@@ -118,37 +167,7 @@ export async function gotoSubmitLoggedIn(page: Page): Promise<void> {
  * regardless of the timing.
  */
 export async function gotoCommunityNewPostLoggedIn(page: Page): Promise<void> {
-  // Land on the origin once so localStorage exists for the seeded user.
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-
-  await page.evaluate(
-    ([user, community, ttlMs]) => {
-      const key = `postData-new-${user}`;
-      const now = Date.now();
-      const draft = {
-        title: '',
-        postArea: '',
-        postSummary: '',
-        tags: '',
-        author: '',
-        category: community,
-        beneficiaries: [],
-        maxAcceptedPayout: 1000000,
-        payoutType: '50%'
-      };
-      // Mirror @ui/lib/storage-with-ttl setStorageItem layout: a wrapper
-      // with `value`, `expiresAt` (now + ttl) and `createdAt`.
-      window.localStorage.setItem(
-        key,
-        JSON.stringify({
-          value: draft,
-          expiresAt: now + ttlMs,
-          createdAt: now
-        })
-      );
-    },
-    [POST_AUTHOR, POST_COMMUNITY, 30 * 24 * 60 * 60 * 1000] as const
-  );
+  await seedNewPostDraft(page, { category: POST_COMMUNITY });
 
   await page.goto(`${SUBMIT_PATH}?category=${POST_COMMUNITY}`, {
     waitUntil: 'domcontentloaded'
@@ -473,8 +492,8 @@ export async function configureAdvancedSettings(
  *      `no_max` (1_000_000) and Decline (0) both omit the line.
  *      Source: PostPublishingSection.tsx:82-87.
  *
- *   2. "Beneficiaries: <N> set" — only when beneficiaries[].length > 0.
- *      Source: PostPublishingSection.tsx:89-95.
+ *   2. "Beneficiaries: <N> set" and each account with its share — only
+ *      when beneficiaries[].length > 0. Source: publishing-beneficiaries.tsx.
  *
  *   3. "Author rewards:<X>" — always rendered, with X resolved as:
  *        - " Decline Payout" if maxAcceptedPayout === 0
@@ -538,13 +557,32 @@ export async function expectPublishingPanelOptions(
     ).toHaveCount(0);
   }
 
-  // Beneficiaries line — only when at least one was added.
-  const beneficiariesCount = config.beneficiaries?.length ?? 0;
-  if (beneficiariesCount > 0) {
-    await expect(
-      page.getByText(`Beneficiaries: ${beneficiariesCount} set`, { exact: true })
-    ).toBeVisible();
-  } else {
+  await expectPublishingBeneficiaries(page, config.beneficiaries ?? []);
+}
+
+/**
+ * The publishing panel's beneficiaries: a count line and each account with
+ * its share, in the order the broadcast carries them (sorted by account);
+ * nothing at all without one.
+ */
+export async function expectPublishingBeneficiaries(
+  page: Page,
+  beneficiaries: readonly { account: string; weight: number }[]
+): Promise<void> {
+  const panel = page.getByTestId('publishing-beneficiaries');
+  if (beneficiaries.length === 0) {
+    await expect(panel).toHaveCount(0);
     await expect(page.getByText(/^Beneficiaries:/)).toHaveCount(0);
+    return;
   }
+  await expect(
+    panel.getByText(`Beneficiaries: ${beneficiaries.length} set`, { exact: true })
+  ).toBeVisible();
+  const sorted = [...beneficiaries].sort((a, b) => a.account.localeCompare(b.account));
+  await expect(panel.getByTestId('publishing-beneficiary-account')).toHaveText(
+    sorted.map((b) => b.account)
+  );
+  await expect(panel.getByTestId('publishing-beneficiary-share')).toHaveText(
+    sorted.map((b) => `${b.weight}%`)
+  );
 }

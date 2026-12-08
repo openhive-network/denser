@@ -7,7 +7,9 @@ import { useStorageWithTTL } from "@ui/hooks/useStorageWithTTL";
 import { StorageTTL, getItemsByPrefix, removeStorageItem } from "@ui/lib/storage-with-ttl";
 import { Entry } from "@hive/common-hiveio-packages/wax";
 import { DEFAULT_PREFERENCES, Preferences } from "@/blog/lib/utils";
+import { toast } from "@ui/components/hooks/use-toast";
 import { useTranslation } from "@/blog/i18n/client";
+import { useBeneficiaryShares } from "@/blog/features/post-editor/hooks/use-beneficiary-shares";
 import { AccountFormValues, createAccountFormSchema } from "@/blog/features/post-editor/types";
 
 export const newPostDraftKey = (username: string) => `postData-new-${username}`;
@@ -21,6 +23,7 @@ interface UsePostFormStateParams {
 
 export function usePostFormState({ username, editMode, post_s, categoryParam }: UsePostFormStateParams) {
   const { t } = useTranslation("common_blog");
+  const { describeShares } = useBeneficiaryShares();
   const [preferences] = useStorageWithTTL<Preferences>(
     `user-preferences-${username}`,
     DEFAULT_PREFERENCES,
@@ -150,6 +153,14 @@ export function usePostFormState({ username, editMode, post_s, categoryParam }: 
         payoutType: storedPost.payoutType || entryValues.payoutType,
       });
       setPreviewContent(storedPost.postArea);
+    }
+    if (!editMode) {
+      const draftBeneficiaries = describeShares(storedPost.beneficiaries);
+      if (draftBeneficiaries) {
+        toast({
+          description: t("submit_page.draft_sets_beneficiaries", { beneficiaries: draftBeneficiaries }),
+        });
+      }
     }
     hasHydratedRef.current = true;
   }, [storedPost, editMode, hasDraftChanges]);
