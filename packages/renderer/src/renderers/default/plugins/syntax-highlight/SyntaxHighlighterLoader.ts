@@ -112,10 +112,30 @@ const WARM_UP_SAMPLE = 'x = 1\n';
  * 200 ms of CPU (V8 compiling its regexes), all of it inside one line.
  */
 export function warmUpSyntaxHighlighter(langs: Iterable<string> = Object.values(HIGHLIGHT_LANGUAGES)): void {
+    for (const lang of new Set(langs)) warmUpGrammar(lang, [WARM_UP_SAMPLE], Infinity);
+}
+
+/**
+ * Tokenizes `sources` in `lang` (a Shiki name) one after the other, discarding the result, for
+ * about `timeLimitMs` in total: no-op when the grammar is not loaded. V8 compiles a grammar's
+ * regexes as they are first used, which one short sample reaches only a few of: warmed up on the
+ * code it will highlight, the grammar highlights that code afterwards in a fraction of the time.
+ * A source that fails to tokenize ends the warm-up (logged).
+ */
+export function warmUpGrammar(lang: string, sources: Iterable<string>, timeLimitMs: number): void {
     const {highlighter} = getRegistry();
-    if (!highlighter) return;
-    for (const lang of new Set(langs)) {
-        if (!highlighter.hasLanguage(lang)) continue;
-        highlighter.highlightBlock(WARM_UP_SAMPLE, lang).tokenizeNextLine(Infinity);
+    if (!highlighter?.hasLanguage(lang)) return;
+    const deadline = performance.now() + timeLimitMs;
+    try {
+        for (const source of sources) {
+            const block = highlighter.highlightBlock(source, lang);
+            while (!block.done) {
+                const millisecondsLeft = deadline - performance.now();
+                if (millisecondsLeft <= 0) return;
+                block.tokenizeNextLine(millisecondsLeft);
+            }
+        }
+    } catch (err) {
+        Log.log().warn({err, lang}, 'syntax-highlight-plugin: warming up a grammar failed');
     }
 }
