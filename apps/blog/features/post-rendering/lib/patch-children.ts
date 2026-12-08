@@ -91,6 +91,8 @@ function patchChildNodes(live: Element, previous: Element, next: Element, contex
     const liveNode = liveNodes[index];
     const previousNode = previousNodes[index];
     const nextNode = nextNodes[index];
+    // Unchanged markup: its live node may have changed since (an embed's facade replaced by its player).
+    if (previousNode.isEqualNode(nextNode)) continue;
     if (
       liveNode instanceof Element &&
       previousNode instanceof Element &&

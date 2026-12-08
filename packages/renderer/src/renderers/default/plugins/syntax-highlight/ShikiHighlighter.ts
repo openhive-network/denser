@@ -73,10 +73,12 @@ class ShikiBlockHighlighter implements BlockHighlighter {
         return this.tokens.length >= this.lines.length;
     }
 
-    public tokenizeNextLine(timeLimitMs: number): void {
-        if (this.done) return;
-        this.tokens.push(this.tokenize(this.lines[this.tokens.length], timeLimitMs));
+    public tokenizeNextLine(timeLimitMs: number): number {
+        if (this.done) return 0;
+        const line = this.lines[this.tokens.length];
+        this.tokens.push(this.tokenize(line, timeLimitMs));
         while (this.lines[this.tokens.length] === '') this.tokens.push([]);
+        return line.length;
     }
 
     public toHtml(): string {

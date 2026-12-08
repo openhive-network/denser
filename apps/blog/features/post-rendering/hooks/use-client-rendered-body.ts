@@ -144,7 +144,8 @@ export function useClientRenderedBody(
  * `html` the server rendered with code blocks left plain (`deferred`), those blocks highlighted
  * here once the highlighter has loaded, within the browser's budget (highlightWithinBrowserBudget),
  * in as many tasks as that takes while the page has time left; the blocks the server highlighted
- * are kept as they are. Until then, and when not `deferred`, `html`.
+ * are kept as they are. Blocks an earlier render highlighted (the same body shown again) are taken
+ * from the cache on the first render, taking no time. Until then, and when not `deferred`, `html`.
  */
 export function useDeferredCodeHighlight(html: string | undefined, deferred: boolean): string | undefined {
   const [highlighterLoaded, setHighlighterLoaded] = useState(false);
@@ -163,11 +164,16 @@ export function useDeferredCodeHighlight(html: string | undefined, deferred: boo
     };
   }, [html, deferred, highlighterLoaded]);
 
+  const cached = useMemo(
+    () => (html && deferred && renderBodyModule ? renderBodyModule.highlightCachedCodeBlocks(html) : html),
+    [html, deferred]
+  );
+
   const highlighted = useMemo((): HighlightedHtml | undefined => {
-    if (!html || !deferred || !highlighterLoaded || !renderBodyModule) return undefined;
+    if (!cached || !deferred || !highlighterLoaded || !renderBodyModule) return undefined;
     const { highlightPlainCodeBlocks, highlightWithinBrowserBudget } = renderBodyModule;
-    const { result, unfinished } = highlightWithinBrowserBudget(false, (budget) => highlightPlainCodeBlocks(html, budget));
+    const { result, unfinished } = highlightWithinBrowserBudget(false, (budget) => highlightPlainCodeBlocks(cached, budget));
     return { html: result, unfinished };
-  }, [html, deferred, highlighterLoaded]);
-  return useRemainingCodeHighlight(highlighted, false) ?? html;
+  }, [cached, deferred, highlighterLoaded]);
+  return useRemainingCodeHighlight(highlighted, false) ?? cached;
 }

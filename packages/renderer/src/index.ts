@@ -14,7 +14,14 @@ export {InstagramResizePlugin} from './renderers/default/plugins/InstagramResize
 export {SyntaxHighlightPlugin, containsHighlightableCode, highlightableCodeIn} from './renderers/default/plugins/SyntaxHighlightPlugin';
 export {HighlightBudget} from './renderers/default/plugins/syntax-highlight/HighlightBudget';
 export {MAIN_THREAD_COSTLY_LANGUAGES} from './renderers/default/plugins/syntax-highlight/SyntaxHighlightLanguages';
-export {getSyntaxHighlighter, loadSyntaxHighlighter, warmUpGrammar, warmUpSyntaxHighlighter} from './renderers/default/plugins/syntax-highlight/SyntaxHighlighterLoader';
+export {
+    getSyntaxHighlighter,
+    loadSyntaxHighlighter,
+    startGrammarWarmUp,
+    warmUpGrammar,
+    warmUpSyntaxHighlighter,
+    type GrammarWarmUp
+} from './renderers/default/plugins/syntax-highlight/SyntaxHighlighterLoader';
 export {TablePlugin} from './renderers/default/plugins/TablePlugin';
 export {extractContentMetadata} from './renderers/default/ContentMetadata';
 export type {ContentMetadata} from './renderers/default/ContentMetadata';

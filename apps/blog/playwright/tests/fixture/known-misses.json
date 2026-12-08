@@ -462,6 +462,18 @@
     "hash": "e89e5d39ed701972"
   },
   {
+    "spec": "syntaxHighlightDeferredJs.spec.ts",
+    "method": "bridge.get_ranked_posts",
+    "hash": "b4724695413bd11f",
+    "intermittent": "HL-BUDGET-04's soft navigation to /tos.html and back reads the anonymous default feed and community list, which the post's recording does not hold; whether it does depends on the router's prefetching."
+  },
+  {
+    "spec": "syntaxHighlightDeferredJs.spec.ts",
+    "method": "bridge.list_communities",
+    "hash": "3c9b21db67ad172c",
+    "intermittent": "HL-BUDGET-04's soft navigation to /tos.html and back reads the anonymous default feed and community list, which the post's recording does not hold; whether it does depends on the router's prefetching."
+  },
+  {
     "spec": "tagCommunityFeeds.spec.ts",
     "method": "bridge.account_notifications",
     "hash": "6cf994cdd94d6a87"

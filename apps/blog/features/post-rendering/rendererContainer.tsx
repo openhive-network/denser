@@ -12,6 +12,7 @@ import { useClientRenderedBody, useDeferredCodeHighlight } from './hooks/use-cli
 import { useServerRenderedBody } from './rendered-bodies-context';
 import { useLeavePageLinks } from './hooks/use-leave-page-links';
 import { usePatchedHtml } from './hooks/use-patched-html';
+import { useFirstHtml } from './hooks/use-first-html';
 import { loadTwitchIframes } from './lib/twitch-iframes';
 import { useTranslation } from '@/blog/i18n/client';
 
@@ -50,6 +51,12 @@ const RendererContainer = ({
   // A body whose code the server left partly plain is shown as rendered there, those blocks highlighted here.
   const serverRenderedHtml = useDeferredCodeHighlight(prerendered?.html, Boolean(prerendered?.highlightDeferred));
   const htmlBody = clientRenderedHtml ?? serverRenderedHtml;
+  // React renders the body as first rendered (as the server did); the code later highlighted is
+  // patched in (usePatchedHtml), so the rest of the body, e.g. a playing embed, stays as it is.
+  const firstClientRenderedHtml = useFirstHtml(clientRenderedHtml, `${author}/${permlink ?? ''}\n${body}`);
+  const reactHtml = firstClientRenderedHtml ?? prerendered?.html;
+  // The HTML the mount effect below sets the body's embeds and plugins up for.
+  const mountedHtml = previewMode ? htmlBody : reactHtml;
   const { link, open, setOpen } = useLeavePageLinks(ref, htmlBody, isExternalLink);
 
   // Build the player iframe for a clicked facade.
@@ -133,11 +140,12 @@ const RendererContainer = ({
       pluginCleanups.forEach((cleanup) => cleanup());
       facades?.forEach((facade) => facade.removeEventListener('click', handleFacadeClick));
     };
-  }, [htmlBody, previewMode]);
+  }, [mountedHtml, previewMode]);
 
   useResponsiveImageNaturalWidth(ref, htmlBody);
-  // The live preview re-renders on every keystroke: patch it so unchanged images are not reloaded.
-  usePatchedHtml(ref, previewMode ? htmlBody : undefined);
+  // The live preview re-renders on every keystroke, entirely in the patched HTML so unchanged
+  // images are not reloaded; a body React renders gets only its highlighted code patched in.
+  usePatchedHtml(ref, htmlBody, previewMode ? undefined : reactHtml);
 
   return !htmlBody ? (
     <Loading loading={false} />
@@ -151,7 +159,7 @@ const RendererContainer = ({
           className={cn('prose w-full', className)}
           style={liteMentionStyle}
           data-testid={dataTestid}
-          dangerouslySetInnerHTML={previewMode ? undefined : { __html: htmlBody }}
+          dangerouslySetInnerHTML={previewMode ? undefined : { __html: reactHtml ?? htmlBody }}
         />
       </div>
       <LeavePageDialog link={link} open={open} setOpen={setOpen} />

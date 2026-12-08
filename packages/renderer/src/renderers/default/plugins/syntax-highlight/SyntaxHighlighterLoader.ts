@@ -7,9 +7,10 @@ export interface BlockHighlighter {
     readonly done: boolean;
     /**
      * Tokenizes the next line (with any empty lines after it), spending about `timeLimitMs` on
-     * it at most: the rest of a line that takes longer stays untokenized. Throws on failure.
+     * it at most: the rest of a line that takes longer stays untokenized. Returns the line's
+     * length in UTF-16 code units (0 once done). Throws on failure.
      */
-    tokenizeNextLine(timeLimitMs: number): void;
+    tokenizeNextLine(timeLimitMs: number): number;
     /** Shiki's `<pre class="shiki …">` HTML of the block, its untokenized lines as plain text. */
     toHtml(): string;
 }
@@ -123,19 +124,81 @@ export function warmUpSyntaxHighlighter(langs: Iterable<string> = Object.values(
  * A source that fails to tokenize ends the warm-up (logged).
  */
 export function warmUpGrammar(lang: string, sources: Iterable<string>, timeLimitMs: number): void {
+    startGrammarWarmUp(lang, sources, Infinity).runSlice(timeLimitMs);
+}
+
+/** A grammar's warm-up on code, run a slice at a time (see startGrammarWarmUp). */
+export interface GrammarWarmUp {
+    /**
+     * Tokenizes lines for about `timeLimitMs`, overrunning it by no more than one line's regex
+     * work that cannot be interrupted. Returns true once the warm-up is over.
+     */
+    runSlice(timeLimitMs: number): boolean;
+}
+
+/** A line this long or longer, in UTF-16 code units, tells how warm the grammar is by its time. */
+const MIN_MEASURED_LINE_LENGTH = 16;
+
+/** A measured line that took no more than this, in milliseconds, found the grammar warm. */
+const WARM_LINE_MILLISECONDS = 2;
+
+/**
+ * This many measured lines in a row found the grammar warm: the warm-up is over. A cold construct
+ * can still come after a few warm lines, so a few are not enough to tell.
+ */
+const WARM_LINES_TO_FINISH = 10;
+
+/**
+ * Starts warming `lang` (a Shiki name) up on `sources`, like warmUpGrammar but a slice at a time,
+ * for a caller to run each slice in a task of its own. A cold grammar's first lines compile the
+ * regexes they reach, tens of milliseconds a line: each line is stopped after about
+ * `lineTimeLimitMs`, its rest left untokenized, so that a slice stays short. Over once the
+ * sources are tokenized, or once WARM_LINES_TO_FINISH lines of some length in a row each took
+ * WARM_LINE_MILLISECONDS at most; at once when the grammar is not loaded, and when a source
+ * fails to tokenize (logged).
+ */
+export function startGrammarWarmUp(lang: string, sources: Iterable<string>, lineTimeLimitMs: number): GrammarWarmUp {
     const {highlighter} = getRegistry();
-    if (!highlighter?.hasLanguage(lang)) return;
-    const deadline = performance.now() + timeLimitMs;
-    try {
-        for (const source of sources) {
-            const block = highlighter.highlightBlock(source, lang);
-            while (!block.done) {
-                const millisecondsLeft = deadline - performance.now();
-                if (millisecondsLeft <= 0) return;
-                block.tokenizeNextLine(millisecondsLeft);
-            }
+    if (!highlighter?.hasLanguage(lang)) return {runSlice: () => true};
+    const remaining = sources[Symbol.iterator]();
+    let block: BlockHighlighter | undefined;
+    let warmLines = 0;
+    let over = false;
+
+    const nextBlock = (): BlockHighlighter | undefined => {
+        while (!block || block.done) {
+            const source = remaining.next();
+            if (source.done) return undefined;
+            block = highlighter.highlightBlock(source.value, lang);
         }
-    } catch (err) {
-        Log.log().warn({err, lang}, 'syntax-highlight-plugin: warming up a grammar failed');
-    }
+        return block;
+    };
+
+    const tokenizeLine = (current: BlockHighlighter, timeLimitMs: number): void => {
+        const startedAt = performance.now();
+        const length = current.tokenizeNextLine(Math.min(lineTimeLimitMs, timeLimitMs));
+        if (length < MIN_MEASURED_LINE_LENGTH) return;
+        warmLines = performance.now() - startedAt <= WARM_LINE_MILLISECONDS ? warmLines + 1 : 0;
+    };
+
+    return {
+        runSlice: (timeLimitMs) => {
+            const deadline = performance.now() + timeLimitMs;
+            try {
+                while (!over) {
+                    const current = nextBlock();
+                    if (!current || warmLines >= WARM_LINES_TO_FINISH) over = true;
+                    else {
+                        const millisecondsLeft = deadline - performance.now();
+                        if (millisecondsLeft <= 0) return false;
+                        tokenizeLine(current, millisecondsLeft);
+                    }
+                }
+            } catch (err) {
+                Log.log().warn({err, lang}, 'syntax-highlight-plugin: warming up a grammar failed');
+                over = true;
+            }
+            return true;
+        }
+    };
 }
