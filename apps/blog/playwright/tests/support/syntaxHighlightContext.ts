@@ -99,14 +99,15 @@ export async function expectThemeSwitchRecolours(block: Locator): Promise<void> 
 }
 
 /**
- * Markdown with code blocks of every kind: highlighted `cpp`, `python` and `html` (the last
- * carrying markup that must stay text), plain untagged and unknown-language blocks, inline code.
+ * Markdown with code blocks of every kind, as the browser renders them: highlighted `js`,
+ * `python` and `html` (the last carrying markup that must stay text), plain `cpp` (a costly
+ * grammar, left plain in the browser), untagged and unknown-language blocks, inline code.
  */
 export const CODE_BLOCKS_MARKDOWN = [
   'Inline `answer = 42` code.',
   '',
-  '```cpp',
-  'int answer = 42;',
+  '```js',
+  'const answer = 42;',
   '```',
   '',
   '```python',
@@ -115,6 +116,10 @@ export const CODE_BLOCKS_MARKDOWN = [
   '',
   '```html',
   '<img src=x onerror=alert(1)>',
+  '```',
+  '',
+  '```cpp',
+  'int answer = 42;',
   '```',
   '',
   '```',
@@ -126,17 +131,17 @@ export const CODE_BLOCKS_MARKDOWN = [
   '```'
 ].join('\n');
 
-/** Expects `body` to show CODE_BLOCKS_MARKDOWN: three blocks highlighted, the rest plain. */
+/** Expects `body`, rendered in the browser, to show CODE_BLOCKS_MARKDOWN: three blocks highlighted, the rest plain. */
 export async function expectCodeBlocksMarkdownRendered(body: Locator): Promise<void> {
   const highlighted = highlightedBlocks(body);
   await expect(highlighted).toHaveCount(3);
-  for (const [index, text] of ['int answer = 42;', 'answer = 42', '<img src=x onerror=alert(1)>'].entries()) {
+  for (const [index, text] of ['const answer = 42;', 'answer = 42', '<img src=x onerror=alert(1)>'].entries()) {
     await expectHighlighted(highlighted.nth(index));
     await expect(highlighted.nth(index)).toHaveText(text);
   }
   await expect(body.locator('img')).toHaveCount(0);
   // toContainText: the editor may indent the text typed after the last fence
-  await expect(plainBlocks(body)).toContainText(['untagged block', 'DISPLAY ANSWER']);
+  await expect(plainBlocks(body)).toContainText(['int answer = 42;', 'untagged block', 'DISPLAY ANSWER']);
   await expect(inlineCode(body)).toHaveText('answer = 42');
   await expect(inlineCode(body).locator('span')).toHaveCount(0);
 }

@@ -1396,8 +1396,9 @@ Three sibling specs extend the SSR coverage beyond "what renders":
   (gtg's HF28 post, 16 `bash`/`ini` blocks): server HTML, hard load, client
   navigation from the community feed, no Shiki script loaded, the theme switch
   recolouring in place. `Editor` (`postCreate`) and `Comment` (`commenting`)
-  type cpp/python/html/untagged/unknown blocks and check the client render of
-  the preview and of the posted reply. Every body on a post page carries
+  type js/python/html/cpp/untagged/unknown blocks and check the client render of
+  the preview and of the posted reply, where cpp stays plain (a grammar too
+  costly for the main thread, `MAIN_THREAD_COSTLY_LANGUAGES`). Every body on a post page carries
   `id="articleBody"`: scope post-body checks with `PostPage.articleBody` (the
   first), or comments' blocks are counted too.
 - **`syntaxHighlightBudget.spec.ts`** — the highlight budget of a post page:

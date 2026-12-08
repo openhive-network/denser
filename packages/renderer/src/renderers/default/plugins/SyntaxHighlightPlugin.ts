@@ -157,7 +157,7 @@ export function highlightLanguagesIn(html: string): string[] {
  * block that fails to highlight or whose highlighted HTML would be too large for its source.
  *
  * Highlights only once the highlighter is loaded (loadSyntaxHighlighter); until then it returns
- * its input. Highlighted blocks are cached by language and source. Highlighting takes from a
+ * its input, and a block whose grammar is not loaded stays plain (uncached). Highlighted blocks are cached by language and source. Highlighting takes from a
  * budget, checked before each block and between the lines of one: the one given to withBudget,
  * otherwise a time per postProcess call. A block it refuses, or whose time runs out, stays plain.
  */
@@ -179,7 +179,7 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         const budget = this.budget ?? new HighlightBudget(Infinity, Infinity, DEFAULT_MILLISECONDS_PER_RENDER);
         return html.replace(blockPattern(), (block: string, fenceLanguage: string, encodedCode: string) => {
             const highlightable = toHighlightableBlock(fenceLanguage, encodedCode);
-            if (!highlightable || !budget.take(highlightable.utf8Bytes)) return block;
+            if (!highlightable || !highlighter.hasLanguage(highlightable.lang) || !budget.take(highlightable.utf8Bytes)) return block;
             return this.highlight(highlighter, highlightable, budget) || block;
         });
     };

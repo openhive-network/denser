@@ -16,13 +16,25 @@ export interface BlockHighlighter {
 
 /** Highlights blocks of source code. */
 export interface CodeHighlighter {
-    /** Starts highlighting `code` in `lang`. Throws on failure (an unknown language). */
+    /** Whether the grammar of `lang` (a Shiki name) is loaded: a block in another language stays plain. */
+    hasLanguage(lang: string): boolean;
+    /** Starts highlighting `code` in `lang`. Throws on failure (a language that is not loaded). */
     highlightBlock(code: string, lang: string): BlockHighlighter;
 }
 
+/** A CodeHighlighter whose grammars are loaded a language at a time. */
+export interface GrammarLoadingHighlighter extends CodeHighlighter {
+    /**
+     * Loads the grammar of `lang` (a Shiki name) and the grammars it embeds. Rejects on failure
+     * (a language with no grammar, a chunk that fails to load).
+     */
+    loadLanguage(lang: string): Promise<void>;
+}
+
 interface HighlighterRegistry {
-    highlighter?: CodeHighlighter;
+    highlighter?: GrammarLoadingHighlighter;
     loading?: Promise<boolean>;
+    loadingLanguages: Map<string, Promise<boolean>>;
 }
 
 /*
@@ -34,22 +46,16 @@ const REGISTRY_KEY = Symbol.for('@hive/renderer/syntax-highlighter');
 
 function getRegistry(): HighlighterRegistry {
     const globalScope = globalThis as typeof globalThis & {[REGISTRY_KEY]?: HighlighterRegistry};
-    globalScope[REGISTRY_KEY] ??= {};
+    globalScope[REGISTRY_KEY] ??= {loadingLanguages: new Map()};
     return globalScope[REGISTRY_KEY];
 }
 
-/** The loaded highlighter, or undefined until loadSyntaxHighlighter has resolved true. */
+/** The loaded highlighter, or undefined until loadSyntaxHighlighter has loaded Shiki. */
 export function getSyntaxHighlighter(): CodeHighlighter | undefined {
     return getRegistry().highlighter;
 }
 
-/**
- * Loads Shiki (a separate chunk in a bundle) and makes it the highlighter SyntaxHighlightPlugin
- * uses. Resolves true once it is ready, false when loading failed (logged; a later call retries).
- * Concurrent and repeated calls share one load.
- */
-export function loadSyntaxHighlighter(): Promise<boolean> {
-    const registry = getRegistry();
+function loadShiki(registry: HighlighterRegistry): Promise<boolean> {
     if (registry.highlighter) return Promise.resolve(true);
     registry.loading ??= import('./ShikiHighlighter')
         .then(({createShikiHighlighter}) => {
@@ -64,17 +70,52 @@ export function loadSyntaxHighlighter(): Promise<boolean> {
     return registry.loading;
 }
 
+function loadLanguage(registry: HighlighterRegistry, highlighter: GrammarLoadingHighlighter, lang: string): Promise<boolean> {
+    if (highlighter.hasLanguage(lang)) return Promise.resolve(true);
+    const {loadingLanguages} = registry;
+    let loading = loadingLanguages.get(lang);
+    if (!loading) {
+        loading = highlighter.loadLanguage(lang).then(
+            () => true,
+            (err: unknown) => {
+                Log.log().warn({err, lang}, 'syntax-highlight-plugin: loading a grammar failed, its code blocks stay plain');
+                loadingLanguages.delete(lang);
+                return false;
+            }
+        );
+        loadingLanguages.set(lang, loading);
+    }
+    return loading;
+}
+
+/**
+ * Loads Shiki (a separate chunk in a bundle) and makes it the highlighter SyntaxHighlightPlugin
+ * uses, then loads the grammars of `langs` (Shiki names, every grammar by default), each a chunk
+ * of its own. A block whose grammar is not loaded stays plain. Resolves true once Shiki and every
+ * grammar of `langs` are ready, false when one failed to load (logged; a later call retries it).
+ * Concurrent and repeated calls share one load of each.
+ */
+export async function loadSyntaxHighlighter(langs: Iterable<string> = Object.values(HIGHLIGHT_LANGUAGES)): Promise<boolean> {
+    const registry = getRegistry();
+    if (!(await loadShiki(registry))) return false;
+    const {highlighter} = registry;
+    if (!highlighter) return false;
+    const loaded = await Promise.all([...new Set(langs)].map((lang) => loadLanguage(registry, highlighter, lang)));
+    return loaded.every(Boolean);
+}
+
 const WARM_UP_SAMPLE = 'x = 1\n';
 
 /**
- * Compiles the grammars of `langs` (Shiki names, every grammar by default) in the loaded
- * highlighter (no-op before it is loaded). A grammar is otherwise compiled by its first block,
- * which for C++ costs about a second of CPU, all of it inside one line.
+ * Compiles the grammars of `langs` (Shiki names, every grammar by default) that are loaded (no-op
+ * for the rest). A grammar is otherwise compiled by its first block, which for C++ costs about
+ * 200 ms of CPU (V8 compiling its regexes), all of it inside one line.
  */
 export function warmUpSyntaxHighlighter(langs: Iterable<string> = Object.values(HIGHLIGHT_LANGUAGES)): void {
     const {highlighter} = getRegistry();
     if (!highlighter) return;
     for (const lang of new Set(langs)) {
+        if (!highlighter.hasLanguage(lang)) continue;
         highlighter.highlightBlock(WARM_UP_SAMPLE, lang).tokenizeNextLine(Infinity);
     }
 }

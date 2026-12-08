@@ -4,8 +4,14 @@ import {expect} from 'chai';
 import 'mocha';
 import {DefaultRenderer, type RendererOptions} from '../DefaultRenderer';
 import {HighlightBudget} from './syntax-highlight/HighlightBudget';
-import {type BlockHighlighter, type CodeHighlighter, getSyntaxHighlighter, loadSyntaxHighlighter} from './syntax-highlight/SyntaxHighlighterLoader';
-import {HIGHLIGHT_LANGUAGES} from './syntax-highlight/SyntaxHighlightLanguages';
+import {
+    type BlockHighlighter,
+    type CodeHighlighter,
+    getSyntaxHighlighter,
+    loadSyntaxHighlighter,
+    warmUpSyntaxHighlighter
+} from './syntax-highlight/SyntaxHighlighterLoader';
+import {HIGHLIGHT_LANGUAGES, MAIN_THREAD_COSTLY_LANGUAGES} from './syntax-highlight/SyntaxHighlightLanguages';
 import {SyntaxHighlightPlugin, containsHighlightableCode} from './SyntaxHighlightPlugin';
 
 const XSS_PAYLOAD_DIR = path.join(__dirname, '../../../../test-data/xss-payloads');
@@ -81,6 +87,7 @@ interface FakeClock {
  */
 function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighlighter {
     return {
+        hasLanguage: () => true,
         highlightBlock: (code) => {
             const lines = code.split('\n');
             let tokenized = 0;
@@ -207,9 +214,10 @@ describe('SyntaxHighlightPlugin', () => {
     });
 
     describe('with an injected highlighter', () => {
-        const countingHighlighter = (highlightBlock: CodeHighlighter['highlightBlock']) => {
+        const countingHighlighter = (highlightBlock: CodeHighlighter['highlightBlock'], hasLanguage: CodeHighlighter['hasLanguage'] = () => true) => {
             const calls: string[] = [];
             const highlighter: CodeHighlighter = {
+                hasLanguage,
                 highlightBlock: (code, lang) => {
                     calls.push(`${lang}:${code}`);
                     return highlightBlock(code, lang);
@@ -221,6 +229,22 @@ describe('SyntaxHighlightPlugin', () => {
         it('returns its input while no highlighter is loaded', () => {
             const html = block('js', 'a;\n');
             expect(new SyntaxHighlightPlugin(() => undefined).postProcess(html)).to.equal(html);
+        });
+
+        it('leaves a block whose grammar is not loaded plain, uncached and out of the budget', () => {
+            let pythonLoaded = false;
+            const {calls, highlighter} = countingHighlighter(
+                (_code, lang) => doneBlock(`<pre class="shiki"><code>${lang}</code></pre>`),
+                (lang) => lang !== 'python' || pythonLoaded
+            );
+            const plugin = new SyntaxHighlightPlugin(() => highlighter);
+            const html = block('python', 'a\n') + block('js', 'a;\n');
+            const budget = new HighlightBudget(1, 64 * 1024);
+            expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(block('python', 'a\n') + '<pre class="shiki"><code>javascript</code></pre>');
+            expect(budget.refusedBlocks).to.equal(0);
+            pythonLoaded = true;
+            expect(plugin.postProcess(html)).to.equal('<pre class="shiki"><code>python</code></pre><pre class="shiki"><code>javascript</code></pre>');
+            expect(calls).to.deep.equal(['javascript:a;\n', 'python:a\n']);
         });
 
         it('serves a repeated block from the cache', () => {
@@ -260,7 +284,7 @@ describe('SyntaxHighlightPlugin', () => {
                 '<pre class="shiki evil" style="--shiki-light:#fff;background:url(https://x.example/)" onclick="alert(1)">' +
                 '<code><span class="line" style="--shiki-dark:red;--shiki-light:#000"><img src=x onerror=alert(1)>a</span>' +
                 '<a href="javascript:alert(1)">b</a><script>alert(1)</script></code></pre>';
-            const plugin = new SyntaxHighlightPlugin(() => ({highlightBlock: () => doneBlock(hostile)}));
+            const plugin = new SyntaxHighlightPlugin(() => ({hasLanguage: () => true, highlightBlock: () => doneBlock(hostile)}));
             const out = plugin.postProcess(block('js', 'a\n'));
             expect(out).to.equal('<pre class="shiki" style="--shiki-light:#fff"><code><span class="line" style="--shiki-light:#000">a</span>b</code></pre>');
         });
@@ -390,13 +414,19 @@ describe('SyntaxHighlightPlugin', () => {
         it('leaves a block plain whose highlighted HTML is over 24 times its source', () => {
             const code = 'x'.repeat(100);
             const html = block('js', code);
-            const highlightedAs = (length: number) => new SyntaxHighlightPlugin(() => ({highlightBlock: () => doneBlock(`<pre class="shiki"><code>${'y'.repeat(length)}</code></pre>`)}));
+            const highlightedAs = (length: number) =>
+                new SyntaxHighlightPlugin(() => ({
+                    hasLanguage: () => true,
+                    highlightBlock: () => doneBlock(`<pre class="shiki"><code>${'y'.repeat(length)}</code></pre>`)
+                }));
             expect(highlightedAs(24 * 100 + 512 - 50).postProcess(html)).to.include('class="shiki');
             expect(highlightedAs(24 * 100 + 512).postProcess(html)).to.equal(html);
         });
 
         it('keeps a block of very short lines within the bound', () => {
-            const out = new SyntaxHighlightPlugin().postProcess(block('python', 'x\n'.repeat(1000)));
+            const plugin = new SyntaxHighlightPlugin();
+            // No time limit: the default render budget would leave the block plain on a slow host.
+            const out = plugin.withBudget(new HighlightBudget(Infinity, Infinity), () => plugin.postProcess(block('python', 'x\n'.repeat(1000))));
             expect(out).to.include('class="shiki');
             expect(out.length).to.be.at.most(24 * 2000 + 512);
         });
@@ -420,6 +450,21 @@ describe('SyntaxHighlightPlugin', () => {
             const out = plugin.postProcess(block('js', `${long}\nconst x = 1;\n`));
             expect(out).to.include(`<span class="line">${long}</span>`);
             expect(out).to.include('--shiki-light:#D73A49');
+        });
+    });
+
+    describe('loadSyntaxHighlighter', () => {
+        it('resolves false for a language with no grammar, which warming up skips', async () => {
+            expect(await loadSyntaxHighlighter(['cobol'])).to.equal(false);
+            expect(getSyntaxHighlighter()?.hasLanguage('cobol')).to.equal(false);
+            expect(() => warmUpSyntaxHighlighter(['cobol'])).to.not.throw();
+        });
+
+        it('loads a grammar for every highlighted language, the costly ones included', () => {
+            const shiki = getSyntaxHighlighter();
+            for (const lang of new Set([...Object.values(HIGHLIGHT_LANGUAGES), ...MAIN_THREAD_COSTLY_LANGUAGES])) {
+                expect(shiki?.hasLanguage(lang), `lang=${lang}`).to.equal(true);
+            }
         });
     });
 

@@ -1,8 +1,8 @@
 import {
-  containsHighlightableCode,
   getSyntaxHighlighter,
   highlightLanguagesIn,
   loadSyntaxHighlighter,
+  MAIN_THREAD_COSTLY_LANGUAGES,
   warmUpSyntaxHighlighter,
   type DefaultRenderer
 } from '@hive/renderer';
@@ -46,24 +46,35 @@ export function renderBody(
   return deferTwitchIframes(insertFacadeThumbnails(html, { prioritizeLeading: mainPost, proxyAuthToken }));
 }
 
+/** The languages of the code blocks of `html` the browser highlights: not the costly ones. */
+function browserHighlightLanguagesIn(html: string): string[] {
+  return highlightLanguagesIn(html).filter((lang) => !MAIN_THREAD_COSTLY_LANGUAGES.has(lang));
+}
+
 /**
  * Whether `html` from renderBody has code blocks left plain only because the syntax highlighter
- * isn't loaded yet: render again once prepareSyntaxHighlighter resolves true.
+ * or their grammar isn't loaded yet: render again once prepareSyntaxHighlighter resolves true.
  */
 export function awaitsSyntaxHighlighter(html: string): boolean {
-  return !getSyntaxHighlighter() && containsHighlightableCode(html);
+  const highlighter = getSyntaxHighlighter();
+  return browserHighlightLanguagesIn(html).some((lang) => !highlighter?.hasLanguage(lang));
 }
 
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 /**
- * Loads the syntax highlighter and compiles the grammars the code blocks of `html` (from
- * renderBody) need, each in a task of its own, so that a render highlighting them spends its
- * budget on highlighting, not on a grammar's one-time compilation. Resolves as loadSyntaxHighlighter.
+ * Loads the syntax highlighter, then the grammar each language of the code blocks of `html` (from
+ * renderBody) needs and compiles it, each step in a task of its own, so that no step blocks the
+ * main thread for long and a render highlighting them spends its budget on highlighting, not on a
+ * grammar's one-time load and compilation. Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES)
+ * or one whose grammar fails to load (logged) stay plain. Resolves false when the highlighter
+ * itself failed to load.
  */
 export async function prepareSyntaxHighlighter(html: string): Promise<boolean> {
-  if (!(await loadSyntaxHighlighter())) return false;
-  for (const lang of highlightLanguagesIn(html)) {
+  if (!(await loadSyntaxHighlighter([]))) return false;
+  for (const lang of browserHighlightLanguagesIn(html)) {
+    await nextTask();
+    if (!(await loadSyntaxHighlighter([lang]))) continue;
     await nextTask();
     warmUpSyntaxHighlighter([lang]);
   }
