@@ -54,6 +54,8 @@ interface IFailoverPolicy {
   retriesPrimary: boolean;
   /** Head start of a node before the next node is asked as well; without it nodes are asked in turn. */
   hedgeDelayMs?: number;
+  /** `hedgeDelayMs` of a call of a namespace only some nodes serve (`lite.*`); `hedgeDelayMs` when absent. */
+  optionalHedgeDelayMs?: number;
   /** Upper bound for one call, see FAILOVER_BUDGET_MS; without it `maxNodes` bounds the call. */
   budgetMs?: number;
   /** Most nodes one call asks; all of them when absent. */
@@ -75,14 +77,23 @@ const DEFAULT_POLICY: IFailoverPolicy = {
 };
 
 /**
+ * Share of a derived chain's `timeoutMs` a node of a `lite.*` call has to itself before the next
+ * node is asked as well.
+ */
+const OPTIONAL_HEDGE_SHARE = 1 / 3;
+
+/**
  * Policy of a chain derived by `withTimeout(timeoutMs)`, for calls known to be heavy: each node is
  * asked once with the whole `timeoutMs`, a node still working is not raced by the next one, and
  * after the primary one more node at most, so a query that overloads the API nodes is not run on
- * every one of them.
+ * every one of them. A `lite.*` call is a post read a page waits on, its `timeoutMs` the read's
+ * whole budget: a node silent for a third of it (e.g. its name does not resolve) is raced by the
+ * next one, which then still has time to answer.
  */
 const slowCallPolicy = (timeoutMs: number): IFailoverPolicy => ({
   attemptTimeoutMs: timeoutMs,
   retriesPrimary: false,
+  optionalHedgeDelayMs: Math.round(timeoutMs * OPTIONAL_HEDGE_SHARE),
   maxNodes: 2,
   reportsSilence: false
 });
@@ -186,6 +197,8 @@ interface IFailoverCall<T> {
   isApiNotServed: (error: unknown) => boolean;
   /** Whether a healthy primary is asked once more before the next node. */
   retriesPrimary: boolean;
+  /** Head start of a node before the next node is asked as well; without it nodes are asked in turn. */
+  hedgeDelayMs?: number;
   /** Whether a node that gave no answer is reported to `connectivity.reportSilent`. */
   reportsSilence: boolean;
   onFailover?: (node: string) => void;
@@ -336,7 +349,8 @@ export function parseFallbackNodes(
  *
  * A chain derived by `withTimeout(timeoutMs)` fails over as well, sharing `health`, but each call
  * asks a node once with `timeoutMs`, without hedging, asks two nodes at most, and reports no
- * silence: a heavy query may stall on every node while the network works.
+ * silence: a heavy query may stall on every node while the network works. A `lite.*` call of it
+ * is hedged after a third of `timeoutMs`, so a stalled first node does not use up its budget.
  *
  * On the server one node blip would otherwise turn a whole page render into an error; in the browser
  * the selected node being unreachable would otherwise fail every client-side read.
@@ -521,7 +535,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
       return false;
     };
 
-    const { hedgeDelayMs } = policy;
+    const { hedgeDelayMs } = call;
     let canHedge = startNextNode();
     while (running.size > 0) {
       const hedge = canHedge && hedgeDelayMs !== undefined ? [sleep(hedgeDelayMs).then(() => undefined)] : [];
@@ -590,6 +604,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
         : isTransportError,
       isApiNotServed: isApiNotServedError,
       retriesPrimary: policy.retriesPrimary,
+      hedgeDelayMs: isOptional ? (policy.optionalHedgeDelayMs ?? policy.hedgeDelayMs) : policy.hedgeDelayMs,
       // Nodes may stall on an optional namespace alone while serving every other call.
       reportsSilence: policy.reportsSilence && !isOptional,
       onFailover: route ? route.onFallback : onFailover,
@@ -619,6 +634,7 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
       isNodeFailure: (error) => isUnavailable(error, path),
       isApiNotServed: isEndpointMissing,
       retriesPrimary: false,
+      hedgeDelayMs: policy.hedgeDelayMs,
       reportsSilence: policy.reportsSilence,
       onFailover: route?.onFallback,
       report: route?.report
