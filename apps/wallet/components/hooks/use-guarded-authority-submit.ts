@@ -3,13 +3,8 @@ import type { User } from '@smart-signer/types/common';
 import { useLogout } from '@smart-signer/lib/auth/use-logout';
 import { handleError } from '@ui/lib/handle-error';
 import { keyChangeFollowUp, needsWalletUpdate } from '@/wallet/lib/account-keys';
-import {
-  authorityProblems,
-  lockoutRisks,
-  rolesLosingKeys,
-  type LockoutRisk,
-  type RoleAuthority
-} from '@/wallet/lib/authority-checks';
+import { authorityProblems, lockoutRisks, rolesLosingKeys, type RoleAuthority } from '@/wallet/lib/authority-checks';
+import { authorityConfirmation, type AuthorityConfirmation } from '@/wallet/lib/authority-changes';
 import { isSafeStorageKeyType, removeSafeStorageKeys } from '@/wallet/lib/remove-safe-storage-keys';
 import type { KeyMarks } from './use-key-marks';
 
@@ -20,14 +15,18 @@ interface GuardedAuthoritySubmitOptions {
   initial: readonly RoleAuthority[];
   /** The authorities as edited */
   current: readonly RoleAuthority[];
+  /** The memo key as the chain holds it */
+  initialMemo?: string;
+  /** The memo key as edited */
+  currentMemo?: string;
   marks: KeyMarks;
   submit: () => void;
   submitSuccess: boolean;
 }
 
 /**
- * Submits an authority change only when every role can still sign and, after the user confirmed
- * them, the ways it can lock the user out. After the change, removes the keys it took away from
+ * Submits an authority change only when every role can still sign and the user confirmed the
+ * change: each role it alters as it will be signed, and the ways it can lock the user out. After the change, removes the keys it took away from
  * safe storage, and signs the session out when it took away a key the session signs with.
  */
 export function useGuardedAuthoritySubmit({
@@ -35,38 +34,41 @@ export function useGuardedAuthoritySubmit({
   username,
   initial,
   current,
+  initialMemo,
+  currentMemo,
   marks,
   submit,
   submitSuccess
 }: GuardedAuthoritySubmitOptions) {
   const onLogout = useLogout();
   const problems = useMemo(() => authorityProblems(current), [current]);
-  const [risks, setRisks] = useState<LockoutRisk[]>([]);
+  const [confirmation, setConfirmation] = useState<AuthorityConfirmation | null>(null);
   // The change in flight, with the keys held before it: the authorities reload once it succeeded
   const submitted = useRef<{ before: readonly RoleAuthority[]; after: readonly RoleAuthority[]; marks: KeyMarks } | null>(
     null
   );
 
   const confirmSubmit = useCallback(() => {
-    setRisks([]);
+    setConfirmation(null);
     submitted.current = { before: initial, after: current, marks };
     submit();
   }, [initial, current, marks, submit]);
 
   const requestSubmit = useCallback(() => {
     if (problems.length) return;
-    const found = lockoutRisks({
+    const risks = lockoutRisks({
       before: initial,
       after: current,
       sessionKeys: marks.session,
       passkeyKeys: marks.passkey,
       externalWallet: needsWalletUpdate(keyChangeFollowUp(user.loginType))
     });
-    if (found.length) setRisks(found);
-    else confirmSubmit();
-  }, [problems, initial, current, marks, user.loginType, confirmSubmit]);
+    setConfirmation(
+      authorityConfirmation({ before: initial, after: current, memoBefore: initialMemo, memoAfter: currentMemo, risks })
+    );
+  }, [problems, initial, current, initialMemo, currentMemo, marks, user.loginType]);
 
-  const cancelSubmit = useCallback(() => setRisks([]), []);
+  const cancelSubmit = useCallback(() => setConfirmation(null), []);
 
   useEffect(() => {
     const change = submitted.current;
@@ -82,5 +84,5 @@ export function useGuardedAuthoritySubmit({
       });
   }, [submitSuccess, username, onLogout]);
 
-  return { problems, risks, requestSubmit, confirmSubmit, cancelSubmit };
+  return { problems, confirmation, requestSubmit, confirmSubmit, cancelSubmit };
 }

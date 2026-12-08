@@ -568,6 +568,8 @@
       "invalid_entry": "Cette entrée n'est pas valide : {{detail}}"
     },
     "problems": {
+      "invalid_threshold": "{{authority}} : le seuil doit être un nombre entier de 1 à {{max}}.",
+      "invalid_weight": "{{authority}} : le poids de {{name}} doit être un nombre entier de 1 à {{max}}.",
       "unreachable_threshold": "{{authority}} : le seuil de {{threshold}} ne peut pas être atteint, car les poids totalisent {{total}}.",
       "owner_empty": "L'autorité propriétaire doit conserver au moins une clé ou un compte."
     },
@@ -577,6 +579,18 @@
       "passkey_key": "Il retire ou remplace la clé de publication dérivée de votre passkey : la connexion par passkey ne fonctionnera plus.",
       "owner_threshold": "Il porte le seuil de l'autorité propriétaire au-dessus de 1 : aucune clé ni aucun compte propriétaire ne pourra plus agir seul pour ce compte.",
       "confirm": "Mettre à jour quand même"
+    },
+    "confirm": {
+      "title": "Vérifiez le changement avant de signer",
+      "threshold": "Seuil : {{threshold}}",
+      "weight": "Poids : {{weight}}",
+      "keys": "Clés",
+      "accounts": "Comptes",
+      "account_added_owner": "Le compte {{account}} est ajouté à l'autorité propriétaire : dès que son poids, seul ou avec d'autres, atteint le seuil, il peut changer toutes les clés de ce compte et en prendre le contrôle.",
+      "account_added_active": "Le compte {{account}} est ajouté à l'autorité active : dès que son poids, seul ou avec d'autres, atteint le seuil, il peut transférer les fonds de ce compte et signer d'autres opérations actives en son nom.",
+      "acknowledge": "J'ai lu ce que ce changement permet et je veux le signer.",
+      "sign": "Signer le changement",
+      "no_changes": "Rien n'a été modifié."
     }
   },
   "transfers_page": {

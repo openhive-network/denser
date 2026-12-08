@@ -121,7 +121,7 @@ test.describe('The key a WIF session signed in with', () => {
     await expect(page.locator(`input[value="${STUB_KEYS.active.publicKey}"]`)).toHaveCount(0);
     await page.getByRole('button', { name: PAGE.update_authority }).click();
 
-    const dialog = page.getByTestId('authority-lockout-dialog');
+    const dialog = page.getByTestId('authority-confirm-dialog');
     await expect(dialog).toContainText(PAGE.lockout.session_key);
     await expect(new LoginForm(page).headerEnterYourKey).toHaveCount(0);
     await dialog.getByRole('button', { name: PAGE.cancel }).click();

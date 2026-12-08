@@ -543,6 +543,8 @@
       "invalid_entry": "此条目无效：{{detail}}"
     },
     "problems": {
+      "invalid_threshold": "{{authority}}：阈值必须是 1 到 {{max}} 之间的整数。",
+      "invalid_weight": "{{authority}}：{{name}} 的权重必须是 1 到 {{max}} 之间的整数。",
       "unreachable_threshold": "{{authority}}：权重合计为 {{total}}，无法达到阈值 {{threshold}}。",
       "owner_empty": "所有者权限必须至少保留一个密钥或账户。"
     },
@@ -552,6 +554,18 @@
       "passkey_key": "它会移除或替换由通行密钥派生的 Posting 密钥：通行密钥登录将无法使用。",
       "owner_threshold": "它会将所有者权限的阈值提高到 1 以上：任何单个所有者密钥或账户都无法再单独代表此账户操作。",
       "confirm": "仍然更新"
+    },
+    "confirm": {
+      "title": "签名前请检查更改",
+      "threshold": "阈值：{{threshold}}",
+      "weight": "权重：{{weight}}",
+      "keys": "密钥",
+      "accounts": "账户",
+      "account_added_owner": "账户 {{account}} 将被添加到所有者权限：一旦其权重单独或与其他项合计达到阈值，它就能更改此账户的所有密钥并接管此账户。",
+      "account_added_active": "账户 {{account}} 将被添加到活跃权限：一旦其权重单独或与其他项合计达到阈值，它就能转出此账户的资金，并代表此账户签署其他活跃操作。",
+      "acknowledge": "我已了解此更改允许的操作，并希望签署它。",
+      "sign": "签署更改",
+      "no_changes": "没有任何更改。"
     }
   },
   "transfers_page": {

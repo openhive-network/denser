@@ -568,6 +568,8 @@
       "invalid_entry": "Questa voce non è valida: {{detail}}"
     },
     "problems": {
+      "invalid_threshold": "{{authority}}: la soglia deve essere un numero intero da 1 a {{max}}.",
+      "invalid_weight": "{{authority}}: il peso di {{name}} deve essere un numero intero da 1 a {{max}}.",
       "unreachable_threshold": "{{authority}}: la soglia di {{threshold}} non può essere raggiunta, perché i pesi sommano {{total}}.",
       "owner_empty": "L'autorità Owner deve mantenere almeno una chiave o un account."
     },
@@ -577,6 +579,18 @@
       "passkey_key": "Rimuove o sostituisce la chiave Posting derivata dalla tua passkey: l'accesso con passkey smetterà di funzionare.",
       "owner_threshold": "Porta la soglia dell'autorità Owner sopra 1: nessuna singola chiave o account Owner potrà agire da solo per questo account.",
       "confirm": "Aggiorna comunque"
+    },
+    "confirm": {
+      "title": "Controlla la modifica prima di firmare",
+      "threshold": "Soglia: {{threshold}}",
+      "weight": "Peso: {{weight}}",
+      "keys": "Chiavi",
+      "accounts": "Account",
+      "account_added_owner": "L'account {{account}} viene aggiunto all'autorità Owner: appena il suo peso, da solo o con altri, raggiunge la soglia, potrà cambiare tutte le chiavi di questo account e prenderne il controllo.",
+      "account_added_active": "L'account {{account}} viene aggiunto all'autorità Active: appena il suo peso, da solo o con altri, raggiunge la soglia, potrà trasferire i fondi di questo account e firmare altre operazioni Active per suo conto.",
+      "acknowledge": "Ho letto cosa consente questa modifica e voglio firmarla.",
+      "sign": "Firma la modifica",
+      "no_changes": "Non è stato modificato nulla."
     }
   },
   "transfers_page": {

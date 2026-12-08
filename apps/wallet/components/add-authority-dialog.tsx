@@ -16,6 +16,7 @@ import { useTranslation } from '@/wallet/i18n/client';
 import { FC, useState } from 'react';
 import NumberInput from './number-input';
 import { LevelAuthority } from '@transaction/lib/hive';
+import { isAuthWeight } from '@/wallet/lib/authority-checks';
 
 const AddAuthorityDialog: FC<{
   level: Exclude<LevelAuthority, 'memo'>;
@@ -35,8 +36,14 @@ const AddAuthorityDialog: FC<{
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" className="px-2" disabled={disabled}>
-          <PlusCircle className="h-5 w-5 cursor-pointer" />
+        <Button
+          variant="ghost"
+          size="sm"
+          className="px-2"
+          disabled={disabled}
+          aria-label={t('authorities_page.add_key_account')}
+        >
+          <PlusCircle className="h-5 w-5 cursor-pointer" aria-hidden="true" />
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px]">
@@ -62,7 +69,8 @@ const AddAuthorityDialog: FC<{
             <NumberInput
               id="threshold"
               value={newAuthority.thresholdWeight}
-              onChange={(value) => setNewAuthority((prev) => ({ ...prev, thresholdWeight: Number(value) }))}
+              isValid={isAuthWeight}
+              onChange={(thresholdWeight) => setNewAuthority((prev) => ({ ...prev, thresholdWeight }))}
               className="col-span-3 w-full self-center justify-self-center bg-white/10 p-0 px-3"
             />
           </div>
@@ -74,7 +82,7 @@ const AddAuthorityDialog: FC<{
             </div>
           ) : null}
           <Button
-            disabled={isInputAlreadyExist || !newAuthority.keyOrAccount}
+            disabled={isInputAlreadyExist || !newAuthority.keyOrAccount || !isAuthWeight(newAuthority.thresholdWeight)}
             onClick={() => {
               setIsOpen(false);
               setNewAuthority({ keyOrAccount: '', thresholdWeight: 1 });
