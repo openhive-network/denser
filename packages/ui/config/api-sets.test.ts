@@ -216,15 +216,20 @@ describe('routing by API set', () => {
     assert.deepEqual(routes.lite, [HIVE_BLOG, SYNCAD, OPENHIVE]);
   });
 
-  it('routes to a catalog node the operator does not list once it serves the set, as /healthchecker shows', async () => {
+  it('routes to a catalog node the operator does not list only once the user chose it, though it serves the set', async () => {
     const { engine, config } = await probedEngine(
       { apiEndpoint: HIVE_BLOG, allowedNodes: HIVE_BLOG },
       fakeTransport({ liteNodes: [SYNCAD] })
     );
     assert.equal(config.preferences.lite.includes(SYNCAD), false);
     assert.equal(engine.bestNode('lite'), SYNCAD);
-    assert.deepEqual(createEngineView(engine, config).nodesFor('lite'), [SYNCAD]);
-    assert.equal(createEngineView(engine, config).nodesFor('core')[0], HIVE_BLOG);
+    const view = createEngineView(engine, config);
+    assert.deepEqual(view.nodesFor('lite'), []);
+    assert.deepEqual(view.nodesFor('core'), [HIVE_BLOG]);
+
+    assert.equal(engine.select('lite', SYNCAD), true);
+    assert.deepEqual(view.nodesFor('lite'), [SYNCAD]);
+    assert.deepEqual(view.nodesFor('core'), [HIVE_BLOG]);
   });
 
   it("keeps the For You feed's URL out of the other sets without asking it", async () => {

@@ -3,11 +3,13 @@ import { OPTIONAL_API_SETS, type IApiSetEngine, type IApiSetView } from './route
 
 /**
  * An engine's routes: its `fallbackOrder`, the node /healthchecker shows as active first, then the
- * set's other eligible nodes, the operator's preferred ones before the rest of the catalog. While no
- * node is eligible (every probe failed, e.g. at boot), the operator's nodes the engine does not know
- * to lack the set: the calls go to those anyway, behind the view's, so the routes say so. An
- * optional set (`OPTIONAL_API_SETS`), whose calls go to the routes' nodes alone, lists those behind
- * its order as well, so its nodes the engine has not learned about yet are still asked.
+ * set's other eligible nodes, kept to the operator's preferred ones: a node of the rest of the
+ * catalog is in the routes only as the user's choice for the set, so automatic failover never
+ * leaves the operator's nodes (DR-006). While none of them is eligible (every probe failed, e.g. at
+ * boot), the operator's nodes the engine does not know to lack the set: the calls go to those
+ * anyway, behind the view's, so the routes say so. An optional set (`OPTIONAL_API_SETS`), whose
+ * calls go to the routes' nodes alone, lists those behind its order as well, so its nodes the
+ * engine has not learned about yet are still asked.
  */
 export function createEngineView(engine: IApiSetEngine, config: IApiSetsConfig): IApiSetView {
   const selectedNode = (setId: TApiSetId): string | undefined => {
@@ -17,7 +19,11 @@ export function createEngineView(engine: IApiSetEngine, config: IApiSetsConfig):
   return {
     nodesFor: (setId) => {
       if (!config.sets.includes(setId)) return [];
-      const order = engine.fallbackOrder(setId);
+      const preferred = preferredNodes(config, setId);
+      const selected = selectedNode(setId);
+      const order = engine
+        .fallbackOrder(setId)
+        .filter((node) => node === selected || preferred.includes(node));
       if (order.length > 0 && !OPTIONAL_API_SETS.has(setId)) return order;
       const unsupported = new Set(
         engine
@@ -25,7 +31,7 @@ export function createEngineView(engine: IApiSetEngine, config: IApiSetsConfig):
           .filter(({ state }) => state === 'unsupported')
           .map(({ node }) => node)
       );
-      const usable = preferredNodes(config, setId).filter((node) => !unsupported.has(node));
+      const usable = preferred.filter((node) => !unsupported.has(node));
       return [...new Set([...order, ...usable])];
     },
     selectedNode,
