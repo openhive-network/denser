@@ -691,7 +691,8 @@
       "we_are_just_verifying": "Vogliamo solo verificare che tu voglia continuare.",
       "open_link": "Apri link",
       "content_hidden_compromised": "Contenuto nascosto: questo account è in un elenco di account segnalati. Attenzione a phishing e truffe.",
-      "render_failed": "Questo contenuto non può essere visualizzato."
+      "render_failed": "Questo contenuto non può essere visualizzato.",
+      "too_long": "Questo contenuto è troppo lungo per essere visualizzato."
     },
     "footer": {
       "and_more": "e altri {{value}}",

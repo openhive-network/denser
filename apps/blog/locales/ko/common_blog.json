@@ -675,7 +675,8 @@
       "we_are_just_verifying": "계속 진행할지 확인하는 중입니다.",
       "open_link": "링크 열기",
       "content_hidden_compromised": "콘텐츠 숨김: 이 계정은 신고된 계정 목록에 있습니다. 피싱과 사기에 주의하세요.",
-      "render_failed": "이 콘텐츠는 표시할 수 없습니다."
+      "render_failed": "이 콘텐츠는 표시할 수 없습니다.",
+      "too_long": "이 콘텐츠는 너무 길어서 표시할 수 없습니다."
     },
     "footer": {
       "and_more": "외 {{value}}명",

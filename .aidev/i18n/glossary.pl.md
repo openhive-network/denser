@@ -88,6 +88,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | weight threshold (authority) | próg | unreviewed | As the Authorities page: „Próg: 2”, „próg musi być liczbą całkowitą” (#1862). |
 | weight (of a key or account in an authority) | waga | unreviewed | „Waga: 1” (#1862). Not „waga głosu”, the vote weight. |
 | app allowed to post for you (an account in the posting authority) | aplikacje i konta, które mogą publikować w Twoim imieniu | unreviewed | Password change (#1861); re-allowing them: „upoważnij je ponownie”. |
+| content | treść | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 

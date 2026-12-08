@@ -68,6 +68,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | weight threshold (authority) | しきい値 | unreviewed | As the Authorities page: „しきい値: 2”, „しきい値は…までの整数” (#1862). |
 | weight (of a key or account in an authority) | 重み | unreviewed | „重み: 1” (#1862). |
 | app allowed to post for you (an account in the posting authority) | あなたの代わりに投稿できるアプリとアカウント | unreviewed | Password change (#1861). |
+| content | コンテンツ | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 

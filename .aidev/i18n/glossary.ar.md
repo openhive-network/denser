@@ -53,6 +53,7 @@ Arabic string yet; add them here when the first one is written.
 | transaction / block | معاملة / كتلة | unreviewed | Transaction ID معرّف المعاملة (#1832). |
 | biometric unlock | الفتح البيومتري | unreviewed | Fingerprint, face or device PIN (#1832). |
 | memo | مذكرة | unreviewed | Transfer memo (#1832). |
+| content | المحتوى | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
 
 ## Register
 

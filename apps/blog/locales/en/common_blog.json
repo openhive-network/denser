@@ -683,7 +683,8 @@
       "we_are_just_verifying": "We are just verifying with you that you want to continue.",
       "open_link": "Open Link",
       "content_hidden_compromised": "Content hidden: this account is on a list of flagged accounts. Beware of phishing and scams.",
-      "render_failed": "This content cannot be displayed."
+      "render_failed": "This content cannot be displayed.",
+      "too_long": "This content is too long to be displayed."
     },
     "footer": {
       "and_more": "and {{value}} more",

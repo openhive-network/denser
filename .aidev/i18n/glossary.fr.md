@@ -71,6 +71,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | weight threshold (authority) | seuil | unreviewed | As the Authorities page: „Seuil : 2”, „le seuil doit être un nombre entier” (#1862). |
 | weight (of a key or account in an authority) | poids | unreviewed | „Poids : 1” (#1862). |
 | app allowed to post for you (an account in the posting authority) | applications et comptes autorisés à publier pour vous | unreviewed | Password change (#1861). |
+| content | contenu | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 
