@@ -3,7 +3,7 @@ import {
   highlightableCodeIn,
   loadSyntaxHighlighter,
   MAIN_THREAD_COSTLY_LANGUAGES,
-  warmUpGrammar,
+  startGrammarWarmUp,
   type DefaultRenderer
 } from '@hive/renderer';
 import { getRenderer, getPreviewRenderer } from './renderer';
@@ -22,7 +22,7 @@ export interface RenderBodyOptions {
   proxyAuthToken?: string;
 }
 
-export { highlightPlainCodeBlocks, withSyntaxHighlightBudget } from './renderer';
+export { highlightCachedCodeBlocks, highlightPlainCodeBlocks, withSyntaxHighlightBudget } from './renderer';
 export { highlightWithinBrowserBudget } from './browser-highlight-budget';
 
 let previewRenderer: { key: string; renderer: DefaultRenderer } | undefined;
@@ -47,10 +47,16 @@ export function renderBody(
 }
 
 /**
- * A grammar's warm-up (see prepareSyntaxHighlighter) takes a task of its own, of about this much
- * time, within 100 ms of the main thread.
+ * A grammar's warm-up (see prepareSyntaxHighlighter) runs in slices of about this much time, a
+ * task each, each line in them stopped after about GRAMMAR_WARM_UP_LINE_MILLISECONDS: a cold
+ * grammar's line can take tens of milliseconds more than that in regex work V8 cannot interrupt,
+ * which keeps a slice's task within 100 ms of the main thread.
  */
-const GRAMMAR_WARM_UP_MILLISECONDS = 50;
+const GRAMMAR_WARM_UP_SLICE_MILLISECONDS = 10;
+const GRAMMAR_WARM_UP_LINE_MILLISECONDS = 4;
+
+/** A grammar's warm-up ends after this many slices, warm or not. */
+const MAX_GRAMMAR_WARM_UP_SLICES = 20;
 
 /** The sources of the code blocks of `html` the browser highlights, by language: not the costly ones. */
 function browserHighlightableCodeIn(html: string): Map<string, string[]> {
@@ -70,21 +76,44 @@ export function awaitsSyntaxHighlighter(html: string): boolean {
 
 const nextTask = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
+/** Each language's warm-up, by language: a grammar is warmed up once, on the first code it is to highlight. */
+const grammarWarmUps = new Map<string, Promise<void>>();
+
+async function warmUpGrammarInSlices(lang: string, sources: string[]): Promise<void> {
+  const warmUp = startGrammarWarmUp(lang, sources, GRAMMAR_WARM_UP_LINE_MILLISECONDS);
+  for (let slice = 0; slice < MAX_GRAMMAR_WARM_UP_SLICES; slice++) {
+    await nextTask();
+    if (warmUp.runSlice(GRAMMAR_WARM_UP_SLICE_MILLISECONDS)) return;
+  }
+}
+
+function warmUpGrammarOnce(lang: string, sources: string[]): Promise<void> {
+  let warmUp = grammarWarmUps.get(lang);
+  if (!warmUp) {
+    warmUp = warmUpGrammarInSlices(lang, sources);
+    grammarWarmUps.set(lang, warmUp);
+  }
+  return warmUp;
+}
+
 /**
  * Loads the syntax highlighter, then the grammar each language of the code blocks of `html` (from
- * renderBody) needs, and warms it up on those blocks, each step in a task of its own, so that no
- * step blocks the main thread for long and a render highlighting them spends its budget on
- * highlighting, not on a grammar's one-time load and the compilation of the rules the blocks use.
- * Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES) or one whose grammar fails to load
- * (logged) stay plain. Resolves false when the highlighter itself failed to load.
+ * renderBody) needs, and warms it up, each step in tasks of its own, so that no step blocks the
+ * main thread for long and a render highlighting them spends its budget on highlighting, not on a
+ * grammar's one-time load and the compilation of the rules its code uses. A grammar is warmed up
+ * once while the page is open, on the code of the first body that needs it, over several short tasks; a later
+ * body waits for that warm-up. Blocks in a costly language (MAIN_THREAD_COSTLY_LANGUAGES) or one
+ * whose grammar fails to load (logged) stay plain. Resolves false when the highlighter itself
+ * failed to load.
  */
 export async function prepareSyntaxHighlighter(html: string): Promise<boolean> {
   if (!(await loadSyntaxHighlighter([]))) return false;
   for (const [lang, sources] of browserHighlightableCodeIn(html)) {
-    await nextTask();
-    if (!(await loadSyntaxHighlighter([lang]))) continue;
-    await nextTask();
-    warmUpGrammar(lang, sources, GRAMMAR_WARM_UP_MILLISECONDS);
+    if (!getSyntaxHighlighter()?.hasLanguage(lang)) {
+      await nextTask();
+      if (!(await loadSyntaxHighlighter([lang]))) continue;
+    }
+    await warmUpGrammarOnce(lang, sources);
   }
   return true;
 }

@@ -1,4 +1,4 @@
-import { DefaultRenderer, SyntaxHighlightPlugin, type HighlightBudget } from '@hive/renderer';
+import { DefaultRenderer, HighlightBudget, SyntaxHighlightPlugin } from '@hive/renderer';
 import { proxifyImageSrc } from '@ui/lib/proxify-images';
 import { BODY_IMAGE_SIZES, getBodyImageSrcSet } from './body-image-sources';
 import { RENDERER_PLUGINS } from './renderer-plugins';
@@ -22,6 +22,14 @@ export function withSyntaxHighlightBudget<T>(budget: HighlightBudget, render: ()
 /** Rendered `html` with the code blocks it holds plain highlighted, within `budget`. */
 export function highlightPlainCodeBlocks(html: string, budget: HighlightBudget): string {
   return syntaxHighlightPlugin.withBudget(budget, () => syntaxHighlightPlugin.postProcess(html));
+}
+
+/**
+ * Rendered `html` with the code blocks it holds plain that an earlier render highlighted (served
+ * from the cache) highlighted, taking no time: the rest stay plain.
+ */
+export function highlightCachedCodeBlocks(html: string): string {
+  return highlightPlainCodeBlocks(html, new HighlightBudget(Infinity, Infinity, 0));
 }
 
 const renderDefaultOptions = {

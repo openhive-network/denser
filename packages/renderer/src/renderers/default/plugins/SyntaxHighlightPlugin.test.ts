@@ -9,6 +9,7 @@ import {
     type CodeHighlighter,
     getSyntaxHighlighter,
     loadSyntaxHighlighter,
+    startGrammarWarmUp,
     warmUpGrammar,
     warmUpSyntaxHighlighter
 } from './syntax-highlight/SyntaxHighlighterLoader';
@@ -73,7 +74,7 @@ const block = (lang: string, code: string) => `<pre><code class="language-${lang
 
 /** A block highlighter with nothing to tokenize, its HTML `html`. */
 function doneBlock(html: string): BlockHighlighter {
-    return {done: true, tokenizeNextLine: () => undefined, toHtml: () => html};
+    return {done: true, tokenizeNextLine: () => 0, toHtml: () => html};
 }
 
 /** A clock that moves only when a stub highlighter spends time. */
@@ -99,7 +100,7 @@ function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighligh
                 tokenizeNextLine: (timeLimitMs) => {
                     clock.lineTimeLimits.push(timeLimitMs);
                     clock.now += Math.min(msPerLine, timeLimitMs);
-                    tokenized++;
+                    return lines[tokenized++].length;
                 },
                 toHtml: () => `<pre class="shiki"><code>${code}</code></pre>`
             };
@@ -551,12 +552,30 @@ describe('SyntaxHighlightPlugin', () => {
             expect(getSyntaxHighlighter()?.hasLanguage('cobol')).to.equal(false);
             expect(() => warmUpSyntaxHighlighter(['cobol'])).to.not.throw();
             expect(() => warmUpGrammar('cobol', ['x'], Infinity)).to.not.throw();
+            expect(startGrammarWarmUp('cobol', ['x'], 4).runSlice(Infinity)).to.equal(true);
         });
 
         it('warms a grammar up on given code for about its time limit, at most', () => {
             const startedAt = performance.now();
             warmUpGrammar('python', ['x = 1\n'.repeat(5000)], 5);
             expect(performance.now() - startedAt).to.be.below(100);
+        });
+
+        it('warms a grammar up a slice at a time, each within about its time limit', () => {
+            const warmUp = startGrammarWarmUp('python', ['x = 1\n'.repeat(5000)], 4);
+            const startedAt = performance.now();
+            expect(warmUp.runSlice(5)).to.equal(false);
+            expect(performance.now() - startedAt).to.be.below(100);
+        });
+
+        it('ends a warm-up once lines in a row find the grammar warm, before the rest of the code', () => {
+            warmUpGrammar('python', ['total_count = compute(values, 2)\n'], Infinity);
+            let taken = 0;
+            function* sources() {
+                for (; taken < 1000; taken++) yield 'total_count = compute(values, 2)\n';
+            }
+            expect(startGrammarWarmUp('python', sources(), 4).runSlice(Infinity)).to.equal(true);
+            expect(taken).to.be.within(1, 100);
         });
 
         it('loads a grammar for every highlighted language, the costly ones included', () => {
