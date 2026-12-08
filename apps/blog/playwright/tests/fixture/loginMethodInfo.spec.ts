@@ -117,10 +117,13 @@ test.describe('Login dialog — sign-in method info', () => {
     const en = enSmartSigner.login_form;
     const pl = plSmartSigner.login_form;
 
-    // The visually hidden title is the dialog's accessible name, which screen readers announce.
-    const dialog = page.getByRole('dialog', { name: plBlog.login_form.dialog_title });
+    // The shown step's heading and description name and describe the dialog, which screen readers announce.
+    const dialog = page.getByTestId('login-dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveAccessibleDescription(plBlog.login_form.dialog_description);
+    await expect(dialog).toHaveAccessibleName(pl.signin_safe_storage.title);
+    const description = page.getByTestId('login-form-description');
+    await expect(description).toContainText(pl.signin_safe_storage.description_save.split('{{')[0].trim());
+    await expect(dialog).toHaveAccessibleDescription(await description.innerText());
     await expect(loginForm.closeDialog).toHaveAccessibleName(plBlog.global.close);
     await expect(dialog).toContainText(pl.signin_safe_storage.title);
     await expect(loginForm.saveSignInButton).toHaveText(pl.signin_safe_storage.button_save);
@@ -144,6 +147,8 @@ test.describe('Login dialog — sign-in method info', () => {
 
     await loginForm.otherSignInOptionsButton.click();
     await expect(loginForm.otherSignInOptionsDescription).toHaveText(pl.other_signing_options_description);
+    await expect(dialog).toHaveAccessibleName(pl.other_signin_options);
+    await expect(dialog).toHaveAccessibleDescription(pl.other_signing_options_description);
     const methods = [
       pl.other_signin_options,
       pl.signin_with_metamask,

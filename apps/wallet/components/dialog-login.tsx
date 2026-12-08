@@ -2,6 +2,7 @@ import { ReactNode, useRef } from 'react';
 import { Dialog, DialogContent, DialogTrigger } from '@ui/components/dialog';
 import dynamic from 'next/dynamic';
 import type { SignInFormRef } from '@smart-signer/components/auth/form';
+import { StepHeadingContext, useStepHeading } from '@smart-signer/components/auth/step-heading';
 import { KeyType } from '@smart-signer/types/common';
 import { siteConfig } from '@ui/config/site';
 import { useTranslation } from '@/wallet/i18n/client';
@@ -23,6 +24,7 @@ interface DialogLoginProps {
 function DialogLogin({ children, open, onOpenChange, keyType = KeyType.active, username }: DialogLoginProps) {
   const { t } = useTranslation('common_wallet');
   const signInFormRef = useRef<SignInFormRef>(null);
+  const stepHeading = useStepHeading();
 
   async function onComplete(_username: string) {
     onOpenChange?.(false);
@@ -45,14 +47,17 @@ function DialogLogin({ children, open, onOpenChange, keyType = KeyType.active, u
         data-testid="login-dialog"
         onInteractOutside={(e) => e.preventDefault()}
         closeLabel={t('global.close')}
+        {...stepHeading.contentProps}
       >
-        <SignInForm
-          ref={signInFormRef}
-          preferredKeyTypes={[keyType]}
-          username={username}
-          onComplete={onComplete}
-          authenticateOnBackend={siteConfig.loginAuthenticateOnBackend}
-        />
+        <StepHeadingContext.Provider value={stepHeading.target}>
+          <SignInForm
+            ref={signInFormRef}
+            preferredKeyTypes={[keyType]}
+            username={username}
+            onComplete={onComplete}
+            authenticateOnBackend={siteConfig.loginAuthenticateOnBackend}
+          />
+        </StepHeadingContext.Provider>
       </DialogContent>
     </Dialog>
   );

@@ -122,6 +122,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
     const [availableKeyTypes, setAvailableKeyTypes] = useState<KeyType[]>([]);
     const [updateSuccess, setUpdateSuccess] = useState(false);
     const [showPassword, setShowPassword] = useState<boolean>(false);
+    const [showWif, setShowWif] = useState<boolean>(false);
     const form = useForm<SafeStorageKeyUpdateForm>({
       mode: 'onChange',
       resolver: withTranslatedErrors(zodResolver(getFormSchema()), translateSignerKey),
@@ -421,17 +422,24 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
               render={({ field }) => (
                 <FormItem>
                   <FormControl>
-                    <Input
-                      {...field}
-                      onBlur={() => {
-                        field.onBlur();
-                        keyCheck.checkEnteredKey();
-                      }}
-                      type="password"
-                      placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
-                      disabled={!registeredUser}
-                      data-testid="login-form-wif"
-                    />
+                    <div className="relative">
+                      <Input
+                        {...field}
+                        onBlur={() => {
+                          field.onBlur();
+                          keyCheck.checkEnteredKey();
+                        }}
+                        type={showWif ? 'text' : 'password'}
+                        placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
+                        disabled={!registeredUser}
+                        data-testid="login-form-wif"
+                      />
+                      <ShowValueToggle
+                        shown={showWif}
+                        onToggle={() => setShowWif((prev) => !prev)}
+                        label={t('login_form.signin_safe_storage.show_key')}
+                      />
+                    </div>
                   </FormControl>
                   <FormMessage />
                 </FormItem>

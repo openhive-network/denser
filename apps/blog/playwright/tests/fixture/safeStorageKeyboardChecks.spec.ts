@@ -14,6 +14,7 @@ import {
   SAFE_STORAGE_PASSWORD,
   SIGN_IN_TIMEOUT_MS,
   storeAccount,
+  UPDATE_KEY_TITLE,
   type KeyRole
 } from '../support/safeStorageContext';
 
@@ -166,5 +167,29 @@ test.describe('Safe-storage forms at the keyboard', () => {
     await typeInto(page, loginForm.usernameInput, OTHER_ACCOUNT);
     await expect(loginForm.passwordInput).toHaveValue('');
     await expect(loginForm.passwordErrorMessage).toHaveCount(0);
+  });
+
+  test('BLOG-SAFE-STORAGE-KEYBOARD-07 — "Add new key" names the dialog and shows its key on request', async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    await answerKeyReferences(page);
+    await giveKeyRole(page, () => 'posting');
+    await page.goto(PAGE_WITH_HEADER);
+    await storeAccount(page);
+
+    const updateKeyForm = await openAddNewKey(page);
+    await expect(updateKeyForm).toHaveAccessibleName(UPDATE_KEY_TITLE);
+    await expect(updateKeyForm).toHaveAccessibleDescription(
+      new RegExp(`^Add new posting key for user ${ACCOUNT}`)
+    );
+
+    const wif = updateKeyForm.getByTestId('login-form-wif');
+    const showKey = updateKeyForm.getByRole('button', { name: 'Show key' });
+    await expect(wif).toHaveAttribute('type', 'password');
+    await expect(showKey).toHaveAttribute('aria-pressed', 'false');
+    await showKey.click();
+    await expect(wif).toHaveAttribute('type', 'text');
+    await expect(showKey).toHaveAttribute('aria-pressed', 'true');
   });
 });
