@@ -16,7 +16,9 @@ import { gotoLoggedIn } from '../support/postDisplayContext';
  * Fixtures: the logged-in trending feed (`loggedInHomeFeeds`, observer
  * guest4test) plus the anonymous one (copied from `homepage`, observer
  * hive.blog). The two recordings start with different posts, so the rendered
- * feed shows which observer the server read sent.
+ * feed shows which observer the server read sent. The server takes the
+ * `observer-no-own-lists` cookie only as a hint and checks the lists itself:
+ * guest4test's lists are recorded empty.
  *
  * Replay:  pnpm --filter @hive/blog test:fixture -- observerDefault
  */

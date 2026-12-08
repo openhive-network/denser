@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, it } from 'mocha';
 import { expect } from 'chai';
 import {
   fetchHasOwnLists,
+  forgetAllOwnLists,
   getEffectiveObserver,
+  getVerifiedEffectiveObserver,
   NO_OWN_LISTS_COOKIE,
   OWN_LISTS_TTL_MS,
   readOwnLists,
@@ -60,6 +62,43 @@ describe('getEffectiveObserver', () => {
     expect(getEffectiveObserver('alice', false)).to.equal(DEFAULT_OBSERVER);
     expect(getEffectiveObserver('alice', true)).to.equal('alice');
     expect(getEffectiveObserver('alice', null)).to.equal('alice');
+  });
+});
+
+describe('getVerifiedEffectiveObserver', () => {
+  const serverRead = (answer: boolean | null) => {
+    const asked: string[] = [];
+    const read = async (username: string) => {
+      asked.push(username);
+      return answer;
+    };
+    return { read, asked };
+  };
+
+  it('keeps the username for an account the server finds lists of, though the cookie says none', async () => {
+    const { read, asked } = serverRead(true);
+    expect(await getVerifiedEffectiveObserver('alice', true, read)).to.equal('alice');
+    expect(asked).to.deep.equal(['alice']);
+  });
+
+  it('keeps the username when the server could not read the lists', async () => {
+    expect(await getVerifiedEffectiveObserver('alice', true, serverRead(null).read)).to.equal('alice');
+  });
+
+  it('sends the default observer once the server confirms the cookie', async () => {
+    expect(await getVerifiedEffectiveObserver('alice', true, serverRead(false).read)).to.equal(DEFAULT_OBSERVER);
+  });
+
+  it('keeps the username without the cookie, and reads nothing', async () => {
+    const { read, asked } = serverRead(false);
+    expect(await getVerifiedEffectiveObserver('alice', false, read)).to.equal('alice');
+    expect(asked).to.deep.equal([]);
+  });
+
+  it('is the default observer when logged out, and reads nothing', async () => {
+    const { read, asked } = serverRead(true);
+    expect(await getVerifiedEffectiveObserver('', true, read)).to.equal(DEFAULT_OBSERVER);
+    expect(asked).to.deep.equal([]);
   });
 });
 
@@ -144,6 +183,20 @@ describe('stored answer', () => {
 
     expect(readOwnLists('alice')).to.equal(null);
     expect(getEffectiveObserver('alice', readOwnLists('alice'))).to.equal('alice');
+    expect(notified).to.equal(1);
+  });
+
+  it('forgets the answers of every account after a change of node', async () => {
+    await refreshOwnLists('alice', api().fake);
+    await refreshOwnLists('bob', api({ muted: ['spammer'] }).fake);
+    await refreshOwnLists('carol', api().fake);
+    let notified = 0;
+    const unsubscribe = subscribeOwnLists(() => notified++);
+    forgetAllOwnLists();
+    unsubscribe();
+
+    expect(['alice', 'bob', 'carol'].map(readOwnLists)).to.deep.equal([null, null, null]);
+    expect(browser.document?.cookie).to.equal(`${NO_OWN_LISTS_COOKIE}=; path=/; max-age=0`);
     expect(notified).to.equal(1);
   });
 });

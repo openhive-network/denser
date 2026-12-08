@@ -91,7 +91,7 @@ export async function seedAuthCookie(
       secure: false,
       sameSite: 'Lax'
     },
-    // What the list check sets for an account without lists of its own; server renders read it.
+    // What the list check sets for an account without lists of its own; server renders check its lists on it.
     ...(hasOwnLists
       ? []
       : [

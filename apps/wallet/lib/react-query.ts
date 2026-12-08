@@ -1,6 +1,6 @@
 import { QueryClient, isServer } from '@tanstack/react-query';
 import { ServerMutationCache, ServerQueryCache } from '@ui/lib/server-query-cache';
-import { retryQueriesOnApiNodeSwitch } from '@ui/lib/retry-queries-on-api-node-switch';
+import { refreshQueriesOnApiNodeChange } from '@ui/lib/refresh-queries-on-api-node-change';
 import { retryQueriesOnReconnect } from '@ui/lib/retry-queries-on-reconnect';
 import { getBrowserConnectivity } from '@transaction/lib/connectivity';
 
@@ -30,7 +30,7 @@ export function getQueryClient() {
     // have a suspense boundary BELOW the creation of the query client
     if (!browserQueryClient) {
       browserQueryClient = makeQueryClient();
-      retryQueriesOnApiNodeSwitch(browserQueryClient);
+      refreshQueriesOnApiNodeChange(browserQueryClient);
       const connectivity = getBrowserConnectivity();
       if (connectivity) retryQueriesOnReconnect(browserQueryClient, connectivity);
     }

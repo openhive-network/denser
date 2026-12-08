@@ -2,5 +2,5 @@
   "testName": "observerDefault",
   "base": "loggedInHomeFeeds",
   "additive": true,
-  "note": "The logged-in trending feed (base) plus the anonymous one (bridge.get_ranked_posts observer=hive.blog, copied from homepage), so a spec can tell which observer a feed read sent."
+  "note": "The logged-in trending feed (base) plus the anonymous one (bridge.get_ranked_posts observer=hive.blog, copied from homepage), so a spec can tell which observer a feed read sent; and guest4test's lists, empty (bridge.get_follow_list muted, bridge.does_user_follow_any_lists; blacklisted is in the base), which the server checks itself before it takes the observer-no-own-lists cookie."
 }

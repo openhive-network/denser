@@ -6,6 +6,7 @@ import { getAuthority, LevelAuthority } from '@transaction/lib/hive';
 import { AccountAuthorityUpdateOperation, WaxError } from '@hiveio/wax';
 import { toast } from '@ui/components/hooks/use-toast';
 import { useTranslation } from '@/wallet/i18n/client';
+import { AUTHORITY_QUERY_OPTIONS, isReadingAuthority } from '@/wallet/lib/authority-query';
 
 type Actions =
   | { type: 'initializeOperations'; payload: AccountAuthorityUpdateOperation }
@@ -74,15 +75,13 @@ export type AuthorityAction = Dispatch<Actions>;
 
 export const useAuthorityOperations = (username: string) => {
   const { t } = useTranslation('common_wallet');
-  const { data: operationsData, isPending } = useQuery({
+  const authorityQuery = useQuery({
     queryKey: ['authority', username],
     queryFn: () => getAuthority(username),
     enabled: !!username,
-    refetchOnMount: false,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: true,
-    staleTime: Infinity
+    ...AUTHORITY_QUERY_OPTIONS
   });
+  const { data: operationsData } = authorityQuery;
   const updateAuthorityMutation = useUpdateAuthorityOperationMutation();
 
   function reducer(
@@ -180,7 +179,7 @@ export const useAuthorityOperations = (username: string) => {
     state: state,
     actions: dispatch,
     handleSubmit,
-    isLoading: isPending,
+    isLoading: isReadingAuthority(authorityQuery),
     isSubmitting: updateAuthorityMutation.isPending,
     error: handleAuthorityError(updateAuthorityMutation),
     submitSuccess: updateAuthorityMutation.isSuccess

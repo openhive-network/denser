@@ -14,7 +14,8 @@ const ALIASES: Record<string, string> = {
   '@ui/config/api-set-ids': new URL('../config/api-set-ids.ts', import.meta.url).href,
   '@ui/config/api-sets': new URL('../config/api-sets.ts', import.meta.url).href,
   '@ui/lib/api-sets-choices': new URL('./api-sets-choices.ts', import.meta.url).href,
-  '@ui/lib/storage-with-ttl': new URL('./storage-with-ttl.ts', import.meta.url).href
+  '@ui/lib/storage-with-ttl': new URL('./storage-with-ttl.ts', import.meta.url).href,
+  '@transaction/lib/api-node-switch': new URL('../../transaction/lib/api-node-switch.ts', import.meta.url).href
 };
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -62,6 +63,7 @@ const { API_SETS_STORAGE_KEY } = await import('../config/api-set-ids.ts');
 const { getStorageItem, setStorageItem, StorageTTL } = await import('./storage-with-ttl.ts');
 const { storedApiSetChoices } = await import('./api-sets-choices.ts');
 const { createApiSetsSelectionStorage, migrateApiSetsSelection } = await import('./api-sets-storage.ts');
+const { onApiNodeChoiceChange } = await import('../../transaction/lib/api-node-switch.ts');
 
 const HIVE_BLOG = 'https://api.hive.blog';
 const SYNCAD = 'https://api.syncad.com';
@@ -104,6 +106,19 @@ describe('the browser keeping the per-set node choices', () => {
 
     assert.equal(getStorageItem(API_SETS_STORAGE_KEY), selectionOf({ bridge: ANYX }));
     assert.deepEqual(fakeDocument.cookieWrites, []);
+  });
+
+  it('announces a change of the choice, and not the same choice saved again', () => {
+    let announced = 0;
+    const unsubscribe = onApiNodeChoiceChange(() => announced++);
+    const storage = createApiSetsSelectionStorage(CATALOG);
+    storage.save('v=1&s.bridge=2');
+    storage.save('v=1&s.bridge=2');
+    assert.equal(announced, 1);
+
+    storage.save('v=1&s.bridge=1');
+    unsubscribe();
+    assert.equal(announced, 2);
   });
 
   it('migrates a node picked before API sets existed into localStorage, for core and bridge', () => {
