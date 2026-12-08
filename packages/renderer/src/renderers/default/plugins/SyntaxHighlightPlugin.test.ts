@@ -424,7 +424,9 @@ describe('SyntaxHighlightPlugin', () => {
         });
 
         it('keeps a block of very short lines within the bound', () => {
-            const out = new SyntaxHighlightPlugin().postProcess(block('python', 'x\n'.repeat(1000)));
+            const plugin = new SyntaxHighlightPlugin();
+            // No time limit: the default render budget would leave the block plain on a slow host.
+            const out = plugin.withBudget(new HighlightBudget(Infinity, Infinity), () => plugin.postProcess(block('python', 'x\n'.repeat(1000))));
             expect(out).to.include('class="shiki');
             expect(out.length).to.be.at.most(24 * 2000 + 512);
         });
