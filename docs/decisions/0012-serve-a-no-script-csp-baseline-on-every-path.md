@@ -5,7 +5,7 @@ decision-makers: []
 consulted: []
 informed: []
 
-id: DR-PENDING
+id: DR-012
 proposed_by: claude
 area: apps/security-headers
 related_issues: [1835]
