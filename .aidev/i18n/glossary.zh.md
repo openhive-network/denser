@@ -67,6 +67,8 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | For You feed | 推荐内容 | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | 节点；API 类别 | unreviewed | /healthchecker (#1725)：“按 API 类别划分的 API 服务器”，node states “可用”“不支持”“宕机”“未知”“性能下降”；“自动选择”“默认”“使用中”。List separator “、”. |
 | potentially compromised account | 可能被盗用的账户 | unreviewed | The hand-kept compromised list (#1793); phishing 网络钓鱼. |
+| weight threshold (authority) | 阈值 | unreviewed | As the Authorities page: „阈值：2”, „阈值必须是…之间的整数” (#1862). |
+| weight (of a key or account in an authority) | 权重 | unreviewed | „权重：1” (#1862). |
 
 ## Register
 

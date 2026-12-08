@@ -9,6 +9,7 @@ import { Input } from '@ui/components';
 import { Link } from '@hive/ui';
 import ButtonTooltip from './button-tooltip';
 import NumberInput from './number-input';
+import { isAuthWeight } from '@/wallet/lib/authority-checks';
 import { useTranslation } from '@/wallet/i18n/client';
 import type { KeyMarks } from './hooks/use-key-marks';
 import KeyMarkBadges from './key-mark-badges';
@@ -71,7 +72,9 @@ const AuthoritiesGroupItem: FC<{
           <NumberInput
             disabled={disabled}
             value={itemValue.thresholdWeight}
-            onChange={(e) => setItemValue((prev) => ({ ...prev, thresholdWeight: Number(e) }))}
+            isValid={isAuthWeight}
+            aria-label={t('authorities_page.weight')}
+            onChange={(thresholdWeight) => setItemValue((prev) => ({ ...prev, thresholdWeight }))}
             onBlur={handleUpdateItem}
           />
         ) : (

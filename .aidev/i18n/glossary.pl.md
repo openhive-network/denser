@@ -85,6 +85,8 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | For You feed | kanał Dla Ciebie | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node states (/healthchecker) | dostępny, nieobsługiwany, niedostępny, nieznany, zdegradowany | unreviewed | #1725: masculine, agreeing with „węzeł”. Heading „Serwery API według rodziny API”; „Wybór automatyczny”, „Domyślny”, „W użyciu”. |
 | potentially compromised account | potencjalnie przejęte konto | unreviewed | The hand-kept compromised list (#1793); phishing kept as „phishing”. |
+| weight threshold (authority) | próg | unreviewed | As the Authorities page: „Próg: 2”, „próg musi być liczbą całkowitą” (#1862). |
+| weight (of a key or account in an authority) | waga | unreviewed | „Waga: 1” (#1862). Not „waga głosu”, the vote weight. |
 
 ## Register
 

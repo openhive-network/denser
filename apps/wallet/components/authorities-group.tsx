@@ -11,6 +11,8 @@ import NumberInput from './number-input';
 import { LevelAuthority } from '@transaction/lib/hive';
 import { AuthorityAction } from './hooks/use-authority-operation';
 import type { KeyMarks } from './hooks/use-key-marks';
+import AuthorityProblems from './authority-problems';
+import { isWeightThreshold, type AuthorityProblem } from '../lib/authority-checks';
 
 type AuthorityLevel = {
   level: LevelAuthority;
@@ -28,6 +30,8 @@ type GroupProps = {
   accordionControl: Dispatch<SetStateAction<string[]>>;
   authorityUpdated: boolean;
   marks: KeyMarks;
+  /** Why the edited authorities cannot be submitted; those of this role show under its title */
+  problems: readonly AuthorityProblem[];
 };
 
 const AuthoritesGroup: FC<GroupProps> = ({
@@ -38,11 +42,12 @@ const AuthoritesGroup: FC<GroupProps> = ({
   accordionControl,
   isDisabled,
   authorityUpdated,
-  marks
+  marks,
+  problems
 }) => {
   const { t } = useTranslation('common_wallet');
   const [editMode, setEditMode] = useState(false);
-  const [thresholdValue, setThresholdValue] = useState({ threshold: data.weight_threshold });
+  const [threshold, setThreshold] = useState(data.weight_threshold);
   const level = data.level as Exclude<LevelAuthority, 'memo'>;
   const authorityList = [...data.account_auths, ...data.key_auths].map((e) => e.keyOrAccount);
   const title = t(`authorities_page.${level}_authority`);
@@ -78,11 +83,11 @@ const AuthoritesGroup: FC<GroupProps> = ({
   const handleUpdateThreshold = () => {
     authoritiesActions({
       type: 'updateThreshold',
-      payload: { level: level, threshold: thresholdValue.threshold }
+      payload: { level: level, threshold }
     });
   };
   useEffect(() => {
-    setThresholdValue({ threshold: data.weight_threshold });
+    setThreshold(data.weight_threshold);
   }, [data]);
   return (
     <div className="sm:container">
@@ -95,11 +100,11 @@ const AuthoritesGroup: FC<GroupProps> = ({
               {editMode ? (
                 <NumberInput
                   id={`threshold-${level}`}
-                  value={thresholdValue.threshold}
+                  value={threshold}
+                  isValid={isWeightThreshold}
+                  aria-label={t('authorities_page.threshold')}
                   disabled={isDisabled}
-                  onChange={(value) => {
-                    setThresholdValue({ threshold: Number(value) });
-                  }}
+                  onChange={setThreshold}
                   onBlur={handleUpdateThreshold}
                   className="justify-self-end"
                 />
@@ -121,7 +126,7 @@ const AuthoritesGroup: FC<GroupProps> = ({
                       type: 'reset',
                       payload: { level }
                     });
-                    setThresholdValue({ threshold: data.weight_threshold });
+                    setThreshold(data.weight_threshold);
                   }}
                 >
                   {t('authorities_page.cancel')}
@@ -142,6 +147,7 @@ const AuthoritesGroup: FC<GroupProps> = ({
             </div>
           </div>
         </div>
+        <AuthorityProblems level={level} problems={problems} />
         <AccordionContent>
           <div className="grid w-full grid-cols-[max-content_1fr_max-content_5rem] gap-1">
             <div className="col-span-4 grid grid-cols-subgrid items-center text-xs hover:bg-foreground/20 sm:text-base">

@@ -582,6 +582,8 @@
       "invalid_entry": "Ten wpis jest nieprawidłowy: {{detail}}"
     },
     "problems": {
+      "invalid_threshold": "{{authority}}: próg musi być liczbą całkowitą od 1 do {{max}}.",
+      "invalid_weight": "{{authority}}: waga {{name}} musi być liczbą całkowitą od 1 do {{max}}.",
       "unreachable_threshold": "{{authority}}: progu {{threshold}} nie da się osiągnąć, bo wagi sumują się do {{total}}.",
       "owner_empty": "Upoważnienie właściciela (Owner) musi zachować co najmniej jeden klucz lub konto."
     },
@@ -591,6 +593,18 @@
       "passkey_key": "Usuwa lub zastępuje klucz Posting wygenerowany z klucza dostępu: logowanie kluczem dostępu przestanie działać.",
       "owner_threshold": "Podnosi próg upoważnienia właściciela (Owner) powyżej 1: żaden pojedynczy klucz ani konto Owner nie będzie mogło samo działać za to konto.",
       "confirm": "Zaktualizuj mimo to"
+    },
+    "confirm": {
+      "title": "Sprawdź zmianę przed podpisaniem",
+      "threshold": "Próg: {{threshold}}",
+      "weight": "Waga: {{weight}}",
+      "keys": "Klucze",
+      "accounts": "Konta",
+      "account_added_owner": "Konto {{account}} zostaje dodane do upoważnienia właściciela (Owner): gdy jego waga, sama lub z innymi, osiągnie próg, będzie mogło zmienić wszystkie klucze tego konta i je przejąć.",
+      "account_added_active": "Konto {{account}} zostaje dodane do upoważnienia Active: gdy jego waga, sama lub z innymi, osiągnie próg, będzie mogło robić przelewy ze środków tego konta i podpisywać za nie inne operacje Active.",
+      "acknowledge": "Wiem, na co pozwala ta zmiana, i chcę ją podpisać.",
+      "sign": "Podpisz zmianę",
+      "no_changes": "Nic nie zostało zmienione."
     }
   },
   "transfers_page": {

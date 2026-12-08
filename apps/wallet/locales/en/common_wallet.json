@@ -555,6 +555,8 @@
       "invalid_entry": "This entry is not valid: {{detail}}"
     },
     "problems": {
+      "invalid_threshold": "{{authority}}: the threshold must be a whole number from 1 to {{max}}.",
+      "invalid_weight": "{{authority}}: the weight of {{name}} must be a whole number from 1 to {{max}}.",
       "unreachable_threshold": "{{authority}}: the threshold of {{threshold}} cannot be reached, as the weights add up to {{total}}.",
       "owner_empty": "The Owner Authority must keep at least one key or account."
     },
@@ -564,6 +566,18 @@
       "passkey_key": "It removes or replaces the posting key derived from your passkey: passkey sign-in will stop working.",
       "owner_threshold": "It raises the Owner Authority threshold above 1: no single owner key or account will be able to act for this account alone.",
       "confirm": "Update anyway"
+    },
+    "confirm": {
+      "title": "Check the change before signing",
+      "threshold": "Threshold: {{threshold}}",
+      "weight": "Weight: {{weight}}",
+      "keys": "Keys",
+      "accounts": "Accounts",
+      "account_added_owner": "The account {{account}} is added to the Owner Authority: once its weight, alone or with others, reaches the threshold, it can change every key of this account and take it over.",
+      "account_added_active": "The account {{account}} is added to the Active Authority: once its weight, alone or with others, reaches the threshold, it can transfer this account's funds and sign other active operations for it.",
+      "acknowledge": "I have read what this change allows and want to sign it.",
+      "sign": "Sign the change",
+      "no_changes": "Nothing has been changed."
     }
   },
   "transfers_page": {

@@ -49,6 +49,8 @@ translate the terms below. Status values and how to use this file:
 | This session (key badge) | unreviewed | Marks the keys the signed-in session signs with. |
 | recovery account | unreviewed | |
 | potentially compromised account | unreviewed | An account on the hand-kept compromised list (`compromised_account*`, `reason_compromised`, #1793). |
+| threshold (of an authority) | unreviewed | The sum of weights a role needs: "Threshold: 2", "the threshold must be a whole number from 1 to …" (#1862). |
+| weight (of a key or account in an authority) | unreviewed | "Weight: 1" (#1862). |
 
 ## Register
 
