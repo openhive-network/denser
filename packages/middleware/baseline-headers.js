@@ -11,6 +11,10 @@
  * navigations that would keep this document's policy. The non-script directives follow the
  * nonce CSP's, so that page still renders styled; the images host is left out, as it is set at
  * runtime and these headers are fixed at build time.
+ *
+ * The integration stack's caddy serves public/auth and public/smart-signer itself in follow mode
+ * and sends copies of these values (stack/integration/caddy/Caddyfile.static.releases); change
+ * them there too.
  */
 const BASELINE_CSP = [
   "default-src 'self'",

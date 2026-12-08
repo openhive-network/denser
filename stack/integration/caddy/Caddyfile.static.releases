@@ -23,6 +23,11 @@ handle_path /{args[0]}/_next/static/* {
 # are Vite's content-hashed output (worker.js names them), so they are immutable.
 # A path the release lacks is a 404, as the app's server would answer it.
 #
+# A file gets the security headers next.config.js headers() would give it: the
+# baseline (X-Frame-Options, the no-script CSP) and, on hb-auth's two worker
+# scripts, the worker CSP in place of the baseline's. The values are copies of
+# packages/middleware/baseline-headers.js; its test fails when they drift apart.
+#
 # worker.js was no-store in the app's headers. Nothing in it is user data (hb-auth
 # keeps keys in IndexedDB) and no-store gave nothing revalidation does not: a
 # browser still checks it on every use and takes a new one as soon as it is
@@ -41,6 +46,22 @@ handle_path /{args[0]}/auth/* {
 	@published file
 	header @revalidated Cache-Control "public, max-age=0, must-revalidate"
 	header @published X-Content-Type-Options nosniff
+	@worker {
+		file
+		path /worker.js /releasable-worker.js
+	}
+	@notWorker {
+		file
+		not path /worker.js /releasable-worker.js
+	}
+	header @notWorker {
+		X-Frame-Options SAMEORIGIN
+		Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+	}
+	header @worker {
+		X-Frame-Options SAMEORIGIN
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'"
+	}
 	file_server {
 		precompressed br zstd gzip
 	}
@@ -50,6 +71,10 @@ handle_path /{args[0]}/smart-signer/* {
 	@published file
 	header @published Cache-Control "public, max-age=0, must-revalidate"
 	header @published X-Content-Type-Options nosniff
+	header @published {
+		X-Frame-Options SAMEORIGIN
+		Content-Security-Policy "default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'"
+	}
 	file_server {
 		precompressed br zstd gzip
 	}
