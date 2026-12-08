@@ -720,6 +720,13 @@ export class TransactionService {
     operations: AccountAuthorityUpdateOperation,
     transactionOptions: TransactionOptions = {}
   ) {
+    // With a weight threshold below 1 the chain accepts that authority's transactions without any signature.
+    for (const role of ['owner', 'active', 'posting'] as const) {
+      const authority = operations.role(role);
+      if (authority.changed && !(authority.value.weight_threshold >= 1)) {
+        throw new Error(`The ${role} authority needs a threshold of at least 1`);
+      }
+    }
     return await this.processHiveAppOperation((builder) => {
       builder.pushOperation(operations);
     }, transactionOptions);
