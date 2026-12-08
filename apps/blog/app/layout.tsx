@@ -20,6 +20,7 @@ import { INDEX_ROBOTS } from '../lib/seo-robots';
 import { SITE_URL } from '../lib/site-url';
 import { websiteJsonLd } from '../lib/structured-data';
 import LiteApiSeed from '../features/lite-account/lite-api-seed';
+import { isLiteEnabled } from '@ui/config/lite';
 
 // Get basePath from build-time environment
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
@@ -77,7 +78,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const envVersion = getEnvVersion();
 
   return (
-    <html lang={locale} dir={isRTL ? 'rtl' : 'ltr'} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={isRTL ? 'rtl' : 'ltr'}
+      data-lite={isLiteEnabled() ? undefined : 'off'}
+      suppressHydrationWarning
+    >
       <head>
         {/* Use plain script tag for guaranteed synchronous loading of env globals */}
         <script src={`${basePath}/__ENV.js?v=${envVersion}`} nonce={nonce} />

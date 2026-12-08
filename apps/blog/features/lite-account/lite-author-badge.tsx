@@ -1,15 +1,16 @@
 'use client';
 
 import { Badge } from '@ui/components/badge';
+import { isLiteEnabled } from '@ui/config/lite';
 import { useTranslation } from '@/blog/i18n/client';
 import { liteAttribution } from './lite-attribution';
 import { relayAppIds, useLiteRelaySelect } from './use-lite-relay-info';
 
-/** "lite account <name>" next to a bridged comment's (gate) author. */
+/** "lite account <name>" next to a bridged comment's (gate) author; nothing while lite accounts are off. */
 export default function LiteAuthorBadge({ jsonMetadata }: { jsonMetadata: unknown }) {
   const { t } = useTranslation('common_blog');
   const attribution = useLiteRelaySelect((info) => liteAttribution(jsonMetadata, relayAppIds(info)));
-  if (!attribution) return null;
+  if (!attribution || !isLiteEnabled()) return null;
   return (
     <Badge
       variant="outline"

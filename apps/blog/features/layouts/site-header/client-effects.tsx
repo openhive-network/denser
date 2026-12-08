@@ -11,6 +11,7 @@ import { useTranslation } from '@/blog/i18n/client';
 import { useApiSetsEffects } from '@ui/hooks/use-api-sets-effects';
 import type { IApiSetSwitch } from '@ui/lib/api-set-switch-toast';
 import { translateApiSetTitles } from '@ui/lib/api-set-titles';
+import { isLiteEnabled } from '@ui/config/lite';
 
 export default function ClientEffects() {
   const router = useRouter();
@@ -21,6 +22,12 @@ export default function ClientEffects() {
     describe: ({ node, selected, setTitle }: IApiSetSwitch) =>
       t('api_sets.node_unavailable', { selected, set: setTitle, node })
   });
+
+  // The root layout marks lite accounts off by the server's setting; the browser's own may differ.
+  useEffect(() => {
+    if (isLiteEnabled()) delete document.documentElement.dataset.lite;
+    else document.documentElement.dataset.lite = 'off';
+  }, []);
 
   useEffect(() => {
     // Keeps a language only another app of the origin supports, so that app still shows it. Without

@@ -6,6 +6,7 @@
  */
 
 import { API_SET_IDS, isApiSetId, type TApiSetId } from './api-set-ids.ts';
+import { isSettingOff } from './setting-switch.ts';
 
 export {
   API_SET_IDS,
@@ -90,6 +91,8 @@ export interface IApiSetsEnv {
   setPreferences?: string;
   /** Hosts listed among the nodes that are not API nodes (the images host). */
   excluded?: readonly (string | undefined)[];
+  /** `REACT_APP_LITE_ENABLED` (see `isLiteEnabled` of `@ui/config/lite`): the lite set is routed unless false. */
+  liteEnabled?: boolean;
 }
 
 /** The settings of `IApiSetsEnv` from the server's environment (`REACT_APP_*`). */
@@ -101,7 +104,8 @@ export const apiSetsEnvFromProcess = (env: Readonly<Record<string, string | unde
   aiDomain: env.REACT_APP_AI_DOMAIN,
   fypApiUrl: env.REACT_APP_FYP_API_URL,
   setPreferences: env.REACT_APP_API_SET_PREFERENCES,
-  excluded: [env.REACT_APP_IMAGES_ENDPOINT]
+  excluded: [env.REACT_APP_IMAGES_ENDPOINT],
+  liteEnabled: !isSettingOff(env.REACT_APP_LITE_ENABLED)
 });
 
 export interface IApiSetsConfig {
@@ -193,7 +197,8 @@ const distinct = (nodes: readonly (string | undefined)[]): string[] => [
  * the operator's nodes only: the config of the server, which calls no other node. Without an
  * explicit order a set prefers: core, bridge and lite the API endpoint, then the allowed nodes; the
  * REST APIs a node serves (balance-api, HAfAH) the REST endpoint, then the API endpoint and the
- * allowed nodes; hivemind REST its nodes; hivesense the AI domain; the For You feed its URL.
+ * allowed nodes; hivemind REST its nodes; hivesense the AI domain; the For You feed its URL. With
+ * lite accounts off (`liteEnabled: false`) the lite set is not routed, so no node is probed for it.
  */
 export function resolveServerApiSetsConfig(
   env: IApiSetsEnv,
@@ -219,7 +224,10 @@ export function resolveServerApiSetsConfig(
     fyp: distinct([fypNode])
   };
   for (const setId of API_SET_IDS) preferences[setId] = explicit[setId] ?? preferences[setId];
-  const sets = API_SET_IDS.filter((setId) => scope.includes(setId) && nodesOf(preferences[setId]).length > 0);
+  const routed = (setId: TApiSetId): boolean => setId !== 'lite' || env.liteEnabled !== false;
+  const sets = API_SET_IDS.filter(
+    (setId) => scope.includes(setId) && routed(setId) && nodesOf(preferences[setId]).length > 0
+  );
   const nodes = distinct(sets.flatMap((setId) => nodesOf(preferences[setId])));
   return { nodes, sets, preferences };
 }

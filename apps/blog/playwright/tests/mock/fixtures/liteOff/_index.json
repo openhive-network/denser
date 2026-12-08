@@ -1,0 +1,6 @@
+{
+  "testName": "liteOff",
+  "base": "postDetail",
+  "additive": true,
+  "note": "postDetail's post on a node that also serves lite.*: 0001 is litePost/0001's lite-aware lite.get_info answer (steem-16); 0002 and 0003 are postDetail/0001 and 0003 (bridge.get_post, bridge.get_discussion) as lite.get_post and lite.get_discussion, whose answer for a Hive author's post is bridge's, so a lite-on server reads the post without an 'Api not found lite' that would route lite away from the proxy for later specs. Replay-only."
+}

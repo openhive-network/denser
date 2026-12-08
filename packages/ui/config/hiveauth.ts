@@ -1,4 +1,5 @@
 import type { ReadPublicEnv } from './chat';
+import { isSettingOff } from './setting-switch.ts';
 
 export interface HiveAuthConfig {
   /** Whether the sign-in form offers HiveAuth, and the CSP admits its relay */
@@ -9,8 +10,6 @@ export interface HiveAuthConfig {
 
 /** The public HAS relay the HiveAuth sign-in has always used */
 export const DEFAULT_HIVEAUTH_SERVER = 'wss://hive-auth.arcange.eu';
-
-const DISABLED_VALUES = new Set(['no', 'false', 'off', '0']);
 
 /** `HIVEAUTH_SERVER` as a `wss:` URL (a bare host is taken as one); the default when unset or not a `wss:` URL. */
 function relayUrl(value: string | undefined): string {
@@ -31,7 +30,7 @@ function relayUrl(value: string | undefined): string {
  * otherwise; `HIVEAUTH_SERVER` names the HAS relay, `DEFAULT_HIVEAUTH_SERVER` unless set.
  */
 export function resolveHiveAuthConfig(read: ReadPublicEnv): HiveAuthConfig {
-  const enabled = !DISABLED_VALUES.has(read('HIVEAUTH_ENABLED')?.trim().toLowerCase() ?? '');
+  const enabled = !isSettingOff(read('HIVEAUTH_ENABLED'));
   return { enabled, serverUrl: relayUrl(read('HIVEAUTH_SERVER')) };
 }
 

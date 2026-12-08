@@ -4,6 +4,7 @@ import { Button, buttonVariants } from '@ui/components/button';
 import { Icons } from '@ui/components/icons';
 import { TooltipContent } from '@ui/components/tooltip';
 import { siteConfig } from '@ui/config/site';
+import { isLiteEnabled } from '@ui/config/lite';
 import { Link } from '@hive/ui';
 import React, { useState, FC, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
@@ -303,9 +304,9 @@ const MainBar: FC = () => {
                       <LoginKeyBadge authority={loginAuthority.authority} />
                     </button>
                   </UserMenu>
-                ) : (
+                ) : isLiteEnabled() ? (
                   <LiteIdentityMenu />
-                )}
+                ) : null}
               </>
             )}
 
@@ -313,7 +314,7 @@ const MainBar: FC = () => {
           </nav>
         </div>
       </div>
-      <LiteDeviceExpiryBanner />
+      {isLiteEnabled() ? <LiteDeviceExpiryBanner /> : null}
     </header>
   );
 };

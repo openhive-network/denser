@@ -3,6 +3,23 @@
 Lite accounts post without a Hive account: a gate account broadcasts the comment, the lite
 account signs an attestation, and the `lite_posts` app next to hivemind verifies it.
 
+## Turning the feature off
+
+`REACT_APP_LITE_ENABLED` (`isLiteEnabled`, `packages/ui/config/lite.ts`) is on unless it says `no`
+(also `false`, `off`, `0`). The server reads its own environment, the browser `/__ENV.js`. Off:
+
+- `lite-api.ts` looks up no lite node: no `lite.get_info`, post reads on `bridge.*` (or hivemind
+  REST), `getPostsNamespace()` is `bridge`, and the profile, social and notification reads take
+  their stock paths; the browser's `peekLiteApiInfo()` is null, so lite UI keyed on it stays hidden;
+- the API sets (`resolveServerApiSetsConfig`) route no `lite` set, so neither engine probes it and
+  the node picker lists none (blog and wallet);
+- `liteGatewayUrl()` names no gateway, so `/api/lite-gateway/*` and `/api/lite-reply*` answer as
+  unconfigured, and the browser's relay info is "no relay" without asking `/api/lite-reply`;
+- the header shows no lite identity menu or expiry banner, a stored identity is left in storage
+  and not read (`useStoredLiteIdentity`), `/@did:lite:<name>` is the not-found page, the lite
+  badges render nothing and the mention pill is dropped by `html[data-lite='off']`, which the root
+  layout sets from the server's setting and `ClientEffects` from the browser's.
+
 ## Two kinds of API node
 
 - **Stock node** (no `lite` API, or `lite_posts` not installed): `bridge.*` returns lite posts in

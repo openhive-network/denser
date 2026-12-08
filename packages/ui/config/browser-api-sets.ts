@@ -1,4 +1,5 @@
 import { apiSetsOfApp, resolveApiSetsConfig, type IApiSetsConfig } from '@ui/config/api-sets';
+import { isLiteEnabled } from '@ui/config/lite';
 import {
   configuredAIDomain,
   configuredAllowedApiNodes,
@@ -23,7 +24,8 @@ export const getBrowserApiSetsConfig = (): IApiSetsConfig => {
       aiDomain: configuredAIDomain,
       fypApiUrl: configuredFypApiUrl,
       setPreferences: configuredApiSetPreferences,
-      excluded: [configuredImagesEndpoint]
+      excluded: [configuredImagesEndpoint],
+      liteEnabled: isLiteEnabled()
     },
     apiSetsOfApp(process.env.DENSER_APP)
   );

@@ -343,6 +343,11 @@
   vertical-align: middle;
 }
 
+/* No lite badge while lite accounts are off (`REACT_APP_LITE_ENABLED`, marked on the root element). */
+html[data-lite='off'] .prose a[title^='did:lite:']::after {
+  content: none;
+}
+
 .prose .phishy {
   display: inline;
   color: red;

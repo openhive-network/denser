@@ -8,6 +8,7 @@ import type {
   ILiteProfile,
   IUnreadNotifications
 } from '@hive/common-hiveio-packages/wax';
+import { isLiteEnabled } from '@ui/config/lite';
 import { getLogger } from '@ui/lib/logging';
 import { probeAnswerOf } from './api-sets/probe-answers';
 import { getApiSetNodes, getNodeReadChain, getReadChain, type ReadChain } from './chain';
@@ -544,10 +545,14 @@ const rememberLiteNode = (found: ILiteNode | null): ILiteNode | null => {
   return found;
 };
 
+// With lite accounts off no node is asked: every read below then takes its stock path.
 const lookupLiteNode = async (): Promise<ILiteNode | null> =>
-  rememberLiteNode(await findLiteNode(await getLiteNodes(), liteApiProbe));
+  rememberLiteNode(isLiteEnabled() ? await findLiteNode(await getLiteNodes(), liteApiProbe) : null);
 
-/** The node `lite.*` reads go to and its `lite.get_info`, or null when no node of the lite API set is lite-aware. */
+/**
+ * The node `lite.*` reads go to and its `lite.get_info`, or null when no node of the lite API set is
+ * lite-aware or lite accounts are off (`isLiteEnabled`).
+ */
 export const getLiteNode = (): Promise<ILiteNode | null> => lookupLiteNode();
 
 /** `lite.get_info` of the node `lite.*` reads go to, or null when no node of the lite API set is lite-aware. */
@@ -568,11 +573,13 @@ export const getPostsNamespace = async (): Promise<TPostsNamespace> =>
   (await isLiteAware()) ? 'lite' : 'bridge';
 
 /**
- * `lite.get_info` of the browser's lite node as far as it is known, without asking; undefined before
- * the first lookup, and always on a server.
+ * `lite.get_info` of the browser's lite node as far as it is known, without asking: null with lite
+ * accounts off, else undefined before the first lookup, and always on a server.
  */
-export const peekLiteApiInfo = (): ILiteApiInfo | null | undefined =>
-  lastLiteNode === undefined ? undefined : (lastLiteNode?.info ?? null);
+export const peekLiteApiInfo = (): ILiteApiInfo | null | undefined => {
+  if (!isLiteEnabled()) return null;
+  return lastLiteNode === undefined ? undefined : (lastLiteNode?.info ?? null);
+};
 
 /** Calls `listener` whenever the known lite node or its answer changes; returns the unsubscribe function. */
 export const subscribeLiteApiInfo = (listener: () => void): (() => void) => {
@@ -589,7 +596,7 @@ export const subscribeLiteApiInfo = (listener: () => void): (() => void) => {
  * looks up by, come from the same server.
  */
 export const seedLiteApiInfo = (endpoint: string, info: unknown): void => {
-  if (liteApiProbe.peek(endpoint) !== undefined) return;
+  if (!isLiteEnabled() || liteApiProbe.peek(endpoint) !== undefined) return;
   liteApiProbe.seed(endpoint, info);
   const seeded = liteApiProbe.peek(endpoint);
   if (seeded && lastLiteNode === undefined) rememberLiteNode({ node: endpoint, info: seeded });

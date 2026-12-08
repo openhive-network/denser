@@ -59,6 +59,26 @@ describe('lite relay info', () => {
     assert.deepEqual(await liteRelayInfoQuery.queryFn(), RELAY);
   });
 
+  it('is no relay, without asking /api/lite-reply, while lite accounts are off', async () => {
+    const saved = process.env.REACT_APP_LITE_ENABLED;
+    const requested: string[] = [];
+    globalThis.fetch = async (input: string | URL | Request) => {
+      requested.push(String(input));
+      return new Response(JSON.stringify(RELAY), { headers: { 'content-type': 'application/json' } });
+    };
+    try {
+      process.env.REACT_APP_LITE_ENABLED = 'no';
+      assert.deepEqual(await liteRelayInfoQuery.queryFn(), { enabled: false });
+      assert.deepEqual(requested, []);
+      delete process.env.REACT_APP_LITE_ENABLED;
+      assert.deepEqual(await liteRelayInfoQuery.queryFn(), RELAY);
+      assert.equal(requested.length, 1);
+    } finally {
+      if (saved === undefined) delete process.env.REACT_APP_LITE_ENABLED;
+      else process.env.REACT_APP_LITE_ENABLED = saved;
+    }
+  });
+
   it('drops malformed gate accounts and public URL, keeping the relay', async () => {
     answer({ ...RELAY, gate_accounts: ['test-gateway-1', 7], public_url: 42 });
     assert.deepEqual(await liteRelayInfoQuery.queryFn(), RELAY);
