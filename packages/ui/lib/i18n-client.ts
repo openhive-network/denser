@@ -13,7 +13,7 @@ import { reportFallbacks } from '@ui/lib/i18n-fallback-report';
 import { reportFallbackToSentry } from '@ui/lib/i18n-fallback-sentry';
 import env from '@beam-australia/react-env';
 
-export { Trans } from 'react-i18next';
+export { Trans } from '@ui/lib/i18n-trans';
 /**
  * react-i18next's hook on the app's i18next instance, for shared packages: the namespace must be one
  * the app's `NamespaceLoader` can load.
