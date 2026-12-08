@@ -1,4 +1,30 @@
 import type { CacheBudget } from './cache-budget';
+import { FAILOVER_BUDGET_MS } from './server-failover';
+
+/**
+ * Default deadline of one `load`: a few failover budgets, so a load making several reads, each
+ * bounded by the budget, still fits.
+ */
+export const DEFAULT_LOAD_TIMEOUT_MS = 3 * FAILOVER_BUDGET_MS;
+
+/** Rejects the callers of a `load` that did not settle within the cache's `loadTimeoutMs`. */
+export class CacheLoadTimeoutError extends Error {
+  constructor(
+    readonly key: string,
+    readonly timeoutMs: number
+  ) {
+    super(`Loading ${key} did not settle within ${timeoutMs} ms`);
+    this.name = 'CacheLoadTimeoutError';
+  }
+}
+
+/** Starts a timer; the returned function cancels it. */
+export type TSetTimer = (callback: () => void, ms: number) => () => void;
+
+const defaultSetTimer: TSetTimer = (callback, ms) => {
+  const timer = setTimeout(callback, ms);
+  return () => clearTimeout(timer);
+};
 
 export interface IStaleWhileRevalidateOptions<T> {
   /** How long a stored value is served without asking `load` again. */
@@ -15,7 +41,20 @@ export interface IStaleWhileRevalidateOptions<T> {
   cacheIf?: (value: T) => boolean;
   /** Called when a background reload failed and the stale value keeps being served. */
   onRevalidateError?: (error: unknown, key: string) => void;
+  /**
+   * How long one `load` may take (default `DEFAULT_LOAD_TIMEOUT_MS`). Past it the load is abandoned:
+   * its callers get a `CacheLoadTimeoutError`, the next request starts a new load, and its result,
+   * whenever it comes, is never stored.
+   */
+  loadTimeoutMs?: number;
+  /** Clock and timer, injectable for tests. */
   now?: () => number;
+  setTimer?: TSetTimer;
+}
+
+interface IFlight<T> {
+  generation: number;
+  promise: Promise<T>;
 }
 
 interface IEntry<T> {
@@ -31,15 +70,21 @@ interface IEntry<T> {
  * it reaches the caller when no servable value exists, and otherwise leaves the stale value in place
  * until it expires. A resolved value `cacheIf` rejects is handled the same way, except that it is
  * returned to the callers of that load instead of an error.
- * Concurrent loads of one key share a single `load` call.
+ * Concurrent loads of one key share a single `load` call, foreground or background, which is
+ * abandoned once it has taken `loadTimeoutMs` (see there).
  */
 export class StaleWhileRevalidateCache<T> {
   private readonly entries = new Map<string, IEntry<T>>();
-  private readonly inFlight = new Map<string, Promise<T>>();
+  private readonly inFlight = new Map<string, IFlight<T>>();
+  private generation = 0;
   private readonly now: () => number;
+  private readonly setTimer: TSetTimer;
+  private readonly loadTimeoutMs: number;
 
   constructor(private readonly options: IStaleWhileRevalidateOptions<T>) {
     this.now = options.now ?? Date.now;
+    this.setTimer = options.setTimer ?? defaultSetTimer;
+    this.loadTimeoutMs = options.loadTimeoutMs ?? DEFAULT_LOAD_TIMEOUT_MS;
   }
 
   get(key: string, load: () => Promise<T>): Promise<T> {
@@ -56,16 +101,33 @@ export class StaleWhileRevalidateCache<T> {
 
   private load(key: string, load: () => Promise<T>): Promise<T> {
     const pending = this.inFlight.get(key);
-    if (pending) return pending;
+    if (pending) return pending.promise;
 
-    const loading = load()
-      .then((value) => {
-        if (this.options.cacheIf?.(value) ?? true) this.store(key, value);
-        return value;
-      })
-      .finally(() => this.inFlight.delete(key));
-    this.inFlight.set(key, loading);
-    return loading;
+    // Only the key's current load may store or end its flight: an abandoned one must not overwrite
+    // the value, or end the flight, of a load started after it.
+    const generation = ++this.generation;
+    const isCurrent = () => this.inFlight.get(key)?.generation === generation;
+    const endFlight = () => {
+      if (isCurrent()) this.inFlight.delete(key);
+    };
+    const loaded = load().then((value) => {
+      if (isCurrent() && (this.options.cacheIf?.(value) ?? true)) this.store(key, value);
+      return value;
+    });
+    const promise = new Promise<T>((resolve, reject) => {
+      const cancel = this.setTimer(() => {
+        endFlight();
+        reject(new CacheLoadTimeoutError(key, this.loadTimeoutMs));
+      }, this.loadTimeoutMs);
+      loaded
+        .finally(() => {
+          cancel();
+          endFlight();
+        })
+        .then(resolve, reject);
+    });
+    this.inFlight.set(key, { generation, promise });
+    return promise;
   }
 
   private store(key: string, value: T): void {
