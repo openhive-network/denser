@@ -2,6 +2,9 @@ import type { Browser, BrowserContext, Page } from '@playwright/test';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 import { test, expect, isRecordMode } from '../support/fixture-proxy-test';
 import { gotoPostLoggedIn } from '../support/reblogShareContext';
+import { HomePage } from '../support/pages/homePage';
+import { ProfileUserMenu } from '../support/pages/profileUserMenu';
+import { clickUntilOpen } from '../support/uiPrimitives';
 
 /**
  * A safe-storage session's page replaces its hb-auth client each time another app's write changes
@@ -11,7 +14,9 @@ import { gotoPostLoggedIn } from '../support/reblogShareContext';
  *
  * Live workers are read off the browser's targets (CDP); the WASM instances in each, and the clients
  * connected to it, from a counter the spec adds to the worker script. The tabs of one app move to a
- * new worker together, and the first client to start one starts it alone, so it instantiates one. Another app's write is played by writing the generation record
+ * new worker together, and the first client to start one starts it alone, so it instantiates one. A
+ * page starts its client when the account menu, reading the keys safe storage holds, first opens;
+ * from then on it reads them anew on each generation change. Another app's write is played by writing the generation record
  * the way it does, from a same-origin page that runs no app code (the storage event reaches only the
  * other pages).
  *
@@ -130,15 +135,26 @@ function writeGenerationFromWallet(writer: Page, generation: string): Promise<vo
   }, { generation, writer: '/wallet', writerWorker: null });
 }
 
+/** Opens and closes the account menu, which starts the page's hb-auth client */
+async function startSafeStorageClient(page: Page): Promise<void> {
+  const menu = new ProfileUserMenu(page).profileMenuContent;
+  await clickUntilOpen(new HomePage(page).profileAvatarButton, menu);
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+}
+
 /**
- * Opens the post, logged in, in each of `pages`, then plays GENERATION_CHANGES writes of another app:
+ * Opens the post, logged in, in each of `pages`, starts its hb-auth client, then plays GENERATION_CHANGES writes of another app:
  * each starts one worker, with one WASM instance, which replaces the last one in every page.
  */
 async function expectOneWorkerPerGenerationChange(pages: Page[], context: BrowserContext, browser: Browser) {
   const workerLoads = await countWorkerLoads(context);
   const liveWorkers = await watchLiveWorkers(browser);
 
-  for (const page of pages) await gotoPostLoggedIn(page);
+  for (const page of pages) {
+    await gotoPostLoggedIn(page);
+    await startSafeStorageClient(page);
+  }
   await expect.poll(liveWorkers).toHaveLength(1);
   expect(workerLoads).toHaveLength(1);
   expect(await wasmInstancesOnceStarted(pages[0], liveWorkers()[0], pages.length)).toBe(1);

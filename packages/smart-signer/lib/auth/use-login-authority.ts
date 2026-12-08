@@ -39,12 +39,15 @@ async function readStoredKeyTypes({ loginType, username, keyType }: User): Promi
 export function useStoredKeyTypes(user: User, { deferSafeStorage = false }: StoredKeyTypesOptions = {}): StoredKeyTypes {
   const { isLoggedIn, loginType, username, keyType } = user;
   const queryClient = useQueryClient();
-  // Known only once the page started the online client: see SafeStorageLockState
-  const safeStorageStarted = useSafeStorageLockState(user) !== 'unknown';
+  const queryKey = [QUERY_KEY.safeStorageKeyTypes, loginType, username, keyType];
+  // The page started the online client: the lock state is known (see SafeStorageLockState) or, before
+  // its probe answers, this page read the keys already, which started it
+  const safeStorageStarted =
+    useSafeStorageLockState(user) !== 'unknown' || queryClient.getQueryData(queryKey) !== undefined;
   const readsSafeStorage = loginType === LoginType.hbauth && (!deferSafeStorage || safeStorageStarted);
   const enabled = isLoggedIn && (readsSafeStorage || loginType === LoginType.wif);
   const query = useQuery({
-    queryKey: [QUERY_KEY.safeStorageKeyTypes, loginType, username, keyType],
+    queryKey,
     queryFn: () => readStoredKeyTypes(user),
     enabled
   });
