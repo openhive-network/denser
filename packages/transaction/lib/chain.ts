@@ -15,6 +15,7 @@ import {
   type IServerFailoverOptions
 } from './server-failover';
 import { NodeHealth } from './node-health';
+import { READ_ANSWER_CHECKS } from './read-answer-checks';
 import { createReadClient, IReadClient, IReadClientConfig } from './read-client';
 import { fetchReadTransport, isRestApiUnavailable, ReadTransportError } from './read-transport';
 import { announceApiNodeSwitch } from './api-node-switch';
@@ -184,7 +185,8 @@ const createReadChain = (getConfig: () => IReadClientConfig): ReadChain =>
     createReadClient<ReadChain['api'], ReadChain['restApi']>({
       getConfig,
       transport: fetchReadTransport,
-      restApiDefinition: EXTENDED_REST_API_DEFINITION
+      restApiDefinition: EXTENDED_REST_API_DEFINITION,
+      answerChecks: READ_ANSWER_CHECKS
     })
   );
 

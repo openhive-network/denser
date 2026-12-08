@@ -2,6 +2,7 @@ import type { Entry, HivemindRestPostPage } from '@hive/common-hiveio-packages/w
 import { getLogger } from '@ui/lib/logging';
 import { checkAccountNameFormat } from '@hive/ui/lib/account-name-rules';
 import { getHivemindRestApi, type HivemindRestApi } from './chain';
+import { InvalidAnswerError } from './read-client';
 import { isEndpointMissing, isRequestRejected, ReadTransportError } from './read-transport';
 
 const logger = getLogger('app');
@@ -40,7 +41,8 @@ const isRestPathValid = ({ accounts = [], permlinks = [] }: IHivemindRestPath): 
  * resolve to what `jsonRpc` would. `api` is the REST API `rest` is given, `getHivemindRestApi()`
  * unless the read fails over in a way of its own (see `getSearchHivemindRestApi`).
  *
- * Any failure of the REST read (`ReadTransportError`) is answered by `jsonRpc`, so callers see
+ * Any failure of the REST read (`ReadTransportError`, or an answer the read client's check
+ * rejects, `InvalidAnswerError`) is answered by `jsonRpc`, so callers see
  * JSON-RPC's results and errors: a node lacking the endpoint (`isEndpointMissing`, which does not
  * mark the node down) is then not asked for it for HIVEMIND_ENDPOINT_MISSING_TTL_MS, nodes that are
  * all down are skipped until their cooldown ends, and an API answer (400, or the endpoint's own 404,
@@ -57,6 +59,10 @@ export async function readFromHivemind<T>(
   try {
     return await rest(api);
   } catch (error) {
+    if (error instanceof InvalidAnswerError) {
+      logger.warn(error, 'hivemind-api.%s answered without the shape read, reading over JSON-RPC', endpoint);
+      return jsonRpc();
+    }
     if (!(error instanceof ReadTransportError)) throw error;
     if (isEndpointMissing(error)) {
       missingUntil.set(endpoint, Date.now() + HIVEMIND_ENDPOINT_MISSING_TTL_MS);

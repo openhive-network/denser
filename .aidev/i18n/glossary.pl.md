@@ -87,6 +87,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | potentially compromised account | potencjalnie przejęte konto | unreviewed | The hand-kept compromised list (#1793); phishing kept as „phishing”. |
 | weight threshold (authority) | próg | unreviewed | As the Authorities page: „Próg: 2”, „próg musi być liczbą całkowitą” (#1862). |
 | weight (of a key or account in an authority) | waga | unreviewed | „Waga: 1” (#1862). Not „waga głosu”, the vote weight. |
+| content | treść | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 

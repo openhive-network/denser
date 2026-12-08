@@ -69,6 +69,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | potentially compromised account | 可能被盗用的账户 | unreviewed | The hand-kept compromised list (#1793); phishing 网络钓鱼. |
 | weight threshold (authority) | 阈值 | unreviewed | As the Authorities page: „阈值：2”, „阈值必须是…之间的整数” (#1862). |
 | weight (of a key or account in an authority) | 权重 | unreviewed | „权重：1” (#1862). |
+| content | 内容 | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 

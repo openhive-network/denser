@@ -124,9 +124,14 @@ export async function answerKeyReferences(
         accounts?.length === 1 &&
         accounts[0] === owner
       ) {
-        return route.fulfill({
-          json: { jsonrpc: '2.0', id: body.id, result: { accounts: [ownerAuthorities] } }
+        // ACCOUNT's recorded account renamed, so the answer has every field the read client checks
+        const response = await route.fetch({
+          postData: { ...body, params: { accounts: [ACCOUNT], delayed_votes_active: false } }
         });
+        const json: { id?: unknown; result: { accounts: AccountAuthorities[] } } = await response.json();
+        json.id = body.id;
+        json.result.accounts = json.result.accounts.map((account) => ({ ...account, ...ownerAuthorities }));
+        return route.fulfill({ response, json });
       }
       return route.fallback();
     }

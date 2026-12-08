@@ -675,7 +675,8 @@
       "we_are_just_verifying": "我们只是想确认你是否要继续。",
       "open_link": "打开链接",
       "content_hidden_compromised": "内容已隐藏：此账户在可能被盗用的账户名单上。谨防网络钓鱼和诈骗。",
-      "render_failed": "无法显示此内容。"
+      "render_failed": "无法显示此内容。",
+      "too_long": "此内容过长，无法显示。"
     },
     "footer": {
       "and_more": "以及另外 {{value}} 个",

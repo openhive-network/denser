@@ -653,6 +653,14 @@ describe('hivemind REST reads', function () {
     expect(rest.requests).to.have.length(2);
   });
 
+  it('reads over JSON-RPC when the REST answer does not have the shape read', async () => {
+    rpc.results['bridge.get_ranked_posts'] = fixtures.rankedPosts;
+    rest.routes['/hivemind-api/posts'] = { body: [{ ...post, author: 7 }] };
+
+    expect(await getPostsRanked('trending', '', '', '', 'hive.blog')).to.deep.equal(fixtures.rankedPosts);
+    expect(rest.requests).to.have.length(1);
+  });
+
   it("answers an API rejection (400) with JSON-RPC's own answer", async () => {
     rpc.results['bridge.get_post'] = post;
     rest.routes['/hivemind-api/posts/nobody/missing'] = {

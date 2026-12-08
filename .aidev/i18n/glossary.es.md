@@ -69,6 +69,7 @@ most as of 2026-11-19.
 | potentially compromised account | cuenta potencialmente comprometida | unreviewed | The hand-kept compromised list (#1793); phishing kept as "phishing". |
 | weight threshold (authority) | umbral | unreviewed | As the Authorities page: „Umbral: 2”, „el umbral debe ser un número entero” (#1862). |
 | weight (of a key or account in an authority) | peso | unreviewed | „Peso: 1” (#1862). |
+| content | contenido | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 

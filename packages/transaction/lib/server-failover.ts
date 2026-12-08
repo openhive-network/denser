@@ -1,6 +1,6 @@
 import { getLogger } from '@ui/lib/logging';
 import type { NodeHealth, TNodeAdmission } from './node-health';
-import { isApiNotServedError } from './read-client';
+import { InvalidAnswerError, isApiNotServedError } from './read-client';
 import { isConnectionFailure, isEndpointMissing } from './read-transport';
 
 const logger = getLogger('app');
@@ -332,6 +332,8 @@ export function parseFallbackNodes(
  * down, all are tried, the most recently healthy first. A definitive API answer (e.g. "post does not
  * exist") is never retried. When every attempt fails, the last transport error is rethrown. A call
  * of a namespace only some nodes serve (`lite.*`) also moves on when the node answers "Api not found".
+ * An answer the read client's check rejects (`InvalidAnswerError`) moves the call on to the next
+ * node as well, without asking that node again and without recording it in `health` or the route.
  *
  * With `isRestApiUnavailable`, a call on `chain.restApi` that the REST primary (`restApi.endpointUrl`)
  * cannot serve is asked of the fallback nodes the same way, without the second attempt on the
@@ -495,6 +497,14 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
           call.report?.(node, { ok: true, latencyMs: now() - nodeStartedAt });
           return { kind: 'served', value };
         } catch (error) {
+          if (error instanceof InvalidAnswerError) {
+            // An answer, so the network works, but none to use: the next node is asked, and this one
+            // is neither asked again nor marked down for it.
+            failures += 1;
+            lastError = error;
+            connectivity?.reportAnswered();
+            return { kind: 'failed' };
+          }
           if (!(await call.isNodeFailure(error))) {
             markUp(node);
             call.report?.(node, { ok: true, latencyMs: now() - nodeStartedAt });

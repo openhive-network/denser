@@ -67,6 +67,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | potentially compromised account | 乗っ取られた可能性のあるアカウント | unreviewed | The hand-kept compromised list (#1793); phishing フィッシング. |
 | weight threshold (authority) | しきい値 | unreviewed | As the Authorities page: „しきい値: 2”, „しきい値は…までの整数” (#1862). |
 | weight (of a key or account in an authority) | 重み | unreviewed | „重み: 1” (#1862). |
+| content | コンテンツ | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 
 ## Register
 

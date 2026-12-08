@@ -699,7 +699,8 @@
       "we_are_just_verifying": "Właśnie sprawdzamy, czy chcesz kontynuować.",
       "open_link": "Otwórz Link",
       "content_hidden_compromised": "Treść ukryta: to konto jest na liście potencjalnie przejętych kont. Uważaj na phishing i oszustwa.",
-      "render_failed": "Nie można wyświetlić tej treści."
+      "render_failed": "Nie można wyświetlić tej treści.",
+      "too_long": "Ta treść jest zbyt długa, aby ją wyświetlić."
     },
     "footer": {
       "and_more": "i {{value}} więcej",
