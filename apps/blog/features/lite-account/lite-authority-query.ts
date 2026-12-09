@@ -24,9 +24,17 @@ export class LiteAuthorityError extends Error {
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+/**
+ * A member is an object; what its fields hold (a missing or null `value`, another `type`) is left to
+ * `vouchAuthority`, which refuses an edit over it naming the member.
+ */
+const isMember = (member: unknown): boolean => isObject(member) && !Array.isArray(member);
+
 function isAuthorityView(value: unknown): value is LiteAuthorityView {
   if (!isObject(value) || typeof value.name !== 'string' || !isObject(value.roles)) return false;
-  return Object.values(value.roles).every((role) => isObject(role) && Array.isArray(role.members));
+  return Object.values(value.roles).every(
+    (role) => isObject(role) && Array.isArray(role.members) && role.members.every(isMember)
+  );
 }
 
 /** The gateway's `GET /names/{name}/authority` through the app's pass-through. */

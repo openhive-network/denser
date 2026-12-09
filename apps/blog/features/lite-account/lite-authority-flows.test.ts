@@ -162,6 +162,16 @@ describe('renewDeviceWithRoot', () => {
     await assert.rejects(outcome, cancelled);
     assert.equal(signed.length, 1);
   });
+
+  it('refuses an owner member with no value before an account member', async () => {
+    const forged = view([], [HERE]);
+    const { value: _value, ...valueless } = key(INTRUDER_KEY);
+    forged.roles.owner.members = JSON.parse(JSON.stringify([ROOT, valueless, ATTACKER]));
+    forgedGateway(forged);
+    const { outcome, signed } = renew();
+    await assert.rejects(outcome, refusedNaming('<malformed member>'));
+    assert.deepEqual(signed, []);
+  });
 });
 
 describe('removeDeviceWithRoot', () => {
@@ -171,6 +181,17 @@ describe('removeDeviceWithRoot', () => {
     const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup: removing.popup, relay: RELAY });
     await assert.rejects(outcome, cancelled);
     assert.equal(removing.signed.length, 1);
+  });
+
+  it('refuses a posting member that is not an object', async () => {
+    const forged = view([ROOT], []);
+    forged.roles.posting.members = JSON.parse('[null]');
+    const relayed = forgedGateway(forged);
+    const { popup, signed } = signerPopup();
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    await assert.rejects(outcome, (error) => error instanceof LiteAuthorityError && error.code === 'unavailable');
+    assert.deepEqual(signed, []);
+    assert.deepEqual(relayed, []);
   });
 
   it('refuses an unknown owner key', async () => {
@@ -192,6 +213,14 @@ describe('signInOnDevice', () => {
   it('refuses a posting account member before the root signs', async () => {
     const { outcome, signed } = signIn(view([ROOT], [OTHER, ATTACKER]), [OTHER_KEY]);
     await assert.rejects(outcome, refusedNaming('attacker'));
+    assert.deepEqual(signed, []);
+  });
+
+  it('refuses a key member of another type before an account member', async () => {
+    const forged = view([], [OTHER]);
+    forged.roles.owner.members = JSON.parse(JSON.stringify([ROOT, key(INTRUDER_KEY, { type: 'ed25519' }), ATTACKER]));
+    const { outcome, signed } = signIn(forged, [OTHER_KEY]);
+    await assert.rejects(outcome, refusedNaming(INTRUDER_KEY));
     assert.deepEqual(signed, []);
   });
 
@@ -218,6 +247,14 @@ describe('secureLiteAccount', () => {
   it('refuses an unknown second owner key before either edit', async () => {
     const relayed = forgedGateway(view([ROOT, key(INTRUDER_KEY)], [unsecuredPosting]));
     await assert.rejects(secure(), refusedNaming(INTRUDER_KEY));
+    assert.deepEqual(relayed, []);
+  });
+
+  it('refuses an owner key member with a null value before an account member, signing and relaying nothing', async () => {
+    const forged = view([ATTACKER], [key(unsecured.postingPublicKey, { meta: { kind: 'device' } })]);
+    forged.roles.owner.members = JSON.parse(JSON.stringify([{ ...key(INTRUDER_KEY), value: null }, ATTACKER]));
+    const relayed = forgedGateway(forged);
+    await assert.rejects(secure(), refusedNaming('<malformed member>'));
     assert.deepEqual(relayed, []);
   });
 

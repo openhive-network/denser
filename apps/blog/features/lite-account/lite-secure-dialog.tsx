@@ -17,7 +17,7 @@ import { Label } from '@ui/components/label';
 import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { useTranslation } from '@/blog/i18n/client';
 import type { PasskeyRootKey } from './lite-authority-flows';
-import { deviceLabelGuess, identityKeys, vouchAuthority } from './lite-authority-state';
+import { deviceLabelGuess, identityKeys, unvouchedDevices } from './lite-authority-state';
 import LiteDeviceConfirmList from './lite-device-confirm-list';
 import { canSecureInSafeStorage, canSecureWithPasskey, heldKeyRoles } from './lite-identity-record';
 import LiteKeyLabelField from './lite-key-label-field';
@@ -54,7 +54,7 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
   const holdsOwner = !!stored && heldKeyRoles(stored).includes('owner');
   const authority = useLiteAuthority(stored?.name, !!root);
   const devices =
-    stored && root && authority.data ? vouchAuthority(authority.data, identityKeys(stored, root.key)).devices : [];
+    stored && root && authority.data ? unvouchedDevices(authority.data, identityKeys(stored, root.key)) : [];
 
   const connect = () => {
     void run(signer, async (popup) => {
@@ -69,7 +69,7 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
   };
 
   const secure = () => {
-    if (!stored || !relay || !root) return;
+    if (!stored || !relay || !root || !authority.data) return;
     void run(null, async () => {
       const { secureLiteAccount } = await import('./lite-authority-flows');
       const secured = await secureLiteAccount({
@@ -153,7 +153,7 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
         {root ? (
           <Button
             type="button"
-            disabled={pending || !holdsOwner || !relay}
+            disabled={pending || !holdsOwner || !relay || !authority.data}
             onClick={secure}
             data-testid="lite-secure-confirm"
           >
