@@ -466,7 +466,8 @@
           "description_other": "This will unfollow all {{count}} accounts you follow. It can't be undone.",
           "confirm_prompt": "Type your account name ({{username}}) to confirm.",
           "cancel": "Cancel"
-        }
+        },
+        "load_failed": "Couldn't load this list."
       },
       "username_placeholder": "username"
     },

@@ -2,24 +2,29 @@
 import { IFollowList } from '@hive/common-hiveio-packages/wax';
 import { useMemo, useState } from 'react';
 import { getAccountFull } from '@transaction/lib/hive-api';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, UseQueryResult } from '@tanstack/react-query';
 import ListVariant from './list-variant';
+import ListLoadError from './list-load-error';
 
 const CHUNK_SIZE = 10;
 
 export default function ProfileLists({
   username,
   variant,
-  data
+  listQuery
 }: {
   username: string;
   variant: 'blacklisted' | 'muted' | 'follow_blacklist' | 'follow_muted';
-  data: IFollowList[] | undefined;
+  listQuery: UseQueryResult<IFollowList[]>;
 }) {
-  const { data: profilData } = useQuery({
+  const profileQuery = useQuery({
     queryKey: ['profileData', username],
     queryFn: () => getAccountFull(username)
   });
+  const { data } = listQuery;
+  const profilData = profileQuery.data;
+  // A failed background refresh keeps the data it had: only a read that left nothing to show fails the page.
+  const failedReads = [listQuery, profileQuery].filter((query) => query.isError && query.data === undefined);
   const [filter, setFilter] = useState('');
 
   const splitArrays = useMemo(() => {
@@ -31,6 +36,14 @@ export default function ProfileLists({
       filteredNames.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE)
     );
   }, [data, filter]);
+
+  const retryFailedReads = () => {
+    for (const query of failedReads) void query.refetch();
+  };
+
+  if (failedReads.length > 0) {
+    return <ListLoadError onRetry={retryFailedReads} isRetrying={failedReads.some((query) => query.isFetching)} />;
+  }
 
   return profilData ? (
     <ListVariant

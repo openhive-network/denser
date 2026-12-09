@@ -739,7 +739,8 @@
       "below_minimum_error": "La blockchain no acepta una delegación de RC inferior a {{min}} mil M RC.",
       "success": "Se delegaron {{amount}} mil M RC a {{account}}.",
       "submit": "Delegar RC"
-    }
+    },
+    "balances_unavailable": "No se pudieron cargar los saldos de la billetera."
   },
   "permissions": {
     "reveal": "Mostrar",

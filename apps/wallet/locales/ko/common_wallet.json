@@ -712,7 +712,8 @@
       "below_minimum_error": "체인은 {{min}}(×10억 RC) 미만의 RC 위임을 받지 않습니다.",
       "success": "{{account}}에게 {{amount}}(×10억 RC)를 위임했습니다.",
       "submit": "RC 위임"
-    }
+    },
+    "balances_unavailable": "지갑 잔액을 불러올 수 없습니다."
   },
   "permissions": {
     "reveal": "보기",

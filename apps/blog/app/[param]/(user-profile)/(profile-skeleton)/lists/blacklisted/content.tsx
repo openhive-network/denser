@@ -13,8 +13,8 @@ const BlacklistedUsersContent = ({
   initialData: IFollowList[] | null;
 }) => {
   const username = param.replace('%40', '');
-  const { data } = useFollowListQuery(username, type, initialData);
+  const listQuery = useFollowListQuery(username, type, initialData);
 
-  return <ProfileLists username={username} variant="blacklisted" data={data} />;
+  return <ProfileLists username={username} variant="blacklisted" listQuery={listQuery} />;
 };
 export default BlacklistedUsersContent;

@@ -712,7 +712,8 @@
       "below_minimum_error": "区块链不接受低于 {{min}} 十亿 RC 的 RC 委托。",
       "success": "已向 {{account}} 委托 {{amount}} 十亿 RC。",
       "submit": "委托 RC"
-    }
+    },
+    "balances_unavailable": "无法加载钱包余额。"
   },
   "permissions": {
     "reveal": "显示",

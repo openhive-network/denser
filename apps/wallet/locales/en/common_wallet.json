@@ -725,7 +725,8 @@
       "below_minimum_error": "The chain does not accept an RC delegation below {{min}} bil RC.",
       "success": "Delegated {{amount}} bil RC to {{account}}.",
       "submit": "Delegate RC"
-    }
+    },
+    "balances_unavailable": "Could not load the wallet balances."
   },
   "permissions": {
     "reveal": "Reveal",

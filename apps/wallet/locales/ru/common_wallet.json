@@ -754,7 +754,8 @@
       "below_minimum_error": "Блокчейн не принимает делегирование RC меньше {{min}} млрд RC.",
       "success": "Делегировано {{amount}} млрд RC аккаунту {{account}}.",
       "submit": "Делегировать RC"
-    }
+    },
+    "balances_unavailable": "Не удалось загрузить балансы кошелька."
   },
   "permissions": {
     "reveal": "Показать",

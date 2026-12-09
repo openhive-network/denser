@@ -21,6 +21,8 @@ export class UserListPage {
   readonly addAccountInput: Locator;
   readonly addAccountSubmit: Locator;
   readonly resetAllButton: Locator;
+  readonly loadError: Locator;
+  readonly retryButton: Locator;
 
   constructor(page: Page) {
     this.page = page;
@@ -40,6 +42,9 @@ export class UserListPage {
     this.addAccountSubmit = this.area.getByRole('button', { name: /^add to list$/i });
     // The removed "Reset All Follows/Lists" button; kept as a locator so specs can pin its absence.
     this.resetAllButton = page.getByRole('button', { name: /^reset all/i });
+    // The read-error state replaces the whole list area.
+    this.loadError = page.getByTestId('user-list-error');
+    this.retryButton = this.loadError.getByTestId('user-list-retry');
   }
 
   async gotoListPage(username: string, slug: string): Promise<void> {
