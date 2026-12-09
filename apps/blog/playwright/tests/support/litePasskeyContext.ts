@@ -107,10 +107,56 @@ const toMembers = (keys: WireKey[]): KeyMember[] =>
     keyMember(key.member.value, { weight: key.weight, expires: key.expires ?? null, meta: key.meta ?? null })
   );
 
+/** The fixture stack's API node, which the browser reads L1 from. */
+const isApiNode = (url: URL) => url.hostname === 'localhost' && url.port === '8200';
+
+/** The L1 transaction id the mocked gateway names for its `index`th relay. */
+const relayTrxId = (index: number) => index.toString(16).padStart(40, '0');
+
+/**
+ * Answers the API node's `transaction_status_api.find_transaction` and `block_api.get_block` for the
+ * relayed transactions (`relayed[i]` is irreversible in block `i + 1`, as the gateway's custom_json),
+ * and lets every other call through. `l1` false answers that the node never saw them.
+ */
+async function mockRelayedOnL1(page: Page, relayed: RelayedTx[], l1: { included: boolean }) {
+  await page.route(isApiNode, (route) => {
+    const body = route.request().postDataJSON() as { method?: string; id?: number; params?: Record<string, unknown> } | null;
+    const id = body?.id ?? 1;
+    if (body?.method === 'transaction_status_api.find_transaction') {
+      const index = relayed.findIndex((_tx, i) => relayTrxId(i + 1) === body.params?.transaction_id);
+      const result =
+        l1.included && index >= 0 ? { status: 'within_irreversible_block', block_num: index + 1 } : { status: 'unknown' };
+      return route.fulfill({ json: { jsonrpc: '2.0', id, result } });
+    }
+    if (body?.method === 'block_api.get_block') {
+      const blockNum = Number(body.params?.block_num);
+      const tx = relayed[blockNum - 1];
+      if (!tx) return route.fulfill({ json: { jsonrpc: '2.0', id, result: {} } });
+      const block = {
+        timestamp: chainTimeIn(0),
+        transaction_ids: [relayTrxId(blockNum)],
+        transactions: [
+          {
+            operations: [
+              {
+                type: 'custom_json_operation',
+                value: { required_auths: [], required_posting_auths: ['test-gateway-4'], id: tx.app, json: JSON.stringify(tx) }
+              }
+            ]
+          }
+        ]
+      };
+      return route.fulfill({ json: { jsonrpc: '2.0', id, result: { block } } });
+    }
+    return route.fallback();
+  });
+}
+
 /**
  * Answers `/api/lite-reply` (the relay's /info), the gateway's authority read of `name` and its
- * `/l2`: a relayed `update_authority` replaces that role in `authority`, so the next read shows it.
- * Returns the relayed transactions and the live authority.
+ * `/l2`: a relayed `update_authority` replaces that role in `authority`, so the next read shows it,
+ * and the API node shows it on L1 while `l1.included` holds (a spec may clear it).
+ * Returns the relayed transactions, the live authority and `l1`.
  */
 export async function mockPasskeyGateway(
   page: Page,
@@ -119,6 +165,8 @@ export async function mockPasskeyGateway(
   relaysAuthority = true
 ) {
   const relayed: RelayedTx[] = [];
+  const l1 = { included: true };
+  await mockRelayedOnL1(page, relayed, l1);
   await page.route('**/api/lite-reply', (route) =>
     route.request().method() === 'GET'
       ? route.fulfill({ json: relayInfo(relaysAuthority) })
@@ -148,10 +196,10 @@ export async function mockPasskeyGateway(
     }
     return route.fulfill({
       status: 202,
-      json: { ok: true, trx_id: '0'.repeat(40), gate: 'test-gateway-4', app: tx.app }
+      json: { ok: true, trx_id: relayTrxId(relayed.length), gate: 'test-gateway-4', app: tx.app }
     });
   });
-  return { relayed, authority };
+  return { relayed, authority, l1 };
 }
 
 /** An account member as the gateway's authority read lists it. */

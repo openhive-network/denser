@@ -38,6 +38,8 @@ const { removeDeviceWithRoot, renewDeviceWithRoot, secureLiteAccount, signInOnDe
 const { LiteAuthorityError } = await import('./lite-authority-query.ts');
 const { SignerError } = await import('@smart-signer/lib/passkey/signer-client');
 const { securedIdentity, storedFromCreated } = await import('./lite-identity-record.ts');
+type L1Block = import('./lite-l1-inclusion.ts').L1Block;
+type L1Reads = import('./lite-l1-inclusion.ts').L1Reads;
 
 const NAME = 'brave-otter-4823';
 const SIGNER = 'https://signer.syncad.com';
@@ -95,6 +97,53 @@ function forgedGateway(answer: LiteAuthorityView) {
   };
   return relayed;
 }
+
+/**
+ * The gateway's pass-through answering every authority read with `answer` and taking every `/l2`
+ * relay as L1 transaction `trx-<n>`, whatever the chain then does with it.
+ */
+function acceptingGateway(answer: LiteAuthorityView) {
+  const relayed: L2Transaction[] = [];
+  globalThis.fetch = async (input, init) => {
+    const url = String(input);
+    if (url.endsWith(`/names/${NAME}/authority`)) return Response.json(answer);
+    if (url.endsWith('/l2')) {
+      const { tx } = JSON.parse(String(init?.body));
+      relayed.push(tx);
+      return Response.json({ ok: true, trx_id: `trx-${relayed.length}`, gate: 'gate', app: tx.app }, { status: 202 });
+    }
+    throw new Error(`unexpected fetch ${url}`);
+  };
+  return relayed;
+}
+
+/** L1 reads finding every transaction irreversible in block 7, the block holding what `block` makes of the id. */
+const l1Reads = (block: (trxId: string) => L1Block): L1Reads => {
+  let asked = '';
+  return {
+    findTransaction: async ({ transaction_id }) => {
+      asked = transaction_id;
+      return { status: 'within_irreversible_block', block_num: 7 };
+    },
+    getBlock: async () => ({ block: block(asked) })
+  };
+};
+
+/** A block at `timestamp` whose transaction `trxId` is the custom_json `json` under `app`. */
+const customJsonBlock = (trxId: string, app: string, json: unknown, timestamp = '2026-12-08T12:00:03'): L1Block => ({
+  timestamp,
+  transaction_ids: [trxId],
+  transactions: [
+    {
+      operations: [
+        {
+          type: 'custom_json_operation',
+          value: { required_auths: [], required_posting_auths: ['gate'], id: app, json: JSON.stringify(json) }
+        }
+      ]
+    }
+  ]
+});
 
 /** A signer popup recording what it was asked to sign, then cancelled by the user. */
 function signerPopup() {
@@ -279,7 +328,7 @@ describe('signInOnDevice', () => {
 
 describe('secureLiteAccount', () => {
   const unsecuredPosting = key(unsecured.postingPublicKey);
-  const secure = () =>
+  const secure = (reads?: L1Reads) =>
     secureLiteAccount({
       identity: unsecured,
       root: { key: ROOT_KEY, signer: SIGNER },
@@ -287,8 +336,12 @@ describe('secureLiteAccount', () => {
       label: 'Test',
       passkeyLabel: 'YubiKey',
       relay: RELAY,
+      l1Reads: reads,
       nowMs: NOW
     });
+  /** A read already showing the root enrolled, as a gateway answering "applied" has it. */
+  const enrolledRead = () => view([key(unsecured.ownerPublicKey), ROOT], [HERE]);
+  const notApplied = (error: unknown) => error instanceof LiteAuthorityError && error.code === 'not_applied';
 
   it('refuses an unknown second owner key before either edit', async () => {
     const relayed = forgedGateway(view([ROOT, key(INTRUDER_KEY)], [unsecuredPosting]));
@@ -316,5 +369,34 @@ describe('secureLiteAccount', () => {
     await assert.rejects(secure());
     assert.equal(relayed.length, 1);
     assert.equal(relayed[0].operations[0].args.role, 'posting');
+  });
+
+  it('relays the enrolment even when the read shows it, and rejects while no L1 block carries it', async () => {
+    const relayed = acceptingGateway(enrolledRead());
+    const elsewhere = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, { another: 'transaction' }));
+    await assert.rejects(secure(elsewhere), notApplied);
+    assert.equal(relayed.length, 1);
+    assert.equal(relayed[0].operations[0].args.role, 'owner');
+  });
+
+  it('rejects an enrolment found on L1 under another app or in another transaction', async () => {
+    const relayed = acceptingGateway(enrolledRead());
+    await assert.rejects(secure(l1Reads((trxId) => customJsonBlock(trxId, 'lite_posts_test', relayed[0]))), notApplied);
+    await assert.rejects(secure(l1Reads(() => customJsonBlock('trx-other', RELAY.accountApp, relayed[1]))), notApplied);
+  });
+
+  it('rejects an enrolment included only after it expired', async () => {
+    const relayed = acceptingGateway(enrolledRead());
+    const late = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, relayed[0], '2027-01-01T00:00:00'));
+    await assert.rejects(secure(late), notApplied);
+  });
+
+  it('drops the owner key once an irreversible block carries the enrolment and the read shows it', async () => {
+    const relayed = acceptingGateway(enrolledRead());
+    const onChain = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, relayed[Number(trxId.slice(4)) - 1]));
+    const stored = await secure(onChain);
+    assert.equal(stored.secured, true);
+    assert.equal(stored.ownerPublicKey, ROOT_KEY);
+    assert.equal(stored.ownerWif, undefined);
   });
 });
