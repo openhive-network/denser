@@ -19,12 +19,16 @@ export default function ProfileLists({
 }) {
   const profileQuery = useQuery({
     queryKey: ['profileData', username],
-    queryFn: () => getAccountFull(username)
+    queryFn: () => getAccountFull(username),
+    retry: false
   });
   const { data } = listQuery;
   const profilData = profileQuery.data;
   // A failed background refresh keeps the data it had: only a read that left nothing to show fails the page.
-  const failedReads = [listQuery, profileQuery].filter((query) => query.isError && query.data === undefined);
+  // A refetch of a failed query without data puts it back to pending, so a past error keeps the page failed.
+  const failedReads = [listQuery, profileQuery].filter(
+    (query) => query.data === undefined && (query.isError || query.errorUpdateCount > 0)
+  );
   const [filter, setFilter] = useState('');
 
   const splitArrays = useMemo(() => {

@@ -15,6 +15,9 @@ const DYNAMIC_GLOBAL_PROPERTIES = 'database_api.get_dynamic_global_properties';
 /** No retries pile up before the error: it shows within a few seconds. */
 const ERROR_TIMEOUT = 10_000;
 
+/** Time for the page to render a refetch's state change. */
+const REFETCH_SETTLE_MS = 500;
+
 let stub: Server;
 
 test.beforeAll(async () => {
@@ -88,4 +91,45 @@ test.describe('Wallet balances read error', () => {
       await expect(page.getByTestId('wallet-balances-error')).toHaveCount(0);
     });
   }
+});
+
+test('WALLET-BALANCES-ERROR-03 — a refetch of the failed read keeps the error with Retry', async ({ page }) => {
+  let failing = true;
+  let releaseHeldRead = () => {};
+  let heldReadArrived = () => {};
+  const heldRead = new Promise<void>((resolve) => (heldReadArrived = resolve));
+  let holdNextRead = false;
+  await failDynamicGlobalProperties(
+    page,
+    () => failing,
+    async (route) => {
+      if (holdNextRead) {
+        holdNextRead = false;
+        heldReadArrived();
+        await new Promise<void>((resolve) => (releaseHeldRead = resolve));
+      }
+      await route.abort('connectionreset');
+    }
+  );
+
+  await page.goto(`${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/transfers`);
+  const error = page.getByTestId('wallet-balances-error');
+  await expect(error).toContainText('Could not load the wallet balances.', { timeout: ERROR_TIMEOUT });
+
+  // A failed query holds no data, so it is stale and a window focus refetches it.
+  holdNextRead = true;
+  await page.evaluate(() => window.dispatchEvent(new Event('visibilitychange')));
+  await heldRead;
+  // Checked while the read is still held, well before the read client's own timeout ends it.
+  await page.waitForTimeout(REFETCH_SETTLE_MS);
+  expect(await error.isVisible()).toBe(true);
+  expect(await page.getByTestId('wallet-balances-retry').isVisible()).toBe(true);
+
+  releaseHeldRead();
+  await expect(page.getByTestId('wallet-balances-retry')).toBeEnabled();
+  failing = false;
+  await page.getByTestId('wallet-balances-retry').click();
+
+  await expect(page.getByTestId('wallet-hive-value')).toContainText('1,234.567 HIVE');
+  await expect(error).toHaveCount(0);
 });

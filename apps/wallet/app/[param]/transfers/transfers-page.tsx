@@ -60,8 +60,9 @@ export default function TransfersPage({ username }: { username: string }) {
   const { data: dynamicData, isPending: dynamicLoading } = dynamicQuery;
   const { data: historyFeedData, isPending: historyFeedLoading } = historyFeedQuery;
   // A failed background refresh keeps the data it had: only a read that left nothing to show fails the page.
+  // A refetch of a failed query without data puts it back to pending, so a past error keeps the page failed.
   const failedReads = [accountQuery, dynamicQuery, historyFeedQuery].filter(
-    (query) => query.isError && query.data === undefined
+    (query) => query.data === undefined && (query.isError || query.errorUpdateCount > 0)
   );
   const retryFailedReads = () => {
     for (const query of failedReads) void query.refetch();
