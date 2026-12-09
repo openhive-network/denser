@@ -19,8 +19,11 @@ export type LiteRelayLimits = {
   };
 };
 
-/** The gateway's `/info.features`: which changes to a relayed post it takes. Absent means none. */
-export type LiteRelayFeatures = { edits?: boolean; deletes?: boolean; tombstone_deletes?: boolean };
+/**
+ * The gateway's `/info.features`: which changes to a relayed post it takes, and whether `/graduate`
+ * takes the owner-signed `link` carrying the new account's keys (`graduate_v2`). Absent means none.
+ */
+export type LiteRelayFeatures = { edits?: boolean; deletes?: boolean; tombstone_deletes?: boolean; graduate_v2?: boolean };
 
 export type LiteRelayInfo =
   | { enabled: false }

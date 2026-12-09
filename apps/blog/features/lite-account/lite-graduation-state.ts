@@ -1,5 +1,6 @@
 import type { LiteGraduationView } from '@hiveio/lite-account';
 import { formatNumber } from '@ui/lib/locale-format';
+import type { GraduationStep } from './lite-graduation';
 
 // No runtime import of @hiveio/lite-account: the identity menu and the profile read these.
 
@@ -70,4 +71,36 @@ const errorCode = (error: unknown): string | undefined =>
 export function graduationErrorKey(error: unknown): string {
   const code = errorCode(error);
   return `lite_account.graduation.errors.${code && GRADUATION_ERRORS.has(code) ? code : 'unavailable'}`;
+}
+
+/** The message of a graduation whose account the chain does not show with the signed keys. */
+export const KEYS_MISMATCH_KEY = 'lite_account.graduation.keys_mismatch';
+
+/**
+ * Where the dialog is: picking the name (with the last attempt's error, if any), running a step,
+ * done, the account created but its link not confirmed (retrying, or with the retry's error), or
+ * the account not shown with the signed keys (nothing recorded, no sign-in offered).
+ */
+export type GraduationFlowState =
+  | { phase: 'name'; error?: string }
+  | { phase: 'running'; step: GraduationStep }
+  | { phase: 'done'; account: string }
+  | { phase: 'link_failed'; account: string; retrying: boolean; error?: string }
+  | { phase: 'verify_failed'; account: string; error: string };
+
+const errorAccount = (error: unknown): string | undefined =>
+  error instanceof Error && 'account' in error && typeof error.account === 'string' ? error.account : undefined;
+
+/**
+ * The state a failure that names an account leads to: `keys_mismatch` to `verify_failed`, and the
+ * gateway's `not_eligible` naming the account it created earlier to `link_failed` for it, whose
+ * retry relays the link; null for any other failure.
+ */
+export function graduationFailureState(error: unknown): GraduationFlowState | null {
+  const code = errorCode(error);
+  const account = errorAccount(error);
+  if (!account) return null;
+  if (code === 'keys_mismatch') return { phase: 'verify_failed', account, error: KEYS_MISMATCH_KEY };
+  if (code === 'not_eligible') return { phase: 'link_failed', account, retrying: false };
+  return null;
 }

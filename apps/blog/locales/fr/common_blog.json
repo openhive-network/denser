@@ -1427,6 +1427,7 @@
       "created_unlinked": "Votre compte Hive a été créé, mais la liaison de votre compte lite n'a pas abouti :",
       "retry_link": "Réessayer la liaison",
       "link_not_shown": "La liaison a été envoyée mais n'apparaît pas encore. Réessayez dans une minute.",
+      "keys_mismatch": "La chaîne ne montre pas @{{account}} avec les clés que vous avez signées : il n'a donc pas été enregistré ici et vous ne pouvez pas vous y connecter. Rien d'autre n'a changé.",
       "sign_in_as": "Se connecter en tant que @{{account}}",
       "now_account": "Désormais @{{account}}",
       "profile_graduated": "Devenu le compte Hive",

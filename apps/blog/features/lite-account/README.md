@@ -496,9 +496,12 @@ and `liteIdentity.spec.ts`, and LITE-PROFILE-04 has the page's 404 there.
 ## Graduating to a Hive account
 
 Shown only where the gateway graduates: its `/info.limits.l2.apps[<apps.account>]` lists `link`
-(`relaysLink`, `lite-authority-state.ts`), and only for a registered identity secured with a passkey
-(`useLiteGraduationAccess`, `use-lite-graduation.ts`): the signer that secures it gives the new account its
-keys. Elsewhere nothing below appears.
+(`relaysLink`, `lite-authority-state.ts`), and only for a registered identity whose owner can sign the
+link: secured with a passkey (the root signs), or holding its owner key here (locally or in Safe Storage)
+(`useLiteGraduationAccess`, `use-lite-graduation.ts`). Either way a passkey signer gives the new account its
+keys. Elsewhere nothing below appears. A gateway that relays `link` but does not advertise
+`/info.features.graduate_v2` (the owner-signed `/graduate`, below) still shows the offer, but Upgrade and
+Retry link say `graduation_disabled` without opening the signer or asking the gateway.
 
 **Eligibility.** `GET /api/lite-gateway/names/<name>/graduation` (allow-listed; `lite-graduation-query.ts`,
 no signing package) relays the gateway's `{ eligible, reason, policy, rewards_hbd, threshold_hbd,
@@ -512,23 +515,39 @@ account not eligible with no threshold to progress to (an allow-list) gets nothi
 signing package): the Hive account's name, starting on the lite name and checked as typed through the
 availability read (`graduationNameState`: hived's grammar and the Hive registry; the lite registry only for
 another lite account's name, which the gateway keeps for that account's own graduation). Upgrade opens
-the identity's signer (`identity.signer`) for one `getPublicKeys({ roles: [owner, active, posting, memo],
-account: 0 })`, signs `linkOp(name, account)` with this browser's posting key under the gateway's account
-app (`signL2Operations`), and POSTs `{ tx, keys }` to `/api/lite-gateway/graduate` (allow-listed). The
-checklist shows the keys, the creation, the RC delegation (the gateway does both in that request) and
-the link; the link counts once the graduation read names the account (polled for about 50 s). Errors by
-name (`lite_account.graduation.errors.*`): `not_eligible`, `name_taken`, `name_invalid`, `daily_cap`,
+the configured signer (`signerChoice`) for one `getPublicKeys({ roles: [owner, active, posting, memo],
+account: 0 })` and builds the lite account's `link { name, account, keys: { owner, active, posting, memo }
+}` under the gateway's account app. Its **owner** signs it (`graduationOwnerSigner`): for a secured identity
+the passkey root, with one more `signL2Transaction` in the same popup (`signWithRoot`); for an unsecured one
+the owner key this browser holds (`keys.sign('owner', …)`, after Safe Storage's unlock step). The posting key
+never signs a link. The body POSTed to `/api/lite-gateway/graduate` (allow-listed) is `{ tx }` alone: the
+signature covers the keys, and the gateway creates the account with exactly those
+(`lite-graduation-gateway.ts` posts it itself, as `@hiveio/lite-account`'s `graduate` drops a refusal's
+`account`; the `link` is built as the package's `linkOp(name, account, keys)` does). The checklist shows the
+keys, the creation, the RC delegation (the gateway does both in that request) and the link. Errors by name
+(`lite_account.graduation.errors.*`): `not_eligible`, `name_taken`, `name_invalid`, `daily_cap`,
 `graduation_disabled`, `creator_balance`, `rate_limited` (one attempt per hour), `auth_failed`,
 `broadcast_failed`; the signer's as everywhere (a closed popup says nothing). Before the account exists
 nothing is stored.
 
-Once `/graduate` answers 202 the stored identity gains `graduated: <account>`
-(`lite-identity-record.ts`) and the signer is remembered as the account's (`rememberPasskeyBinding`). A
-202 with `link_trx_id: null`, or a link that does not show up, leaves "Retry link", which signs `link`
-afresh and relays it through `/l2`; the menu offers "Finish the upgrade" (the same retry) while the
-gateway's read does not name the account. The lite identity stays valid: the guest can still post as it,
-but the menu shows "Now @<account>" and suggests "Sign in as @<account>", and the profile card says
-"Upgraded to the Hive account @<account>".
+**Read-back.** A 202 is not success: the 202's account must be the one signed for and its `keys` (when it
+repeats them) the signed ones, and then the account is read through the configured API set
+(`database_api.find_accounts`, `getFindAccounts`) until it shows, a few times over about 20 s. Its owner,
+active and posting authorities must each be the signed key alone (no account member, weight meeting the
+threshold) and its memo key the signed one (`accountHasKeys`). Any difference, or an account that never
+shows, ends in `verify_failed` with `lite_account.graduation.keys_mismatch`: nothing is stored, no binding
+is remembered, no sign-in is offered.
+
+Once the account shows with the signed keys the stored identity gains `graduated: <account>`
+(`lite-identity-record.ts`) and the signer is remembered as the account's (`rememberPasskeyBinding`); the
+link counts once the graduation read names the account (polled for about 50 s). A 202 with `link_trx_id:
+null`, or a link that does not show up, leaves "Retry link": from the click it opens the signer again for
+the keys and the owner's signature, reads the account back as above, and relays the fresh link through
+`/l2`. A `not_eligible` naming an `account` (the gateway already created one for this lite account; one
+creation per DID) leads to the same retry for that account. The menu offers "Finish the upgrade" (the same
+retry) while the gateway's read does not name the account. The lite identity stays valid: the guest can
+still post as it, but the menu shows "Now @<account>" and suggests "Sign in as @<account>", and the
+profile card says "Upgraded to the Hive account @<account>".
 
 ## The "Passkey signer" login type (Hive accounts)
 

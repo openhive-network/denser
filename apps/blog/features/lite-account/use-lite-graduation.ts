@@ -3,24 +3,35 @@
 import { useQuery } from '@tanstack/react-query';
 import type { GraduationRelay } from './lite-graduation';
 import { relaysLink } from './lite-authority-state';
-import type { StoredLiteIdentity } from './lite-identity-record';
+import { heldKeyRoles, type StoredLiteIdentity } from './lite-identity-record';
 import { liteRelayInfoQuery } from './lite-relay-info-query';
 
 // No runtime import of @hiveio/lite-account here: the header uses this. The offer
 // (`use-lite-graduation-offer`) comes with the menu items and the profile notice, the flow
 // (`lite-graduation`) with the dialog.
 
+/** Whether `identity`'s owner can sign the link here: its passkey root (secured), or the owner key this browser holds. */
+const ownerCanSign = (identity: StoredLiteIdentity): boolean =>
+  identity.secured || heldKeyRoles(identity).includes('owner');
+
 /**
  * Whether `identity` may graduate here: the deployment's gateway graduates (`relaysLink`) and the
- * identity is registered and secured with a passkey, whose signer gives the new account its keys.
+ * identity is registered and its owner can sign the link (a passkey signer gives the new account
+ * its keys either way). `ownerSignedLink`: the gateway takes the owner-signed link carrying the
+ * keys (`/info.features.graduate_v2`); an older one is offered, but graduating says it is off.
  */
 export function useLiteGraduationAccess(identity: StoredLiteIdentity | null): {
   available: boolean;
   relay: GraduationRelay | null;
+  ownerSignedLink: boolean;
 } {
   const { data } = useQuery(liteRelayInfoQuery);
-  if (!data?.enabled || !relaysLink(data) || !identity?.registered || !identity.secured) {
-    return { available: false, relay: null };
+  if (!data?.enabled || !relaysLink(data) || !identity?.registered || !ownerCanSign(identity)) {
+    return { available: false, relay: null, ownerSignedLink: false };
   }
-  return { available: true, relay: { chainId: data.chain_id, accountApp: data.apps.account } };
+  return {
+    available: true,
+    relay: { chainId: data.chain_id, accountApp: data.apps.account },
+    ownerSignedLink: data.features?.graduate_v2 === true
+  };
 }

@@ -41,7 +41,7 @@ import { formatNumber } from '@ui/lib/locale-format';
 const LiteSecureDialog = dynamic(() => import('./lite-secure-dialog'), { ssr: false });
 const LiteSignOutDialog = dynamic(() => import('./lite-sign-out-dialog').then((m) => m.LiteSignOutDialog), { ssr: false });
 const LiteGraduationDialog = dynamic(() => import('./lite-graduation-dialog'), { ssr: false });
-// Only a secured identity on a graduating gateway gets these: loaded when such a menu opens.
+// Only an identity whose owner can sign the link, on a graduating gateway, gets these: loaded when such a menu opens.
 const LiteGraduationMenuItems = dynamic(() => import('./lite-graduation-menu-items'), { ssr: false });
 // Only an identity whose keys are in Safe Storage: loaded, with hb-auth's worker, when its menu opens.
 const LiteWalletMenuItems = dynamic(() => import('./lite-wallet-menu-items'), { ssr: false });

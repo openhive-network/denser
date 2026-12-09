@@ -1435,6 +1435,7 @@
       "created_unlinked": "Konto Hive zostało utworzone, ale połączenie z nim konta lite się nie udało:",
       "retry_link": "Ponów łączenie",
       "link_not_shown": "Połączenie zostało wysłane, ale jeszcze go nie widać. Spróbuj ponownie za minutę.",
+      "keys_mismatch": "Łańcuch nie pokazuje konta @{{account}} z kluczami, które zostały podpisane, więc nie zostało ono tu zapisane i nie można się na nie zalogować. Nic innego się nie zmieniło.",
       "sign_in_as": "Zaloguj jako @{{account}}",
       "now_account": "Teraz @{{account}}",
       "profile_graduated": "Przeniesione na konto Hive",
