@@ -42,7 +42,10 @@ export const chainTimeAfterDays = (days: number, nowMs: number): string =>
 export const expiresSoon = (expires: string | null | undefined, nowMs: number): boolean =>
   !!expires && chainTimeMs(expires) - nowMs <= RENEW_WINDOW_DAYS * DAY_MS;
 
-const isKeyMember = (member: AuthorityMemberView): member is AuthorityKeyMemberView => !('account' in member);
+const KEY_TYPE = 'secp256k1';
+/** A well-formed key member: no `account`, a `secp256k1` type and a string `value` (the read is untrusted). */
+const isKeyMember = (member: AuthorityMemberView): member is AuthorityKeyMemberView =>
+  !('account' in member) && member.type === KEY_TYPE && typeof member.value === 'string';
 /** The key members (not account members) of `view`'s `role`. */
 export const keyMembers = (view: LiteAuthorityView, role: string): AuthorityKeyMemberView[] =>
   (Object.hasOwn(view.roles, role) ? view.roles[role].members : []).filter(isKeyMember);
@@ -150,32 +153,45 @@ export type VouchedKeys = { owner: readonly string[]; posting?: string };
 export type UnvouchedDevice = { key: string; label?: string; expires: string | null; active: boolean };
 
 /**
- * What an authority read holds beyond what this browser can vouch for. `unexpected` names the first
- * member (or a role's threshold) no edit may restate: an owner member not in `vouched.owner`, an
+ * Whether an authority read holds only what this browser can vouch for. A refusal names the first
+ * `member` (or a role's threshold) no edit may restate: an owner member not in `vouched.owner`, an
  * account member, a posting key that is neither this browser's nor `kind: device`, a weight or
- * `weight_threshold` other than 1. `devices` are the other devices' posting keys, which exist
- * legitimately but only their holder knows of.
+ * `weight_threshold` other than 1, or a member of any other shape. `devices` are the other devices'
+ * posting keys, which exist legitimately but only their holder knows of.
  */
-export function vouchAuthority(
-  view: LiteAuthorityView,
-  vouched: VouchedKeys
-): { unexpected: string | null; devices: UnvouchedDevice[] } {
+export type VouchResult = { ok: true; devices: UnvouchedDevice[] } | { ok: false; member: string };
+
+const MALFORMED_MEMBER = '<malformed member>';
+
+/** How a refusal names `member`: its key or account, whatever the gateway put there. */
+function memberName(member: AuthorityMemberView): string {
+  const fields: Record<string, unknown> = { ...member };
+  return String(fields.value ?? fields.account ?? MALFORMED_MEMBER);
+}
+
+/** What `view` holds beyond what this browser vouches for (`vouched`), as `VouchResult` says. */
+export function vouchAuthority(view: LiteAuthorityView, vouched: VouchedKeys): VouchResult {
   const devices: UnvouchedDevice[] = [];
   for (const role of ['owner', 'posting']) {
     if (!Object.hasOwn(view.roles, role)) continue;
     const { weight_threshold: threshold, members } = view.roles[role];
-    if (threshold !== 1) return { unexpected: `${role} weight_threshold ${threshold}`, devices: [] };
+    if (threshold !== 1) return { ok: false, member: `${role} weight_threshold ${threshold}` };
     for (const member of members) {
-      if (!isKeyMember(member)) return { unexpected: member.account, devices: [] };
-      if (member.weight !== 1) return { unexpected: member.value, devices: [] };
+      if (!isKeyMember(member) || member.weight !== 1) return { ok: false, member: memberName(member) };
       if (role === 'owner' ? vouched.owner.includes(member.value) : member.value === vouched.posting) continue;
-      if (role === 'owner' || member.meta?.kind !== 'device') return { unexpected: member.value, devices: [] };
+      if (role === 'owner' || member.meta?.kind !== 'device') return { ok: false, member: member.value };
       const label = metaText(member, 'label');
       devices.push({ key: member.value, ...(label ? { label } : {}), expires: member.expires, active: member.active });
     }
   }
-  return { unexpected: null, devices };
+  return { ok: true, devices };
 }
+
+/** The other devices `vouchAuthority` lists in `view`; none when it refuses the read. */
+export const unvouchedDevices = (view: LiteAuthorityView, vouched: VouchedKeys): UnvouchedDevice[] => {
+  const vouch = vouchAuthority(view, vouched);
+  return vouch.ok ? vouch.devices : [];
+};
 
 /**
  * What `identity` vouches for: its owner key (a secured identity's is the passkey root), `ownerKeys`

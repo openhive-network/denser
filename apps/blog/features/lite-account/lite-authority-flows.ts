@@ -68,8 +68,8 @@ function vouchedView(
   vouched: VouchedKeys,
   approvedDevices: readonly string[] = []
 ): LiteAuthorityView {
-  const { unexpected, devices } = vouchAuthority(view, vouched);
-  const member = unexpected ?? devices.find((device) => !approvedDevices.includes(device.key))?.key;
+  const vouch = vouchAuthority(view, vouched);
+  const member = vouch.ok ? vouch.devices.find((device) => !approvedDevices.includes(device.key))?.key : vouch.member;
   if (member === undefined) return view;
   throw new LiteAuthorityError('unexpected_member', `the authority read of ${view.name} holds ${member}`, member);
 }

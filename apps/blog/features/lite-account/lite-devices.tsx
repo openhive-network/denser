@@ -12,7 +12,7 @@ import {
   identityKeys,
   passkeyRoot,
   postingDevices,
-  vouchAuthority,
+  unvouchedDevices,
   type DeviceRow,
   type UnvouchedDevice
 } from './lite-authority-state';
@@ -125,7 +125,7 @@ export default function LiteDevices({ did }: { did: string }) {
 
   // The other devices an edit keeps (all but `dropping`), which the user approves before it opens the signer
   const keptDevices = (dropping?: string) =>
-    vouchAuthority(view, identityKeys(stored)).devices.filter((device) => device.key !== dropping);
+    unvouchedDevices(view, identityKeys(stored)).filter((device) => device.key !== dropping);
   const confirmThen = (devices: UnvouchedDevice[], start: (approvedDevices: string[]) => void) => {
     const approvedDevices = devices.map((device) => device.key);
     if (!devices.length) start(approvedDevices);

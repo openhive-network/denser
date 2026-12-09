@@ -58,9 +58,9 @@ function NameStep({ onFound }: { onFound: (found: Found) => void }) {
         setError({ key: 'lite_account.authority_errors.not_secured' });
         return;
       }
-      const { unexpected, devices } = vouchAuthority(view, { owner: [root.key] });
-      if (unexpected === null) onFound({ name, view, signer: root.signer, devices });
-      else setError({ key: 'lite_account.authority_errors.unexpected_member', values: { member: unexpected } });
+      const vouch = vouchAuthority(view, { owner: [root.key] });
+      if (vouch.ok) onFound({ name, view, signer: root.signer, devices: vouch.devices });
+      else setError({ key: 'lite_account.authority_errors.unexpected_member', values: { member: vouch.member } });
     } catch (failure) {
       const key = liteAuthorityErrorKey(failure);
       setError(key === null ? null : { key, values: liteAuthorityErrorValues(failure) });

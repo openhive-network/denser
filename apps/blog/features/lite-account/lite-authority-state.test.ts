@@ -194,46 +194,64 @@ describe('vouchAuthority', () => {
   const vouched = identityKeys({ ownerPublicKey: 'STMroot', postingPublicKey: 'STMhere' });
 
   it('passes the root and this device, and lists another device for confirmation', () => {
-    assert.deepEqual(vouchAuthority(view([ROOT], [HERE]), vouched), { unexpected: null, devices: [] });
+    assert.deepEqual(vouchAuthority(view([ROOT], [HERE]), vouched), { ok: true, devices: [] });
     assert.deepEqual(vouchAuthority(view([ROOT], [HERE, OTHER]), vouched), {
-      unexpected: null,
+      ok: true,
       devices: [{ key: 'STMother', label: 'Firefox · Android', expires: '2026-12-01T00:00:00', active: true }]
     });
   });
 
   it('vouches for the browser owner key and the enrolled root together while securing', () => {
     const securing = identityKeys({ ownerPublicKey: 'STMowner', postingPublicKey: 'STMhere' }, 'STMroot');
-    assert.equal(vouchAuthority(view([key('STMowner'), ROOT], [key('STMhere')]), securing).unexpected, null);
-    assert.equal(vouchAuthority(view([key('STMowner'), ROOT], [key('STMhere')]), vouched).unexpected, 'STMowner');
+    assert.deepEqual(vouchAuthority(view([key('STMowner'), ROOT], [key('STMhere')]), securing), { ok: true, devices: [] });
+    assert.deepEqual(vouchAuthority(view([key('STMowner'), ROOT], [key('STMhere')]), vouched), { ok: false, member: 'STMowner' });
   });
 
   it('names an owner member it does not know, a backup included', () => {
-    assert.equal(vouchAuthority(view([ROOT, key('STMintruder')], [HERE]), vouched).unexpected, 'STMintruder');
+    assert.deepEqual(vouchAuthority(view([ROOT, key('STMintruder')], [HERE]), vouched), { ok: false, member: 'STMintruder' });
     const backup = key('STMbackup', { meta: { kind: 'backup' } });
-    assert.equal(vouchAuthority(view([ROOT, backup], [HERE]), vouched).unexpected, 'STMbackup');
+    assert.deepEqual(vouchAuthority(view([ROOT, backup], [HERE]), vouched), { ok: false, member: 'STMbackup' });
   });
 
   it('names an account member on either role', () => {
     const attacker = { account: 'attacker', weight: 1, effective_until: null, active: true };
     const owner = view([ROOT], [HERE]);
     owner.roles.owner.members.push(attacker);
-    assert.deepEqual(vouchAuthority(owner, vouched), { unexpected: 'attacker', devices: [] });
+    assert.deepEqual(vouchAuthority(owner, vouched), { ok: false, member: 'attacker' });
     const posting = view([ROOT], [HERE, OTHER]);
     posting.roles.posting.members.push(attacker);
-    assert.deepEqual(vouchAuthority(posting, vouched), { unexpected: 'attacker', devices: [] });
+    assert.deepEqual(vouchAuthority(posting, vouched), { ok: false, member: 'attacker' });
   });
 
   it('names a posting key that is not a device', () => {
-    assert.equal(vouchAuthority(view([ROOT], [HERE, key('STMplain')]), vouched).unexpected, 'STMplain');
+    assert.deepEqual(vouchAuthority(view([ROOT], [HERE, key('STMplain')]), vouched), { ok: false, member: 'STMplain' });
   });
 
   it('names a weight or a threshold other than 1', () => {
-    assert.equal(vouchAuthority(view([ROOT], [key('STMhere', { weight: 2 })]), vouched).unexpected, 'STMhere');
+    assert.deepEqual(vouchAuthority(view([ROOT], [key('STMhere', { weight: 2 })]), vouched), { ok: false, member: 'STMhere' });
     const owner = view([ROOT], [HERE]);
     owner.roles.owner.weight_threshold = 2;
-    assert.equal(vouchAuthority(owner, vouched).unexpected, 'owner weight_threshold 2');
+    assert.deepEqual(vouchAuthority(owner, vouched), { ok: false, member: 'owner weight_threshold 2' });
     const posting = view([ROOT], [HERE]);
     posting.roles.posting.weight_threshold = 2;
-    assert.equal(vouchAuthority(posting, vouched).unexpected, 'posting weight_threshold 2');
+    assert.deepEqual(vouchAuthority(posting, vouched), { ok: false, member: 'posting weight_threshold 2' });
+  });
+
+  it('refuses a malformed member placed before an account member, naming what it holds', () => {
+    const attacker = { account: 'attacker', weight: 1, effective_until: null, active: true };
+    const malformed: [Record<string, unknown>, string][] = [
+      [{ ...ROOT, value: null }, '<malformed member>'],
+      [{ type: 'secp256k1', weight: 1, expires: null, meta: null, effective_until: null, active: true }, '<malformed member>'],
+      [{ ...ROOT, type: 'ed25519' }, 'STMroot'],
+      [{ ...ROOT, value: 7 }, '7'],
+      [{ ...attacker, account: null }, '<malformed member>'],
+      [{ ...attacker, account: 42 }, '42']
+    ];
+    for (const [member, named] of malformed) {
+      const forged = view([], [HERE]);
+      // As the gateway's JSON would carry it: the member types do not admit these
+      forged.roles.owner.members = JSON.parse(JSON.stringify([member, attacker]));
+      assert.deepEqual(vouchAuthority(forged, vouched), { ok: false, member: named });
+    }
   });
 });
