@@ -10,10 +10,13 @@ const {
   inSafeStorage,
   liteKeyStoreKind,
   readStoredLiteIdentity,
+  renewedIdentity,
   securedIdentity,
+  settledRenewal,
   signedInIdentity,
   storedFromCreated,
-  withPasskeySigner
+  withPasskeySigner,
+  withPendingRenewal
 } = await import('./lite-identity-record.ts');
 
 const NOW = Date.parse('2026-10-23T12:00:00Z');
@@ -65,6 +68,31 @@ describe('readStoredLiteIdentity', () => {
     ]) {
       assert.equal(readStoredLiteIdentity(raw), null, JSON.stringify(raw));
     }
+  });
+});
+
+describe('a pending renewal of the device key', () => {
+  const secured = securedIdentity(storedFromCreated(created), ROOT_KEY, SIGNER, '2027-01-21T12:00:00');
+  const pending = withPendingRenewal(secured, '2027-04-21T12:00:00');
+
+  it('is kept in storage beside the stored expiry', () => {
+    const stored = readStoredLiteIdentity(JSON.parse(JSON.stringify(pending)));
+    assert.equal(stored?.deviceExpires, '2027-01-21T12:00:00');
+    assert.equal(stored?.pendingDeviceExpires, '2027-04-21T12:00:00');
+  });
+
+  it('becomes the stored expiry once a read shows it, and stays pending while a read shows another', () => {
+    const settled = settledRenewal(pending, '2027-04-21T12:00:00');
+    assert.equal(settled.deviceExpires, '2027-04-21T12:00:00');
+    assert.equal(Object.hasOwn(settled, 'pendingDeviceExpires'), false);
+    for (const expires of ['2027-01-21T12:00:00', null, undefined]) assert.equal(settledRenewal(pending, expires), pending);
+    assert.equal(settledRenewal(secured, '2027-04-21T12:00:00'), secured);
+  });
+
+  it('is dropped once a renewal is shown', () => {
+    const renewed = renewedIdentity(pending, '2027-05-01T00:00:00');
+    assert.equal(renewed.deviceExpires, '2027-05-01T00:00:00');
+    assert.equal(Object.hasOwn(renewed, 'pendingDeviceExpires'), false);
   });
 });
 

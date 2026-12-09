@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@ui/components/button';
 import Loading from '@ui/components/loading';
 import { toast } from '@ui/components/hooks/use-toast';
@@ -9,6 +9,7 @@ import { LITE_DID_PREFIX } from './lite-did';
 import {
   formatChainDate,
   identityKeys,
+  keyMembers,
   passkeyRoot,
   postingDevices,
   unvouchedDevices,
@@ -16,7 +17,7 @@ import {
   type UnvouchedDevice
 } from './lite-authority-state';
 import LiteDeviceConfirmDialog from './lite-device-confirm-dialog';
-import { withPasskeySigner } from './lite-identity-record';
+import { renewedIdentity, settledRenewal, withPasskeySigner, withPendingRenewal } from './lite-identity-record';
 import { passkeyMembers } from './lite-passkey-label';
 import LitePasskeyMembers from './lite-passkey-members';
 import LiteSignerFallback from './lite-signer-fallback';
@@ -113,6 +114,14 @@ export default function LiteDevices({ did }: { did: string }) {
   const [held, setHeld] = useState<HeldEdit | null>(null);
   const choice = useLiteSignerChoice([stored?.signer, authority.data ? passkeyRoot(authority.data)?.signer : undefined]);
 
+  // A renewal relayed here that landed after its wait gave up: the read showing it settles the stored expiry
+  useEffect(() => {
+    if (!stored?.pendingDeviceExpires || !authority.data) return;
+    const own = keyMembers(authority.data, 'posting').find((member) => member.value === stored.postingPublicKey);
+    const settled = settledRenewal(stored, own?.expires);
+    if (settled !== stored) store(settled);
+  }, [stored, authority.data, store]);
+
   if (!stored || !available || !relay) return null;
   if (`${LITE_DID_PREFIX}${stored.name}` !== did) {
     return <p className="p-4 text-sm text-muted-foreground">{t('lite_account.devices.not_owner')}</p>;
@@ -151,8 +160,17 @@ export default function LiteDevices({ did }: { did: string }) {
       void run(signer ?? null, async (popup) => {
         if (!popup) return;
         const { renewDeviceWithRoot } = await import('./lite-authority-flows');
-        const deviceExpires = await renewDeviceWithRoot({ identity: stored, deviceKey, popup, approvedDevices, relay });
-        store({ ...withPasskeySigner(stored, popup.origin), deviceExpires });
+        const signed = withPasskeySigner(stored, popup.origin);
+        const remember = (expires: string) => store(withPendingRenewal(signed, expires));
+        const deviceExpires = await renewDeviceWithRoot({
+          identity: stored,
+          deviceKey,
+          popup,
+          approvedDevices,
+          relay,
+          onRelaying: remember
+        });
+        store(renewedIdentity(signed, deviceExpires));
         toast({ title: t('lite_account.devices.renewed') });
       })
     );

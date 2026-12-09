@@ -28,6 +28,11 @@ export type StoredLiteIdentity = Omit<LiteIdentity, 'ownerWif' | 'postingWif'> &
   /** When this browser's posting key stops counting on chain (UTC, seconds, no zone). */
   deviceExpires?: string;
   /**
+   * The `expires` of a renewal of this browser's posting key that was relayed but no read showed
+   * yet: it may still land, so a read may show it instead of `deviceExpires` until one settles it.
+   */
+  pendingDeviceExpires?: string;
+  /**
    * The Hive account this lite account graduated to, once created. The lite identity stays valid;
    * the account's keys are in the passkey signer, not here.
    */
@@ -68,6 +73,7 @@ export function readStoredLiteIdentity(raw: unknown): StoredLiteIdentity | null 
     secured: raw.secured === true,
     signer: optionalString(raw.signer),
     deviceExpires: optionalString(raw.deviceExpires),
+    pendingDeviceExpires: optionalString(raw.pendingDeviceExpires),
     graduated: optionalString(raw.graduated)
   };
 }
@@ -91,6 +97,27 @@ export function securedIdentity(
   const { ownerWif: _dropped, ...rest } = identity;
   return { ...rest, ownerPublicKey: rootKey, secured: true, signer, deviceExpires };
 }
+
+/** `identity` about to relay a renewal of its posting key to `expires`, which may land after any read gave up on it. */
+export const withPendingRenewal = (identity: StoredLiteIdentity, expires: string): StoredLiteIdentity => ({
+  ...identity,
+  pendingDeviceExpires: expires
+});
+
+/** `identity` once a read showed its posting key expiring at `deviceExpires`: no renewal is pending any more. */
+export function renewedIdentity(identity: StoredLiteIdentity, deviceExpires: string): StoredLiteIdentity {
+  const { pendingDeviceExpires: _settled, ...rest } = identity;
+  return { ...rest, deviceExpires };
+}
+
+/**
+ * `identity` as a read showing its posting key expiring at `readExpires` settles it: renewed when that
+ * is the pending renewal's expiry (it landed late), otherwise unchanged.
+ */
+export const settledRenewal = (identity: StoredLiteIdentity, readExpires: string | null | undefined): StoredLiteIdentity =>
+  identity.pendingDeviceExpires !== undefined && readExpires === identity.pendingDeviceExpires
+    ? renewedIdentity(identity, readExpires)
+    : identity;
 
 /** Where `identity`'s private keys are. */
 export const liteKeyStoreKind = (identity: StoredLiteIdentity): LiteKeyStoreKind => identity.keyStore ?? 'local';

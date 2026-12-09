@@ -37,7 +37,7 @@ const { removeDeviceWithRoot, renewDeviceWithRoot, secureLiteAccount, signInOnDe
 );
 const { LiteAuthorityError } = await import('./lite-authority-query.ts');
 const { SignerError } = await import('@smart-signer/lib/passkey/signer-client');
-const { securedIdentity, storedFromCreated } = await import('./lite-identity-record.ts');
+const { securedIdentity, storedFromCreated, withPendingRenewal } = await import('./lite-identity-record.ts');
 type L1Block = import('./lite-l1-inclusion.ts').L1Block;
 type L1Reads = import('./lite-l1-inclusion.ts').L1Reads;
 type ApprovedDevice = import('./lite-authority-state.ts').ApprovedDevice;
@@ -164,6 +164,15 @@ function signerPopup() {
   return { popup, signed };
 }
 
+/** A signer popup signing whatever it is asked to, with no signatures (the forged gateway checks none). */
+function signingPopup(): SignerPopup {
+  return {
+    origin: SIGNER,
+    call: async () => ({ signatures: [] }),
+    close: () => undefined
+  } as unknown as SignerPopup;
+}
+
 const realFetch = globalThis.fetch;
 afterEach(() => {
   globalThis.fetch = realFetch;
@@ -174,18 +183,55 @@ const refusedNaming = (member: string) => (error: unknown) =>
 const cancelled = (error: unknown) => error instanceof SignerError && error.code === 'cancelled';
 
 describe('renewDeviceWithRoot', () => {
-  const renew = (approvedDevices?: ApprovedDevice[]) => {
-    const { popup, signed } = signerPopup();
+  const renew = (approvedDevices?: ApprovedDevice[], identity = secured, popup = signerPopup().popup) => {
+    const signed: unknown[] = [];
+    const pending: string[] = [];
     const outcome = renewDeviceWithRoot({
-      identity: secured,
-      deviceKey: secured.postingPublicKey,
-      popup,
+      identity,
+      deviceKey: identity.postingPublicKey,
+      popup: {
+        ...popup,
+        call: (method, params) => {
+          signed.push({ method, params });
+          return popup.call(method, params);
+        }
+      },
       approvedDevices,
       relay: RELAY,
+      onRelaying: (expires) => pending.push(expires),
       nowMs: NOW
     });
-    return { outcome, signed };
+    return { outcome, signed, pending };
   };
+  /** The renewal's expiry: `DEVICE_LIFETIME_DAYS` after NOW. */
+  const RENEWED = '2027-03-08T12:00:00';
+
+  it('reports the renewal\'s expiry as pending before relaying it, and resolves with it once a read shows it', async () => {
+    const relayed = acceptingGateway((relays) => view([ROOT], [relays === 0 ? HERE : { ...HERE, expires: RENEWED }]));
+    const gateway = globalThis.fetch;
+    let pendingAtRelay: string[] = [];
+    globalThis.fetch = async (input, init) => {
+      if (String(input).endsWith('/l2')) pendingAtRelay = [...pending];
+      return gateway(input, init);
+    };
+    const { outcome, pending } = renew(undefined, secured, signingPopup());
+    assert.equal(await outcome, RENEWED);
+    assert.deepEqual(pendingAtRelay, [RENEWED]);
+    assert.equal(relayed.length, 1);
+  });
+
+  it('vouches for this device\'s key at a pending renewal\'s expiry, as at the stored one', async () => {
+    const landedLate = withPendingRenewal(secured, RENEWED);
+    for (const expires of [RENEWED, HERE.expires]) {
+      forgedGateway(view([ROOT], [{ ...HERE, expires }]));
+      const { outcome, signed, pending } = renew(undefined, landedLate);
+      await assert.rejects(outcome, cancelled);
+      assert.equal(signed.length, 1);
+      assert.deepEqual(pending, []);
+    }
+    forgedGateway(view([ROOT], [{ ...HERE, expires: '2027-06-08T12:00:00' }]));
+    await assert.rejects(renew(undefined, landedLate).outcome, refusedNaming(secured.postingPublicKey));
+  });
 
   it('refuses an owner account member, asking the root for nothing and relaying nothing', async () => {
     const relayed = forgedGateway(view([ROOT, ATTACKER], [HERE]));
