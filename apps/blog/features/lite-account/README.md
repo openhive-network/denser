@@ -359,7 +359,13 @@ with their flow runner (`use-passkey-flow.ts`) and the signer client.
   `authenticator` is the report's public part, `{ attachment, aaguid, name }` as far as known
   (`authenticatorMeta`, `lite-passkey-label.ts`; never the transports). The guest may keep the signer origin off chain (the
   dialog's checkbox), which leaves out `authenticator` too, not the label; the origin is remembered
-  locally either way. Afterwards the stored identity drops `ownerWif`.
+  locally either way. The enrolment is relayed even when the read already shows the root, and the
+  owner key is given up only once the browser's Hive API nodes, not the gateway, show it on L1
+  (`confirmIncludedOnL1`, `lite-l1-inclusion.ts`): the transaction the gateway named, in an
+  irreversible block (`transaction_status_api.find_transaction`, then `block_api.get_block`), is the
+  account app's custom_json carrying exactly the signed edit, before its expiration. Otherwise the
+  flow fails with `not_applied` and keeps the owner key; a forged "applied" read alone changes
+  nothing. Afterwards the stored identity drops `ownerWif` (and Safe Storage its owner key).
 - **Sign in on this device** (`lite-sign-in-dialog.tsx`, name field focused): the name, the authority
   read, the signer the root names (else the only one configured, else the guest picks), a fresh posting
   key added by the root (`signL2Transaction` in the signer) with `expires` 90 days and the "This

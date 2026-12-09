@@ -48,6 +48,8 @@ import {
  *                is written, the edited passkey label is
  *   LITE-ID-21 – a forged authority read (an account member on the owner role) refuses the renewal
  *                with `unexpected_member` naming it: no signer is asked, nothing is relayed
+ *   LITE-ID-25 – the gateway shows the enrolment applied but the API node never saw it on L1: the
+ *                stored identity keeps its owner key and the change is reported as not on chain
  *   LITE-ID-12 – no configured signer (`REACT_APP_PASSKEY_SIGNERS` empty): a gateway that relays
  *                update_authority still shows no passkey UI (only Secure in Safe Storage), and the
  *                Login dialog has no "Passkey signer" method
@@ -169,6 +171,33 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     await page.goto(`${PROFILE}/devices`, { waitUntil: 'domcontentloaded' });
     await expect(page.getByTestId('lite-passkey-label')).toHaveText('Passkey: YubiKey 5 Series');
     await expect(page.getByTestId('lite-device-label')).toContainText(['Chrome · Linux']);
+  });
+
+  test('LITE-ID-25: an enrolment the API node does not show on L1 keeps the owner key', async ({
+    page,
+    context
+  }) => {
+    // The L1 lookup gives up after about 50 s
+    test.setTimeout(120_000);
+    await configureSigners(page, [SIGNER]);
+    await stubSigners(context);
+    await holdIdentity(page, unsecuredIdentity(LITE_NAME));
+    const gateway = await mockPasskeyGateway(page, LITE_NAME, unsecuredAuthority());
+    gateway.l1.included = false;
+    await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
+
+    await page.getByTestId('lite-security-secure').click();
+    const dialog = await connectPasskey(page);
+    await dialog.getByTestId('lite-secure-confirm').click();
+    await expect(page.getByText('The change was sent but has not shown up on chain yet.')).toBeVisible({
+      timeout: 90_000
+    });
+
+    expect(gateway.relayed.map((tx) => tx.operations[0].args.role)).toEqual(['posting', 'owner']);
+    // The forged "applied": the gateway's read shows the root enrolled
+    expect(gateway.authority.owner.map((member) => member.value)).toEqual([ROOT_KEY]);
+    expect(await storedIdentity(page)).toMatchObject({ ownerWif: TEST_KEYS.ownerWif });
+    expect(await storedIdentity(page)).not.toHaveProperty('secured', true);
   });
 
   test('LITE-ID-02: Secure with two signers asks which before any popup opens', async ({ page, context }) => {

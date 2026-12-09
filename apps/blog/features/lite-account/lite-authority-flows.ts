@@ -29,6 +29,7 @@ import { liteGatewayEndpoint } from './lite-endpoints';
 import { liteKeyStoreKind, securedIdentity, signedInIdentity, type StoredLiteIdentity } from './lite-identity-record';
 import { openLiteKeyStore } from './open-lite-key-store';
 import { authenticatorMeta } from './lite-passkey-label';
+import { confirmIncludedOnL1, nodeL1Reads, type L1Reads } from './lite-l1-inclusion';
 import { SIGNER_ROLES, SignerError, type SignerAuthenticator, type SignerPopup } from '@smart-signer/lib/passkey/signer-client';
 
 // The passkey flows of a lite account: each edits one role with `lite_account.update_authority`,
@@ -204,6 +205,8 @@ export type SecureParams = {
   /** The other devices' posting keys the user saw and approved keeping. */
   approvedDevices?: readonly string[];
   relay: AuthorityRelay;
+  /** Where the enrolment is looked up on L1: the browser's API nodes unless given. */
+  l1Reads?: L1Reads;
   nowMs?: number;
 };
 
@@ -211,10 +214,12 @@ export type SecureParams = {
  * Secures the unsecured lite account `identity`: the passkey's owner key `root` becomes the root.
  * Signed by the browser's owner key, two edits: this browser's posting key restated with a
  * `DEVICE_LIFETIME_DAYS` expiry and `kind: device` meta, then the owner as the root (`enrollRoot`)
- * labelled `passkeyLabel`. Each is relayed and confirmed before the next; one already on chain is
- * skipped, so a retry resumes. Each read signed over is vouched for first: its owner members only
- * the browser's owner key and `root`. Resolves with the identity to store: without the owner key
- * (taken out of Safe Storage too, where the identity's keys are).
+ * labelled `passkeyLabel`. Each is relayed and confirmed before the next; a device edit already on
+ * chain is skipped, so a retry resumes. The enrolment is relayed every time, whatever the read says,
+ * and must show up on L1 through `l1Reads` (`confirmIncludedOnL1`) as well as in the gateway's read;
+ * otherwise this rejects and the owner key stays. Each read signed over is vouched for first: its
+ * owner members only the browser's owner key and `root`. Resolves with the identity to store:
+ * without the owner key (taken out of Safe Storage too, where the identity's keys are).
  */
 export async function secureLiteAccount({
   identity,
@@ -224,6 +229,7 @@ export async function secureLiteAccount({
   passkeyLabel,
   approvedDevices,
   relay,
+  l1Reads,
   nowMs = Date.now()
 }: SecureParams): Promise<StoredLiteIdentity> {
   const { name, postingPublicKey } = identity;
@@ -252,16 +258,16 @@ export async function secureLiteAccount({
   }
   const deviceExpires = postingMember(current, postingPublicKey)?.expires ?? expires;
 
-  if (passkeyRoot(current)?.key !== rootKey) {
-    const enrolled = enrollRoot({
-      name,
-      current,
-      rootKey: { key: rootKey, signer: root.signer, ...(passkeyLabel ? { label: passkeyLabel } : {}) },
-      ...txOptions(relay)
-    });
-    const fields = recordSigner ? withAuthenticatorMeta(enrolled, root) : withoutSignerMeta(enrolled);
-    await relayAndWait(name, await keys.sign('owner', fields), (view) => passkeyRoot(view)?.key === rootKey);
-  }
+  const enrolled = enrollRoot({
+    name,
+    current,
+    rootKey: { key: rootKey, signer: root.signer, ...(passkeyLabel ? { label: passkeyLabel } : {}) },
+    ...txOptions(relay)
+  });
+  const tx = await keys.sign('owner', recordSigner ? withAuthenticatorMeta(enrolled, root) : withoutSignerMeta(enrolled));
+  const { trx_id: trxId } = await relayL2(liteGatewayEndpoint(), tx);
+  await confirmIncludedOnL1(l1Reads ?? (await nodeL1Reads()), trxId, tx);
+  await waitUntilApplied(name, (view) => passkeyRoot(view)?.key === rootKey);
   // The owner key in Safe Storage no longer signs for the account: the passkey root does
   if (liteKeyStoreKind(identity) === 'safe-storage') {
     const [{ browserLiteWallet }, { dropWalletKey }] = await Promise.all([import('./lite-wallet-browser'), import('./lite-wallet')]);
