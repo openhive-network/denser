@@ -1427,6 +1427,7 @@
       "created_unlinked": "Il tuo account Hive è stato creato, ma il collegamento del tuo account lite non è riuscito:",
       "retry_link": "Riprova il collegamento",
       "link_not_shown": "Il collegamento è stato inviato ma non compare ancora. Riprova tra un minuto.",
+      "keys_mismatch": "La catena non mostra @{{account}} con le chiavi che hai firmato, quindi non è stato salvato qui e non puoi accedere con esso. Nient'altro è cambiato.",
       "sign_in_as": "Accedi come @{{account}}",
       "now_account": "Ora @{{account}}",
       "profile_graduated": "Diventato l'account Hive",

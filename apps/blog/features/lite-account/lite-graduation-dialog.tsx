@@ -14,7 +14,8 @@ import { useTranslation } from '@/blog/i18n/client';
 import LiteGraduatedSignIn from './lite-graduated-sign-in';
 import LiteGraduationNameStep from './lite-graduation-name-step';
 import LiteGraduationProgress from './lite-graduation-progress';
-import { useLiteGraduationFlow, type GraduationFlowState } from './use-lite-graduation-flow';
+import type { GraduationFlowState } from './lite-graduation-state';
+import { useLiteGraduationFlow } from './use-lite-graduation-flow';
 
 type Props = {
   open: boolean;
@@ -58,6 +59,18 @@ function Outcome({ state, onRetry, onClose }: {
   );
 }
 
+/** The gateway's account does not show with the signed keys: named, with no sign-in and nothing recorded. */
+function VerifyFailed({ state }: { state: Extract<GraduationFlowState, { phase: 'verify_failed' }> }) {
+  const { t } = useTranslation('common_blog');
+  return (
+    <div className="flex flex-col gap-4" data-testid="lite-graduation-outcome" data-phase={state.phase}>
+      <p className="text-sm text-destructive" role="alert" data-testid="lite-graduation-error">
+        {t(state.error, { account: state.account })}
+      </p>
+    </div>
+  );
+}
+
 /**
  * "Upgrade to a Hive account": the account's name, then the signer's keys for it, its creation by
  * the gateway and the lite account's link to it, then a one-click sign-in as the new account.
@@ -91,6 +104,7 @@ export default function LiteGraduationDialog({ open, onOpenChange, pendingLink }
         {state.phase === 'done' || state.phase === 'link_failed' ? (
           <Outcome state={state} onRetry={retryLink} onClose={() => onOpenChange(false)} />
         ) : null}
+        {state.phase === 'verify_failed' ? <VerifyFailed state={state} /> : null}
       </DialogContent>
     </Dialog>
   );

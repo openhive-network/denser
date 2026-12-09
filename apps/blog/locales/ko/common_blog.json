@@ -1411,6 +1411,7 @@
       "created_unlinked": "Hive 계정은 만들어졌지만 라이트 계정 연결에 실패했습니다:",
       "retry_link": "연결 다시 시도",
       "link_not_shown": "연결 요청을 보냈지만 아직 반영되지 않았습니다. 1분 후에 다시 시도하세요.",
+      "keys_mismatch": "체인에서 @{{account}} 계정이 서명한 키로 확인되지 않습니다. 따라서 이 사이트에 저장되지 않았으며 이 계정으로 로그인할 수 없습니다. 다른 변경 사항은 없습니다.",
       "sign_in_as": "@{{account}}(으)로 로그인",
       "now_account": "현재 @{{account}}",
       "profile_graduated": "Hive 계정으로 업그레이드됨",

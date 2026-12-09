@@ -1419,6 +1419,7 @@
       "created_unlinked": "Your Hive account was created, but linking your lite account to it did not go through:",
       "retry_link": "Retry link",
       "link_not_shown": "The link was sent but does not show up yet. Try again in a minute.",
+      "keys_mismatch": "The chain does not show @{{account}} with the keys you signed for, so it was not saved here and you cannot sign in with it. Nothing else changed.",
       "sign_in_as": "Sign in as @{{account}}",
       "now_account": "Now @{{account}}",
       "profile_graduated": "Upgraded to the Hive account",

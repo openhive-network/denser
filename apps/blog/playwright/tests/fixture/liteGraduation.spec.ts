@@ -8,6 +8,7 @@ import {
   holdIdentity,
   keyMember,
   mockPasskeyGateway,
+  OTHER_DEVICE_KEY,
   openLoginDialog,
   recordSignerRequests,
   relayInfo,
@@ -18,6 +19,7 @@ import {
   storedIdentity,
   stubSigners,
   TEST_KEYS,
+  unsecuredIdentity,
   watchForeignSigner,
   type Authority
 } from '../support/litePasskeyContext';
@@ -30,10 +32,11 @@ import {
  *
  *   LITE-GRAD-01 – the upgrade item and the profile with the ledger amount; below the threshold
  *                  disabled with the progress
- *   LITE-GRAD-02 – a full graduation: the signer's four keys and a posting-signed link sent to
- *                  /graduate, the identity marked graduated, the profile and the menu name the account
+ *   LITE-GRAD-02 – a full graduation: the link carrying the signer's four keys, signed by the
+ *                  passkey root in the same popup, is all /graduate gets; the account read back from
+ *                  the chain, the identity marked graduated, the profile and the menu name the account
  *   LITE-GRAD-03 – name_taken, daily_cap, graduation_disabled and creator_balance are named and
- *                  change nothing; a failed link offers Retry link, relayed through /l2
+ *                  change nothing; a failed link offers Retry link, relayed root-signed through /l2
  *   LITE-GRAD-04 – the Passkey signer sign-in: an account whose posting authority lacks the derived
  *                  key is refused with a message; a matching one has the signer sign the login
  *                  challenge with that key, and the session becomes that account (the fixture app
@@ -41,6 +44,13 @@ import {
  *   LITE-GRAD-05 – a gateway that does not graduate: none of it shows
  *   LITE-GRAD-06 – a stored identity whose signer is not configured here: the dialog says so and
  *                  Upgrade opens the configured signer, never the stored one
+ *   LITE-GRAD-07 – the chain shows the created account with another owner key: keys_mismatch,
+ *                  nothing recorded, no sign-in offered
+ *   LITE-GRAD-08 – a second attempt answered not_eligible naming the account created earlier: the
+ *                  link is retried for that account, root-signed with the keys
+ *   LITE-GRAD-09 – a gateway that does not advertise graduate_v2: graduating says it is switched off
+ *                  and neither the signer nor /graduate is asked
+ *   LITE-GRAD-10 – an unsecured identity: its own owner key signs the link, the signer gives the keys
  *
  * A vote of the passkey session is not broadcast here: the recording has no post this account can
  * vote on; the signer's `signTransaction` request for the login challenge is what is checked.
@@ -84,23 +94,80 @@ const eligibleView = (): GraduationView => ({
 });
 
 type GraduateAnswer = { status: number; json: Record<string, unknown> };
-type L2Tx = { app: string; operations: { method: string; args: Record<string, unknown> }[]; signatures: string[] };
-type GraduateBody = { tx: L2Tx; keys: Record<string, string> };
+type LinkKeys = { owner: string; active: string; posting: string; memo: string };
+type LinkArgs = { name: string; account: string; keys: LinkKeys };
+type L2Tx = { app: string; operations: { method: string; args: LinkArgs }[]; signatures: string[] };
+type GraduateBody = { tx: L2Tx };
+
+/** The signature the stub signer gives every transaction it signs. */
+const STUB_SIGNATURE = '1f' + '00'.repeat(64);
+/** The four keys the stub signer derives for the new account, as the link carries them. */
+const SIGNED_KEYS: LinkKeys = { owner: SIGNER_KEYS[0], active: SIGNER_KEYS[1], posting: SIGNER_KEYS[4], memo: SIGNER_KEYS[3] };
+const API_NODE_PORT = '8200';
+
+const singleKey = (key: string) => ({ weight_threshold: 1, account_auths: [], key_auths: [[key, 1]] });
+const chainAccount = (name: string, keys: LinkKeys) => ({
+  name,
+  owner: singleKey(keys.owner),
+  active: singleKey(keys.active),
+  posting: singleKey(keys.posting),
+  memo_key: keys.memo
+});
 
 /**
- * The gateway of a secured `lite-smoke-1016`: `/info` relaying `link` (unless `graduates` is false),
- * its authority, its graduation read from `view`, `/graduate` answering `answers` in turn (then
- * success) and `/l2`; a created account counts as linked once its link was relayed.
+ * Answers `database_api.find_accounts` for the accounts in `chain` (the ones the mocked gateway
+ * created); every other read goes on to the recording.
  */
-async function mockGraduationGateway(page: Page, view: GraduationView, { graduates = true, answers = [] as GraduateAnswer[] } = {}) {
-  await mockPasskeyGateway(page, LITE_NAME, securedAuthority());
-  const info = relayInfo();
+async function serveCreatedAccounts(page: Page, chain: Map<string, LinkKeys>) {
+  await page.route(
+    (url) => url.hostname === 'localhost' && url.port === API_NODE_PORT,
+    (route) => {
+      const request = route.request();
+      const rpc = (request.method() === 'POST' ? request.postDataJSON() : null) as {
+        id?: unknown;
+        method?: string;
+        params?: { accounts?: string[] };
+      } | null;
+      const names = rpc?.method === 'database_api.find_accounts' ? (rpc.params?.accounts ?? []) : [];
+      const created = names.filter((name) => chain.has(name));
+      if (created.length === 0) return route.fallback();
+      const accounts = created.map((name) => chainAccount(name, chain.get(name) as LinkKeys));
+      return route.fulfill({ json: { jsonrpc: '2.0', id: rpc?.id, result: { accounts } } });
+    }
+  );
+}
+
+/**
+ * The gateway of `lite-smoke-1016` (secured unless `authority` says otherwise): `/info` relaying
+ * `link` (unless `graduates` is false) and advertising the owner-signed `/graduate` (unless
+ * `graduateV2` is false), its authority, its graduation read from `view`, `/graduate` answering
+ * `answers` in turn (then success) and `/l2`. An account it creates shows on the chain with the
+ * signed link's keys, its owner key replaced by `chainOwner` when given; `chain` holds them. A
+ * created account counts as linked once its link was relayed.
+ */
+async function mockGraduationGateway(
+  page: Page,
+  view: GraduationView,
+  {
+    graduates = true,
+    graduateV2 = true,
+    answers = [] as GraduateAnswer[],
+    authority = securedAuthority(),
+    chainOwner = undefined as string | undefined
+  } = {}
+) {
+  await mockPasskeyGateway(page, LITE_NAME, authority);
+  const info: ReturnType<typeof relayInfo> & { features?: Record<string, boolean> } = relayInfo();
   if (graduates) info.limits.l2.apps[ACCOUNT_APP] = [...(info.limits.l2.apps[ACCOUNT_APP] ?? []), 'link'];
+  if (graduateV2) info.features = { graduate_v2: true };
   await page.route('**/api/lite-reply', (route) =>
     route.request().method() === 'GET' ? route.fulfill({ json: info }) : route.fallback()
   );
   const graduated: GraduateBody[] = [];
   const links: L2Tx[] = [];
+  const chain = new Map<string, LinkKeys>();
+  await serveCreatedAccounts(page, chain);
+  const create = ({ account, keys }: LinkArgs) => chain.set(account, chainOwner ? { ...keys, owner: chainOwner } : keys);
   await page.route('**/api/lite-gateway/names/*/graduation', (route) => route.fulfill({ json: view }));
   await page.route('**/api/lite-gateway/names/*/availability', (route) => {
     const name = decodeURIComponent(route.request().url().split('/names/')[1].split('/')[0]);
@@ -112,24 +179,37 @@ async function mockGraduationGateway(page: Page, view: GraduationView, { graduat
   await page.route('**/api/lite-gateway/graduate', (route) => {
     const body = route.request().postDataJSON() as GraduateBody;
     graduated.push(body);
+    const args = body.tx.operations[0].args;
     const answer = answers.shift();
-    if (answer) return route.fulfill({ status: answer.status, json: answer.json });
-    const account = String(body.tx.operations[0].args.account);
-    view.linked_account = account;
+    if (answer) {
+      if (answer.status === 202) create(args);
+      return route.fulfill({ status: answer.status, json: answer.json });
+    }
+    create(args);
+    view.linked_account = args.account;
     view.eligible = false;
     return route.fulfill({
       status: 202,
-      json: { ok: true, account, create_trx_id: 'a'.repeat(40), link_trx_id: 'b'.repeat(40), path: 'claimed' }
+      json: { ok: true, account: args.account, create_trx_id: 'a'.repeat(40), link_trx_id: 'b'.repeat(40), path: 'claimed', keys: args.keys }
     });
   });
   await page.route('**/api/lite-gateway/l2', (route) => {
     const tx = (route.request().postDataJSON() as { tx: L2Tx }).tx;
     if (tx.operations[0]?.method !== 'link') return route.fallback();
     links.push(tx);
-    view.linked_account = String(tx.operations[0].args.account);
+    view.linked_account = tx.operations[0].args.account;
     return route.fulfill({ status: 202, json: { ok: true, trx_id: 'c'.repeat(40), gate: 'test-gateway-4', app: tx.app } });
   });
-  return { graduated, links };
+  return { graduated, links, chain };
+}
+
+/** The signer requests of a graduation in the popup: the four keys, then the root's signature of the link. */
+function expectRootSignedLink(requests: { method: string; params: Record<string, unknown> }[]) {
+  expect(requests.map((request) => request.method)).toEqual(['getPublicKeys', 'signL2Transaction']);
+  expect(requests[0].params).toEqual({ roles: [0, 1, 4, 3], account: 0 });
+  const { transaction, publicKey } = requests[1].params as { transaction: L2Tx; publicKey: string };
+  expect(publicKey).toBe(ROOT_KEY);
+  expect(transaction.operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME, keys: SIGNED_KEYS } }]);
 }
 
 async function openMenu(page: Page) {
@@ -199,13 +279,13 @@ test.describe('Lite account graduation (fixture-based, mocked gateway and signer
     await expect(outcome).toHaveAttribute('data-phase', 'done', { timeout: 30_000 });
     await expect(dialog.getByTestId('lite-graduation-step-linking')).toHaveAttribute('data-status', 'done');
 
-    expect(requests).toEqual([{ hiveSigner: '1', id: expect.any(String), method: 'getPublicKeys', params: { roles: [0, 1, 4, 3], account: 0 } }]);
+    expectRootSignedLink(requests);
     expect(gateway.graduated).toHaveLength(1);
-    const { tx, keys } = gateway.graduated[0];
-    expect(keys).toEqual({ owner: SIGNER_KEYS[0], active: SIGNER_KEYS[1], posting: SIGNER_KEYS[4], memo: SIGNER_KEYS[3] });
+    expect(Object.keys(gateway.graduated[0])).toEqual(['tx']);
+    const { tx } = gateway.graduated[0];
     expect(tx.app).toBe(ACCOUNT_APP);
-    expect(tx.operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME } }]);
-    expect(tx.signatures).toHaveLength(1);
+    expect(tx.operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME, keys: SIGNED_KEYS } }]);
+    expect(tx.signatures).toEqual([STUB_SIGNATURE]);
     expect(await storedIdentity(page)).toMatchObject({ name: LITE_NAME, graduated: LITE_NAME, secured: true });
     expect(await storedBinding(page, LITE_NAME)).toEqual({ origin: SIGNER, publicKey: SIGNER_KEYS[4] });
     await expect(dialog.getByTestId('lite-graduation-sign-in')).toHaveText(`Sign in as @${LITE_NAME}`);
@@ -234,7 +314,7 @@ test.describe('Lite account graduation (fixture-based, mocked gateway and signer
     const answers: GraduateAnswer[] = refusals.map(([code, status]) => ({ status, json: { ok: false, code, message: code } }));
     answers.push({
       status: 202,
-      json: { ok: true, account: LITE_NAME, create_trx_id: 'a'.repeat(40), link_trx_id: null, path: 'paid' }
+      json: { ok: true, account: LITE_NAME, create_trx_id: 'a'.repeat(40), link_trx_id: null, path: 'paid', keys: SIGNED_KEYS }
     });
     const gateway = await mockGraduationGateway(page, eligibleView(), { answers });
     await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
@@ -258,7 +338,8 @@ test.describe('Lite account graduation (fixture-based, mocked gateway and signer
     await dialog.getByTestId('lite-graduation-retry-link').click();
     await expect(outcome).toHaveAttribute('data-phase', 'done', { timeout: 30_000 });
     expect(gateway.links).toHaveLength(1);
-    expect(gateway.links[0].operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME } }]);
+    expect(gateway.links[0].operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME, keys: SIGNED_KEYS } }]);
+    expect(gateway.links[0].signatures).toEqual([STUB_SIGNATURE]);
     expect(gateway.graduated).toHaveLength(refusals.length + 1);
   });
 
@@ -340,5 +421,97 @@ test.describe('Lite account graduation (fixture-based, mocked gateway and signer
     expect(await storedIdentity(page)).toMatchObject({ graduated: LITE_NAME, signer: SIGNER });
     expect(await storedBinding(page, LITE_NAME)).toEqual({ origin: SIGNER, publicKey: SIGNER_KEYS[4] });
     expect(foreign).toEqual([]);
+  });
+
+  test('LITE-GRAD-07: an account the chain shows with another owner key is named and recorded nowhere', async ({
+    page,
+    context
+  }) => {
+    await configureSigners(page, [SIGNER]);
+    await stubSigners(context);
+    await holdIdentity(page, securedIdentity(LITE_NAME, chainTimeIn(60)));
+    const gateway = await mockGraduationGateway(page, eligibleView(), { chainOwner: OTHER_DEVICE_KEY });
+    await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
+
+    const dialog = await openGraduation(page);
+    await dialog.getByTestId('lite-graduation-confirm').click();
+    const outcome = dialog.getByTestId('lite-graduation-outcome');
+    await expect(outcome).toHaveAttribute('data-phase', 'verify_failed', { timeout: 30_000 });
+    await expect(dialog.getByTestId('lite-graduation-error')).toContainText(
+      `The chain does not show @${LITE_NAME} with the keys you signed for`
+    );
+    expect(gateway.graduated).toHaveLength(1);
+    expect(await storedIdentity(page)).not.toHaveProperty('graduated');
+    expect(await storedBinding(page, LITE_NAME)).toBeNull();
+    await expect(dialog.getByTestId('lite-graduation-sign-in')).toHaveCount(0);
+    await expect(dialog.getByTestId('lite-graduation-retry-link')).toHaveCount(0);
+  });
+
+  test('LITE-GRAD-08: a second attempt answered not_eligible with the account retries its link', async ({ page, context }) => {
+    await configureSigners(page, [SIGNER]);
+    await stubSigners(context);
+    await holdIdentity(page, securedIdentity(LITE_NAME, chainTimeIn(60)));
+    const answers: GraduateAnswer[] = [
+      { status: 403, json: { ok: false, code: 'not_eligible', message: 'already created', account: LITE_NAME } }
+    ];
+    const gateway = await mockGraduationGateway(page, eligibleView(), { answers });
+    gateway.chain.set(LITE_NAME, SIGNED_KEYS);
+    await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
+
+    const dialog = await openGraduation(page);
+    await dialog.getByTestId('lite-graduation-confirm').click();
+    const outcome = dialog.getByTestId('lite-graduation-outcome');
+    await expect(outcome).toHaveAttribute('data-phase', 'link_failed', { timeout: 30_000 });
+    await expect(dialog.getByTestId('lite-graduation-account-link')).toHaveText(`@${LITE_NAME}`);
+    expect(await storedIdentity(page)).not.toHaveProperty('graduated');
+
+    const requests = await recordSignerRequests(context);
+    const popup = page.waitForEvent('popup');
+    await dialog.getByTestId('lite-graduation-retry-link').click();
+    expect((await popup).url()).toBe(`${SIGNER}/sign/`);
+    await expect(outcome).toHaveAttribute('data-phase', 'done', { timeout: 30_000 });
+    expectRootSignedLink(requests);
+    expect(gateway.links).toHaveLength(1);
+    expect(gateway.links[0].operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME, keys: SIGNED_KEYS } }]);
+    expect(gateway.links[0].signatures).toEqual([STUB_SIGNATURE]);
+    expect(await storedIdentity(page)).toMatchObject({ graduated: LITE_NAME });
+  });
+
+  test('LITE-GRAD-09: a gateway without the owner-signed graduation says it is switched off and is not asked', async ({
+    page,
+    context
+  }) => {
+    await configureSigners(page, [SIGNER]);
+    const opened = await stubSigners(context);
+    await holdIdentity(page, securedIdentity(LITE_NAME, chainTimeIn(60)));
+    const gateway = await mockGraduationGateway(page, eligibleView(), { graduateV2: false });
+    await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
+
+    const dialog = await openGraduation(page);
+    await dialog.getByTestId('lite-graduation-confirm').click();
+    await expect(dialog.getByTestId('lite-graduation-error')).toContainText('Upgrades are switched off on this gateway right now.');
+    expect(gateway.graduated).toEqual([]);
+    expect(opened).toEqual([]);
+  });
+
+  test('LITE-GRAD-10: an unsecured identity signs the link with its own owner key', async ({ page, context }) => {
+    await configureSigners(page, [SIGNER]);
+    await stubSigners(context);
+    const requests = await recordSignerRequests(context);
+    await holdIdentity(page, unsecuredIdentity(LITE_NAME));
+    const authority = { owner: [keyMember(TEST_KEYS.ownerPublicKey)], posting: [keyMember(TEST_KEYS.postingPublicKey)] };
+    const gateway = await mockGraduationGateway(page, eligibleView(), { authority });
+    await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
+
+    const dialog = await openGraduation(page);
+    await dialog.getByTestId('lite-graduation-confirm').click();
+    await expect(dialog.getByTestId('lite-graduation-outcome')).toHaveAttribute('data-phase', 'done', { timeout: 30_000 });
+    expect(requests.map((request) => request.method)).toEqual(['getPublicKeys']);
+    expect(gateway.graduated).toHaveLength(1);
+    const { tx } = gateway.graduated[0];
+    expect(tx.operations).toEqual([{ method: 'link', args: { name: LITE_NAME, account: LITE_NAME, keys: SIGNED_KEYS } }]);
+    expect(tx.signatures).toHaveLength(1);
+    expect(tx.signatures[0]).not.toBe(STUB_SIGNATURE);
+    expect(await storedIdentity(page)).toMatchObject({ graduated: LITE_NAME, secured: false });
   });
 });

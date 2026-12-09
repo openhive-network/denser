@@ -1427,6 +1427,7 @@
       "created_unlinked": "Tu cuenta de Hive se creó, pero no se pudo vincular tu cuenta lite con ella:",
       "retry_link": "Reintentar el vínculo",
       "link_not_shown": "El vínculo se envió, pero todavía no aparece. Inténtalo de nuevo en un minuto.",
+      "keys_mismatch": "La cadena no muestra @{{account}} con las claves que firmaste, así que no se guardó aquí y no puedes iniciar sesión con ella. No cambió nada más.",
       "sign_in_as": "Iniciar sesión como @{{account}}",
       "now_account": "Ahora @{{account}}",
       "profile_graduated": "Convertida en la cuenta de Hive",

@@ -84,7 +84,7 @@ async function relayAndWait(name: string, tx: L2Transaction, applied: (view: Lit
  * The root's signature from the signer: the transaction relayed is the one built here, with the
  * signer's signatures; and what the signer reports answered.
  */
-async function signWithRoot(
+export async function signWithRoot(
   popup: SignerPopup,
   fields: L2SignedFields,
   relay: AuthorityRelay,

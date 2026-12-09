@@ -17,7 +17,9 @@ registerHooks({
   }
 });
 
-const { graduationAmount, graduationErrorKey, graduationOffer } = await import('./lite-graduation-state.ts');
+const { graduationAmount, graduationErrorKey, graduationFailureState, graduationOffer, KEYS_MISMATCH_KEY } = await import(
+  './lite-graduation-state.ts'
+);
 const { relaysLink } = await import('./lite-authority-state.ts');
 
 type View = Parameters<typeof graduationOffer>[0];
@@ -108,5 +110,32 @@ describe('graduationErrorKey', () => {
     assert.equal(graduationErrorKey(coded('relay_unavailable')), 'lite_account.graduation.errors.unavailable');
     assert.equal(graduationErrorKey(new Error('boom')), 'lite_account.graduation.errors.unavailable');
     assert.equal(graduationErrorKey('boom'), 'lite_account.graduation.errors.unavailable');
+  });
+});
+
+describe('graduationFailureState', () => {
+  const failure = (code: string, account?: string) => Object.assign(new Error(code), { code, account });
+
+  it('leads a key mismatch to verify_failed for the account, with its message', () => {
+    assert.deepEqual(graduationFailureState(failure('keys_mismatch', 'brave-otter')), {
+      phase: 'verify_failed',
+      account: 'brave-otter',
+      error: KEYS_MISMATCH_KEY
+    });
+    assert.equal(KEYS_MISMATCH_KEY, 'lite_account.graduation.keys_mismatch');
+  });
+
+  it('leads not_eligible naming an account created earlier to link_failed for that account', () => {
+    assert.deepEqual(graduationFailureState(failure('not_eligible', 'brave-otter')), {
+      phase: 'link_failed',
+      account: 'brave-otter',
+      retrying: false
+    });
+  });
+
+  it('leaves any other failure, and one naming no account, to the name step', () => {
+    assert.equal(graduationFailureState(failure('not_eligible')), null);
+    assert.equal(graduationFailureState(failure('name_taken', 'brave-otter')), null);
+    assert.equal(graduationFailureState(new Error('boom')), null);
   });
 });

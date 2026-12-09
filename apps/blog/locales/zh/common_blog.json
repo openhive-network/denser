@@ -1411,6 +1411,7 @@
       "created_unlinked": "你的 Hive 账户已创建，但轻账户关联失败：",
       "retry_link": "重试关联",
       "link_not_shown": "关联已发送，但尚未显示。请一分钟后重试。",
+      "keys_mismatch": "链上显示的 @{{account}} 没有你签名的密钥，因此它未保存在本站，你也无法用它登录。其他内容均未改变。",
       "sign_in_as": "以 @{{account}} 登录",
       "now_account": "现为 @{{account}}",
       "profile_graduated": "已升级为 Hive 账户",
