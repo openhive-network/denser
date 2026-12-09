@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { openReplyEditor } from '../support/commentingContext';
 import { test, expect } from '../support/fixture-proxy-test';
 import {
-  chainTimeIn,
   FOREIGN_SIGNER,
   holdIdentity,
   keyMember,
@@ -52,12 +51,11 @@ const HEALTH = {
   pools: { default: { reply: { ready: true, available_in_s: 0 } } }
 };
 
-/** A secured account with one other device. */
+/** A secured account with one other device, whose key never expires. */
 const securedAuthority = (): Authority => ({
   owner: [keyMember(ROOT_KEY, { meta: { kind: 'passkey', signer: SIGNER, label: 'YubiKey 5 Series' } })],
   posting: [
     keyMember(OTHER_DEVICE_KEY, {
-      expires: chainTimeIn(60),
       meta: { kind: 'device', label: 'Firefox · Android', signer: SIGNER }
     })
   ]
@@ -74,6 +72,8 @@ async function completeLiteSignIn(page: Page) {
   await dialog.getByTestId('lite-sign-in-label').fill('Test browser');
   // The sign-in keeps the account's other device: it is listed before the passkey signs.
   await expect(dialog.getByTestId('lite-device-confirm-row')).toHaveAttribute('data-key', OTHER_DEVICE_KEY);
+  await expect(dialog.getByTestId('lite-device-confirm-key')).toHaveText(OTHER_DEVICE_KEY);
+  await expect(dialog.getByTestId('lite-device-confirm-never-expires')).toHaveText('Never expires');
   await dialog.getByTestId('lite-sign-in-confirm').click();
   await expect(dialog).toHaveCount(0, { timeout: 30_000 });
 }

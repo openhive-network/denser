@@ -1405,6 +1405,9 @@
       "expiry_banner_action": "Rinnovala con la tua passkey",
       "confirm_title": "Mantenere questi dispositivi?",
       "confirm_description": "Questa modifica mantiene le chiavi di questi dispositivi sull'account. Continua solo se li riconosci tutti.",
+      "confirm_unverified": "Il gateway degli account lite segnala questi dispositivi. Questo browser non può verificarne i nomi né le date di scadenza: controlla ogni chiave per intero.",
+      "reported_label": "Nome segnalato: «{{label}}»",
+      "never_expires": "Non scade mai",
       "confirm_cancel": "Annulla"
     },
     "graduation": {

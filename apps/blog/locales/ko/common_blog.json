@@ -1389,6 +1389,9 @@
       "expiry_banner_action": "패스키로 갱신하기",
       "confirm_title": "이 기기들을 유지하시겠습니까?",
       "confirm_description": "이 변경으로 이 기기들의 키가 계정에 유지됩니다. 모두 알아보는 기기일 때만 계속하세요.",
+      "confirm_unverified": "이 기기들은 라이트 계정 게이트웨이가 보고한 것입니다. 이 브라우저는 기기 이름이나 만료일을 확인할 수 없습니다. 각 키 전체를 확인하세요.",
+      "reported_label": "보고된 이름: “{{label}}”",
+      "never_expires": "만료되지 않음",
       "confirm_cancel": "취소"
     },
     "graduation": {

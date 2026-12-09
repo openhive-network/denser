@@ -1405,6 +1405,9 @@
       "expiry_banner_action": "Renuévala con tu passkey",
       "confirm_title": "¿Mantener estos dispositivos?",
       "confirm_description": "Este cambio mantiene las claves de estos dispositivos en la cuenta. Continúa solo si reconoces cada uno de ellos.",
+      "confirm_unverified": "La pasarela de cuentas lite informa de estos dispositivos. Este navegador no puede verificar sus nombres ni sus fechas de caducidad: revisa cada clave completa.",
+      "reported_label": "Nombre informado: «{{label}}»",
+      "never_expires": "No caduca nunca",
       "confirm_cancel": "Cancelar"
     },
     "graduation": {
