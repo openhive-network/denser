@@ -48,9 +48,11 @@ export const configuredApiSetPreferences = env('API_SET_PREFERENCES') || undefin
  */
 export const configuredPasskeySigners = parsePasskeySigners(env('PASSKEY_SIGNERS'));
 /**
- * The chain lite accounts sign for (`LITE_CHAIN_ID`, hex) and the custom_json id of its lite_account
- * app (`LITE_ACCOUNT_APP`): the passkey flows and graduation sign for these, not for what the
- * gateway's `/info` names, and refuse a gateway naming others. Both are off while the chain id is unset.
+ * The chain lite accounts sign for is the site's own (`CHAIN_ID`): lite_account verifies signatures
+ * with its L1 chain id. `LITE_CHAIN_ID` (hex) is an optional check of that: a value differing from
+ * the site's chain turns the passkey flows and graduation off. `LITE_ACCOUNT_APP` is the custom_json
+ * id of the lite_account app. The flows sign for these, not for what the gateway's `/info` names,
+ * and refuse a gateway naming others.
  */
 export const configuredLiteChainId = env('LITE_CHAIN_ID')?.trim().toLowerCase() || undefined;
 export const configuredLiteAccountApp = env('LITE_ACCOUNT_APP')?.trim() || 'lite_account';
