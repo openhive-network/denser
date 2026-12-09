@@ -1341,6 +1341,7 @@
       "signed_in_title": "Accesso eseguito come {{name}}",
       "signed_with": "Firmato con {{authenticator}}",
       "signer_is": "La tua passkey è custodita da {{host}}.",
+      "signer_not_configured": "Questo account indica {{host}} come firmatario, ma questo sito non lo offre, quindi non verrà aperto.",
       "sign_in_confirm": "Accedi con la passkey",
       "sign_in_title": "Accedi su questo dispositivo",
       "sign_in_description": "Usa in questo browser il tuo account lite protetto da passkey. Questo dispositivo riceve una chiave propria, valida 90 giorni.",

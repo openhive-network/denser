@@ -9,6 +9,8 @@ import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 export const SIGNER = 'https://signer.syncad.com';
 export const OTHER_SIGNER = 'https://signer.hive.blog';
+/** A signer origin no deployment of the specs configures, as a forged or stale record names it. */
+export const FOREIGN_SIGNER = 'https://evil.example';
 export const ACCOUNT_APP = 'lite_account_test';
 export const CHAIN_ID = 'beeab0de00000000000000000000000000000000000000000000000000000000';
 /** The passkey root the stub signer derives (owner role, account 0). */
@@ -225,6 +227,16 @@ export async function stubSigners(context: BrowserContext, behaviour: SignerBeha
     });
   }
   return opened;
+}
+
+/** Every request the browser makes to `FOREIGN_SIGNER` from now on (each refused): none is expected. */
+export async function watchForeignSigner(context: BrowserContext) {
+  const asked: string[] = [];
+  await context.route(`${FOREIGN_SIGNER}/**`, (route) => {
+    asked.push(route.request().url());
+    return route.abort();
+  });
+  return asked;
 }
 
 export type SignerRequest = { method: string; params: Record<string, unknown> };

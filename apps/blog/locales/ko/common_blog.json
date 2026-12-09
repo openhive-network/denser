@@ -1325,6 +1325,7 @@
       "signed_in_title": "{{name}}(으)로 로그인했습니다",
       "signed_with": "{{authenticator}}(으)로 서명했습니다",
       "signer_is": "패스키는 {{host}}에서 보관합니다.",
+      "signer_not_configured": "이 계정은 서명 서비스로 {{host}}을(를) 지정하지만, 이 사이트에서 제공하지 않으므로 열지 않습니다.",
       "sign_in_confirm": "패스키로 로그인",
       "sign_in_title": "이 기기에서 로그인",
       "sign_in_description": "패스키로 보호된 라이트 계정을 이 브라우저에서 사용합니다. 이 기기에는 90일 동안 유효한 전용 키가 발급됩니다.",

@@ -1333,6 +1333,7 @@
       "signed_in_title": "Signed in as {{name}}",
       "signed_with": "Signed with {{authenticator}}",
       "signer_is": "Your passkey is kept by {{host}}.",
+      "signer_not_configured": "This account names {{host}} as its signer, which is not one this site offers, so it is not opened.",
       "sign_in_confirm": "Sign in with the passkey",
       "sign_in_title": "Sign in on this device",
       "sign_in_description": "Use your passkey-secured lite account in this browser. This device gets its own key, valid for 90 days.",

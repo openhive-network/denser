@@ -49,6 +49,7 @@ most as of 2026-11-19.
 | forget a saved key | olvidar la clave guardada | unreviewed | "Olvidar la clave guardada", "Olvidarla y cerrar sesión" (#1703). |
 | password | contraseña | unreviewed | |
 | passkey | passkey | unreviewed | Kept as the product term. |
+| passkey signer (signer site) | firmante | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | desbloqueo biométrico | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | gestor de contraseñas | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: „Desactivar el desbloqueo biométrico”. |
 | show password / show key (eye button) | Mostrar contraseña / Mostrar clave | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

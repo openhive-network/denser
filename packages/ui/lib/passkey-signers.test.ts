@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { parsePasskeySigners } from './passkey-signers.ts';
+import { parsePasskeySigners, trustedSignerOrigin } from './passkey-signers.ts';
 
 describe('parsePasskeySigners', () => {
   it('configures no signer when unset or empty', () => {
@@ -43,5 +43,32 @@ describe('parsePasskeySigners', () => {
     assert.deepEqual(parsePasskeySigners('["ftp://x.example", "javascript:alert(1)"]'), []);
     assert.deepEqual(parsePasskeySigners('["https://a.example"'), []);
     assert.deepEqual(parsePasskeySigners('{"signer": "https://a.example"}'), []);
+  });
+});
+
+describe('trustedSignerOrigin', () => {
+  const signers = ['https://signer.syncad.com', 'http://localhost:5173'];
+
+  it('names the configured signer of the same origin', () => {
+    assert.equal(trustedSignerOrigin('https://signer.syncad.com', signers), 'https://signer.syncad.com');
+    assert.equal(trustedSignerOrigin('https://signer.syncad.com/', signers), 'https://signer.syncad.com');
+    assert.equal(trustedSignerOrigin('https://SIGNER.syncad.com:443', signers), 'https://signer.syncad.com');
+    assert.equal(trustedSignerOrigin('http://localhost:5173', signers), 'http://localhost:5173');
+  });
+
+  it('refuses another scheme, port, host or a sibling host', () => {
+    assert.equal(trustedSignerOrigin('http://signer.syncad.com', signers), undefined);
+    assert.equal(trustedSignerOrigin('https://signer.syncad.com:8443', signers), undefined);
+    assert.equal(trustedSignerOrigin('http://localhost:5174', signers), undefined);
+    assert.equal(trustedSignerOrigin('https://evil.example', signers), undefined);
+    assert.equal(trustedSignerOrigin('https://evil.signer.syncad.com', signers), undefined);
+    assert.equal(trustedSignerOrigin('https://signer.syncad.com.evil.example', signers), undefined);
+  });
+
+  it('refuses nothing recorded, text that is not a URL, and any origin when none is configured', () => {
+    assert.equal(trustedSignerOrigin(undefined, signers), undefined);
+    assert.equal(trustedSignerOrigin('', signers), undefined);
+    assert.equal(trustedSignerOrigin('signer.syncad.com', signers), undefined);
+    assert.equal(trustedSignerOrigin('https://signer.syncad.com', []), undefined);
   });
 });

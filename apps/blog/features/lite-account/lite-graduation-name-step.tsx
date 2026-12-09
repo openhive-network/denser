@@ -12,6 +12,8 @@ import {
   type LiteNameState
 } from './lite-name-availability';
 import { createLiteNameChecker } from './lite-name-checker';
+import LiteSignerFallback from './lite-signer-fallback';
+import type { LiteSignerChoice } from './use-lite-signer-choice';
 
 /** The Hive account name field: starts on the lite name, checked as the user types (`graduationNameState`). */
 function useGraduationNameField(ownName: string) {
@@ -53,17 +55,19 @@ type Props = {
   ownName: string;
   /** The last attempt's error, by its translation key. */
   error?: string;
+  /** The signer Upgrade opens; a recorded one that is not configured is noted, with the pick. */
+  signerChoice: LiteSignerChoice;
   onUpgrade: (account: string) => void;
 };
 
 /** Step one: the Hive account's name (the lite name to start with), then Upgrade, which opens the signer. */
-export default function LiteGraduationNameStep({ ownName, error, onUpgrade }: Props) {
+export default function LiteGraduationNameStep({ ownName, error, signerChoice, onUpgrade }: Props) {
   const { t } = useTranslation('common_blog');
   const { name, state, edit } = useGraduationNameField(ownName);
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    if (state === 'available') onUpgrade(name);
+    if (state === 'available' && signerChoice.signer) onUpgrade(name);
   };
 
   return (
@@ -86,13 +90,15 @@ export default function LiteGraduationNameStep({ ownName, error, onUpgrade }: Pr
         </p>
         <p className="text-xs text-muted-foreground">{t('lite_account.graduation.keys_note')}</p>
       </div>
+      {signerChoice.untrustedHost ? <LiteSignerFallback choice={signerChoice} /> : null}
       {error ? (
         <p className="text-sm text-destructive" role="alert" data-testid="lite-graduation-error">
           {t(error)}
         </p>
       ) : null}
       <DialogFooter>
-        <Button type="submit" disabled={state !== 'available'} data-testid="lite-graduation-confirm">
+        <Button type="submit" disabled={state !== 'available' || !signerChoice.signer}
+          data-testid="lite-graduation-confirm">
           {t('lite_account.graduation.confirm')}
         </Button>
       </DialogFooter>

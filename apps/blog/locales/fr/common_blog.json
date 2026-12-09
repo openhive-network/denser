@@ -1341,6 +1341,7 @@
       "signed_in_title": "Connecté en tant que {{name}}",
       "signed_with": "Signé avec {{authenticator}}",
       "signer_is": "Votre passkey est conservée par {{host}}.",
+      "signer_not_configured": "Ce compte indique {{host}} comme signataire, mais ce site ne le propose pas, il ne sera donc pas ouvert.",
       "sign_in_confirm": "Se connecter avec la passkey",
       "sign_in_title": "Se connecter sur cet appareil",
       "sign_in_description": "Utilisez dans ce navigateur votre compte lite sécurisé par passkey. Cet appareil reçoit sa propre clé, valable 90 jours.",

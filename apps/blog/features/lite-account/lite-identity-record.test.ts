@@ -12,7 +12,8 @@ const {
   readStoredLiteIdentity,
   securedIdentity,
   signedInIdentity,
-  storedFromCreated
+  storedFromCreated,
+  withPasskeySigner
 } = await import('./lite-identity-record.ts');
 
 const NOW = Date.parse('2026-10-23T12:00:00Z');
@@ -148,5 +149,12 @@ describe('the key store of a stored identity', () => {
     assert.equal(canSecureInSafeStorage(storedFromCreated(created)), false);
     const { ownerWif: _owner, ...withoutOwner } = registered;
     assert.equal(canSecureInSafeStorage(withoutOwner), false);
+  });
+
+  it('records the signer signed with in place of another on a secured identity only', () => {
+    const secured = securedIdentity(registered, ROOT_KEY, 'https://evil.example', '2027-01-21T12:00:00');
+    assert.equal(withPasskeySigner(secured, SIGNER).signer, SIGNER);
+    assert.equal(withPasskeySigner(secured, 'https://evil.example'), secured);
+    assert.equal(withPasskeySigner(registered, SIGNER), registered);
   });
 });

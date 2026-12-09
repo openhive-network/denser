@@ -1341,6 +1341,7 @@
       "signed_in_title": "Sesión iniciada como {{name}}",
       "signed_with": "Firmado con {{authenticator}}",
       "signer_is": "Tu passkey la guarda {{host}}.",
+      "signer_not_configured": "Esta cuenta indica {{host}} como su firmante, pero este sitio no lo ofrece, así que no se abrirá.",
       "sign_in_confirm": "Iniciar sesión con la passkey",
       "sign_in_title": "Iniciar sesión en este dispositivo",
       "sign_in_description": "Usa en este navegador tu cuenta lite protegida con passkey. Este dispositivo recibe su propia clave, válida durante 90 días.",
