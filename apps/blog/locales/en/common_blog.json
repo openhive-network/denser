@@ -1397,6 +1397,9 @@
       "expiry_banner_action": "Renew it with your passkey",
       "confirm_title": "Keep these devices?",
       "confirm_description": "This change keeps these devices' keys on the account. Continue only if you recognise each of them.",
+      "confirm_unverified": "The lite-account gateway reports these devices. This browser cannot verify their names or expiry dates: check each key in full.",
+      "reported_label": "Name as reported: “{{label}}”",
+      "never_expires": "Never expires",
       "confirm_cancel": "Cancel"
     },
     "graduation": {

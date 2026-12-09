@@ -1389,6 +1389,9 @@
       "expiry_banner_action": "用通行密钥续期",
       "confirm_title": "保留这些设备？",
       "confirm_description": "此更改会在账户中保留这些设备的密钥。仅当你认得其中每一台设备时才继续。",
+      "confirm_unverified": "这些设备由轻账户网关报告。此浏览器无法验证其名称或过期日期：请完整核对每个密钥。",
+      "reported_label": "报告的名称：“{{label}}”",
+      "never_expires": "永不过期",
       "confirm_cancel": "取消"
     },
     "graduation": {

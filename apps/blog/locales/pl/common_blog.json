@@ -1413,6 +1413,9 @@
       "expiry_banner_action": "Odnów go kluczem dostępu",
       "confirm_title": "Zachować te urządzenia?",
       "confirm_description": "Ta zmiana zachowuje klucze tych urządzeń na koncie. Kontynuuj tylko wtedy, gdy rozpoznajesz każde z nich.",
+      "confirm_unverified": "Te urządzenia zgłasza bramka kont lite. Ta przeglądarka nie może sprawdzić ich nazw ani terminów ważności: sprawdź każdy klucz w całości.",
+      "reported_label": "Nazwa według bramki: „{{label}}”",
+      "never_expires": "Nigdy nie wygasa",
       "confirm_cancel": "Anuluj"
     },
     "graduation": {

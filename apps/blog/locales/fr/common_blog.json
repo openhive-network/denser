@@ -1405,6 +1405,9 @@
       "expiry_banner_action": "La renouveler avec votre passkey",
       "confirm_title": "Conserver ces appareils ?",
       "confirm_description": "Cette modification conserve les clés de ces appareils sur le compte. Continuez seulement si vous reconnaissez chacun d'eux.",
+      "confirm_unverified": "La passerelle des comptes lite signale ces appareils. Ce navigateur ne peut pas vérifier leurs noms ni leurs dates d'expiration : vérifiez chaque clé en entier.",
+      "reported_label": "Nom signalé : « {{label}} »",
+      "never_expires": "N'expire jamais",
       "confirm_cancel": "Annuler"
     },
     "graduation": {

@@ -1389,6 +1389,9 @@
       "expiry_banner_action": "パスキーで更新する",
       "confirm_title": "これらのデバイスを残しますか？",
       "confirm_description": "この変更では、これらのデバイスの鍵がアカウントに残ります。すべてに心当たりがある場合のみ続けてください。",
+      "confirm_unverified": "これらのデバイスはライトアカウントゲートウェイが報告したものです。このブラウザではその名前や有効期限を確認できません。各鍵を全文で確認してください。",
+      "reported_label": "報告された名前:「{{label}}」",
+      "never_expires": "期限切れになりません",
       "confirm_cancel": "キャンセル"
     },
     "graduation": {

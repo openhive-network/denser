@@ -287,7 +287,10 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     await here.getByTestId('lite-device-renew').click();
     const confirm = page.getByTestId('lite-device-confirm-dialog');
     await expect(confirm.getByTestId('lite-device-confirm-row')).toHaveAttribute('data-key', OTHER_DEVICE_KEY);
-    await expect(confirm).toContainText('Firefox · Android');
+    await expect(confirm.getByTestId('lite-device-confirm-unverified')).toContainText('cannot verify');
+    await expect(confirm.getByTestId('lite-device-confirm-key')).toHaveText(OTHER_DEVICE_KEY);
+    await expect(confirm.getByTestId('lite-device-confirm-label')).toHaveText('Name as reported: “Firefox · Android”');
+    await expect(confirm.getByTestId('lite-device-confirm-never-expires')).toHaveCount(0);
     expect(opened).toEqual([]);
     await confirm.getByTestId('lite-device-confirm-continue').click();
     await expect(here.getByTestId('lite-device-renew')).toHaveCount(0, { timeout: 30_000 });
