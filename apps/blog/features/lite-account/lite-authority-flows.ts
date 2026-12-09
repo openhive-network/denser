@@ -308,7 +308,7 @@ export async function signInOnDevice({
     current,
     deviceKey: posting.publicKey,
     expires: deviceExpires,
-    meta: deviceMeta(label, root.signer ?? popup.origin),
+    meta: deviceMeta(label, popup.origin),
     ...txOptions(relay)
   });
   const { tx, authenticator } = await signWithRoot(popup, fields, relay, root.key);

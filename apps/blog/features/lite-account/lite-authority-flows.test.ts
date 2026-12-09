@@ -264,6 +264,17 @@ describe('signInOnDevice', () => {
     await assert.rejects(outcome, cancelled);
     assert.equal(signed.length, 1);
   });
+
+  it('records the signer it signed with in the device meta, not the root\'s recorded origin', async () => {
+    const forgedRoot = key(ROOT_KEY, { meta: { kind: 'passkey', signer: 'https://evil.example' } });
+    for (const root of [ROOT, forgedRoot]) {
+      const { outcome, signed } = signIn(view([root], [OTHER]), [OTHER_KEY]);
+      await assert.rejects(outcome, cancelled);
+      const transaction = JSON.stringify(signed);
+      assert.ok(transaction.includes(SIGNER));
+      assert.ok(!transaction.includes('evil.example'));
+    }
+  });
 });
 
 describe('secureLiteAccount', () => {
