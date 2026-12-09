@@ -51,6 +51,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | forget a saved key | 忘记已保存的密钥 | unreviewed | As the existing "会将其遗忘": "忘记并退出登录" (#1703). |
 | password | 密码 | unreviewed | |
 | passkey | 通行密钥 | unreviewed | |
+| passkey signer (signer site) | 签名服务 | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 生物识别解锁 | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | 密码管理器 | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: “关闭生物识别解锁”. |
 | show password / show key (eye button) | 显示密码 / 显示密钥 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

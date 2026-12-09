@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { getLogger } from '@ui/lib/logging';
 import { rememberPasskeyBinding } from '@smart-signer/lib/passkey/passkey-binding';
 import { openSignerPopup, SignerError, type SignerPopup } from '@smart-signer/lib/passkey/signer-client';
@@ -10,9 +9,10 @@ import { liteAuthorityErrorKey } from './lite-authority-errors';
 import { GRADUATION_ROLES, graduateLiteAccount, retryLiteLink, type GraduationStep } from './lite-graduation';
 import { liteGraduationKey } from './lite-graduation-query';
 import { graduationErrorKey } from './lite-graduation-state';
-import { graduatedIdentity } from './lite-identity-record';
+import { graduatedIdentity, withPasskeySigner } from './lite-identity-record';
 import { useLiteGraduationAccess } from './use-lite-graduation';
 import { useStoredLiteIdentityState } from './use-stored-lite-identity';
+import { useLiteSignerChoice } from './use-lite-signer-choice';
 import { LiteWalletUnlockError } from './lite-wallet-errors';
 import { openLiteKeyStore } from './open-lite-key-store';
 
@@ -42,12 +42,15 @@ function failureKey(error: unknown): string | null {
  * The graduation dialog's flow for the browser's lite identity. `start` opens the signer popup (call
  * it from the click) and runs the graduation; once the account exists the stored identity records
  * it and the signer is remembered as the account's, so it can sign in in one click. `retryLink`
- * relays the link again. `pendingLink` starts on the retry, for an account created earlier.
+ * relays the link again. `pendingLink` starts on the retry, for an account created earlier. The
+ * signer (`signerChoice`) is the identity's recorded one only while it is configured here; else the
+ * only configured one, or the user's pick, which the identity then records.
  */
 export function useLiteGraduationFlow(pendingLink?: string) {
   const queryClient = useQueryClient();
   const [identity, store] = useStoredLiteIdentityState();
   const { relay } = useLiteGraduationAccess(identity);
+  const signerChoice = useLiteSignerChoice([identity?.signer]);
   const [state, setState] = useState<GraduationFlowState>(() =>
     pendingLink ? { phase: 'link_failed', account: pendingLink, retrying: false } : { phase: 'name' }
   );
@@ -57,10 +60,11 @@ export function useLiteGraduationFlow(pendingLink?: string) {
   };
 
   const start = (account: string) => {
-    if (!identity || !relay) return;
+    const { signer } = signerChoice;
+    if (!identity || !relay || !signer) return;
     let popup: SignerPopup;
     try {
-      popup = openSignerPopup(identity.signer ?? configuredPasskeySigners[0]);
+      popup = openSignerPopup(signer);
     } catch (error) {
       setState({ phase: 'name', error: failureKey(error) ?? undefined });
       return;
@@ -82,7 +86,7 @@ export function useLiteGraduationFlow(pendingLink?: string) {
             setState({ phase: 'running', step });
           },
           onCreated: (created, newKeys) => {
-            store(graduatedIdentity(identity, created));
+            store(graduatedIdentity(withPasskeySigner(identity, popup.origin), created));
             rememberPasskeyBinding(created, { origin: popup.origin, publicKey: newKeys.posting });
           }
         })
@@ -120,5 +124,5 @@ export function useLiteGraduationFlow(pendingLink?: string) {
       .finally(refresh);
   };
 
-  return { identity, state, start, retryLink };
+  return { identity, signerChoice, state, start, retryLink };
 }

@@ -48,6 +48,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | forget a saved key | 保存されたキーを消去 | unreviewed | As the existing "…消去されます": "消去してログアウト" (#1703). |
 | password | パスワード | unreviewed | |
 | passkey | パスキー | unreviewed | |
+| passkey signer (signer site) | 署名サービス | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 生体認証によるロック解除 | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | パスワードマネージャー | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: 「生体認証によるロック解除をオフにする」. |
 | show password / show key (eye button) | パスワードを表示 / キーを表示 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

@@ -306,6 +306,18 @@ message. Every result may carry the signer's report of what answered the ceremon
 of another shape fails the call as `internal`. `signer-client.ts` (in `packages/smart-signer/lib/passkey`, shared with the
 "Passkey signer" login type below) stands in for `@hiveio/passkey-signer-client` until that is published.
 
+The browser opens a signer only from that list. The signer origin recorded for an account — the root
+member's `meta.signer`, which the gateway returns as the account's owner wrote it (or as anything on the
+way rewrote it), and the stored identity's `signer` — is untrusted text: a hint that is used only when
+`trustedSignerOrigin` (`passkey-signers.ts`: the same origin, scheme, host and port, as a configured
+entry; no hostname or suffix match) finds it in the list (`chooseSigner`, `lite-signer-choice.ts`). The
+Devices tab's remove and renew, the sign-in dialog and graduation choose through it: an untrusted
+origin is never opened, and the flow says so (`lite_account.passkey.signer_not_configured`, naming the
+recorded host) and opens the only configured signer, or, with several, shows the picker with none
+selected (`lite-signer-fallback.tsx`). The sign-in dialog's "Your passkey is kept by" line names only a
+trusted origin. Once the user signs with the configured signer, the stored identity records it in
+place of the untrusted one (`withPasskeySigner`). The recorded `meta.signer` itself is left as it is.
+
 **Authority.** `GET /api/lite-gateway/names/<name>/authority` (allow-listed) relays the gateway's read of
 the account's roles and members (`expires`, `meta { kind, signer, label, authenticator }`,
 `effective_until`, `active`);

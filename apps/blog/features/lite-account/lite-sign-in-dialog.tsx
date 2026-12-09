@@ -15,22 +15,25 @@ import {
 import { toast } from '@ui/components/hooks/use-toast';
 import { Input } from '@ui/components/input';
 import { Label } from '@ui/components/label';
-import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { useTranslation } from '@/blog/i18n/client';
 import { liteAuthorityErrorKey, liteAuthorityErrorValues } from './lite-authority-errors';
 import { liteAuthorityQuery } from './lite-authority-query';
 import { deviceLabelGuess, passkeyRoot, vouchAuthority, type UnvouchedDevice } from './lite-authority-state';
 import LiteDeviceConfirmList from './lite-device-confirm-list';
 import LiteKeyLabelField from './lite-key-label-field';
-import LiteSignerPicker from './lite-signer-picker';
+import LiteSignerFallback from './lite-signer-fallback';
 import { forgetLiteAccount } from './lite-storage';
 import { useStoredLiteIdentityState } from './use-stored-lite-identity';
 import { signerHostname, useLitePasskeyAccess } from './use-lite-passkey';
 import { usePasskeyFlow } from './use-passkey-flow';
+import { useLiteSignerChoice } from './use-lite-signer-choice';
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
-/** The account found: its authority read, its root's signer, and its devices, which the sign-in keeps. */
+/**
+ * The account found: its authority read, the signer origin its root records (untrusted text), and its
+ * devices, which the sign-in keeps.
+ */
 type Found = { name: string; view: LiteAuthorityView; signer?: string; devices: UnvouchedDevice[] };
 
 /** What step one says went wrong: the key, and the member an `unexpected_member` refusal names. */
@@ -97,21 +100,21 @@ function NameStep({ onFound }: { onFound: (found: Found) => void }) {
 }
 
 /**
- * Step two: the signer (the one the account's root names, else the only one configured, else the
- * guest picks), this browser's key's label, and the passkey: a new posting key for this browser.
- * The passkey's own member is not touched.
+ * Step two: the signer (the one the account's root names when it is configured here, else the only
+ * one configured, else the guest picks; a root naming another is noted), this browser's key's label,
+ * and the passkey: a new posting key for this browser. The passkey's own member is not touched.
  */
 function PasskeyStep({ found, onDone }: { found: Found; onDone: () => void }) {
   const { t } = useTranslation('common_blog');
   const [stored, store] = useStoredLiteIdentityState();
   const { relay } = useLitePasskeyAccess();
   const { run, pending } = usePasskeyFlow(found.name);
-  const [picked, setPicked] = useState(configuredPasskeySigners[0]);
+  const choice = useLiteSignerChoice([found.signer]);
   const [label, setLabel] = useState(() => deviceLabelGuess(navigator.userAgent));
-  const signer = found.signer ?? picked;
+  const { signer } = choice;
 
   const signIn = () => {
-    if (!relay) return;
+    if (!relay || !signer) return;
     void run(signer, async (popup) => {
       if (!popup) return;
       const { signInOnDevice } = await import('./lite-authority-flows');
@@ -140,17 +143,12 @@ function PasskeyStep({ found, onDone }: { found: Found; onDone: () => void }) {
 
   return (
     <div className="flex flex-col gap-4">
-      {found.signer ? (
+      {choice.trusted ? (
         <p className="text-sm" data-testid="lite-sign-in-signer">
-          {t('lite_account.passkey.signer_is', { host: signerHostname(found.signer) })}
+          {t('lite_account.passkey.signer_is', { host: signerHostname(choice.trusted) })}
         </p>
       ) : (
-        <LiteSignerPicker
-          signers={configuredPasskeySigners}
-          value={picked}
-          onValueChange={setPicked}
-          disabled={pending}
-        />
+        <LiteSignerFallback choice={choice} disabled={pending} />
       )}
       <LiteKeyLabelField
         id="lite-sign-in-label"
@@ -167,7 +165,7 @@ function PasskeyStep({ found, onDone }: { found: Found; onDone: () => void }) {
         </p>
       ) : null}
       <DialogFooter>
-        <Button type="button" disabled={pending} onClick={signIn} data-testid="lite-sign-in-confirm">
+        <Button type="button" disabled={pending || !signer} onClick={signIn} data-testid="lite-sign-in-confirm">
           {t('lite_account.passkey.sign_in_confirm')}
         </Button>
       </DialogFooter>

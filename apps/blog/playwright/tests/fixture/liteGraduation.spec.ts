@@ -4,6 +4,7 @@ import {
   ACCOUNT_APP,
   chainTimeIn,
   configureSigners,
+  FOREIGN_SIGNER,
   holdIdentity,
   keyMember,
   mockPasskeyGateway,
@@ -17,6 +18,7 @@ import {
   storedIdentity,
   stubSigners,
   TEST_KEYS,
+  watchForeignSigner,
   type Authority
 } from '../support/litePasskeyContext';
 
@@ -37,6 +39,8 @@ import {
  *                  challenge with that key, and the session becomes that account (the fixture app
  *                  signs in client-only; the signed-in header's reads of it are accepted misses)
  *   LITE-GRAD-05 – a gateway that does not graduate: none of it shows
+ *   LITE-GRAD-06 – a stored identity whose signer is not configured here: the dialog says so and
+ *                  Upgrade opens the configured signer, never the stored one
  *
  * A vote of the passkey session is not broadcast here: the recording has no post this account can
  * vote on; the signer's `signTransaction` request for the login challenge is what is checked.
@@ -314,5 +318,27 @@ test.describe('Lite account graduation (fixture-based, mocked gateway and signer
     await expect(menu.getByTestId('lite-identity-graduated')).toHaveCount(0);
     await expect(page.getByTestId('lite-profile-upgrade')).toHaveCount(0);
     expect(asked).toBe(false);
+  });
+
+  test('LITE-GRAD-06: a stored signer not configured here is not opened; the configured one is', async ({
+    page,
+    context
+  }) => {
+    await configureSigners(page, [SIGNER]);
+    await stubSigners(context);
+    const foreign = await watchForeignSigner(context);
+    await holdIdentity(page, { ...securedIdentity(LITE_NAME, chainTimeIn(60)), signer: FOREIGN_SIGNER });
+    await mockGraduationGateway(page, eligibleView());
+    await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
+
+    const dialog = await openGraduation(page);
+    await expect(dialog.getByTestId('lite-signer-not-configured')).toContainText('evil.example');
+    const popup = page.waitForEvent('popup');
+    await dialog.getByTestId('lite-graduation-confirm').click();
+    expect((await popup).url()).toBe(`${SIGNER}/sign/`);
+    await expect(dialog.getByTestId('lite-graduation-outcome')).toHaveAttribute('data-phase', 'done', { timeout: 30_000 });
+    expect(await storedIdentity(page)).toMatchObject({ graduated: LITE_NAME, signer: SIGNER });
+    expect(await storedBinding(page, LITE_NAME)).toEqual({ origin: SIGNER, publicKey: SIGNER_KEYS[4] });
+    expect(foreign).toEqual([]);
   });
 });

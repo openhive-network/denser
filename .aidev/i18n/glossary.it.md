@@ -50,6 +50,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | forget a saved key | dimenticare la chiave salvata | unreviewed | "Dimentica la chiave salvata", "Dimenticala ed esci" (#1703). |
 | password | password | unreviewed | |
 | passkey | passkey | unreviewed | Kept as the product term. |
+| passkey signer (signer site) | firmatario | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | sblocco biometrico | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | gestore di password | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: "Disattiva lo sblocco biometrico". |
 | show password / show key (eye button) | Mostra password / Mostra chiave | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

@@ -50,6 +50,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | forget a saved key | забыть сохранённый ключ | unreviewed | As the existing "он будет забыт": "Забыть и выйти" (#1703). |
 | password | пароль | unreviewed | |
 | passkey | ключ доступа | unreviewed | |
+| passkey signer (signer site) | сервис подписи | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | биометрическая разблокировка | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | менеджер паролей | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: «Выключить биометрическую разблокировку». |
 | show password / show key (eye button) | Показать пароль / Показать ключ | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

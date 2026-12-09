@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { configuredPasskeySigners } from '@ui/config/public-vars';
 import { Button } from '@ui/components/button';
 import Loading from '@ui/components/loading';
 import { toast } from '@ui/components/hooks/use-toast';
@@ -17,11 +16,14 @@ import {
   type UnvouchedDevice
 } from './lite-authority-state';
 import LiteDeviceConfirmDialog from './lite-device-confirm-dialog';
+import { withPasskeySigner } from './lite-identity-record';
 import { passkeyMembers } from './lite-passkey-label';
 import LitePasskeyMembers from './lite-passkey-members';
+import LiteSignerFallback from './lite-signer-fallback';
 import { useStoredLiteIdentityState } from './use-stored-lite-identity';
 import { useLiteAuthority, useLitePasskeyAccess } from './use-lite-passkey';
 import { usePasskeyFlow } from './use-passkey-flow';
+import { useLiteSignerChoice } from './use-lite-signer-choice';
 
 type ItemProps = {
   row: DeviceRow;
@@ -99,7 +101,8 @@ type HeldEdit = { devices: UnvouchedDevice[]; start: () => void };
  * The Devices tab of the browser's own lite account: the passkeys that own it, then every posting
  * key on chain with its label and validity. Once secured, another device's key can be removed, and
  * this browser's renewed within its last days, both signed by the passkey root in its signer, after
- * the user confirmed the other devices the edit keeps.
+ * the user confirmed the other devices the edit keeps. The signer is the one recorded (this browser's
+ * record, else the root's `meta.signer`) only when it is configured here (`useLiteSignerChoice`).
  */
 export default function LiteDevices({ did }: { did: string }) {
   const { t } = useTranslation('common_blog');
@@ -108,6 +111,7 @@ export default function LiteDevices({ did }: { did: string }) {
   const authority = useLiteAuthority(stored?.name, available && `${LITE_DID_PREFIX}${stored?.name}` === did);
   const { run, pending } = usePasskeyFlow(stored?.name);
   const [held, setHeld] = useState<HeldEdit | null>(null);
+  const choice = useLiteSignerChoice([stored?.signer, authority.data ? passkeyRoot(authority.data)?.signer : undefined]);
 
   if (!stored || !available || !relay) return null;
   if (`${LITE_DID_PREFIX}${stored.name}` !== did) {
@@ -120,7 +124,7 @@ export default function LiteDevices({ did }: { did: string }) {
     );
   }
   const view = authority.data;
-  const signer = stored.signer ?? passkeyRoot(view)?.signer ?? configuredPasskeySigners[0];
+  const { signer } = choice;
   const rows = postingDevices(view, stored.postingPublicKey, Date.now());
 
   // The other devices an edit keeps (all but `dropping`), which the user approves before it opens the signer
@@ -134,21 +138,22 @@ export default function LiteDevices({ did }: { did: string }) {
 
   const remove = (deviceKey: string) =>
     confirmThen(keptDevices(deviceKey), (approvedDevices) =>
-      void run(signer, async (popup) => {
+      void run(signer ?? null, async (popup) => {
         if (!popup) return;
         const { removeDeviceWithRoot } = await import('./lite-authority-flows');
         await removeDeviceWithRoot({ identity: stored, deviceKey, popup, approvedDevices, relay });
+        store(withPasskeySigner(stored, popup.origin));
         toast({ title: t('lite_account.devices.removed') });
       })
     );
 
   const renew = (deviceKey: string) =>
     confirmThen(keptDevices(), (approvedDevices) =>
-      void run(signer, async (popup) => {
+      void run(signer ?? null, async (popup) => {
         if (!popup) return;
         const { renewDeviceWithRoot } = await import('./lite-authority-flows');
         const deviceExpires = await renewDeviceWithRoot({ identity: stored, deviceKey, popup, approvedDevices, relay });
-        store({ ...stored, deviceExpires });
+        store({ ...withPasskeySigner(stored, popup.origin), deviceExpires });
         toast({ title: t('lite_account.devices.renewed') });
       })
     );
@@ -167,13 +172,14 @@ export default function LiteDevices({ did }: { did: string }) {
           {t('lite_account.passkey.working')}
         </p>
       ) : null}
+      {choice.untrustedHost && stored.secured ? <LiteSignerFallback choice={choice} disabled={pending} /> : null}
       <LitePasskeyMembers rows={passkeyMembers(view)} />
       <ul className="divide-y">
         {rows.map((row) => (
           <DeviceItem
             key={row.key}
             row={row}
-            busy={pending}
+            busy={pending || !signer}
             editable={stored.secured}
             onRemove={() => remove(row.key)}
             onRenew={() => renew(row.key)}

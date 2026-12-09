@@ -64,6 +64,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | log in | Zaloguj się | unreviewed | |
 | password / master password | hasło / hasło główne | agreed (#1188) | |
 | passkey | klucz dostępu | unreviewed | |
+| passkey signer (signer site) | serwis podpisujący | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | odblokowywanie biometryczne | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | menedżer haseł | unreviewed | „w menedżerze haseł” (`passkey_unlock.turn_off_description`, #1774), as the wallet's key notes. Turning biometric unlock off: „Wyłącz odblokowywanie biometryczne”. |
 | show password / show key (eye button) | Pokaż hasło / Pokaż klucz | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

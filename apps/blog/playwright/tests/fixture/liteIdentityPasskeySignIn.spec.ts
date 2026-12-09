@@ -3,6 +3,7 @@ import { openReplyEditor } from '../support/commentingContext';
 import { test, expect } from '../support/fixture-proxy-test';
 import {
   chainTimeIn,
+  FOREIGN_SIGNER,
   holdIdentity,
   keyMember,
   mockPasskeyGateway,
@@ -13,6 +14,7 @@ import {
   storedIdentity,
   stubSigners,
   unsecuredIdentity,
+  watchForeignSigner,
   YUBIKEY,
   type Authority
 } from '../support/litePasskeyContext';
@@ -33,6 +35,9 @@ import {
  *                opens the sign-in dialog with the name focused; a browser already holding a lite
  *                identity is offered it too; a gateway not relaying update_authority leaves the
  *                Login dialog unchanged (a node without lite support: liteLoginEntry.spec.ts)
+ *   LITE-ID-24 – an account whose root records a signer this site does not configure: the dialog
+ *                does not name it as the passkey's keeper, says it is not offered here, and signs in
+ *                through the configured signer, which the stored identity records
  *
  * The other LITE-ID specs are in liteIdentityPasskey.spec.ts.
  */
@@ -223,6 +228,33 @@ test.describe('Lite account sign-in on another device (fixture-based, mocked gat
     await completeLiteSignIn(page);
     expect(await storedIdentity(page)).toMatchObject({ name: LITE_NAME, secured: true });
     await expect(page.getByTestId('lite-identity-name')).toHaveText(LITE_NAME);
+  });
+
+  test('LITE-ID-24: a root naming a signer not configured here signs in through the configured one', async ({
+    page,
+    context
+  }) => {
+    const opened = await stubSigners(context);
+    const foreign = await watchForeignSigner(context);
+    const authority = securedAuthority();
+    authority.owner[0].meta = { kind: 'passkey', signer: FOREIGN_SIGNER, label: 'YubiKey 5 Series' };
+    await mockPasskeyGateway(page, LITE_NAME, authority);
+    await page.goto(POST_URL, { waitUntil: 'domcontentloaded' });
+
+    const login = await openLoginDialog(page);
+    await login.getByTestId('login-lite-passkey').click();
+    const dialog = page.getByTestId('lite-sign-in-dialog');
+    await dialog.getByTestId('lite-sign-in-name').fill(LITE_NAME);
+    await dialog.getByTestId('lite-sign-in-continue').click();
+    await expect(dialog.getByTestId('lite-signer-not-configured')).toContainText('evil.example');
+    await expect(dialog.getByTestId('lite-sign-in-signer')).toHaveCount(0);
+    await expect(dialog).not.toContainText('kept by evil.example');
+    await dialog.getByTestId('lite-sign-in-confirm').click();
+    await expect(dialog).toHaveCount(0, { timeout: 30_000 });
+
+    expect(opened).toEqual([SIGNER]);
+    expect(await storedIdentity(page)).toMatchObject({ name: LITE_NAME, secured: true, signer: SIGNER });
+    expect(foreign).toEqual([]);
   });
 
   test('LITE-ID-13: without update_authority relay the Login dialog has no lite link', async ({ page }) => {

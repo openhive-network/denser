@@ -39,3 +39,14 @@ export function parsePasskeySigners(raw: string | undefined): readonly string[] 
   const unique = [...new Set(origins)];
   return unique.length > 0 ? unique : NO_SIGNERS;
 }
+
+/**
+ * `candidate` as the configured signer origin it names: the entry of `signers` (the parsed
+ * `REACT_APP_PASSKEY_SIGNERS`) with the same origin (scheme, host and port), else undefined. An
+ * origin read from chain or from an old stored identity is a hint, and is opened only through this.
+ */
+export function trustedSignerOrigin(candidate: string | undefined, signers: readonly string[]): string | undefined {
+  if (!candidate) return undefined;
+  const origin = signerOrigin(candidate);
+  return origin ? signers.find((signer) => signer === origin) : undefined;
+}

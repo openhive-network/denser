@@ -65,7 +65,7 @@ function Outcome({ state, onRetry, onClose }: {
  */
 export default function LiteGraduationDialog({ open, onOpenChange, pendingLink }: Props) {
   const { t } = useTranslation('common_blog');
-  const { identity, state, start, retryLink } = useLiteGraduationFlow(pendingLink);
+  const { identity, signerChoice, state, start, retryLink } = useLiteGraduationFlow(pendingLink);
   const running = state.phase === 'running' || (state.phase === 'link_failed' && state.retrying);
   // A running step cannot be stopped: the dialog stays until it ends.
   const changeOpen = (next: boolean) => {
@@ -80,7 +80,12 @@ export default function LiteGraduationDialog({ open, onOpenChange, pendingLink }
           <DialogDescription>{t('lite_account.graduation.description')}</DialogDescription>
         </DialogHeader>
         {state.phase === 'name' && identity ? (
-          <LiteGraduationNameStep ownName={identity.name} error={state.error} onUpgrade={start} />
+          <LiteGraduationNameStep
+            ownName={identity.name}
+            error={state.error}
+            signerChoice={signerChoice}
+            onUpgrade={start}
+          />
         ) : null}
         {state.phase === 'running' ? <LiteGraduationProgress step={state.step} /> : null}
         {state.phase === 'done' || state.phase === 'link_failed' ? (

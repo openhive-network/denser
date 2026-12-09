@@ -132,6 +132,13 @@ export function inSafeStorage(identity: StoredLiteIdentity): StoredLiteIdentity 
   return { ...rest, keyStore: 'safe-storage' };
 }
 
+/**
+ * `identity` recording `signer` as its passkey signer: the configured one the user signed with, in
+ * place of a recorded origin that is not configured (or none). An unsecured identity is unchanged.
+ */
+export const withPasskeySigner = (identity: StoredLiteIdentity, signer: string): StoredLiteIdentity =>
+  identity.secured && identity.signer !== signer ? { ...identity, signer } : identity;
+
 /** `identity` once it graduated to the Hive account `account`. */
 export const graduatedIdentity = (identity: StoredLiteIdentity, account: string): StoredLiteIdentity => ({
   ...identity,

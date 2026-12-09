@@ -50,6 +50,7 @@ markup and plural keys, not their wording.
 | forget a saved key | 저장된 키 지우기 | unreviewed | As the existing "…지워집니다": "지우고 로그아웃" (#1703). |
 | password | 비밀번호 | unreviewed | |
 | passkey | 패스키 | unreviewed | |
+| passkey signer (signer site) | 서명 서비스 | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 생체 인식 잠금 해제 | unreviewed | As in `login_form.passkey_prompt.*`. |
 | password manager | 비밀번호 관리자 | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: "생체 인식 잠금 해제 끄기". |
 | show password / show key (eye button) | 비밀번호 표시 / 키 표시 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |

@@ -1325,6 +1325,7 @@
       "signed_in_title": "已登录为 {{name}}",
       "signed_with": "已使用 {{authenticator}} 签名",
       "signer_is": "你的通行密钥由 {{host}} 保管。",
+      "signer_not_configured": "此账户将 {{host}} 记为签名服务，但本站不提供该服务，因此不会打开它。",
       "sign_in_confirm": "用通行密钥登录",
       "sign_in_title": "在此设备上登录",
       "sign_in_description": "在此浏览器中使用受通行密钥保护的轻账户。此设备会获得自己的密钥，有效期 90 天。",

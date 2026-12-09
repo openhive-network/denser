@@ -1325,6 +1325,7 @@
       "signed_in_title": "{{name}} としてサインインしました",
       "signed_with": "{{authenticator}} で署名しました",
       "signer_is": "パスキーは {{host}} が保管しています。",
+      "signer_not_configured": "このアカウントは署名サービスとして {{host}} を指定していますが、このサイトでは提供していないため開きません。",
       "sign_in_confirm": "パスキーでサインイン",
       "sign_in_title": "このデバイスでサインイン",
       "sign_in_description": "パスキーで保護されたライトアカウントをこのブラウザで使います。このデバイスには90日間有効な専用の鍵が発行されます。",

@@ -1349,6 +1349,7 @@
       "signed_in_title": "Zalogowano jako {{name}}",
       "signed_with": "Podpisano kluczem: {{authenticator}}",
       "signer_is": "Twój klucz dostępu przechowuje {{host}}.",
+      "signer_not_configured": "To konto wskazuje {{host}} jako serwis podpisujący, którego ta strona nie oferuje, więc nie zostanie on otwarty.",
       "sign_in_confirm": "Zaloguj się kluczem dostępu",
       "sign_in_title": "Zaloguj się na tym urządzeniu",
       "sign_in_description": "Używaj w tej przeglądarce konta lite zabezpieczonego kluczem dostępu. To urządzenie dostaje własny klucz, ważny 90 dni.",
