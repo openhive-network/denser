@@ -9,10 +9,22 @@ import { configuredSessionTime } from '@ui/config/public-vars';
 import { KeyType } from '@smart-signer/types/common';
 import { formatSessionTime, sessionTimeCaption } from '@smart-signer/lib/session-time-text';
 
-/** The frame `SignInForm` lays its steps out in */
+/**
+ * The frame `SignInForm` lays its steps out in. On a short screen it drops its own cap, which would
+ * leave a small inner box, and the page or the dialog (`SIGN_IN_DIALOG_CLASS`) scrolls instead.
+ */
 export const SignInFormFrame: FC<{ children: ReactNode }> = ({ children }) => (
-  <div className="flex max-h-[calc(100dvh-10rem)] overflow-y-auto pb-4">{children}</div>
+  <div
+    data-testid="sign-in-form-frame"
+    className="short-screen:max-h-none short-screen:overflow-visible flex max-h-[calc(100dvh-10rem)] overflow-y-auto pb-4"
+  >
+    {children}
+  </div>
 );
+
+/** The class of the dialog the sign-in form opens in: on a short screen it takes nearly the full height and scrolls */
+export const SIGN_IN_DIALOG_CLASS =
+  'mt-32 max-w-[380px] rounded-md p-0 sm:mt-auto sm:max-w-[450px] sm:px-0 short-screen:mt-2 short-screen:max-h-[calc(100dvh-1rem)] short-screen:overflow-y-auto';
 
 export interface SignInFormShellProps {
   /** The app's translations of the smart-signer namespace */
@@ -99,7 +111,9 @@ const SignInFormShell: FC<SignInFormShellProps> = ({ t, locale }) => {
             <span className="border-primary peer h-4 w-4 shrink-0 rounded-sm border" />
             <div className="space-y-1">
               <span className="text-sm leading-none">{t('login_form.signin_safe_storage.active_check')}</span>
-              <p className="text-muted-foreground text-xs">{t('login_form.signin_safe_storage.active_check_hint')}</p>
+              <p className="text-muted-foreground text-xs">
+                {t('login_form.signin_safe_storage.active_check_hint')}
+              </p>
             </div>
           </div>
           <div className="space-y-1">

@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogTrigger, DialogTitle, DialogDescription } 
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
 import dynamic from 'next/dynamic';
 import type { SignInFormRef } from '@smart-signer/components/auth/form';
+import { SIGN_IN_DIALOG_CLASS } from '@smart-signer/components/auth/sign-in-form-shell';
 import { StepHeadingContext, useStepHeading } from '@smart-signer/components/auth/step-heading';
 import { KeyType } from '@smart-signer/types/common';
 import { siteConfig } from '@ui/config/site';
@@ -77,7 +78,7 @@ function DialogLogin({
       <Dialog modal={true} open={isOpen} onOpenChange={handleOpenChange}>
         {children ? <DialogTrigger asChild>{children}</DialogTrigger> : null}
         <DialogContent
-          className="mt-32 max-w-[380px] rounded-md p-0 sm:mt-auto sm:max-w-[450px] sm:px-0"
+          className={SIGN_IN_DIALOG_CLASS}
           data-testid="login-dialog"
           onInteractOutside={(e) => e.preventDefault()}
           onCloseAutoFocus={onCloseAutoFocus}
