@@ -1380,7 +1380,8 @@
       "not_applied": "La modifica è stata inviata ma non compare ancora sulla catena. Ricontrolla tra un minuto.",
       "not_owner": "Questo browser non custodisce la chiave di proprietario dell'account.",
       "unavailable": "Il servizio degli account lite non è disponibile. Riprova più tardi.",
-      "unexpected_member": "Il servizio degli account lite ha indicato su questo account un elemento che questo browser non può garantire: {{member}}. Non è stato firmato nulla."
+      "unexpected_member": "Il servizio degli account lite ha indicato su questo account un elemento che questo browser non può garantire: {{member}}. Non è stato firmato nulla.",
+      "gateway_mismatch": "Il gateway usa una catena o un'app degli account lite diversa da quella di questo sito. Non è stato firmato nulla."
     },
     "devices": {
       "title": "Dispositivi",
@@ -1446,7 +1447,8 @@
         "auth_failed": "Il gateway non ha accettato la firma del tuo account lite. Accedi di nuovo su questo dispositivo.",
         "broadcast_failed": "La catena ha rifiutato di creare l'account. Riprova più tardi.",
         "signer_keys": "Il firmatario non ha restituito tutte le chiavi del nuovo account.",
-        "unavailable": "Impossibile completare il passaggio: il gateway non è raggiungibile. Riprova."
+        "unavailable": "Impossibile completare il passaggio: il gateway non è raggiungibile. Riprova.",
+        "gateway_mismatch": "Il gateway usa una catena o un'app degli account lite diversa da quella di questo sito. Non è stato firmato nulla."
       }
     },
     "safe_storage": {

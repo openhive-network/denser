@@ -540,6 +540,13 @@ wallet offer for passkey sign-in, as a JSON array or comma-separated list of htt
 e.g. `REACT_APP_PASSKEY_SIGNERS=["https://signer.syncad.com"]`. compose.yml passes it to both
 apps in both modes; set it and run `./upgrade.sh`. Empty (the default) shows no passkey options.
 
+Securing a lite account with a passkey and graduating it also need `REACT_APP_LITE_CHAIN_ID`,
+the chain lite accounts sign for (mainnet `beeab0de00000000000000000000000000000000000000000000000000000000`),
+and take `REACT_APP_LITE_ACCOUNT_APP`, the lite_account custom_json id (default `lite_account`;
+`lite_account_test` for a gateway in the test namespace). Both are the deployment's, not the
+gateway's: a lite gateway whose `/info` names another `chain_id` or `apps.account` is refused
+before anything is signed.
+
 ## One server session for blog and wallet
 
 Blog and wallet share the browser's stored user and accounts list, since they share the

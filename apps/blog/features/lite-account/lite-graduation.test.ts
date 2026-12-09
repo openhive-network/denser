@@ -45,7 +45,8 @@ type GraduateRequest = { tx: L2Transaction };
 const NAME = 'brave-otter-482';
 const ACCOUNT = 'brave-otter';
 const SIGNER = 'https://signer.example';
-const RELAY = { chainId: 'beeab0de00000000000000000000000000000000000000000000000000000000', accountApp: 'lite_account_test' };
+const PINS = { chainId: 'beeab0de00000000000000000000000000000000000000000000000000000000', accountApp: 'lite_account_test' };
+const RELAY = { ...PINS, gateway: PINS };
 const identity = { ...storedFromCreated(createLiteIdentity(NAME)), registered: true };
 const ownerKeys = liteKeyStore(identity, RELAY.chainId);
 const root = generateKeyPair();
@@ -259,6 +260,36 @@ describe('graduateLiteAccount', () => {
     const cancelled = Object.assign(new Error('closed'), { code: 'cancelled' });
     await assert.rejects(run(fake.gateway, { readKeys: () => Promise.reject(cancelled) }).outcome, cancelled);
     assert.deepEqual(fake.graduated, []);
+  });
+});
+
+describe('a gateway naming another chain or lite_account app than the pinned ones', () => {
+  const foreign = [
+    { ...PINS, gateway: { ...PINS, accountApp: 'lite_account_x' } },
+    { ...PINS, gateway: { ...PINS, chainId: '18dcf0a285365fc58b71f18b3d3fec954aa0c141c44e4e5cb4cf777b9eab274e' } }
+  ];
+  const gatewayMismatch = (error: unknown) => error instanceof Error && 'code' in error && error.code === 'gateway_mismatch';
+
+  it('is refused by graduating and by retrying the link before the signer is asked or anything is signed or sent', async () => {
+    for (const relay of foreign) {
+      const fake = fakeGateway();
+      const asked: string[] = [];
+      const readKeys = async () => {
+        asked.push('keys');
+        return signerKeys();
+      };
+      const signOwner = async (fields: Parameters<ReturnType<typeof keyOwner>>[0]) => {
+        asked.push('sign');
+        return keyOwner()(fields);
+      };
+      const common = { identity, account: ACCOUNT, readKeys, signOwner, relay, onCreated: () => undefined, gateway: fake.gateway, wait: noWait };
+      await assert.rejects(graduateLiteAccount({ ...common, onStep: () => undefined }), gatewayMismatch);
+      await assert.rejects(retryLiteLink(common), gatewayMismatch);
+      assert.deepEqual(asked, []);
+      assert.deepEqual(fake.graduated, []);
+      assert.deepEqual(fake.relayed, []);
+      assert.equal(fake.accountReads(), 0);
+    }
   });
 });
 

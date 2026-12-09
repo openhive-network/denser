@@ -64,6 +64,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | notification / notifications | notification / notifications | unreviewed | Same word as English: toast announcement label "Notification" (#1739). |
 | Hive core (API set) | Cœur de Hive | unreviewed | API-set title (#1747); the API names in brackets (database, condenser, broadcast) stay English. |
 | lite accounts | comptes lite | unreviewed | As in the lite-account strings; API-set title (#1747). |
+| gateway (lite account gateway) | passerelle | unreviewed | The lite account gateway, as in the lite-account strings (`not_relayed`, `graduation.errors.*`); `gateway_mismatch` (#1912). |
 | posting authority (of a lite account) | autorité de publication | unreviewed | The gateway's `auth_failed` on an edit or delete (#1777). |
 | Balance API | API des soldes | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | fil Pour vous | unreviewed | As in the For You feed strings; API-set title (#1747). |

@@ -285,10 +285,20 @@ profile has no communities list.
 
 The passkey signer is one way to secure an account; Safe Storage, below, is the other.
 
-Everything here shows only where a passkey signer is configured (below) and the gateway relays
-`lite_account.update_authority`: its `/info.limits.l2.apps[<apps.account>]` lists it
+Everything here shows only where a passkey signer is configured (below), the deployment pins the lite
+chain, and the gateway relays `lite_account.update_authority`: its `/info.limits.l2.apps[<apps.account>]` lists it
 (`relaysUpdateAuthority`, `lite-authority-state.ts`; `useLitePasskeyAccess`, `use-lite-passkey.ts`). Elsewhere the header menu, the profile and Forget are as
 before.
+
+**Pinned chain and app.** `REACT_APP_LITE_CHAIN_ID` (`configuredLiteChainId`) and `REACT_APP_LITE_ACCOUNT_APP`
+(`configuredLiteAccountApp`, default `lite_account`), both in `packages/ui/config/public-vars.ts`, fix what the
+owner key and the passkey root sign for (the L2 digest's chain id, the transaction's `app`) and the custom_json id
+the L1 check accepts; the gateway's `/info` `chain_id` and `apps.account` never do. Without the chain id there is no
+passkey UI and no graduation. `pinnedLiteRelay` (`lite-relay-pins.ts`) gives the flows the pins together with what
+`/info` names, and every flow (secure, sign in, renew, remove, sign out, graduate, retry link) starts with
+`refuseForeignGateway`: a gateway naming another chain or app is refused with `gateway_mismatch` before anything
+is read, signed or relayed, since it could take an edit signed for its own values and broadcast it where
+lite_account never applies it.
 
 **Signers.** `REACT_APP_PASSKEY_SIGNERS` (`configuredPasskeySigners`, `packages/ui/config/public-vars.ts`,
 parsed by `packages/ui/lib/passkey-signers.ts`) lists the passkey signer sites (hive-passkey-signer): a JSON
@@ -363,9 +373,13 @@ with their flow runner (`use-passkey-flow.ts`) and the signer client.
   owner key is given up only once the browser's Hive API nodes, not the gateway, show it on L1
   (`confirmIncludedOnL1`, `lite-l1-inclusion.ts`): the transaction the gateway named, in an
   irreversible block (`transaction_status_api.find_transaction`, then `block_api.get_block`), is the
-  account app's custom_json carrying exactly the signed edit, before its expiration. Otherwise the
-  flow fails with `not_applied` and keeps the owner key; a forged "applied" read alone changes
-  nothing. Afterwards the stored identity drops `ownerWif` (and Safe Storage its owner key).
+  custom_json of the pinned account app carrying exactly the signed edit, before its expiration.
+  Whoever broadcast it and in which auth form does not matter: lite_account (through l2_framework's
+  `process_block_range`) applies every custom_json under its id. Otherwise the flow fails with
+  `not_applied` and keeps the owner key; a forged "applied" read alone changes nothing. Once L1
+  carries it, the gateway's read is waited for (about 50 s) but no longer required: a read that never
+  shows the root does not keep an owner key that no longer signs. Afterwards the stored identity
+  drops `ownerWif` (and Safe Storage its owner key).
 - **Sign in on this device** (`lite-sign-in-dialog.tsx`, name field focused): the name, the authority
   read, the signer the root names (else the only one configured, else the guest picks), a fresh posting
   key added by the root (`signL2Transaction` in the signer) with `expires` 90 days and the "This
@@ -503,7 +517,8 @@ and `liteIdentity.spec.ts`, and LITE-PROFILE-04 has the page's 404 there.
 
 ## Graduating to a Hive account
 
-Shown only where the gateway graduates: its `/info.limits.l2.apps[<apps.account>]` lists `link`
+Shown only where the deployment pins the lite chain (the link is signed for the pins, and a gateway naming
+others is refused with `gateway_mismatch`, as above) and the gateway graduates: its `/info.limits.l2.apps[<apps.account>]` lists `link`
 (`relaysLink`, `lite-authority-state.ts`), and only for a registered identity whose owner can sign the
 link: secured with a passkey (the root signs), or holding its owner key here (locally or in Safe Storage)
 (`useLiteGraduationAccess`, `use-lite-graduation.ts`). Either way a passkey signer gives the new account its

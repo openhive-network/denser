@@ -12,19 +12,22 @@ import {
 import type { AuthorityRelay } from './lite-authority-flows';
 import { canSecureInSafeStorage, type StoredLiteIdentity } from './lite-identity-record';
 import { liteRelayInfoQuery } from './lite-relay-info-query';
+import { pinnedLiteRelay } from './lite-relay-pins';
 
 // No runtime import of @hiveio/lite-account here: the header uses these. The flow runner
 // (`use-passkey-flow`) comes with the dialogs, the flows (`lite-authority-flows`) on the click.
 
 /**
- * Whether the deployment configures a passkey signer and its gateway relays lite authority edits,
- * and the gateway's chain and lite_account app when both hold. Otherwise no passkey UI is shown.
+ * Whether the deployment configures a passkey signer and pins the lite chain, and its gateway
+ * relays lite authority edits; when all hold, the relay the flows sign through (`pinnedLiteRelay`:
+ * the pinned chain and app, which the flows refuse a gateway naming others than). Otherwise no
+ * passkey UI is shown.
  */
 export function useLitePasskeyAccess(): { available: boolean; relay: AuthorityRelay | null } {
   const { data } = useQuery(liteRelayInfoQuery);
-  if (configuredPasskeySigners.length === 0 || !data?.enabled || !relaysUpdateAuthority(data))
-    return { available: false, relay: null };
-  return { available: true, relay: { chainId: data.chain_id, accountApp: data.apps.account } };
+  const relay = data?.enabled && relaysUpdateAuthority(data) ? pinnedLiteRelay(data) : null;
+  if (configuredPasskeySigners.length === 0 || !relay) return { available: false, relay: null };
+  return { available: true, relay };
 }
 
 /** The lite account `name`'s authority, read through the gateway while `enabled`. */

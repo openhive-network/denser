@@ -61,6 +61,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | notification / notifications | 通知 | unreviewed | Toast announcement label 「通知」 (#1739). |
 | Hive core (API set) | Hive コア | unreviewed | API-set title (#1747); the API names in brackets (database, condenser, broadcast) stay English. |
 | lite accounts | ライトアカウント | unreviewed | As in the lite-account strings; API-set title (#1747). |
+| gateway (lite account gateway) | ゲートウェイ | unreviewed | The lite account gateway, as in the lite-account strings (`not_relayed`, `graduation.errors.*`); `gateway_mismatch` (#1912). |
 | posting authority (of a lite account) | 投稿権限 | unreviewed | The gateway's `auth_failed` on an edit or delete (#1777). |
 | Balance API | 残高 API | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | おすすめフィード | unreviewed | As in the For You feed strings; API-set title (#1747). |

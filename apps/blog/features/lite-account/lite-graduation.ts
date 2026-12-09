@@ -6,7 +6,7 @@ import {
   type L2Transaction
 } from '@hiveio/lite-account';
 import type { SignerPopup } from '@smart-signer/lib/passkey/signer-client';
-import { signWithRoot } from './lite-authority-flows.ts';
+import { refuseForeignGateway, signWithRoot, type AuthorityRelay } from './lite-authority-flows.ts';
 import { liteGraduationGateway, type GraduationGateway, type LinkKeys } from './lite-graduation-gateway.ts';
 import type { StoredLiteIdentity } from './lite-identity-record.ts';
 import type { LiteKeyStore } from './lite-key-store.ts';
@@ -42,8 +42,8 @@ export class LiteGraduationError extends Error {
 /** What the flow shows: the signer's keys, the account's creation (and RC delegation), the link. */
 export type GraduationStep = 'keys' | 'creating' | 'linking';
 
-/** The relaying gateway's chain and lite_account app id. */
-export type GraduationRelay = { chainId: string; accountApp: string };
+/** The deployment's pinned chain and lite_account app id, and what the relaying gateway's `/info` names. */
+export type GraduationRelay = AuthorityRelay;
 
 type SignerKey = { role: number; publicKey: string };
 
@@ -161,8 +161,9 @@ export type GraduationParams = {
 export type GraduationOutcome = { account: string; keys: LinkKeys; linked: boolean };
 
 /**
- * Graduates the lite account `identity` to the Hive account `account`. Rejects with the signer's
- * or the gateway's error when the account was not created (nothing has changed then), and with
+ * Graduates the lite account `identity` to the Hive account `account`. Rejects with
+ * `gateway_mismatch` before anything is signed when the gateway names another chain or app than the
+ * pinned ones (`refuseForeignGateway`), with the signer's or the gateway's error when the account was not created (nothing has changed then), and with
  * `keys_mismatch` when the gateway's account does not show with the signed keys (`onCreated` is
  * not called then); else resolves, with `linked` false when the gateway's link broadcast failed or
  * never showed up.
@@ -178,6 +179,7 @@ export async function graduateLiteAccount({
   gateway = liteGraduationGateway,
   wait = sleep
 }: GraduationParams): Promise<GraduationOutcome> {
+  refuseForeignGateway(relay);
   onStep('keys');
   const keys = graduationKeys(await readKeys());
   const tx = await signOwner(linkFields(identity.name, account, keys, relay));
@@ -204,7 +206,7 @@ export type RetryLinkParams = Pick<
 /**
  * Relays the lite account's `link` to the existing `account` again through `/l2`, signed afresh by
  * the owner with the signer's keys (the first one's expiration may have passed). Rejects with
- * `keys_mismatch` before relaying when the chain does not show `account` with those keys; else
+ * `gateway_mismatch` before signing as `graduateLiteAccount` does, with `keys_mismatch` before relaying when the chain does not show `account` with those keys; else
  * calls `onCreated`, relays, and resolves with whether the gateway's read shows the link.
  */
 export async function retryLiteLink({
@@ -218,6 +220,7 @@ export async function retryLiteLink({
   gateway = liteGraduationGateway,
   wait = sleep
 }: RetryLinkParams): Promise<boolean> {
+  refuseForeignGateway(relay);
   const keys = graduationKeys(await readKeys());
   const tx = await signOwner(linkFields(identity.name, account, keys, relay));
   onSigned?.();

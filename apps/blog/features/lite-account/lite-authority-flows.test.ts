@@ -32,9 +32,10 @@ registerHooks({
   }
 });
 
-const { removeDeviceWithRoot, renewDeviceWithRoot, secureLiteAccount, signInOnDevice } = await import(
+const { removeDeviceWithRoot, renewDeviceWithRoot, secureLiteAccount, signInOnDevice, signOutDevice } = await import(
   './lite-authority-flows.ts'
 );
+const { confirmIncludedOnL1 } = await import('./lite-l1-inclusion.ts');
 const { LiteAuthorityError } = await import('./lite-authority-query.ts');
 const { SignerError } = await import('@smart-signer/lib/passkey/signer-client');
 const { securedIdentity, storedFromCreated } = await import('./lite-identity-record.ts');
@@ -47,7 +48,14 @@ const SIGNER = 'https://signer.syncad.com';
 const ROOT_KEY = 'STM7SzVBFaUpKFCgTruZig4UVdRGzurFLvnudxkQbhX1eFtoTEoDc';
 const OTHER_KEY = 'STM67vr8aQPGrnXbeKNcMFSbLJBXWpTNbKJGhDEL7xRA1tRsKBtvV';
 const INTRUDER_KEY = 'STM8m5UgaFAAYQRuaNejYdS8FVLVp9Ghm2D6b2gUMUddLUMBDx7ZZ';
-const RELAY = { chainId: 'beeab0de00000000000000000000000000000000000000000000000000000000', accountApp: 'lite_account_test' };
+/** The deployment's pinned chain and lite_account app. */
+const PINS = { chainId: 'beeab0de00000000000000000000000000000000000000000000000000000000', accountApp: 'lite_account_test' };
+const RELAY = { ...PINS, gateway: PINS };
+/** Gateways whose `/info` names another lite_account app, or another chain, than the pinned ones. */
+const FOREIGN_RELAYS = [
+  { ...PINS, gateway: { ...PINS, accountApp: 'lite_account_x' } },
+  { ...PINS, gateway: { ...PINS, chainId: '18dcf0a285365fc58b71f18b3d3fec954aa0c141c44e4e5cb4cf777b9eab274e' } }
+];
 const NOW = Date.parse('2026-12-08T12:00:00Z');
 
 const unsecured = { ...storedFromCreated(createLiteIdentity(NAME, NOW)), registered: true };
@@ -134,18 +142,23 @@ const l1Reads = (block: (trxId: string) => L1Block): L1Reads => {
   };
 };
 
+/** The custom_json's broadcaster: the gate's posting authority unless given. */
+type Broadcaster = { required_auths: string[]; required_posting_auths: string[] };
+const GATE_POSTING: Broadcaster = { required_auths: [], required_posting_auths: ['gate'] };
+
 /** A block at `timestamp` whose transaction `trxId` is the custom_json `json` under `app`. */
-const customJsonBlock = (trxId: string, app: string, json: unknown, timestamp = '2026-12-08T12:00:03'): L1Block => ({
+const customJsonBlock = (
+  trxId: string,
+  app: string,
+  json: unknown,
+  timestamp = '2026-12-08T12:00:03',
+  broadcaster: Broadcaster = GATE_POSTING
+): L1Block => ({
   timestamp,
   transaction_ids: [trxId],
   transactions: [
     {
-      operations: [
-        {
-          type: 'custom_json_operation',
-          value: { required_auths: [], required_posting_auths: ['gate'], id: app, json: JSON.stringify(json) }
-        }
-      ]
+      operations: [{ type: 'custom_json_operation', value: { ...broadcaster, id: app, json: JSON.stringify(json) } }]
     }
   ]
 });
@@ -169,9 +182,69 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
+const gatewayMismatch = (error: unknown) => error instanceof LiteAuthorityError && error.code === 'gateway_mismatch';
 const refusedNaming = (member: string) => (error: unknown) =>
   error instanceof LiteAuthorityError && error.code === 'unexpected_member' && error.member === member;
 const cancelled = (error: unknown) => error instanceof SignerError && error.code === 'cancelled';
+
+describe('a gateway naming another chain or lite_account app than the pinned ones', () => {
+  it('is refused by securing, signing in, renewing, removing and signing out before anything is read, signed or relayed', async () => {
+    for (const relay of FOREIGN_RELAYS) {
+      const fetched: string[] = [];
+      globalThis.fetch = async (input) => {
+        fetched.push(String(input));
+        throw new Error(`unexpected fetch ${String(input)}`);
+      };
+      const { popup, signed } = signerPopup();
+      const root = { key: ROOT_KEY, signer: SIGNER };
+      const secureParams = { identity: unsecured, root, recordSigner: true, label: 'Test', passkeyLabel: 'YubiKey', relay };
+      const l1 = l1Reads(() => customJsonBlock('trx-1', PINS.accountApp, {}));
+      await assert.rejects(secureLiteAccount({ ...secureParams, l1Reads: l1, nowMs: NOW }), gatewayMismatch);
+      const current = view([ROOT], [OTHER]);
+      const approvedDevices = [APPROVED_OTHER];
+      await assert.rejects(signInOnDevice({ name: NAME, current, popup, label: 'Test', approvedDevices, relay }), gatewayMismatch);
+      const rootEdit = { identity: secured, deviceKey: OTHER_KEY, popup, approvedDevices, relay };
+      await assert.rejects(renewDeviceWithRoot(rootEdit), gatewayMismatch);
+      await assert.rejects(removeDeviceWithRoot(rootEdit), gatewayMismatch);
+      await assert.rejects(signOutDevice(secured, relay), gatewayMismatch);
+      assert.deepEqual(signed, []);
+      assert.deepEqual(fetched, []);
+    }
+  });
+});
+
+describe('confirmIncludedOnL1', () => {
+  const tx = (app: string): L2Transaction => ({
+    app,
+    version: 1,
+    operations: [{ method: 'update_authority', args: { name: NAME, role: 'owner' } }],
+    expiration: '2026-12-08T12:30:00',
+    signatures: ['sig']
+  });
+  const notApplied = (error: unknown) => error instanceof LiteAuthorityError && error.code === 'not_applied';
+
+  it('refuses an edit carried under the gateway\'s app id rather than the pinned one, even where the two agree', async () => {
+    const foreign = tx('lite_account_x');
+    let looked = 0;
+    const reads: L1Reads = {
+      findTransaction: async () => {
+        looked += 1;
+        return { status: 'within_irreversible_block', block_num: 7 };
+      },
+      getBlock: async () => ({ block: customJsonBlock('trx-1', 'lite_account_x', foreign) })
+    };
+    await assert.rejects(confirmIncludedOnL1(reads, 'trx-1', foreign, PINS.accountApp), notApplied);
+    assert.equal(looked, 0);
+  });
+
+  it('accepts the edit under the pinned app id whoever broadcast it, as lite_account applies it', async () => {
+    const pinned = tx(PINS.accountApp);
+    for (const broadcaster of [GATE_POSTING, { required_auths: ['anyone'], required_posting_auths: [] }]) {
+      const reads = l1Reads((trxId) => customJsonBlock(trxId, PINS.accountApp, pinned, undefined, broadcaster));
+      await confirmIncludedOnL1(reads, 'trx-1', pinned, PINS.accountApp);
+    }
+  });
+});
 
 describe('renewDeviceWithRoot', () => {
   const renew = (approvedDevices?: ApprovedDevice[]) => {
@@ -370,7 +443,7 @@ describe('signInOnDevice', () => {
 
 describe('secureLiteAccount', () => {
   const unsecuredPosting = key(unsecured.postingPublicKey);
-  const secure = (reads?: L1Reads) =>
+  const secure = (reads?: L1Reads, wait?: (ms: number) => Promise<void>) =>
     secureLiteAccount({
       identity: unsecured,
       root: { key: ROOT_KEY, signer: SIGNER },
@@ -379,7 +452,8 @@ describe('secureLiteAccount', () => {
       passkeyLabel: 'YubiKey',
       relay: RELAY,
       l1Reads: reads,
-      nowMs: NOW
+      nowMs: NOW,
+      wait
     });
   /** A read already showing the root enrolled, as a gateway answering "applied" has it. */
   const enrolledRead = () => view([key(unsecured.ownerPublicKey), ROOT], [HERE]);
@@ -464,6 +538,29 @@ describe('secureLiteAccount', () => {
     const relayed = acceptingGateway(enrolledRead());
     const late = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, relayed[0], '2027-01-01T00:00:00'));
     await assert.rejects(secure(late), notApplied);
+  });
+
+  it('keeps the owner key when the enrolment is on L1 only under the app id a gateway named, not the pinned one', async () => {
+    const relayed = acceptingGateway(enrolledRead());
+    const forged = l1Reads((trxId) => customJsonBlock(trxId, 'lite_account_x', relayed[Number(trxId.slice(4)) - 1]));
+    await assert.rejects(secure(forged), notApplied);
+    assert.equal(relayed[0].app, PINS.accountApp);
+  });
+
+  it('stores the secured identity without the owner key once L1 carries the enrolment, though the gateway\'s read never shows it', async () => {
+    // This browser's device edit is already on chain, and no read ever shows the root
+    const relayed = acceptingGateway(view([key(unsecured.ownerPublicKey)], [HERE]));
+    const onChain = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, relayed[Number(trxId.slice(4)) - 1]));
+    const waits: number[] = [];
+    const stored = await secure(onChain, async (ms) => {
+      waits.push(ms);
+    });
+    assert.equal(relayed.length, 1);
+    assert.equal(relayed[0].operations[0].args.role, 'owner');
+    assert.ok(waits.length > 1);
+    assert.equal(stored.secured, true);
+    assert.equal(stored.ownerPublicKey, ROOT_KEY);
+    assert.equal(stored.ownerWif, undefined);
   });
 
   it('drops the owner key once an irreversible block carries the enrolment and the read shows it', async () => {
