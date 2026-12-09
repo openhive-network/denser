@@ -378,7 +378,7 @@ describe('useLinkedPasskeyUnlock', () => {
       assert.equal(await outcome, null);
     });
 
-    it('asks once more only once the page shown again has focus', async () => {
+    it('asks once more as soon as the page is shown again, while a stale sheet still holds its focus', async () => {
       hideTab();
       await settle();
       leavePage();
@@ -387,10 +387,21 @@ describe('useLinkedPasskeyUnlock', () => {
         dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
       });
       await settle();
-      assert.equal(requests.length, 1);
+      assert.deepEqual(signals(), [true, false]);
       returnToPage();
       await settle();
-      assert.deepEqual(signals(), [true, false]);
+      assert.equal(requests.length, 2);
+    });
+
+    it('aborts the ask made on return once the form closes, leaving no request open', async () => {
+      hideTab();
+      await settle();
+      showTab();
+      await settle();
+      act(() => hook.close());
+      assert.deepEqual(signals(), [true, true]);
+      assert.equal(hook.isAsking('guest4test'), false);
+      assert.equal(await outcome, null);
     });
 
     it('aborts nothing when the page loses focus alone, as to the passkey sheet', async () => {
@@ -422,6 +433,26 @@ describe('useLinkedPasskeyUnlock', () => {
       await settle();
       assert.equal(requests.length, 1);
     });
+  });
+
+  it('asks a request started while the tab is hidden only once the page is shown and focused', async () => {
+    hideTab();
+    let outcome: Promise<unknown> = Promise.resolve();
+    act(() => {
+      outcome = hook.unlock({} as never, 'guest4test', 'posting' as never, ['guest4test']);
+    });
+    leavePage();
+    Reflect.deleteProperty(dom.window.document, 'visibilityState');
+    act(() => {
+      dom.window.document.dispatchEvent(new dom.window.Event('visibilitychange'));
+    });
+    await act(async () => {});
+    assert.equal(requests.length, 0);
+    returnToPage();
+    await act(async () => {});
+    assert.equal(requests.length, 1);
+    act(() => hook.close());
+    assert.equal(await outcome, null);
   });
 
   it('keeps one request open: asking for the account changed to aborts the one open', async () => {

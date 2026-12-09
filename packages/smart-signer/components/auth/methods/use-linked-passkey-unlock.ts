@@ -47,10 +47,15 @@ const pageInView = () => document.visibilityState !== 'hidden' && document.hasFo
 
 const pageHidden = () => document.visibilityState === 'hidden';
 
-/** Calls `onInView` once the page is back in view, focused and shown; the function returned stops waiting */
-function onceInView(onInView: () => void): () => void {
+const pageShown = () => !pageHidden();
+
+/**
+ * Calls `onInView` once `isInView` holds, checked as the page gains focus or changes visibility:
+ * by default once it is back in view, focused and shown; the function returned stops waiting
+ */
+function onceInView(onInView: () => void, isInView: () => boolean = pageInView): () => void {
   const onViewChange = () => {
-    if (!pageInView()) return;
+    if (!isInView()) return;
     stop();
     onInView();
   };
@@ -63,10 +68,10 @@ function onceInView(onInView: () => void): () => void {
   return stop;
 }
 
-/** Resolves true once the page is in view, false once `signal` aborts first */
-function inView(signal: AbortSignal): Promise<boolean> {
+/** Resolves true once `isInView` holds, false once `signal` aborts first */
+function inView(signal: AbortSignal, isInView: () => boolean): Promise<boolean> {
   if (signal.aborted) return Promise.resolve(false);
-  if (pageInView()) return Promise.resolve(true);
+  if (isInView()) return Promise.resolve(true);
   return new Promise((resolve) => {
     const onAbort = () => {
       stopWaiting();
@@ -75,21 +80,23 @@ function inView(signal: AbortSignal): Promise<boolean> {
     const stopWaiting = onceInView(() => {
       signal.removeEventListener('abort', onAbort);
       resolve(true);
-    });
+    }, isInView);
     signal.addEventListener('abort', onAbort, { once: true });
   });
 }
 
 /**
  * What `request` gives, asked with a signal aborted when the page goes hidden: a passkey sheet open
- * stays over the home screen or the app the user went to otherwise. An ask so aborted is no answer,
- * and is asked again once the page is back in view, as is one the page is hidden for at its start.
- * Only hiding aborts: the sheet itself takes focus from the page. Null once `signal` aborts.
+ * stays over the home screen or the app the user went to otherwise. One the page is hidden for at
+ * its start waits for the page to be back in view. An ask so aborted is no answer, and is asked again
+ * as soon as the page is shown, focused or not: on Android Chrome the aborted ask's sheet stays in
+ * Chrome's task and holds the page's focus until a new request replaces it. Only hiding aborts: the
+ * sheet itself takes focus from the page. Null once `signal` aborts.
  */
 async function askWhileShown<T>(signal: AbortSignal, request: (signal: AbortSignal) => Promise<T>): Promise<T | null> {
-  let waitForView = pageHidden();
+  let waitFor: (() => boolean) | null = pageHidden() ? pageInView : null;
   for (;;) {
-    if (waitForView && !(await inView(signal))) return null;
+    if (waitFor && !(await inView(signal, waitFor))) return null;
     if (signal.aborted) return null;
     const attempt = new AbortController();
     const abort = () => attempt.abort();
@@ -103,8 +110,8 @@ async function askWhileShown<T>(signal: AbortSignal, request: (signal: AbortSign
     } catch (error) {
       if (signal.aborted) return null;
       if (!attempt.signal.aborted) throw error;
-      logger.info('Passkey request aborted while the page is hidden, asking again once it is back in view');
-      waitForView = true;
+      logger.info('Passkey request aborted while the page is hidden, asking again once it is shown');
+      waitFor = pageShown;
     } finally {
       signal.removeEventListener('abort', abort);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -136,7 +143,7 @@ export const ACCOUNT_FIELD_ATTRIBUTE = 'data-account-field';
  * other. A cancel leaves the account's record in place. `failure` is why the last one failed, which a password sign-in of the account relinks.
  * An ask for an account typed in waits for the field to settle, or for the user to leave the field,
  * and for the page to be in view; any other change, prompt or closing drops it. A prompt open when
- * the page goes hidden is aborted, and asked again once the page is back in view.
+ * the page goes hidden is aborted, and asked again as soon as the page is shown.
  */
 export function useLinkedPasskeyUnlock() {
   const pending = useRef<{ username: string; controller: AbortController } | null>(null);
