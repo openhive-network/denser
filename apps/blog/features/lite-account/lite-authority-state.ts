@@ -149,9 +149,16 @@ export const formatChainDate = (time: string, locale: string): string =>
 /**
  * The keys this browser can vouch for in an authority read: `owner`, the only owner members it
  * expects (its own owner key, the stored passkey root); `posting`, this browser's posting key, if it
- * has one yet; `postingExpires`, the only `expires` that key may carry, once this browser stored one.
+ * has one yet; `postingExpires`, the only `expires` that key may carry, once this browser stored one;
+ * `pendingPostingExpires`, the `expires` of a renewal this browser relayed that no read showed yet,
+ * which that key may carry instead.
  */
-export type VouchedKeys = { owner: readonly string[]; posting?: string; postingExpires?: string };
+export type VouchedKeys = {
+  owner: readonly string[];
+  posting?: string;
+  postingExpires?: string;
+  pendingPostingExpires?: string;
+};
 
 /** A posting member of `kind: device` this browser did not add: another device, as its holder is asked to confirm it. */
 export type UnvouchedDevice = { key: string; label?: string; expires: string | null; active: boolean };
@@ -162,7 +169,8 @@ export type ApprovedDevice = Pick<UnvouchedDevice, 'key' | 'expires'>;
 /**
  * Whether an authority read holds only what this browser can vouch for. A refusal names the first
  * `member` (or a role's threshold) no edit may restate: an owner member not in `vouched.owner`, an
- * account member, this browser's posting key with an `expires` other than `vouched.postingExpires`,
+ * account member, this browser's posting key with an `expires` other than `vouched.postingExpires`
+ * (or `vouched.pendingPostingExpires`),
  * a posting key that is neither this browser's nor `kind: device`, a weight or
  * `weight_threshold` other than 1, or a member of any other shape. `devices` are the other devices'
  * posting keys, which exist legitimately but only their holder knows of.
@@ -191,7 +199,12 @@ export function vouchAuthority(view: LiteAuthorityView, vouched: VouchedKeys): V
       if (!isKeyMember(member) || member.weight !== 1) return { ok: false, member: memberName(member) };
       if (role === 'owner' && vouched.owner.includes(member.value)) continue;
       if (role === 'posting' && member.value === vouched.posting) {
-        if (vouched.postingExpires === undefined || member.expires === vouched.postingExpires) continue;
+        if (
+          vouched.postingExpires === undefined ||
+          member.expires === vouched.postingExpires ||
+          (vouched.pendingPostingExpires !== undefined && member.expires === vouched.pendingPostingExpires)
+        )
+          continue;
         return { ok: false, member: member.value };
       }
       if (role === 'owner' || member.meta?.kind !== 'device') return { ok: false, member: member.value };
@@ -210,13 +223,17 @@ export const unvouchedDevices = (view: LiteAuthorityView, vouched: VouchedKeys):
 
 /**
  * What `identity` vouches for: its owner key (a secured identity's is the passkey root), `ownerKeys`
- * (the passkey being enrolled), its posting key and the expiry it stored for that key.
+ * (the passkey being enrolled), its posting key and the expiry it stored for that key, with the
+ * expiry of a renewal it relayed that no read showed yet.
  */
 export const identityKeys = (
-  identity: { ownerPublicKey: string; postingPublicKey: string; deviceExpires?: string },
+  identity: { ownerPublicKey: string; postingPublicKey: string; deviceExpires?: string; pendingDeviceExpires?: string },
   ...ownerKeys: string[]
 ): VouchedKeys => ({
   owner: [identity.ownerPublicKey, ...ownerKeys],
   posting: identity.postingPublicKey,
-  ...(identity.deviceExpires ? { postingExpires: identity.deviceExpires } : {})
+  ...(identity.deviceExpires ? { postingExpires: identity.deviceExpires } : {}),
+  ...(identity.deviceExpires && identity.pendingDeviceExpires
+    ? { pendingPostingExpires: identity.pendingDeviceExpires }
+    : {})
 });

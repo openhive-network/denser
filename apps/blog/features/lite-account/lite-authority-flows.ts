@@ -367,7 +367,8 @@ export type RootEditParams = {
 
 /**
  * The authority read of the secured `identity` and its root, once vouched for: its owner the stored
- * root alone, this browser's posting key only with the stored `deviceExpires`; `deviceKey`, which
+ * root alone, this browser's posting key only with the stored `deviceExpires` (or the pending
+ * renewal's `pendingDeviceExpires`); `deviceKey`, which
  * the edit removes, is not vouched for when it is a well-formed key member (any other member holding
  * it is refused).
  */
@@ -398,19 +399,32 @@ export async function removeDeviceWithRoot({
   await relayAndWait(identity.name, tx, (view) => !postingMember(view, deviceKey));
 }
 
-/** Extends the posting key `deviceKey` by `DEVICE_LIFETIME_DAYS` from now with the root; resolves with the new `expires`. */
+export type RenewParams = RootEditParams & {
+  /**
+   * Called with the new `expires` once the renewal is signed, before it is relayed: the caller
+   * remembers it as pending, since the renewal may land after `not_applied`.
+   */
+  onRelaying: (expires: string) => void;
+};
+
+/**
+ * Extends the posting key `deviceKey` by `DEVICE_LIFETIME_DAYS` from now with the root; resolves with
+ * the new `expires` once a read shows it.
+ */
 export async function renewDeviceWithRoot({
   identity,
   deviceKey,
   popup,
   approvedDevices,
   relay,
+  onRelaying,
   nowMs = Date.now()
-}: RootEditParams): Promise<string> {
+}: RenewParams): Promise<string> {
   const { current, rootKey } = await rootEditView(identity, approvedDevices);
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
   const fields = renewDevice({ name: identity.name, current, deviceKey, expires, ...txOptions(relay) });
   const { tx } = await signWithRoot(popup, fields, relay, rootKey);
+  onRelaying(expires);
   await relayAndWait(identity.name, tx, (view) => postingMember(view, deviceKey)?.expires === expires);
   return expires;
 }
