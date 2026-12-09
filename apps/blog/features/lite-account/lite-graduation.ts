@@ -1,5 +1,4 @@
 import {
-  l2Expiration,
   LINK_METHOD,
   l2SignedFields,
   type L2SignedFields,
@@ -8,6 +7,7 @@ import {
 import type { SignerPopup } from '@smart-signer/lib/passkey/signer-client';
 import { refuseForeignGateway, signWithRoot, type AuthorityRelay } from './lite-authority-flows.ts';
 import { liteGraduationGateway, type GraduationGateway, type LinkKeys } from './lite-graduation-gateway.ts';
+import { chainL2Expiration, type L1Reads } from './lite-l1-inclusion.ts';
 import type { StoredLiteIdentity } from './lite-identity-record.ts';
 import type { LiteKeyStore } from './lite-key-store.ts';
 
@@ -74,12 +74,21 @@ export function graduationOwnerSigner(
   return async (fields) => (await signWithRoot(popup, fields, relay, identity.ownerPublicKey)).tx;
 }
 
-/** The lite account's `link` to `account` created with `keys`, as `linkOp(name, account, keys)` builds it. */
-const linkFields = (name: string, account: string, keys: LinkKeys, relay: GraduationRelay): L2SignedFields => {
+/**
+ * The lite account's `link` to `account` created with `keys`, as `linkOp(name, account, keys)` builds
+ * it, expiring 10 minutes after the head block time `reads` name (`chainL2Expiration`), not the local clock.
+ */
+async function linkFields(
+  name: string,
+  account: string,
+  keys: LinkKeys,
+  relay: GraduationRelay,
+  reads?: L1Reads
+): Promise<L2SignedFields> {
   const { owner, active, posting, memo } = keys;
   const op = { method: LINK_METHOD, args: { name, account, keys: { owner, active, posting, memo } } };
-  return l2SignedFields(relay.accountApp, [op], l2Expiration());
-};
+  return l2SignedFields(relay.accountApp, [op], await chainL2Expiration(reads));
+}
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -154,6 +163,8 @@ export type GraduationParams = {
   /** Called once the chain shows the account with the signed keys, before the link is confirmed: the caller records it. */
   onCreated: (account: string, keys: LinkKeys) => void;
   gateway?: GraduationGateway;
+  /** Where the head block time the link's expiration counts from is read: the browser's API nodes unless given. */
+  l1Reads?: L1Reads;
   wait?: typeof sleep;
 };
 
@@ -177,12 +188,13 @@ export async function graduateLiteAccount({
   onStep,
   onCreated,
   gateway = liteGraduationGateway,
+  l1Reads,
   wait = sleep
 }: GraduationParams): Promise<GraduationOutcome> {
   refuseForeignGateway(relay);
   onStep('keys');
   const keys = graduationKeys(await readKeys());
-  const tx = await signOwner(linkFields(identity.name, account, keys, relay));
+  const tx = await signOwner(await linkFields(identity.name, account, keys, relay, l1Reads));
   onStep('creating');
   const created = await gateway.graduate({ tx });
   if (created.account !== account || (created.keys && !sameKeys(created.keys, keys))) {
@@ -197,7 +209,7 @@ export async function graduateLiteAccount({
 
 export type RetryLinkParams = Pick<
   GraduationParams,
-  'identity' | 'account' | 'readKeys' | 'signOwner' | 'relay' | 'onCreated' | 'gateway' | 'wait'
+  'identity' | 'account' | 'readKeys' | 'signOwner' | 'relay' | 'onCreated' | 'gateway' | 'l1Reads' | 'wait'
 > & {
   /** Called once the link is signed (the signer is no longer needed). */
   onSigned?: () => void;
@@ -218,11 +230,12 @@ export async function retryLiteLink({
   onCreated,
   onSigned,
   gateway = liteGraduationGateway,
+  l1Reads,
   wait = sleep
 }: RetryLinkParams): Promise<boolean> {
   refuseForeignGateway(relay);
   const keys = graduationKeys(await readKeys());
-  const tx = await signOwner(linkFields(identity.name, account, keys, relay));
+  const tx = await signOwner(await linkFields(identity.name, account, keys, relay, l1Reads));
   onSigned?.();
   await verifyAccountKeys(gateway, account, keys, wait);
   onCreated(account, keys);

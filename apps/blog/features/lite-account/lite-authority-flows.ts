@@ -2,7 +2,6 @@ import {
   addDevice,
   enrollRoot,
   generateKeyPair,
-  l2Expiration,
   relayL2,
   removeDevice,
   renewDevice,
@@ -18,7 +17,6 @@ import {
 import {
   DEVICE_LIFETIME_DAYS,
   chainTimeAfterDays,
-  chainTimeMs,
   identityKeys,
   isKeyMember,
   passkeyRoot,
@@ -32,7 +30,7 @@ import { liteGatewayEndpoint } from './lite-endpoints';
 import { liteKeyStoreKind, securedIdentity, signedInIdentity, type StoredLiteIdentity } from './lite-identity-record';
 import { openLiteKeyStore } from './open-lite-key-store';
 import { authenticatorMeta } from './lite-passkey-label';
-import { chainHeadTime, confirmIncludedOnL1, nodeL1Reads, type L1Reads } from './lite-l1-inclusion';
+import { chainL2Expiration, confirmIncludedOnL1, nodeL1Reads, type L1Reads } from './lite-l1-inclusion';
 import { SIGNER_ROLES, SignerError, type SignerAuthenticator, type SignerPopup } from '@smart-signer/lib/passkey/signer-client';
 
 // The passkey flows of a lite account: each edits one role with `lite_account.update_authority`,
@@ -64,12 +62,14 @@ export function refuseForeignGateway(relay: AuthorityRelay): void {
     throw new LiteAuthorityError('gateway_mismatch', `the gateway names app ${relay.gateway.accountApp}, not ${relay.accountApp}`);
 }
 
-const txOptions = (relay: AuthorityRelay) => ({ app: relay.accountApp, expiration: l2Expiration() });
-
-/** `txOptions` with the expiration counted from the head block time `reads` give, not the local clock. */
-const chainTxOptions = async (relay: AuthorityRelay, reads: L1Reads) => ({
+/**
+ * An edit's app and expiration, counted from the head block time `reads` give (`chainL2Expiration`),
+ * not the local clock. Read before the authority read is vouched for, so that no await comes between
+ * the vouch and the build signed over it.
+ */
+const chainTxOptions = async (relay: AuthorityRelay, reads?: L1Reads) => ({
   app: relay.accountApp,
-  expiration: l2Expiration(undefined, chainTimeMs(await chainHeadTime(reads)))
+  expiration: await chainL2Expiration(reads)
 });
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -255,7 +255,7 @@ export type SecureParams = {
  * chain is skipped, so a retry resumes. The enrolment is relayed every time, whatever the read says,
  * and must show up on L1 through `l1Reads` (`confirmIncludedOnL1`, under the pinned app id);
  * otherwise this rejects and the owner key stays. Both edits expire 10 minutes after the head block
- * time `l1Reads` give, not the local clock's: lite_account records an edit whose expiration is more
+ * time `l1Reads` give, read once before the first authority read, not the local clock's: lite_account records an edit whose expiration is more
  * than an hour past its block time `expired`. Once it has, the gateway's read is waited for but
  * not required: lite_account applies the edit so included, a lagging read changes nothing. A
  * gateway naming another chain or app than the pinned ones is refused first
@@ -287,6 +287,7 @@ export async function secureLiteAccount({
   const signer = recordSigner ? root.signer : undefined;
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
   const vouched = identityKeys(identity, rootKey);
+  const options = await chainTxOptions(relay, reads);
   let current = vouchedView(await fetchLiteAuthority(name), vouched, approvedDevices);
   const resumed = postingMember(current, postingPublicKey);
 
@@ -299,7 +300,7 @@ export async function secureLiteAccount({
       deviceKey: postingPublicKey,
       expires,
       meta: deviceMeta(label, signer),
-      ...(await chainTxOptions(relay, reads))
+      ...options
     });
     const added = await relayAndWait(name, await keys.sign('owner', fields), (view) =>
       isDeviceMember(postingMember(view, postingPublicKey))
@@ -312,7 +313,7 @@ export async function secureLiteAccount({
     name,
     current,
     rootKey: { key: rootKey, signer: root.signer, ...(passkeyLabel ? { label: passkeyLabel } : {}) },
-    ...(await chainTxOptions(relay, reads))
+    ...options
   });
   const tx = await keys.sign('owner', recordSigner ? withAuthenticatorMeta(enrolled, root) : withoutSignerMeta(enrolled));
   const { trx_id: trxId } = await relayL2(liteGatewayEndpoint(), tx);
@@ -339,6 +340,8 @@ export type SignInParams = {
   /** The account's devices the user saw and approved keeping, with the expiry they were shown. */
   approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
+  /** Where the head block time the edit's expiration counts from is read: the browser's API nodes unless given. */
+  l1Reads?: L1Reads;
   nowMs?: number;
 };
 
@@ -356,11 +359,13 @@ export async function signInOnDevice({
   label,
   approvedDevices,
   relay,
+  l1Reads,
   nowMs = Date.now()
 }: SignInParams): Promise<{ identity: StoredLiteIdentity; authenticator?: SignerAuthenticator }> {
   refuseForeignGateway(relay);
   const root = passkeyRoot(current);
   if (!root) throw new LiteAuthorityError('not_secured', `${name} has no passkey root`);
+  const options = await chainTxOptions(relay, l1Reads);
   vouchedView(current, { owner: [root.key] }, approvedDevices);
   const posting = generateKeyPair();
   const deviceExpires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
@@ -370,7 +375,7 @@ export async function signInOnDevice({
     deviceKey: posting.publicKey,
     expires: deviceExpires,
     meta: deviceMeta(label, popup.origin),
-    ...txOptions(relay)
+    ...options
   });
   const { tx, authenticator } = await signWithRoot(popup, fields, relay, root.key);
   await relayAndWait(name, tx, (view) => !!postingMember(view, posting.publicKey));
@@ -386,13 +391,18 @@ export async function signInOnDevice({
   return { identity, ...(authenticator ? { authenticator } : {}) };
 }
 
-/** Signs this browser out of its secured lite account: its posting key removes itself. Resolves once it is gone (or already was). */
-export async function signOutDevice(identity: StoredLiteIdentity, relay: AuthorityRelay): Promise<void> {
+/**
+ * Signs this browser out of its secured lite account: its posting key removes itself, the edit's
+ * expiration counted from the head block time `l1Reads` (the browser's API nodes unless given) name.
+ * Resolves once it is gone (or already was).
+ */
+export async function signOutDevice(identity: StoredLiteIdentity, relay: AuthorityRelay, l1Reads?: L1Reads): Promise<void> {
   refuseForeignGateway(relay);
   const { name, postingPublicKey } = identity;
+  const options = await chainTxOptions(relay, l1Reads);
   const current = await fetchLiteAuthority(name);
   if (!postingMember(current, postingPublicKey)) return;
-  const fields = removeDevice({ name, current, deviceKey: postingPublicKey, ...txOptions(relay) });
+  const fields = removeDevice({ name, current, deviceKey: postingPublicKey, ...options });
   const keys = await openLiteKeyStore(identity, relay.chainId);
   await relayAndWait(name, await keys.sign('posting', fields), (view) => !postingMember(view, postingPublicKey));
 }
@@ -404,6 +414,8 @@ export type RootEditParams = {
   /** The other devices the edit keeps, which the user saw and approved, with the expiry they were shown. */
   approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
+  /** Where the head block time the edit's expiration counts from is read: the browser's API nodes unless given. */
+  l1Reads?: L1Reads;
   nowMs?: number;
 };
 
@@ -433,11 +445,13 @@ export async function removeDeviceWithRoot({
   deviceKey,
   popup,
   approvedDevices,
-  relay
+  relay,
+  l1Reads
 }: RootEditParams): Promise<void> {
   refuseForeignGateway(relay);
+  const options = await chainTxOptions(relay, l1Reads);
   const { current, rootKey } = await rootEditView(identity, approvedDevices, deviceKey);
-  const fields = removeDevice({ name: identity.name, current, deviceKey, ...txOptions(relay) });
+  const fields = removeDevice({ name: identity.name, current, deviceKey, ...options });
   const { tx } = await signWithRoot(popup, fields, relay, rootKey);
   await relayAndWait(identity.name, tx, (view) => !postingMember(view, deviceKey));
 }
@@ -460,13 +474,15 @@ export async function renewDeviceWithRoot({
   popup,
   approvedDevices,
   relay,
+  l1Reads,
   onRelaying,
   nowMs = Date.now()
 }: RenewParams): Promise<string> {
   refuseForeignGateway(relay);
+  const options = await chainTxOptions(relay, l1Reads);
   const { current, rootKey } = await rootEditView(identity, approvedDevices);
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
-  const fields = renewDevice({ name: identity.name, current, deviceKey, expires, ...txOptions(relay) });
+  const fields = renewDevice({ name: identity.name, current, deviceKey, expires, ...options });
   const { tx } = await signWithRoot(popup, fields, relay, rootKey);
   onRelaying(expires);
   await relayAndWait(identity.name, tx, (view) => postingMember(view, deviceKey)?.expires === expires);

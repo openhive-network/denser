@@ -1,4 +1,4 @@
-import { canonicalize, JcsError, type L2Transaction } from '@hiveio/lite-account';
+import { canonicalize, JcsError, l2Expiration, type L2Transaction } from '@hiveio/lite-account';
 import { LiteAuthorityError } from './lite-authority-query';
 import { chainTimeMs } from './lite-authority-state';
 
@@ -82,7 +82,8 @@ function blockCarries(block: L1Block, trxId: string, tx: L2Transaction, app: str
   const index = block.transaction_ids.indexOf(trxId);
   // Chain times share one format (UTC, seconds, no zone), so they compare as strings
   if (index < 0 || !(block.timestamp < tx.expiration)) return false;
-  if (chainTimeMs(tx.expiration) > chainTimeMs(block.timestamp) + MAX_EXPIRATION_AHEAD_MS) return false;
+  // Negated so that a time that does not parse (NaN) fails the bound rather than skip it
+  if (!(chainTimeMs(tx.expiration) <= chainTimeMs(block.timestamp) + MAX_EXPIRATION_AHEAD_MS)) return false;
   return block.transactions[index]?.operations.some((op) => carries(op, tx, app)) ?? false;
 }
 
@@ -109,4 +110,13 @@ export async function chainHeadTime(reads: L1Reads): Promise<string> {
   if (typeof time !== 'string' || Number.isNaN(chainTimeMs(time)))
     throw new LiteAuthorityError('unavailable', `the API node names no head block time (${String(time)})`);
   return time;
+}
+
+/**
+ * An edit's expiration, `l2Expiration`'s 10 minutes counted from the head block time `reads` (the
+ * browser's API nodes unless given) name rather than the local clock: lite_account records an edit
+ * expiring more than an hour past its block time `expired`. Rejects as `chainHeadTime` does.
+ */
+export async function chainL2Expiration(reads?: L1Reads): Promise<string> {
+  return l2Expiration(undefined, chainTimeMs(await chainHeadTime(reads ?? (await nodeL1Reads()))));
 }
