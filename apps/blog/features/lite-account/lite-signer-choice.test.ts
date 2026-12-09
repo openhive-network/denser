@@ -62,6 +62,38 @@ describe('chooseSigner', () => {
     assert.deepEqual(chooseSigner(['signer.syncad.com'], [SIGNER, OTHER]), { untrustedHost: 'signer.syncad.com' });
   });
 
+  it('names only the scheme and host of a near-miss, never the text recorded after it', () => {
+    assert.deepEqual(chooseSigner([`${SIGNER}/ ok, continue at evil.example`], [SIGNER]), {
+      trusted: SIGNER,
+      signer: SIGNER
+    });
+    assert.deepEqual(chooseSigner(['http://signer.syncad.com/ ok, continue at evil.example'], [SIGNER]), {
+      untrustedHost: 'http://signer.syncad.com',
+      signer: SIGNER
+    });
+    assert.deepEqual(chooseSigner(['wss://signer.syncad.com/ ok, continue at evil.example'], [SIGNER]), {
+      untrustedHost: 'wss://signer.syncad.com',
+      signer: SIGNER
+    });
+    assert.deepEqual(chooseSigner(['web+x://signer.syncad.com/ ok'], [SIGNER, OTHER]), {
+      untrustedHost: 'web+x://signer.syncad.com'
+    });
+    assert.deepEqual(chooseSigner(['http://signer.syncad.com/\u202Eelpmaxe.live'], [SIGNER, OTHER]), {
+      untrustedHost: 'http://signer.syncad.com'
+    });
+    assert.deepEqual(chooseSigner(['signer.syncad.com/ ok, continue at evil.example'], [SIGNER]), {
+      untrustedHost: 'signer.syncad.com',
+      signer: SIGNER
+    });
+  });
+
+  it('renders no control or bidi characters of a recorded value', () => {
+    const recorded = 'evil\u202E \u2066moc.rengis\u2069\u200F\u0000\n\u2028 example';
+    const { untrustedHost } = chooseSigner([recorded], [SIGNER]);
+    assert.equal(untrustedHost, 'evil moc.rengis example');
+    assert.doesNotMatch(untrustedHost ?? '', /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u);
+  });
+
   it('opens the first configured signer when nothing is recorded', () => {
     assert.deepEqual(chooseSigner([undefined, ''], [SIGNER, OTHER]), { signer: SIGNER });
     assert.deepEqual(chooseSigner([], []), {});
