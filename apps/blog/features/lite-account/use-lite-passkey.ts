@@ -18,10 +18,10 @@ import { pinnedLiteRelay } from './lite-relay-pins';
 // (`use-passkey-flow`) comes with the dialogs, the flows (`lite-authority-flows`) on the click.
 
 /**
- * Whether the deployment configures a passkey signer and pins the lite chain, and its gateway
- * relays lite authority edits; when all hold, the relay the flows sign through (`pinnedLiteRelay`:
- * the pinned chain and app, which the flows refuse a gateway naming others than). Otherwise no
- * passkey UI is shown.
+ * Whether the deployment configures a passkey signer, its gateway relays lite authority edits and
+ * `pinnedLiteRelay` gives a relay (none while an optional lite chain check names another chain than
+ * the site's); when all hold, that relay: the site's chain and the pinned app, which the flows refuse
+ * a gateway naming others than. Otherwise no passkey UI is shown.
  */
 export function useLitePasskeyAccess(): { available: boolean; relay: AuthorityRelay | null } {
   const { data } = useQuery(liteRelayInfoQuery);

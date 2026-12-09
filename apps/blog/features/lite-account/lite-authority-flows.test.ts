@@ -1,4 +1,4 @@
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -170,6 +170,9 @@ const customJsonBlock = (
   ]
 });
 
+/** L1 reads naming the head block at HEAD_TIME, on which no block carries anything a flow relays. */
+const headReads = () => l1Reads(() => customJsonBlock('trx-none', PINS.accountApp, {}));
+
 /** A signer popup recording what it was asked to sign, then cancelled by the user. */
 function signerPopup() {
   const signed: unknown[] = [];
@@ -269,6 +272,14 @@ describe('confirmIncludedOnL1', () => {
     const hourBefore = l1Reads((trxId) => customJsonBlock(trxId, PINS.accountApp, pinned, '2026-12-08T11:30:00'));
     await confirmIncludedOnL1(hourBefore, 'trx-1', pinned, PINS.accountApp);
   });
+
+  it('refuses an edit in a block whose time does not parse, rather than skip the hour\'s bound', async () => {
+    const pinned = tx(PINS.accountApp);
+    for (const timestamp of ['', '2026-12-08T11:00:00Z']) {
+      const unparseable = l1Reads((trxId) => customJsonBlock(trxId, PINS.accountApp, pinned, timestamp));
+      await assert.rejects(confirmIncludedOnL1(unparseable, 'trx-1', pinned, PINS.accountApp), notApplied);
+    }
+  });
 });
 
 describe('renewDeviceWithRoot', () => {
@@ -288,6 +299,7 @@ describe('renewDeviceWithRoot', () => {
       approvedDevices,
       relay: RELAY,
       onRelaying: (expires) => pending.push(expires),
+      l1Reads: headReads(),
       nowMs: NOW
     });
     return { outcome, signed, pending };
@@ -388,7 +400,8 @@ describe('removeDeviceWithRoot', () => {
   it('needs no approval of the device it removes, only of those it keeps', async () => {
     forgedGateway(view([ROOT], [HERE, OTHER]));
     const removing = signerPopup();
-    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup: removing.popup, relay: RELAY });
+    const params = { identity: secured, deviceKey: OTHER_KEY, popup: removing.popup, relay: RELAY, l1Reads: headReads() };
+    const outcome = removeDeviceWithRoot(params);
     await assert.rejects(outcome, cancelled);
     assert.equal(removing.signed.length, 1);
   });
@@ -396,7 +409,14 @@ describe('removeDeviceWithRoot', () => {
   const remove = (answer: LiteAuthorityView, approvedDevices?: ApprovedDevice[]) => {
     const relayed = forgedGateway(answer);
     const { popup, signed } = signerPopup();
-    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: INTRUDER_KEY, popup, approvedDevices, relay: RELAY });
+    const outcome = removeDeviceWithRoot({
+      identity: secured,
+      deviceKey: INTRUDER_KEY,
+      popup,
+      approvedDevices,
+      relay: RELAY,
+      l1Reads: headReads()
+    });
     return { outcome, signed, relayed };
   };
   const REMOVED = key(INTRUDER_KEY, { meta: { kind: 'device' } });
@@ -425,7 +445,7 @@ describe('removeDeviceWithRoot', () => {
     forged.roles.posting.members = JSON.parse('[null]');
     const relayed = forgedGateway(forged);
     const { popup, signed } = signerPopup();
-    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY, l1Reads: headReads() });
     await assert.rejects(outcome, (error) => error instanceof LiteAuthorityError && error.code === 'unavailable');
     assert.deepEqual(signed, []);
     assert.deepEqual(relayed, []);
@@ -434,7 +454,7 @@ describe('removeDeviceWithRoot', () => {
   it('refuses an unknown owner key', async () => {
     forgedGateway(view([ROOT, key(INTRUDER_KEY)], [HERE, OTHER]));
     const { popup, signed } = signerPopup();
-    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY, l1Reads: headReads() });
     await assert.rejects(outcome, refusedNaming(INTRUDER_KEY));
     assert.deepEqual(signed, []);
   });
@@ -443,7 +463,7 @@ describe('removeDeviceWithRoot', () => {
     const unknown = key(OTHER_KEY, { meta: { kind: 'device', label: 'Unknown device' } });
     const relayed = forgedGateway(view([ROOT], [HERE, unknown, keyedAttacker(OTHER_KEY)]));
     const { popup, signed } = signerPopup();
-    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY, l1Reads: headReads() });
     await assert.rejects(outcome, refusedNaming('attacker'));
     assert.deepEqual(signed, []);
     assert.deepEqual(relayed, []);
@@ -452,7 +472,7 @@ describe('removeDeviceWithRoot', () => {
   it('refuses a key member of another type holding the removed key', async () => {
     forgedGateway(view([ROOT], [HERE, key(OTHER_KEY, { type: 'ed25519', meta: { kind: 'device' } })]));
     const { popup, signed } = signerPopup();
-    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY, l1Reads: headReads() });
     await assert.rejects(outcome, refusedNaming(OTHER_KEY));
     assert.deepEqual(signed, []);
   });
@@ -461,7 +481,16 @@ describe('removeDeviceWithRoot', () => {
 describe('signInOnDevice', () => {
   const signIn = (current: LiteAuthorityView, approvedDevices?: ApprovedDevice[]) => {
     const { popup, signed } = signerPopup();
-    const outcome = signInOnDevice({ name: NAME, current, popup, label: 'Test', approvedDevices, relay: RELAY, nowMs: NOW });
+    const outcome = signInOnDevice({
+      name: NAME,
+      current,
+      popup,
+      label: 'Test',
+      approvedDevices,
+      relay: RELAY,
+      l1Reads: headReads(),
+      nowMs: NOW
+    });
     return { outcome, signed };
   };
 
@@ -659,5 +688,44 @@ describe('secureLiteAccount', () => {
     assert.equal(stored.secured, true);
     assert.equal(stored.ownerPublicKey, ROOT_KEY);
     assert.equal(stored.ownerWif, undefined);
+  });
+});
+
+describe('with the local clock an hour ahead of the chain head', () => {
+  /** What lite_account accepts for an edit in a block at HEAD_TIME: 10 minutes after it. */
+  const IN_WINDOW = '2026-12-08T12:10:00';
+  const askedExpiration = (signed: unknown[]) =>
+    (signed[0] as { params: { transaction: L2Transaction } }).params.transaction.expiration;
+
+  afterEach(() => mock.timers.reset());
+  const shiftClock = () => mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEAD_TIME}Z`) + 60 * 60 * 1000 });
+
+  it('has the root sign the sign-in, renewal and removal expiring 10 minutes after the head block time', async () => {
+    shiftClock();
+    const signIn = signerPopup();
+    const current = view([ROOT], [OTHER]);
+    const approvedDevices = [APPROVED_OTHER];
+    const relay = RELAY;
+    await assert.rejects(
+      signInOnDevice({ name: NAME, current, popup: signIn.popup, label: 'Test', approvedDevices, relay, l1Reads: headReads() }),
+      cancelled
+    );
+    forgedGateway(view([ROOT], [HERE, OTHER]));
+    const renewing = signerPopup();
+    const rootEdit = { identity: secured, approvedDevices, relay, l1Reads: headReads() };
+    await assert.rejects(
+      renewDeviceWithRoot({ ...rootEdit, deviceKey: secured.postingPublicKey, popup: renewing.popup, onRelaying: () => {} }),
+      cancelled
+    );
+    const removing = signerPopup();
+    await assert.rejects(removeDeviceWithRoot({ ...rootEdit, deviceKey: OTHER_KEY, popup: removing.popup }), cancelled);
+    assert.deepEqual([signIn, renewing, removing].map(({ signed }) => askedExpiration(signed)), [IN_WINDOW, IN_WINDOW, IN_WINDOW]);
+  });
+
+  it('relays the sign-out expiring 10 minutes after the head block time', async () => {
+    shiftClock();
+    const relayed = forgedGateway(view([ROOT], [HERE]));
+    await assert.rejects(signOutDevice(secured, RELAY, headReads()));
+    assert.deepEqual(relayed.map((tx) => tx.expiration), [IN_WINDOW]);
   });
 });

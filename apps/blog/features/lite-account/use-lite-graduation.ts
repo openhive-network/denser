@@ -16,8 +16,8 @@ const ownerCanSign = (identity: StoredLiteIdentity): boolean =>
   identity.secured || heldKeyRoles(identity).includes('owner');
 
 /**
- * Whether `identity` may graduate here: the deployment pins the lite chain (`pinnedLiteRelay`, the
- * relay the link is signed through), its gateway graduates (`relaysLink`) and the identity is registered and its owner can sign the link (a passkey signer gives the new account
+ * Whether `identity` may graduate here: `pinnedLiteRelay` gives the relay the link is signed through
+ * (the site's chain and the pinned app), its gateway graduates (`relaysLink`) and the identity is registered and its owner can sign the link (a passkey signer gives the new account
  * its keys either way). `ownerSignedLink`: the gateway takes the owner-signed link carrying the
  * keys (`/info.features.graduate_v2`); an older one is offered, but graduating says it is off.
  */

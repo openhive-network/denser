@@ -1,4 +1,4 @@
-import { afterEach, describe, it } from 'node:test';
+import { afterEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -111,6 +111,15 @@ function fakeGateway({
 
 const noWait = async () => undefined;
 
+/** The head block time the API nodes name, whatever the local clock says. */
+const HEAD_TIME = '2026-12-08T12:00:00';
+/** L1 reads naming only the head block time (the graduation looks up nothing else on L1). */
+const headReads = {
+  getDynamicGlobalProperties: async () => ({ time: HEAD_TIME }),
+  findTransaction: () => Promise.reject(new Error('unexpected find_transaction')),
+  getBlock: () => Promise.reject(new Error('unexpected get_block'))
+};
+
 /** A signer popup whose passkey root signs with `root`'s key, recording what it was asked. */
 function rootPopup() {
   const asked: { method: string; params: unknown }[] = [];
@@ -144,6 +153,7 @@ function run(
     onStep: (step) => steps.push(step),
     onCreated: (account) => created.push(account),
     gateway,
+    l1Reads: headReads,
     wait: noWait
   });
   return { outcome, steps, created };
@@ -293,22 +303,23 @@ describe('a gateway naming another chain or lite_account app than the pinned one
   });
 });
 
-describe('retryLiteLink', () => {
-  const retry = (gateway: ReturnType<typeof fakeGateway>['gateway'], signOwner = keyOwner()) => {
-    const created: string[] = [];
-    const outcome = retryLiteLink({
-      identity,
-      account: ACCOUNT,
-      readKeys: async () => signerKeys(),
-      signOwner,
-      relay: RELAY,
-      onCreated: (account) => created.push(account),
-      gateway,
-      wait: noWait
-    });
-    return { outcome, created };
-  };
+const retry = (gateway: ReturnType<typeof fakeGateway>['gateway'], signOwner = keyOwner()) => {
+  const created: string[] = [];
+  const outcome = retryLiteLink({
+    identity,
+    account: ACCOUNT,
+    readKeys: async () => signerKeys(),
+    signOwner,
+    relay: RELAY,
+    onCreated: (account) => created.push(account),
+    gateway,
+    l1Reads: headReads,
+    wait: noWait
+  });
+  return { outcome, created };
+};
 
+describe('retryLiteLink', () => {
   it('relays a freshly owner-signed link with the keys through /l2 once the account shows them, and waits for it', async () => {
     const fake = fakeGateway({ linkedAfter: 1 });
     const { outcome, created } = retry(fake.gateway);
@@ -331,6 +342,19 @@ describe('retryLiteLink', () => {
   it('resolves false when the relayed link does not show up', async () => {
     const fake = fakeGateway({ linkedAfter: Infinity });
     assert.equal(await retry(fake.gateway).outcome, false);
+  });
+});
+
+describe('with the local clock an hour ahead of the chain head', () => {
+  afterEach(() => mock.timers.reset());
+
+  it('signs the graduation\'s link and the retried one expiring 10 minutes after the head block time', async () => {
+    mock.timers.enable({ apis: ['Date'], now: Date.parse(`${HEAD_TIME}Z`) + 60 * 60 * 1000 });
+    const fake = fakeGateway();
+    await run(fake.gateway).outcome;
+    await retry(fake.gateway).outcome;
+    const signed = [fake.graduated[0].tx, ...fake.relayed];
+    assert.deepEqual(signed.map((tx) => tx.expiration), ['2026-12-08T12:10:00', '2026-12-08T12:10:00']);
   });
 });
 
