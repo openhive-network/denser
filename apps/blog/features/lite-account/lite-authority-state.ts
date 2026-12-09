@@ -44,7 +44,7 @@ export const expiresSoon = (expires: string | null | undefined, nowMs: number): 
 
 const KEY_TYPE = 'secp256k1';
 /** A well-formed key member: no `account`, a `secp256k1` type and a string `value` (the read is untrusted). */
-const isKeyMember = (member: AuthorityMemberView): member is AuthorityKeyMemberView =>
+export const isKeyMember = (member: AuthorityMemberView): member is AuthorityKeyMemberView =>
   !('account' in member) && member.type === KEY_TYPE && typeof member.value === 'string';
 /** The key members (not account members) of `view`'s `role`. */
 export const keyMembers = (view: LiteAuthorityView, role: string): AuthorityKeyMemberView[] =>
@@ -163,10 +163,13 @@ export type VouchResult = { ok: true; devices: UnvouchedDevice[] } | { ok: false
 
 const MALFORMED_MEMBER = '<malformed member>';
 
-/** How a refusal names `member`: its key or account, whatever the gateway put there. */
+/**
+ * How a refusal names `member`: its account or key, whatever the gateway put there; the account
+ * first, as a member carrying one is restated as an account member.
+ */
 function memberName(member: AuthorityMemberView): string {
   const fields: Record<string, unknown> = { ...member };
-  return String(fields.value ?? fields.account ?? MALFORMED_MEMBER);
+  return String(fields.account ?? fields.value ?? MALFORMED_MEMBER);
 }
 
 /** What `view` holds beyond what this browser vouches for (`vouched`), as `VouchResult` says. */

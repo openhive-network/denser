@@ -64,6 +64,9 @@ const ROOT = key(ROOT_KEY, { meta: { kind: 'passkey', signer: SIGNER } });
 const HERE = key(unsecured.postingPublicKey, { expires: '2026-12-10T00:00:00', meta: { kind: 'device' } });
 const OTHER = key(OTHER_KEY, { expires: '2027-01-10T00:00:00', meta: { kind: 'device', label: 'Firefox · Android' } });
 const ATTACKER = { account: 'attacker', weight: 1, effective_until: null, active: true };
+/** A member carrying both an account and a key: the package restates it as the account member. */
+const keyedAttacker = (value: string): AuthorityMemberView =>
+  JSON.parse(JSON.stringify({ ...key(value), account: 'attacker' }));
 
 const view = (owner: AuthorityMemberView[], posting: AuthorityMemberView[], threshold = 1): LiteAuthorityView => ({
   ok: true,
@@ -172,6 +175,14 @@ describe('renewDeviceWithRoot', () => {
     await assert.rejects(outcome, refusedNaming('<malformed member>'));
     assert.deepEqual(signed, []);
   });
+
+  it('refuses a posting member carrying both the renewed key and an account', async () => {
+    const relayed = forgedGateway(view([ROOT], [HERE, keyedAttacker(secured.postingPublicKey)]));
+    const { outcome, signed } = renew();
+    await assert.rejects(outcome, refusedNaming('attacker'));
+    assert.deepEqual(signed, []);
+    assert.deepEqual(relayed, []);
+  });
 });
 
 describe('removeDeviceWithRoot', () => {
@@ -201,6 +212,24 @@ describe('removeDeviceWithRoot', () => {
     await assert.rejects(outcome, refusedNaming(INTRUDER_KEY));
     assert.deepEqual(signed, []);
   });
+
+  it('refuses a member carrying both the removed key and an account, rather than strip it with the device', async () => {
+    const unknown = key(OTHER_KEY, { meta: { kind: 'device', label: 'Unknown device' } });
+    const relayed = forgedGateway(view([ROOT], [HERE, unknown, keyedAttacker(OTHER_KEY)]));
+    const { popup, signed } = signerPopup();
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    await assert.rejects(outcome, refusedNaming('attacker'));
+    assert.deepEqual(signed, []);
+    assert.deepEqual(relayed, []);
+  });
+
+  it('refuses a key member of another type holding the removed key', async () => {
+    forgedGateway(view([ROOT], [HERE, key(OTHER_KEY, { type: 'ed25519', meta: { kind: 'device' } })]));
+    const { popup, signed } = signerPopup();
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup, relay: RELAY });
+    await assert.rejects(outcome, refusedNaming(OTHER_KEY));
+    assert.deepEqual(signed, []);
+  });
 });
 
 describe('signInOnDevice', () => {
@@ -221,6 +250,12 @@ describe('signInOnDevice', () => {
     forged.roles.owner.members = JSON.parse(JSON.stringify([ROOT, key(INTRUDER_KEY, { type: 'ed25519' }), ATTACKER]));
     const { outcome, signed } = signIn(forged, [OTHER_KEY]);
     await assert.rejects(outcome, refusedNaming(INTRUDER_KEY));
+    assert.deepEqual(signed, []);
+  });
+
+  it('refuses an approved device key that also carries an account', async () => {
+    const { outcome, signed } = signIn(view([ROOT], [OTHER, keyedAttacker(OTHER_KEY)]), [OTHER_KEY]);
+    await assert.rejects(outcome, refusedNaming('attacker'));
     assert.deepEqual(signed, []);
   });
 
@@ -255,6 +290,13 @@ describe('secureLiteAccount', () => {
     forged.roles.owner.members = JSON.parse(JSON.stringify([{ ...key(INTRUDER_KEY), value: null }, ATTACKER]));
     const relayed = forgedGateway(forged);
     await assert.rejects(secure(), refusedNaming('<malformed member>'));
+    assert.deepEqual(relayed, []);
+  });
+
+  it('refuses this browser\'s posting key carrying an account before the device edit strips it', async () => {
+    const forged = view([key(unsecured.ownerPublicKey)], [unsecuredPosting, keyedAttacker(unsecured.postingPublicKey)]);
+    const relayed = forgedGateway(forged);
+    await assert.rejects(secure(), refusedNaming('attacker'));
     assert.deepEqual(relayed, []);
   });
 
