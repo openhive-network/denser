@@ -317,6 +317,8 @@ recorded host) and opens the only configured signer, or, with several, shows the
 selected (`lite-signer-fallback.tsx`). The sign-in dialog's "Your passkey is kept by" line names only a
 trusted origin. Once the user signs with the configured signer, the stored identity records it in
 place of the untrusted one (`withPasskeySigner`). The recorded `meta.signer` itself is left as it is.
+A device signed in on another browser records in its own `meta.signer` the origin it signed with, never
+the root's recorded one.
 
 **Authority.** `GET /api/lite-gateway/names/<name>/authority` (allow-listed) relays the gateway's read of
 the account's roles and members (`expires`, `meta { kind, signer, label, authenticator }`,
