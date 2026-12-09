@@ -223,7 +223,7 @@ const Methods: FC<MethodsProps> = ({
                 onClick={form.handleSubmit(() => onSubmit(LoginType.metamask))}
                 data-testid="metamask-extension-button"
               >
-                <Icons.metamask className="mr-4 h-8 w-8" />
+                <Icons.metamask className="me-4 h-8 w-8" />
                 {t('login_form.signin_with_metamask')}
               </Button>
               {renderMethodInfo('metamask', 'MetaMask')}
@@ -239,7 +239,7 @@ const Methods: FC<MethodsProps> = ({
                 onClick={form.handleSubmit(() => onSubmit(LoginType.google))}
                 data-testid="google-button"
               >
-                <Icons.google className="mr-4 h-8 w-8" />
+                <Icons.google className="me-4 h-8 w-8" />
                 {t('login_form.signin_with_google')}
               </Button>
               {renderMethodInfo('google', t('login_form.signin_with_google'))}
@@ -256,7 +256,7 @@ const Methods: FC<MethodsProps> = ({
                 onClick={form.handleSubmit(() => onSubmit(LoginType.keychain))}
                 data-testid="hive-keychain-extension-button"
               >
-                <Icons.hivekeychain className="mr-4 h-8 w-8" />
+                <Icons.hivekeychain className="me-4 h-8 w-8" />
                 {t('login_form.signin_with_keychain')}
               </Button>
               {renderMethodInfo('keychain', 'Hive Keychain')}
@@ -273,7 +273,7 @@ const Methods: FC<MethodsProps> = ({
                 onClick={form.handleSubmit(() => onSubmit(LoginType.peakvault))}
                 data-testid="peakvault-extension-button"
               >
-                <Icons.peakvault className="mr-4 h-8 w-8" />
+                <Icons.peakvault className="me-4 h-8 w-8" />
                 {t('login_form.signin_with_peakvault')}
               </Button>
               {renderMethodInfo('peakvault', 'PeakVault')}
@@ -291,7 +291,7 @@ const Methods: FC<MethodsProps> = ({
                 data-testid="sign-in-with-wif-button"
               >
                 <div className="flex flex-1 items-center">
-                  <Icons.keyRound className="mr-4 h-8 w-8" />
+                  <Icons.keyRound className="me-4 h-8 w-8" />
                   {t('login_form.signin_with_wif')}
                 </div>
               </Button>
@@ -309,7 +309,7 @@ const Methods: FC<MethodsProps> = ({
                     onClick={() => onSetStep(Steps.PASSKEY_LOGIN)}
                     data-testid="passkey-signer-button"
                   >
-                    <Icons.keyRound className="mr-4 h-8 w-8" />
+                    <Icons.keyRound className="me-4 h-8 w-8" />
                     {t('login_form.passkey.method')}
                   </Button>
                   {renderMethodInfo('passkey', t('login_form.passkey.method'))}
@@ -329,7 +329,7 @@ const Methods: FC<MethodsProps> = ({
                     onClick={form.handleSubmit(() => onSubmit(LoginType.hiveauth))}
                     data-testid="hive-auth-button"
                   >
-                    <Icons.hiveauth className="mr-4 h-8 w-8" />
+                    <Icons.hiveauth className="me-4 h-8 w-8" />
                     {t('login_form.signin_with_hiveauth')}
                   </Button>
                   {renderMethodInfo('hiveauth', 'HiveAuth')}
