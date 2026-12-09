@@ -14,6 +14,8 @@ export const useFollowListQuery = (
     initialData: serverData ?? undefined,
     initialDataUpdatedAt: serverData ? Date.now() : undefined,
     staleTime: StaleTime.MEDIUM,
-    enabled: Boolean(username)
+    enabled: Boolean(username),
+    // The read client fails over across API nodes itself; a failure shows the page's read error at once.
+    retry: false
   });
 };

@@ -20,8 +20,8 @@ test.use({ fixtureTestName: 'userLists' });
 const USER_WITH_ENTRIES = 'hive.blog';
 const USER_WITH_ENTRIES_BLACKLIST_COUNT = 8;
 const FOLLOW_LIST = 'bridge.get_follow_list';
-// React Query retries a failed read three times with backoff (1 s, 2 s, 4 s) before showing the error.
-const LIST_ERROR_TIMEOUT_MS = 30_000;
+// The read is not retried by React Query (its backoff retries alone took about 7 s): the error shows at once.
+const LIST_ERROR_TIMEOUT_MS = 5_000;
 
 /** Answers the browser's follow-list reads with entries that are not accounts while `failing()` holds. */
 const answerInvalidFollowList = async (page: Page, failing: () => boolean) => {
