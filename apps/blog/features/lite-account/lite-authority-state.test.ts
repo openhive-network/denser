@@ -223,6 +223,16 @@ describe('vouchAuthority', () => {
     assert.deepEqual(vouchAuthority(posting, vouched), { ok: false, member: 'attacker' });
   });
 
+  it('names this browser\'s posting key once its expiry differs from the stored one', () => {
+    const stored = identityKeys({ ownerPublicKey: 'STMroot', postingPublicKey: 'STMhere', deviceExpires: '2026-12-10T00:00:00' });
+    const storedExpiry = key('STMhere', { expires: '2026-12-10T00:00:00', meta: { kind: 'device' } });
+    assert.deepEqual(vouchAuthority(view([ROOT], [storedExpiry]), stored), { ok: true, devices: [] });
+    for (const expires of [null, '2027-12-10T00:00:00']) {
+      const changed = key('STMhere', { expires, meta: { kind: 'device' } });
+      assert.deepEqual(vouchAuthority(view([ROOT], [changed]), stored), { ok: false, member: 'STMhere' });
+    }
+  });
+
   it('names a posting key that is not a device', () => {
     assert.deepEqual(vouchAuthority(view([ROOT], [HERE, key('STMplain')]), vouched), { ok: false, member: 'STMplain' });
   });

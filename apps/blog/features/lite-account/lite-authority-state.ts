@@ -42,6 +42,10 @@ export const chainTimeAfterDays = (days: number, nowMs: number): string =>
 export const expiresSoon = (expires: string | null | undefined, nowMs: number): boolean =>
   !!expires && chainTimeMs(expires) - nowMs <= RENEW_WINDOW_DAYS * DAY_MS;
 
+/** Whether `expires` is a device expiry this browser could have set by `nowMs`: not null, at most `DEVICE_LIFETIME_DAYS` ahead. */
+export const withinDeviceLifetime = (expires: string | null, nowMs: number): expires is string =>
+  expires !== null && chainTimeMs(expires) <= nowMs + DEVICE_LIFETIME_DAYS * DAY_MS;
+
 const KEY_TYPE = 'secp256k1';
 /** A well-formed key member: no `account`, a `secp256k1` type and a string `value` (the read is untrusted). */
 export const isKeyMember = (member: AuthorityMemberView): member is AuthorityKeyMemberView =>
@@ -145,17 +149,21 @@ export const formatChainDate = (time: string, locale: string): string =>
 /**
  * The keys this browser can vouch for in an authority read: `owner`, the only owner members it
  * expects (its own owner key, the stored passkey root); `posting`, this browser's posting key, if it
- * has one yet.
+ * has one yet; `postingExpires`, the only `expires` that key may carry, once this browser stored one.
  */
-export type VouchedKeys = { owner: readonly string[]; posting?: string };
+export type VouchedKeys = { owner: readonly string[]; posting?: string; postingExpires?: string };
 
 /** A posting member of `kind: device` this browser did not add: another device, as its holder is asked to confirm it. */
 export type UnvouchedDevice = { key: string; label?: string; expires: string | null; active: boolean };
 
+/** Another device as the user approved keeping it: its key with the `expires` they were shown. */
+export type ApprovedDevice = Pick<UnvouchedDevice, 'key' | 'expires'>;
+
 /**
  * Whether an authority read holds only what this browser can vouch for. A refusal names the first
  * `member` (or a role's threshold) no edit may restate: an owner member not in `vouched.owner`, an
- * account member, a posting key that is neither this browser's nor `kind: device`, a weight or
+ * account member, this browser's posting key with an `expires` other than `vouched.postingExpires`,
+ * a posting key that is neither this browser's nor `kind: device`, a weight or
  * `weight_threshold` other than 1, or a member of any other shape. `devices` are the other devices'
  * posting keys, which exist legitimately but only their holder knows of.
  */
@@ -181,7 +189,11 @@ export function vouchAuthority(view: LiteAuthorityView, vouched: VouchedKeys): V
     if (threshold !== 1) return { ok: false, member: `${role} weight_threshold ${threshold}` };
     for (const member of members) {
       if (!isKeyMember(member) || member.weight !== 1) return { ok: false, member: memberName(member) };
-      if (role === 'owner' ? vouched.owner.includes(member.value) : member.value === vouched.posting) continue;
+      if (role === 'owner' && vouched.owner.includes(member.value)) continue;
+      if (role === 'posting' && member.value === vouched.posting) {
+        if (vouched.postingExpires === undefined || member.expires === vouched.postingExpires) continue;
+        return { ok: false, member: member.value };
+      }
       if (role === 'owner' || member.meta?.kind !== 'device') return { ok: false, member: member.value };
       const label = metaText(member, 'label');
       devices.push({ key: member.value, ...(label ? { label } : {}), expires: member.expires, active: member.active });
@@ -198,12 +210,13 @@ export const unvouchedDevices = (view: LiteAuthorityView, vouched: VouchedKeys):
 
 /**
  * What `identity` vouches for: its owner key (a secured identity's is the passkey root), `ownerKeys`
- * (the passkey being enrolled) and its posting key.
+ * (the passkey being enrolled), its posting key and the expiry it stored for that key.
  */
 export const identityKeys = (
-  identity: { ownerPublicKey: string; postingPublicKey: string },
+  identity: { ownerPublicKey: string; postingPublicKey: string; deviceExpires?: string },
   ...ownerKeys: string[]
 ): VouchedKeys => ({
   owner: [identity.ownerPublicKey, ...ownerKeys],
-  posting: identity.postingPublicKey
+  posting: identity.postingPublicKey,
+  ...(identity.deviceExpires ? { postingExpires: identity.deviceExpires } : {})
 });

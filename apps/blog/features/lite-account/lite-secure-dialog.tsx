@@ -78,7 +78,7 @@ function LiteSecureForm({ onDone, onUseSafeStorage }: { onDone: () => void; onUs
         recordSigner,
         label: label.trim(),
         passkeyLabel: passkeyLabel.trim(),
-        approvedDevices: devices.map((device) => device.key),
+        approvedDevices: devices,
         relay
       });
       store(secured);
