@@ -1380,7 +1380,8 @@
       "not_applied": "El cambio se envió pero aún no aparece en la cadena. Vuelve a comprobarlo en un minuto.",
       "not_owner": "Este navegador no guarda la clave de propietario de la cuenta.",
       "unavailable": "El servicio de cuentas lite no está disponible. Inténtalo más tarde.",
-      "unexpected_member": "El servicio de cuentas lite indicó en esta cuenta un elemento que este navegador no puede avalar: {{member}}. No se ha firmado nada."
+      "unexpected_member": "El servicio de cuentas lite indicó en esta cuenta un elemento que este navegador no puede avalar: {{member}}. No se ha firmado nada.",
+      "gateway_mismatch": "La pasarela usa una cadena o una aplicación de cuentas lite distinta de la de este sitio. No se ha firmado nada."
     },
     "devices": {
       "title": "Dispositivos",
@@ -1446,7 +1447,8 @@
         "auth_failed": "La pasarela no aceptó la firma de tu cuenta lite. Vuelve a iniciar sesión en este dispositivo.",
         "broadcast_failed": "La cadena rechazó crear la cuenta. Inténtalo más tarde.",
         "signer_keys": "El firmante no devolvió todas las claves de la nueva cuenta.",
-        "unavailable": "No se pudo completar el cambio: la pasarela no responde. Inténtalo de nuevo."
+        "unavailable": "No se pudo completar el cambio: la pasarela no responde. Inténtalo de nuevo.",
+        "gateway_mismatch": "La pasarela usa una cadena o una aplicación de cuentas lite distinta de la de este sitio. No se ha firmado nada."
       }
     },
     "safe_storage": {

@@ -62,6 +62,10 @@ x-app: &app
     REACT_APP_LITE_ENABLED: ${LITE_ENABLED:-}
     # Passkey signer sites (hive-passkey-signer): JSON array or comma-separated https origins; empty disables passkey options.
     REACT_APP_PASSKEY_SIGNERS: ${REACT_APP_PASSKEY_SIGNERS:-}
+    # The chain lite accounts sign for (hex) and its lite_account custom_json id (default lite_account):
+    # lite passkey securing and graduation are off without the chain id, and refuse a gateway whose /info names others.
+    REACT_APP_LITE_CHAIN_ID: ${REACT_APP_LITE_CHAIN_ID:-}
+    REACT_APP_LITE_ACCOUNT_APP: ${REACT_APP_LITE_ACCOUNT_APP:-}
     # REACT_APP_HIVEMIND_REST_NODES comes from networks/, which reads .env's HIVEMIND_REST_NODES:
     # an entry here would override the network's default.
 

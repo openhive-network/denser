@@ -61,7 +61,8 @@ const GRADUATION_ERRORS = new Set([
   'rate_limited',
   'auth_failed',
   'broadcast_failed',
-  'signer_keys'
+  'signer_keys',
+  'gateway_mismatch'
 ]);
 
 const errorCode = (error: unknown): string | undefined =>

@@ -1380,7 +1380,8 @@
       "not_applied": "La modification a été envoyée mais n'apparaît pas encore sur la chaîne. Revérifiez dans une minute.",
       "not_owner": "Ce navigateur ne détient pas la clé de propriétaire du compte.",
       "unavailable": "Le service des comptes lite est indisponible. Réessayez plus tard.",
-      "unexpected_member": "Le service des comptes lite a signalé sur ce compte un élément dont ce navigateur ne peut pas se porter garant : {{member}}. Rien n'a été signé."
+      "unexpected_member": "Le service des comptes lite a signalé sur ce compte un élément dont ce navigateur ne peut pas se porter garant : {{member}}. Rien n'a été signé.",
+      "gateway_mismatch": "La passerelle utilise une autre chaîne ou une autre application de comptes lite que ce site. Rien n'a été signé."
     },
     "devices": {
       "title": "Appareils",
@@ -1446,7 +1447,8 @@
         "auth_failed": "La passerelle n'a pas accepté la signature de votre compte lite. Reconnectez-vous sur cet appareil.",
         "broadcast_failed": "La chaîne a refusé de créer le compte. Réessayez plus tard.",
         "signer_keys": "Le signataire n'a pas renvoyé toutes les clés du nouveau compte.",
-        "unavailable": "Le passage n'a pas pu aboutir : la passerelle est injoignable. Réessayez."
+        "unavailable": "Le passage n'a pas pu aboutir : la passerelle est injoignable. Réessayez.",
+        "gateway_mismatch": "La passerelle utilise une autre chaîne ou une autre application de comptes lite que ce site. Rien n'a été signé."
       }
     },
     "safe_storage": {

@@ -47,5 +47,12 @@ export const configuredApiSetPreferences = env('API_SET_PREFERENCES') || undefin
  * is used without asking; several: the guest picks one when securing the account.
  */
 export const configuredPasskeySigners = parsePasskeySigners(env('PASSKEY_SIGNERS'));
+/**
+ * The chain lite accounts sign for (`LITE_CHAIN_ID`, hex) and the custom_json id of its lite_account
+ * app (`LITE_ACCOUNT_APP`): the passkey flows and graduation sign for these, not for what the
+ * gateway's `/info` names, and refuse a gateway naming others. Both are off while the chain id is unset.
+ */
+export const configuredLiteChainId = env('LITE_CHAIN_ID')?.trim().toLowerCase() || undefined;
+export const configuredLiteAccountApp = env('LITE_ACCOUNT_APP')?.trim() || 'lite_account';
 /** HiveAuth sign-in (`HIVEAUTH_ENABLED`) and the HAS relay it talks to (`HIVEAUTH_SERVER`). */
 export const configuredHiveAuth = resolveHiveAuthConfig(env);

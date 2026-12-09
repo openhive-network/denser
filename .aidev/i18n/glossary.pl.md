@@ -82,6 +82,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | derive keys (verb) | generować / generuje | agreed (Adam, #1762; extended in #1763) | „Hasło główne generuje wszystkie Twoje klucze”, „nie potrafi generować kluczy”. The verb of the #1762 ruling on „wygenerowany”: never „wyprowadza” / „wyprowadzać”, the same calque. |
 | Hive core (API set) | Rdzeń Hive | unreviewed | API-set title (#1747); the API names in brackets (database, condenser, broadcast) stay English. |
 | lite accounts | konta lite | unreviewed | As in the lite-account strings; API-set title (#1747). |
+| gateway (lite account gateway) | bramka | unreviewed | The lite account gateway, as in the lite-account strings (`not_relayed`, `graduation.errors.*`); `gateway_mismatch` (#1912). |
 | Balance API | API sald | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | kanał Dla Ciebie | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node states (/healthchecker) | dostępny, nieobsługiwany, niedostępny, nieznany, zdegradowany | unreviewed | #1725: masculine, agreeing with „węzeł”. Heading „Serwery API według rodziny API”; „Wybór automatyczny”, „Domyślny”, „W użyciu”. |

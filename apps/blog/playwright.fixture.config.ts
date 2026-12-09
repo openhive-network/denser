@@ -112,6 +112,10 @@ const serverEnv = {
   // stub signer stand for; a spec needing another list rewrites it in __ENV.js
   // (`configureSigners` in support/litePasskeyContext.ts).
   REACT_APP_PASSKEY_SIGNERS: JSON.stringify(['https://signer.syncad.com']),
+  // The chain and lite_account app the lite specs' gateways name in `/info` (testnet, test namespace):
+  // the passkey flows and graduation refuse a gateway naming others.
+  REACT_APP_LITE_CHAIN_ID: 'beeab0de00000000000000000000000000000000000000000000000000000000',
+  REACT_APP_LITE_ACCOUNT_APP: 'lite_account_test',
   // The pseudo-locale (packages/ui/lib/pseudo-locale.ts) the `i18n-layout` project renders pages in.
   REACT_APP_PSEUDO_LOCALE: 'true',
   // The API set engine's probes are no recorded calls (they would be replay misses): it learns

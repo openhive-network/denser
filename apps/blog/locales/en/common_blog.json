@@ -1372,7 +1372,8 @@
       "not_applied": "The change was sent but has not shown up on chain yet. Check again in a minute.",
       "not_owner": "This browser does not hold the account's owner key.",
       "unavailable": "The lite account service is unavailable. Try again later.",
-      "unexpected_member": "The lite account service reported an entry on this account that this browser cannot vouch for: {{member}}. Nothing was signed."
+      "unexpected_member": "The lite account service reported an entry on this account that this browser cannot vouch for: {{member}}. Nothing was signed.",
+      "gateway_mismatch": "The gateway works with a different chain or lite account app than this site. Nothing was signed."
     },
     "devices": {
       "title": "Devices",
@@ -1438,7 +1439,8 @@
         "auth_failed": "The gateway did not accept your lite account's signature. Sign in on this device again.",
         "broadcast_failed": "The chain refused to create the account. Try again later.",
         "signer_keys": "The signer did not return all of the new account's keys.",
-        "unavailable": "The upgrade could not be completed: the gateway is unreachable. Try again."
+        "unavailable": "The upgrade could not be completed: the gateway is unreachable. Try again.",
+        "gateway_mismatch": "The gateway works with a different chain or lite account app than this site. Nothing was signed."
       }
     },
     "safe_storage": {

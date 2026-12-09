@@ -1364,7 +1364,8 @@
       "not_applied": "更改已发送，但尚未出现在链上。请一分钟后再查看。",
       "not_owner": "此浏览器没有该账户的所有者密钥。",
       "unavailable": "轻账户服务不可用。请稍后再试。",
-      "unexpected_member": "轻账户服务在此账户中报告了此浏览器无法担保的条目：{{member}}。未签署任何内容。"
+      "unexpected_member": "轻账户服务在此账户中报告了此浏览器无法担保的条目：{{member}}。未签署任何内容。",
+      "gateway_mismatch": "网关使用的链或轻量账户应用与本站不同。未签署任何内容。"
     },
     "devices": {
       "title": "设备",
@@ -1430,7 +1431,8 @@
         "auth_failed": "网关不接受你的轻账户签名。请在此设备上重新登录。",
         "broadcast_failed": "区块链拒绝创建该账户。请稍后再试。",
         "signer_keys": "签名服务没有返回新账户的全部密钥。",
-        "unavailable": "无法完成升级：网关无法访问。请重试。"
+        "unavailable": "无法完成升级：网关无法访问。请重试。",
+        "gateway_mismatch": "网关使用的链或轻量账户应用与本站不同。未签署任何内容。"
       }
     },
     "safe_storage": {

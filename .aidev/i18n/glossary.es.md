@@ -63,6 +63,7 @@ most as of 2026-11-19.
 | notification / notifications | notificación / notificaciones | unreviewed | Toast announcement label "Notificación", region "Notificaciones ({hotkey})" (#1739). |
 | Hive core (API set) | Núcleo de Hive | unreviewed | API-set title (#1747); the API names in brackets (database, condenser, broadcast) stay English. |
 | lite accounts | cuentas lite | unreviewed | As in the lite-account strings; API-set title (#1747). |
+| gateway (lite account gateway) | pasarela | unreviewed | The lite account gateway, as in the lite-account strings (`not_relayed`, `graduation.errors.*`); `gateway_mismatch` (#1912). |
 | posting authority (of a lite account) | autoridad de publicación | unreviewed | The gateway's `auth_failed` on an edit or delete (#1777). |
 | Balance API | API de saldos | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | feed Para ti | unreviewed | As in the For You feed strings; API-set title (#1747). |

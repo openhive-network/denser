@@ -4,9 +4,11 @@ import { LiteAuthorityError } from './lite-authority-query';
 // The gateway's authority read and its "applied" are its word alone. Where a step cannot be undone
 // (giving up the owner key), the browser asks the Hive API nodes it reads from, not the gateway,
 // whether the edit it signed is on L1: in an irreversible block, as the custom_json of the account
-// app carrying exactly that transaction, before its expiration. lite_account applies an
-// owner-signed edit so included unless the key no longer is an owner, which only an earlier
-// owner edit could have done.
+// app carrying exactly that transaction, before its expiration. The app id is the deployment's
+// pinned one, never the gateway's word. lite_account (through hive/l2_framework's
+// `process_block_range`) applies every custom_json under its id whoever broadcast it and in either
+// auth form, so the broadcaster is not checked; it applies an owner-signed edit so included unless
+// the key no longer is an owner, which only an earlier owner edit could have done.
 
 export type L1Operation = { type: string; value: Record<string, unknown> };
 
@@ -58,27 +60,29 @@ function canonicalJson(json: string): string | undefined {
   }
 }
 
-const carries = (op: L1Operation, tx: L2Transaction): boolean =>
+const carries = (op: L1Operation, tx: L2Transaction, app: string): boolean =>
   op.type === CUSTOM_JSON &&
-  op.value.id === tx.app &&
+  op.value.id === app &&
   typeof op.value.json === 'string' &&
   canonicalJson(op.value.json) === canonicalize(tx);
 
-function blockCarries(block: L1Block, trxId: string, tx: L2Transaction): boolean {
+function blockCarries(block: L1Block, trxId: string, tx: L2Transaction, app: string): boolean {
   const index = block.transaction_ids.indexOf(trxId);
   // Chain times share one format (UTC, seconds, no zone), so they compare as strings
   if (index < 0 || !(block.timestamp < tx.expiration)) return false;
-  return block.transactions[index]?.operations.some((op) => carries(op, tx)) ?? false;
+  return block.transactions[index]?.operations.some((op) => carries(op, tx, app)) ?? false;
 }
 
 /**
  * Resolves once `reads` show the L1 transaction `trxId` (as the gateway named it) in an irreversible
- * block, carrying `tx` under its app before `tx`'s expiration; otherwise rejects with `not_applied`
- * after about 50 s. A failed block read rejects with its error.
+ * block, carrying `tx` as the custom_json of lite_account's app id `app` before `tx`'s expiration;
+ * otherwise rejects with `not_applied`, at once for a `tx` of another app, else after about 50 s. A
+ * failed block read rejects with its error.
  */
-export async function confirmIncludedOnL1(reads: L1Reads, trxId: string, tx: L2Transaction): Promise<void> {
+export async function confirmIncludedOnL1(reads: L1Reads, trxId: string, tx: L2Transaction, app: string): Promise<void> {
+  if (tx.app !== app) throw new LiteAuthorityError('not_applied', `the edit relayed as ${trxId} is for ${tx.app}, not ${app}`);
   const blockNum = await irreversibleBlockOf(reads, trxId);
   const block = blockNum === undefined ? undefined : (await reads.getBlock({ block_num: blockNum })).block;
-  if (block && blockCarries(block, trxId, tx)) return;
+  if (block && blockCarries(block, trxId, tx, app)) return;
   throw new LiteAuthorityError('not_applied', `no irreversible block carries the edit relayed as ${trxId}`);
 }
