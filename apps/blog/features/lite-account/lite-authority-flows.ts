@@ -18,6 +18,7 @@ import {
 import {
   DEVICE_LIFETIME_DAYS,
   chainTimeAfterDays,
+  chainTimeMs,
   identityKeys,
   isKeyMember,
   passkeyRoot,
@@ -31,7 +32,7 @@ import { liteGatewayEndpoint } from './lite-endpoints';
 import { liteKeyStoreKind, securedIdentity, signedInIdentity, type StoredLiteIdentity } from './lite-identity-record';
 import { openLiteKeyStore } from './open-lite-key-store';
 import { authenticatorMeta } from './lite-passkey-label';
-import { confirmIncludedOnL1, nodeL1Reads, type L1Reads } from './lite-l1-inclusion';
+import { chainHeadTime, confirmIncludedOnL1, nodeL1Reads, type L1Reads } from './lite-l1-inclusion';
 import { SIGNER_ROLES, SignerError, type SignerAuthenticator, type SignerPopup } from '@smart-signer/lib/passkey/signer-client';
 
 // The passkey flows of a lite account: each edits one role with `lite_account.update_authority`,
@@ -64,6 +65,12 @@ export function refuseForeignGateway(relay: AuthorityRelay): void {
 }
 
 const txOptions = (relay: AuthorityRelay) => ({ app: relay.accountApp, expiration: l2Expiration() });
+
+/** `txOptions` with the expiration counted from the head block time `reads` give, not the local clock. */
+const chainTxOptions = async (relay: AuthorityRelay, reads: L1Reads) => ({
+  app: relay.accountApp,
+  expiration: l2Expiration(undefined, chainTimeMs(await chainHeadTime(reads)))
+});
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -233,7 +240,7 @@ export type SecureParams = {
   /** The other devices the user saw and approved keeping, with the expiry they were shown. */
   approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
-  /** Where the enrolment is looked up on L1: the browser's API nodes unless given. */
+  /** Where the head block time and the enrolment are looked up on L1: the browser's API nodes unless given. */
   l1Reads?: L1Reads;
   nowMs?: number;
   /** How the gateway's read after the enrolment waits between reads. */
@@ -247,7 +254,9 @@ export type SecureParams = {
  * labelled `passkeyLabel`. Each is relayed and confirmed before the next; a device edit already on
  * chain is skipped, so a retry resumes. The enrolment is relayed every time, whatever the read says,
  * and must show up on L1 through `l1Reads` (`confirmIncludedOnL1`, under the pinned app id);
- * otherwise this rejects and the owner key stays. Once it has, the gateway's read is waited for but
+ * otherwise this rejects and the owner key stays. Both edits expire 10 minutes after the head block
+ * time `l1Reads` give, not the local clock's: lite_account records an edit whose expiration is more
+ * than an hour past its block time `expired`. Once it has, the gateway's read is waited for but
  * not required: lite_account applies the edit so included, a lagging read changes nothing. A
  * gateway naming another chain or app than the pinned ones is refused first
  * (`refuseForeignGateway`). Each read signed over is vouched for first: its
@@ -273,6 +282,7 @@ export async function secureLiteAccount({
   const keys = await openLiteKeyStore(identity, relay.chainId);
   if (!keys.publicKeys.owner)
     throw new LiteAuthorityError('not_owner', `this browser does not hold the owner key of ${name}`);
+  const reads = l1Reads ?? (await nodeL1Reads());
   const rootKey = root.key;
   const signer = recordSigner ? root.signer : undefined;
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
@@ -289,7 +299,7 @@ export async function secureLiteAccount({
       deviceKey: postingPublicKey,
       expires,
       meta: deviceMeta(label, signer),
-      ...txOptions(relay)
+      ...(await chainTxOptions(relay, reads))
     });
     const added = await relayAndWait(name, await keys.sign('owner', fields), (view) =>
       isDeviceMember(postingMember(view, postingPublicKey))
@@ -302,11 +312,11 @@ export async function secureLiteAccount({
     name,
     current,
     rootKey: { key: rootKey, signer: root.signer, ...(passkeyLabel ? { label: passkeyLabel } : {}) },
-    ...txOptions(relay)
+    ...(await chainTxOptions(relay, reads))
   });
   const tx = await keys.sign('owner', recordSigner ? withAuthenticatorMeta(enrolled, root) : withoutSignerMeta(enrolled));
   const { trx_id: trxId } = await relayL2(liteGatewayEndpoint(), tx);
-  await confirmIncludedOnL1(l1Reads ?? (await nodeL1Reads()), trxId, tx, relay.accountApp);
+  await confirmIncludedOnL1(reads, trxId, tx, relay.accountApp);
   await waitUntilApplied(name, (view) => passkeyRoot(view)?.key === rootKey, wait).catch((error: unknown) => {
     // L1 already carries the enrolment: the gateway's read lagging behind is no reason to keep an
     // owner key that no longer signs, and a retry would only be refused

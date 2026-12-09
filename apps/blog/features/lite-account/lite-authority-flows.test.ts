@@ -130,10 +130,17 @@ function acceptingGateway(answer: LiteAuthorityView | ((relays: number) => LiteA
   return relayed;
 }
 
-/** L1 reads finding every transaction irreversible in block 7, the block holding what `block` makes of the id. */
-const l1Reads = (block: (trxId: string) => L1Block): L1Reads => {
+/** The head block time the API nodes name: NOW, whatever the local clock says. */
+const HEAD_TIME = '2026-12-08T12:00:00';
+
+/**
+ * L1 reads finding every transaction irreversible in block 7, the block holding what `block` makes
+ * of the id, with the head block at `headTime`.
+ */
+const l1Reads = (block: (trxId: string) => L1Block, headTime: unknown = HEAD_TIME): L1Reads => {
   let asked = '';
   return {
+    getDynamicGlobalProperties: async () => ({ time: headTime as string }),
     findTransaction: async ({ transaction_id }) => {
       asked = transaction_id;
       return { status: 'within_irreversible_block', block_num: 7 };
@@ -240,7 +247,8 @@ describe('confirmIncludedOnL1', () => {
         looked += 1;
         return { status: 'within_irreversible_block', block_num: 7 };
       },
-      getBlock: async () => ({ block: customJsonBlock('trx-1', 'lite_account_x', foreign) })
+      getBlock: async () => ({ block: customJsonBlock('trx-1', 'lite_account_x', foreign) }),
+      getDynamicGlobalProperties: async () => ({ time: HEAD_TIME })
     };
     await assert.rejects(confirmIncludedOnL1(reads, 'trx-1', foreign, PINS.accountApp), notApplied);
     assert.equal(looked, 0);
@@ -252,6 +260,14 @@ describe('confirmIncludedOnL1', () => {
       const reads = l1Reads((trxId) => customJsonBlock(trxId, PINS.accountApp, pinned, undefined, broadcaster));
       await confirmIncludedOnL1(reads, 'trx-1', pinned, PINS.accountApp);
     }
+  });
+
+  it('refuses an edit in a block more than an hour before its expiration, which lite_account records expired', async () => {
+    const pinned = tx(PINS.accountApp);
+    const early = l1Reads((trxId) => customJsonBlock(trxId, PINS.accountApp, pinned, '2026-12-08T11:29:59'));
+    await assert.rejects(confirmIncludedOnL1(early, 'trx-1', pinned, PINS.accountApp), notApplied);
+    const hourBefore = l1Reads((trxId) => customJsonBlock(trxId, PINS.accountApp, pinned, '2026-12-08T11:30:00'));
+    await confirmIncludedOnL1(hourBefore, 'trx-1', pinned, PINS.accountApp);
   });
 });
 
@@ -489,7 +505,9 @@ describe('signInOnDevice', () => {
 
 describe('secureLiteAccount', () => {
   const unsecuredPosting = key(unsecured.postingPublicKey);
-  const secure = (reads?: L1Reads, wait?: (ms: number) => Promise<void>) =>
+  /** L1 reads on which no block carries anything this flow relays. */
+  const nowhere = () => l1Reads(() => customJsonBlock('trx-none', RELAY.accountApp, {}));
+  const secure = (reads: L1Reads = nowhere(), wait?: (ms: number) => Promise<void>) =>
     secureLiteAccount({
       identity: unsecured,
       root: { key: ROOT_KEY, signer: SIGNER },
@@ -584,6 +602,31 @@ describe('secureLiteAccount', () => {
     const relayed = acceptingGateway(enrolledRead());
     const late = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, relayed[0], '2027-01-01T00:00:00'));
     await assert.rejects(secure(late), notApplied);
+  });
+
+  it('rejects an enrolment in a block more than an hour before its expiration, which lite_account records expired', async () => {
+    const relayed = acceptingGateway(enrolledRead());
+    const early = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, relayed[0], '2026-12-08T11:00:00'));
+    await assert.rejects(secure(early), notApplied);
+  });
+
+  it('builds both edits\' expiration from the head block time, not the local clock', async () => {
+    for (const headTime of ['2026-12-08T12:00:00', '2031-05-01T08:30:00']) {
+      const relayed = deviceEditAnswering(DEVICE_EXPIRES);
+      const reads = l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, { another: 'transaction' }), headTime);
+      await assert.rejects(secure(reads), notApplied);
+      const expected = new Date(Date.parse(`${headTime}Z`) + 10 * 60 * 1000).toISOString().slice(0, 19);
+      assert.deepEqual(relayed.map((tx) => tx.expiration), [expected, expected]);
+    }
+  });
+
+  it('signs and relays nothing while the API node names no head block time', async () => {
+    for (const headTime of [null, 'soon']) {
+      const relayed = acceptingGateway(view([key(unsecured.ownerPublicKey)], [unsecuredPosting]));
+      const reads = l1Reads(() => customJsonBlock('trx-none', RELAY.accountApp, {}), headTime);
+      await assert.rejects(secure(reads), (error: unknown) => error instanceof LiteAuthorityError && error.code === 'unavailable');
+      assert.deepEqual(relayed, []);
+    }
   });
 
   it('keeps the owner key when the enrolment is on L1 only under the app id a gateway named, not the pinned one', async () => {
