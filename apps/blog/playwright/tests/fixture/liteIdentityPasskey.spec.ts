@@ -189,7 +189,7 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     await page.getByTestId('lite-security-secure').click();
     const dialog = await connectPasskey(page);
     await dialog.getByTestId('lite-secure-confirm').click();
-    await expect(page.getByText('The change was sent but has not shown up on chain yet.')).toBeVisible({
+    await expect(page.getByText('The change was sent but has not shown up on chain yet.').first()).toBeVisible({
       timeout: 90_000
     });
 
