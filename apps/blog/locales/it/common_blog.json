@@ -471,7 +471,8 @@
           "description_other": "Smetterai di seguire tutti i {{count}} account che segui. L'operazione non può essere annullata.",
           "confirm_prompt": "Digita il nome del tuo account ({{username}}) per confermare.",
           "cancel": "Annulla"
-        }
+        },
+        "load_failed": "Impossibile caricare questa lista."
       },
       "username_placeholder": "nome utente"
     },

@@ -754,7 +754,8 @@
       "below_minimum_error": "Blockchain nie przyjmuje delegacji RC mniejszej niż {{min}} mld RC.",
       "success": "Delegowano {{amount}} mld RC do {{account}}.",
       "submit": "Deleguj RC"
-    }
+    },
+    "balances_unavailable": "Nie udało się wczytać sald portfela."
   },
   "permissions": {
     "reveal": "Ujawnij",

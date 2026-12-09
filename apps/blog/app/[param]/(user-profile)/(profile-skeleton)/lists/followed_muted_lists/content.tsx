@@ -14,8 +14,8 @@ const FollowedMutedListsContent = ({
   initialData: IFollowList[] | null;
 }) => {
   const username = param.replace('%40', '');
-  const { data } = useFollowListQuery(username, type, initialData);
+  const listQuery = useFollowListQuery(username, type, initialData);
 
-  return <ProfileLists username={username} variant="follow_muted" data={data} />;
+  return <ProfileLists username={username} variant="follow_muted" listQuery={listQuery} />;
 };
 export default FollowedMutedListsContent;

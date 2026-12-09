@@ -471,7 +471,8 @@
           "description_other": "Vous ne suivrez plus aucun des {{count}} comptes que vous suivez. Cette action est irréversible.",
           "confirm_prompt": "Saisissez le nom de votre compte ({{username}}) pour confirmer.",
           "cancel": "Annuler"
-        }
+        },
+        "load_failed": "Impossible de charger cette liste."
       },
       "username_placeholder": "nom d'utilisateur"
     },

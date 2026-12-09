@@ -739,7 +739,8 @@
       "below_minimum_error": "La blockchain n'accepte pas de délégation de RC inférieure à {{min}} Md RC.",
       "success": "{{amount}} Md RC délégués à {{account}}.",
       "submit": "Déléguer des RC"
-    }
+    },
+    "balances_unavailable": "Impossible de charger les soldes du portefeuille."
   },
   "permissions": {
     "reveal": "Révéler",

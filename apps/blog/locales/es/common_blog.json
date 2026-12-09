@@ -471,7 +471,8 @@
           "description_other": "Dejarás de seguir las {{count}} cuentas que sigues. No se puede deshacer.",
           "confirm_prompt": "Escribe el nombre de tu cuenta ({{username}}) para confirmar.",
           "cancel": "Cancelar"
-        }
+        },
+        "load_failed": "No se pudo cargar esta lista."
       },
       "username_placeholder": "nombre de usuario"
     },

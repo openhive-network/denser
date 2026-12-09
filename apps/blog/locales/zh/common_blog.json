@@ -461,7 +461,8 @@
           "description_other": "这将取消关注您关注的全部 {{count}} 个账户。此操作无法撤销。",
           "confirm_prompt": "请输入您的账户名（{{username}}）以确认。",
           "cancel": "取消"
-        }
+        },
+        "load_failed": "无法加载此列表。"
       },
       "username_placeholder": "用户名"
     },

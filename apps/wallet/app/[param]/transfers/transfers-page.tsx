@@ -15,6 +15,7 @@ import AccountHistory from '@/wallet/feature/transfers-page/account-history';
 import RewardsBanner from '@/wallet/feature/transfers-page/rewards-banner';
 import PendingSavingsWithdrawals from '@/wallet/feature/transfers-page/pending-savings-withdrawals';
 import WalletBalancesTable from '@/wallet/feature/transfers-page/wallet-balances-table';
+import BalancesError from '@/wallet/feature/transfers-page/balances-error';
 import { useTranslation } from '@/wallet/i18n/client';
 import WalletMenu from '@/wallet/components/wallet-menu';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
@@ -29,17 +30,19 @@ export default function TransfersPage({ username }: { username: string }) {
   const queryClient = useQueryClient();
   // The profile layout already holds this account (prefetched on the server): start from it instead
   // of a second find_accounts. Mutations still refresh it through the 'accountData' key.
-  const { data: accountData, isPending: accountLoading } = useQuery({
+  // The reads the balances need fail over across API nodes themselves; a failure shows the retry at once.
+  const accountQuery = useQuery({
     queryKey: ['accountData', username],
     queryFn: () => getAccount(username),
     enabled: Boolean(username),
     initialData: () => queryClient.getQueryData<FullAccount>(['profileData', username]),
-    initialDataUpdatedAt: () => queryClient.getQueryState(['profileData', username])?.dataUpdatedAt
+    initialDataUpdatedAt: () => queryClient.getQueryState(['profileData', username])?.dataUpdatedAt,
+    retry: false
   });
-  const { data: dynamicData, isPending: dynamicLoading } = useQuery({
+  const dynamicQuery = useQuery({
     queryKey: ['dynamicGlobalPropertiesData'],
-
-    queryFn: () => getDynamicGlobalProperties()
+    queryFn: () => getDynamicGlobalProperties(),
+    retry: false
   });
 
   const { data: followingData } = useQuery({
@@ -48,11 +51,21 @@ export default function TransfersPage({ username }: { username: string }) {
   });
 
   const accountHistory = useAccountHistory(username, user.username);
-  const { data: historyFeedData, isPending: historyFeedLoading } = useQuery({
+  const historyFeedQuery = useQuery({
     queryKey: ['feedHistory'],
-
-    queryFn: () => getFeedHistory()
+    queryFn: () => getFeedHistory(),
+    retry: false
   });
+  const { data: accountData, isPending: accountLoading } = accountQuery;
+  const { data: dynamicData, isPending: dynamicLoading } = dynamicQuery;
+  const { data: historyFeedData, isPending: historyFeedLoading } = historyFeedQuery;
+  // A failed background refresh keeps the data it had: only a read that left nothing to show fails the page.
+  const failedReads = [accountQuery, dynamicQuery, historyFeedQuery].filter(
+    (query) => query.isError && query.data === undefined
+  );
+  const retryFailedReads = () => {
+    for (const query of failedReads) void query.refetch();
+  };
 
   const { data: withdrawals } = useQuery({
     queryKey: ['savingsWithdrawalsFrom', username],
@@ -66,6 +79,18 @@ export default function TransfersPage({ username }: { username: string }) {
   });
 
   const listOfAccounts = createListWithSuggestions(username, t, accountHistory.operations, followingData);
+
+  if (failedReads.length > 0) {
+    return (
+      <div className="flex w-full flex-col items-center">
+        <WalletMenu username={username} />
+        <BalancesError
+          onRetry={retryFailedReads}
+          isRetrying={failedReads.some((query) => query.isFetching)}
+        />
+      </div>
+    );
+  }
 
   if (
     accountLoading ||

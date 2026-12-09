@@ -476,7 +476,8 @@
           "description_other": "Przestaniesz obserwować wszystkie {{count}} obserwowanego konta. Tej operacji nie można cofnąć.",
           "confirm_prompt": "Wpisz nazwę swojego konta ({{username}}), aby potwierdzić.",
           "cancel": "Anuluj"
-        }
+        },
+        "load_failed": "Nie udało się wczytać tej listy."
       },
       "username_placeholder": "nazwa użytkownika"
     },

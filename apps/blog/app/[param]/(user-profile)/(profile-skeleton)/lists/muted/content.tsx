@@ -14,8 +14,8 @@ const MutedContent = ({
   initialData: IFollowList[] | null;
 }) => {
   const username = param.replace('%40', '');
-  const { data } = useFollowListQuery(username, type, initialData);
+  const listQuery = useFollowListQuery(username, type, initialData);
 
-  return <ProfileLists username={username} variant={type} data={data} />;
+  return <ProfileLists username={username} variant={type} listQuery={listQuery} />;
 };
 export default MutedContent;

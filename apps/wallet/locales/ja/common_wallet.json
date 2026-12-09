@@ -712,7 +712,8 @@
       "below_minimum_error": "チェーンは {{min}}（×10億 RC）未満のRC委託を受け付けません。",
       "success": "{{account}} に {{amount}}（×10億 RC）を委託しました。",
       "submit": "RCを委託"
-    }
+    },
+    "balances_unavailable": "ウォレットの残高を読み込めませんでした。"
   },
   "permissions": {
     "reveal": "表示",

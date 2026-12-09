@@ -739,7 +739,8 @@
       "below_minimum_error": "La blockchain non accetta deleghe di RC inferiori a {{min}} mld RC.",
       "success": "Delegati {{amount}} mld RC a {{account}}.",
       "submit": "Delega RC"
-    }
+    },
+    "balances_unavailable": "Impossibile caricare i saldi del portafoglio."
   },
   "permissions": {
     "reveal": "Mostra",
