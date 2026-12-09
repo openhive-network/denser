@@ -96,8 +96,10 @@ test.describe('Lite account signer not configured here (fixture-based, mocked ga
     await configureSigners(page, [SIGNER, OTHER_SIGNER]);
     const opened = await stubSigners(context);
     const foreign = await watchForeignSigner(context);
-    await holdIdentity(page, foreignIdentity(chainTimeIn(60)));
-    const gateway = await mockPasskeyGateway(page, LITE_NAME, foreignAuthority(chainTimeIn(60)));
+    // One expiry for both: a root edit refuses this browser's key with an expiry other than the stored one
+    const expires = chainTimeIn(60);
+    await holdIdentity(page, foreignIdentity(expires));
+    const gateway = await mockPasskeyGateway(page, LITE_NAME, foreignAuthority(expires));
     await page.goto(DEVICES, { waitUntil: 'domcontentloaded' });
 
     await expect(page.getByTestId('lite-signer-not-configured')).toContainText('evil.example');

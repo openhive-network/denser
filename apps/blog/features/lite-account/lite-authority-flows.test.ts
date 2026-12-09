@@ -40,6 +40,7 @@ const { SignerError } = await import('@smart-signer/lib/passkey/signer-client');
 const { securedIdentity, storedFromCreated } = await import('./lite-identity-record.ts');
 type L1Block = import('./lite-l1-inclusion.ts').L1Block;
 type L1Reads = import('./lite-l1-inclusion.ts').L1Reads;
+type ApprovedDevice = import('./lite-authority-state.ts').ApprovedDevice;
 
 const NAME = 'brave-otter-4823';
 const SIGNER = 'https://signer.syncad.com';
@@ -65,6 +66,8 @@ const key = (value: string, extra: Partial<AuthorityKeyMemberView> = {}): Author
 const ROOT = key(ROOT_KEY, { meta: { kind: 'passkey', signer: SIGNER } });
 const HERE = key(unsecured.postingPublicKey, { expires: '2026-12-10T00:00:00', meta: { kind: 'device' } });
 const OTHER = key(OTHER_KEY, { expires: '2027-01-10T00:00:00', meta: { kind: 'device', label: 'Firefox · Android' } });
+/** OTHER as the user approved keeping it, with the expiry they were shown. */
+const APPROVED_OTHER = { key: OTHER_KEY, expires: OTHER.expires };
 const ATTACKER = { account: 'attacker', weight: 1, effective_until: null, active: true };
 /** A member carrying both an account and a key: the package restates it as the account member. */
 const keyedAttacker = (value: string): AuthorityMemberView =>
@@ -99,14 +102,16 @@ function forgedGateway(answer: LiteAuthorityView) {
 }
 
 /**
- * The gateway's pass-through answering every authority read with `answer` and taking every `/l2`
- * relay as L1 transaction `trx-<n>`, whatever the chain then does with it.
+ * The gateway's pass-through answering every authority read with `answer` (or what it makes of the
+ * number of relays so far) and taking every `/l2` relay as L1 transaction `trx-<n>`, whatever the
+ * chain then does with it.
  */
-function acceptingGateway(answer: LiteAuthorityView) {
+function acceptingGateway(answer: LiteAuthorityView | ((relays: number) => LiteAuthorityView)) {
   const relayed: L2Transaction[] = [];
   globalThis.fetch = async (input, init) => {
     const url = String(input);
-    if (url.endsWith(`/names/${NAME}/authority`)) return Response.json(answer);
+    if (url.endsWith(`/names/${NAME}/authority`))
+      return Response.json(typeof answer === 'function' ? answer(relayed.length) : answer);
     if (url.endsWith('/l2')) {
       const { tx } = JSON.parse(String(init?.body));
       relayed.push(tx);
@@ -169,7 +174,7 @@ const refusedNaming = (member: string) => (error: unknown) =>
 const cancelled = (error: unknown) => error instanceof SignerError && error.code === 'cancelled';
 
 describe('renewDeviceWithRoot', () => {
-  const renew = (approvedDevices?: string[]) => {
+  const renew = (approvedDevices?: ApprovedDevice[]) => {
     const { popup, signed } = signerPopup();
     const outcome = renewDeviceWithRoot({
       identity: secured,
@@ -203,9 +208,19 @@ describe('renewDeviceWithRoot', () => {
     await assert.rejects(unapproved.outcome, refusedNaming(OTHER_KEY));
     assert.deepEqual(unapproved.signed, []);
 
-    const approved = renew([OTHER_KEY]);
+    const approved = renew([APPROVED_OTHER]);
     await assert.rejects(approved.outcome, cancelled);
     assert.equal(approved.signed.length, 1);
+  });
+
+  it('refuses this device\'s key with an expiry other than the stored one, asking the root for nothing', async () => {
+    for (const expires of [null, '2027-03-08T12:00:00']) {
+      const relayed = forgedGateway(view([ROOT], [{ ...HERE, expires }]));
+      const { outcome, signed } = renew();
+      await assert.rejects(outcome, refusedNaming(secured.postingPublicKey));
+      assert.deepEqual(signed, []);
+      assert.deepEqual(relayed, []);
+    }
   });
 
   it('asks the root to sign a read of only this device and the root', async () => {
@@ -241,6 +256,33 @@ describe('removeDeviceWithRoot', () => {
     const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: OTHER_KEY, popup: removing.popup, relay: RELAY });
     await assert.rejects(outcome, cancelled);
     assert.equal(removing.signed.length, 1);
+  });
+
+  const remove = (answer: LiteAuthorityView, approvedDevices?: ApprovedDevice[]) => {
+    const relayed = forgedGateway(answer);
+    const { popup, signed } = signerPopup();
+    const outcome = removeDeviceWithRoot({ identity: secured, deviceKey: INTRUDER_KEY, popup, approvedDevices, relay: RELAY });
+    return { outcome, signed, relayed };
+  };
+  const REMOVED = key(INTRUDER_KEY, { meta: { kind: 'device' } });
+
+  it('refuses a kept device whose expiry changed since the user approved it, signing nothing', async () => {
+    const { outcome, signed, relayed } = remove(view([ROOT], [HERE, { ...OTHER, expires: null }, REMOVED]), [APPROVED_OTHER]);
+    await assert.rejects(outcome, refusedNaming(OTHER_KEY));
+    assert.deepEqual(signed, []);
+    assert.deepEqual(relayed, []);
+  });
+
+  it('refuses this device\'s key with an expiry other than the stored one', async () => {
+    const { outcome, signed } = remove(view([ROOT], [{ ...HERE, expires: null }, OTHER, REMOVED]), [APPROVED_OTHER]);
+    await assert.rejects(outcome, refusedNaming(secured.postingPublicKey));
+    assert.deepEqual(signed, []);
+  });
+
+  it('asks the root to sign a read whose kept devices carry the approved expiries', async () => {
+    const { outcome, signed } = remove(view([ROOT], [HERE, OTHER, REMOVED]), [APPROVED_OTHER]);
+    await assert.rejects(outcome, cancelled);
+    assert.equal(signed.length, 1);
   });
 
   it('refuses a posting member that is not an object', async () => {
@@ -282,14 +324,14 @@ describe('removeDeviceWithRoot', () => {
 });
 
 describe('signInOnDevice', () => {
-  const signIn = (current: LiteAuthorityView, approvedDevices?: string[]) => {
+  const signIn = (current: LiteAuthorityView, approvedDevices?: ApprovedDevice[]) => {
     const { popup, signed } = signerPopup();
     const outcome = signInOnDevice({ name: NAME, current, popup, label: 'Test', approvedDevices, relay: RELAY, nowMs: NOW });
     return { outcome, signed };
   };
 
   it('refuses a posting account member before the root signs', async () => {
-    const { outcome, signed } = signIn(view([ROOT], [OTHER, ATTACKER]), [OTHER_KEY]);
+    const { outcome, signed } = signIn(view([ROOT], [OTHER, ATTACKER]), [APPROVED_OTHER]);
     await assert.rejects(outcome, refusedNaming('attacker'));
     assert.deepEqual(signed, []);
   });
@@ -297,19 +339,19 @@ describe('signInOnDevice', () => {
   it('refuses a key member of another type before an account member', async () => {
     const forged = view([], [OTHER]);
     forged.roles.owner.members = JSON.parse(JSON.stringify([ROOT, key(INTRUDER_KEY, { type: 'ed25519' }), ATTACKER]));
-    const { outcome, signed } = signIn(forged, [OTHER_KEY]);
+    const { outcome, signed } = signIn(forged, [APPROVED_OTHER]);
     await assert.rejects(outcome, refusedNaming(INTRUDER_KEY));
     assert.deepEqual(signed, []);
   });
 
   it('refuses an approved device key that also carries an account', async () => {
-    const { outcome, signed } = signIn(view([ROOT], [OTHER, keyedAttacker(OTHER_KEY)]), [OTHER_KEY]);
+    const { outcome, signed } = signIn(view([ROOT], [OTHER, keyedAttacker(OTHER_KEY)]), [APPROVED_OTHER]);
     await assert.rejects(outcome, refusedNaming('attacker'));
     assert.deepEqual(signed, []);
   });
 
   it('asks the root to sign once the account\'s devices are approved', async () => {
-    const { outcome, signed } = signIn(view([ROOT], [OTHER]), [OTHER_KEY]);
+    const { outcome, signed } = signIn(view([ROOT], [OTHER]), [APPROVED_OTHER]);
     await assert.rejects(outcome, cancelled);
     assert.equal(signed.length, 1);
   });
@@ -317,7 +359,7 @@ describe('signInOnDevice', () => {
   it('records the signer it signed with in the device meta, not the root\'s recorded origin', async () => {
     const forgedRoot = key(ROOT_KEY, { meta: { kind: 'passkey', signer: 'https://evil.example' } });
     for (const root of [ROOT, forgedRoot]) {
-      const { outcome, signed } = signIn(view([root], [OTHER]), [OTHER_KEY]);
+      const { outcome, signed } = signIn(view([root], [OTHER]), [APPROVED_OTHER]);
       await assert.rejects(outcome, cancelled);
       const transaction = JSON.stringify(signed);
       assert.ok(transaction.includes(SIGNER));
@@ -369,6 +411,39 @@ describe('secureLiteAccount', () => {
     await assert.rejects(secure());
     assert.equal(relayed.length, 1);
     assert.equal(relayed[0].operations[0].args.role, 'posting');
+  });
+
+  it('refuses to resume from this browser\'s device key with no expiry or one beyond a device lifetime', async () => {
+    for (const expires of [null, '2027-06-08T12:00:00']) {
+      const relayed = forgedGateway(view([key(unsecured.ownerPublicKey)], [{ ...HERE, expires }]));
+      await assert.rejects(secure(), refusedNaming(unsecured.postingPublicKey));
+      assert.deepEqual(relayed, []);
+    }
+  });
+
+  /** The device edit's expiry: `DEVICE_LIFETIME_DAYS` after NOW. */
+  const DEVICE_EXPIRES = '2027-03-08T12:00:00';
+  /** A gateway reading the unsecured account until the device edit is relayed, then `expires` on this browser's device key. */
+  const deviceEditAnswering = (expires: string | null) =>
+    acceptingGateway((relays) =>
+      relays === 0
+        ? view([key(unsecured.ownerPublicKey)], [unsecuredPosting])
+        : view([key(unsecured.ownerPublicKey)], [{ ...HERE, expires }])
+    );
+  const elsewhere = () => l1Reads((trxId) => customJsonBlock(trxId, RELAY.accountApp, { another: 'transaction' }));
+
+  it('refuses the enrolment once the read after the device edit gives its key another expiry', async () => {
+    const relayed = deviceEditAnswering(null);
+    await assert.rejects(secure(elsewhere()), refusedNaming(unsecured.postingPublicKey));
+    assert.equal(relayed.length, 1);
+    assert.equal(relayed[0].operations[0].args.role, 'posting');
+  });
+
+  it('relays the enrolment once the read after the device edit shows the expiry it set', async () => {
+    const relayed = deviceEditAnswering(DEVICE_EXPIRES);
+    await assert.rejects(secure(elsewhere()), notApplied);
+    assert.equal(relayed.length, 2);
+    assert.equal(relayed[1].operations[0].args.role, 'owner');
   });
 
   it('relays the enrolment even when the read shows it, and rejects while no L1 block carries it', async () => {

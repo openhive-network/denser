@@ -130,10 +130,9 @@ export default function LiteDevices({ did }: { did: string }) {
   // The other devices an edit keeps (all but `dropping`), which the user approves before it opens the signer
   const keptDevices = (dropping?: string) =>
     unvouchedDevices(view, identityKeys(stored)).filter((device) => device.key !== dropping);
-  const confirmThen = (devices: UnvouchedDevice[], start: (approvedDevices: string[]) => void) => {
-    const approvedDevices = devices.map((device) => device.key);
-    if (!devices.length) start(approvedDevices);
-    else setHeld({ devices, start: () => start(approvedDevices) });
+  const confirmThen = (devices: UnvouchedDevice[], start: (approvedDevices: UnvouchedDevice[]) => void) => {
+    if (!devices.length) start(devices);
+    else setHeld({ devices, start: () => start(devices) });
   };
 
   const remove = (deviceKey: string) =>

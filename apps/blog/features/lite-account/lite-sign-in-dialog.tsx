@@ -123,7 +123,7 @@ function PasskeyStep({ found, onDone }: { found: Found; onDone: () => void }) {
         current: found.view,
         popup,
         label: label.trim(),
-        approvedDevices: found.devices.map((device) => device.key),
+        approvedDevices: found.devices,
         relay
       });
       if (stored && stored.name !== identity.name) await forgetLiteAccount();

@@ -22,6 +22,8 @@ import {
   isKeyMember,
   passkeyRoot,
   vouchAuthority,
+  withinDeviceLifetime,
+  type ApprovedDevice,
   type VouchedKeys
 } from './lite-authority-state';
 import { fetchLiteAuthority, LiteAuthorityError } from './lite-authority-query';
@@ -60,20 +62,27 @@ async function waitUntilApplied(
   throw new LiteAuthorityError('not_applied', `the authority edit of ${name} did not show up`);
 }
 
+const unexpectedMember = (view: LiteAuthorityView, member: string) =>
+  new LiteAuthorityError('unexpected_member', `the authority read of ${view.name} holds ${member}`, member);
+
+const isApproved = (device: ApprovedDevice, approvedDevices: readonly ApprovedDevice[]): boolean =>
+  approvedDevices.some((approved) => approved.key === device.key && approved.expires === device.expires);
+
 /**
- * `view`, when it holds only what this browser vouches for (`vouched`) and the other devices whose
- * keys the user approved (`approvedDevices`, as `vouchAuthority` lists them); otherwise
- * `unexpected_member` naming the first other member, before anything is signed.
+ * `view`, when it holds only what this browser vouches for (`vouched`) and the other devices the
+ * user approved (`approvedDevices`: each key with the `expires` it was shown, as `vouchAuthority`
+ * lists them); otherwise `unexpected_member` naming the first other member, or an approved device
+ * whose `expires` changed since, before anything is signed.
  */
 function vouchedView(
   view: LiteAuthorityView,
   vouched: VouchedKeys,
-  approvedDevices: readonly string[] = []
+  approvedDevices: readonly ApprovedDevice[] = []
 ): LiteAuthorityView {
   const vouch = vouchAuthority(view, vouched);
-  const member = vouch.ok ? vouch.devices.find((device) => !approvedDevices.includes(device.key))?.key : vouch.member;
+  const member = vouch.ok ? vouch.devices.find((device) => !isApproved(device, approvedDevices))?.key : vouch.member;
   if (member === undefined) return view;
-  throw new LiteAuthorityError('unexpected_member', `the authority read of ${view.name} holds ${member}`, member);
+  throw unexpectedMember(view, member);
 }
 
 async function relayAndWait(name: string, tx: L2Transaction, applied: (view: LiteAuthorityView) => boolean) {
@@ -106,7 +115,7 @@ function postingMember(view: LiteAuthorityView, key: string): AuthorityKeyMember
   );
 }
 
-const isDeviceMember = (member: AuthorityKeyMemberView | undefined): boolean =>
+const isDeviceMember = (member: AuthorityKeyMemberView | undefined): member is AuthorityKeyMemberView =>
   member?.meta?.kind === 'device';
 
 /**
@@ -202,8 +211,8 @@ export type SecureParams = {
   label: string;
   /** The passkey's label, recorded on the root member. */
   passkeyLabel: string;
-  /** The other devices' posting keys the user saw and approved keeping. */
-  approvedDevices?: readonly string[];
+  /** The other devices the user saw and approved keeping, with the expiry they were shown. */
+  approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
   /** Where the enrolment is looked up on L1: the browser's API nodes unless given. */
   l1Reads?: L1Reads;
@@ -218,7 +227,9 @@ export type SecureParams = {
  * chain is skipped, so a retry resumes. The enrolment is relayed every time, whatever the read says,
  * and must show up on L1 through `l1Reads` (`confirmIncludedOnL1`) as well as in the gateway's read;
  * otherwise this rejects and the owner key stays. Each read signed over is vouched for first: its
- * owner members only the browser's owner key and `root`. Resolves with the identity to store:
+ * owner members only the browser's owner key and `root`; this browser's posting key, once the device
+ * edit set it, only with the expiry it was given, and a device key a retry resumes from only with an
+ * expiry within `DEVICE_LIFETIME_DAYS`. Resolves with the identity to store:
  * without the owner key (taken out of Safe Storage too, where the identity's keys are).
  */
 export async function secureLiteAccount({
@@ -241,8 +252,11 @@ export async function secureLiteAccount({
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);
   const vouched = identityKeys(identity, rootKey);
   let current = vouchedView(await fetchLiteAuthority(name), vouched, approvedDevices);
+  const resumed = postingMember(current, postingPublicKey);
 
-  if (!isDeviceMember(postingMember(current, postingPublicKey))) {
+  if (isDeviceMember(resumed)) {
+    if (!withinDeviceLifetime(resumed.expires, nowMs)) throw unexpectedMember(current, postingPublicKey);
+  } else {
     const fields = addDevice({
       name,
       current: withoutPostingKey(current, postingPublicKey),
@@ -254,7 +268,7 @@ export async function secureLiteAccount({
     const added = await relayAndWait(name, await keys.sign('owner', fields), (view) =>
       isDeviceMember(postingMember(view, postingPublicKey))
     );
-    current = vouchedView(added, vouched, approvedDevices);
+    current = vouchedView(added, { ...vouched, postingExpires: expires }, approvedDevices);
   }
   const deviceExpires = postingMember(current, postingPublicKey)?.expires ?? expires;
 
@@ -282,8 +296,8 @@ export type SignInParams = {
   current: LiteAuthorityView;
   popup: SignerPopup;
   label: string;
-  /** The account's devices' posting keys the user saw and approved keeping. */
-  approvedDevices?: readonly string[];
+  /** The account's devices the user saw and approved keeping, with the expiry they were shown. */
+  approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
   nowMs?: number;
 };
@@ -345,18 +359,23 @@ export type RootEditParams = {
   identity: StoredLiteIdentity;
   deviceKey: string;
   popup: SignerPopup;
-  /** The other devices' posting keys the edit keeps, which the user saw and approved. */
-  approvedDevices?: readonly string[];
+  /** The other devices the edit keeps, which the user saw and approved, with the expiry they were shown. */
+  approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
   nowMs?: number;
 };
 
 /**
  * The authority read of the secured `identity` and its root, once vouched for: its owner the stored
- * root alone; `deviceKey`, which the edit removes, is not vouched for when it is a well-formed key
- * member (any other member holding it is refused).
+ * root alone, this browser's posting key only with the stored `deviceExpires`; `deviceKey`, which
+ * the edit removes, is not vouched for when it is a well-formed key member (any other member holding
+ * it is refused).
  */
-async function rootEditView(identity: StoredLiteIdentity, approvedDevices?: readonly string[], deviceKey?: string) {
+async function rootEditView(
+  identity: StoredLiteIdentity,
+  approvedDevices?: readonly ApprovedDevice[],
+  deviceKey?: string
+) {
   const current = await fetchLiteAuthority(identity.name);
   const restated = deviceKey ? withoutPostingKey(current, deviceKey) : current;
   vouchedView(restated, identityKeys(identity), approvedDevices);
