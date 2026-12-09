@@ -19,6 +19,7 @@ import {
   DEVICE_LIFETIME_DAYS,
   chainTimeAfterDays,
   identityKeys,
+  isKeyMember,
   passkeyRoot,
   vouchAuthority,
   type VouchedKeys
@@ -107,14 +108,17 @@ function postingMember(view: LiteAuthorityView, key: string): AuthorityKeyMember
 const isDeviceMember = (member: AuthorityKeyMemberView | undefined): boolean =>
   member?.meta?.kind === 'device';
 
-/** `view` without the posting member `key`, so `addDevice` can restate it with a new `expires` and `meta`. */
+/**
+ * `view` without the well-formed posting key member `key` (as `isKeyMember` has it), the member the
+ * edit itself replaces or removes; a member of any other shape stays, for the vouch to refuse.
+ */
 const withoutPostingKey = (view: LiteAuthorityView, key: string): LiteAuthorityView => ({
   ...view,
   roles: {
     ...view.roles,
     posting: {
       ...view.roles.posting,
-      members: view.roles.posting.members.filter((member) => !('value' in member) || member.value !== key)
+      members: view.roles.posting.members.filter((member) => !isKeyMember(member) || member.value !== key)
     }
   }
 });
@@ -343,7 +347,8 @@ export type RootEditParams = {
 
 /**
  * The authority read of the secured `identity` and its root, once vouched for: its owner the stored
- * root alone; `deviceKey`, which the edit removes, is not vouched for.
+ * root alone; `deviceKey`, which the edit removes, is not vouched for when it is a well-formed key
+ * member (any other member holding it is refused).
  */
 async function rootEditView(identity: StoredLiteIdentity, approvedDevices?: readonly string[], deviceKey?: string) {
   const current = await fetchLiteAuthority(identity.name);
