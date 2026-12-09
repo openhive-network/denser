@@ -61,6 +61,16 @@ Arabic string yet; add them here when the first one is written.
 Second person masculine singular, as most strings write it (suffix ـك: 445
 uses against 5 of ـكم). Modern Standard Arabic.
 
+## Gender agreement
+
+A template that names something with a pronoun or adjective agrees with its
+gender. The sign-in method info label is "ما هو {{method}}؟" for a masculine
+name (التخزين الآمن, حساب Google, وضع الصلاحية المباشرة, and the untranslated
+product names) and its `label_female` form "ما هي {{method}}؟" for a feminine
+one (خدمة التوقيع بمفتاح المرور). The component passes the i18next context
+`female` for a method whose Arabic name is feminine (#1922); a locale that has
+no `_female` form keeps its single template.
+
 ## Plural forms
 
 Categories: `zero`, `one`, `two`, `few`, `many`, `other`; every counted key

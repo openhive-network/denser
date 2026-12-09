@@ -5,6 +5,7 @@ import { LoginForm } from '../support/pages/loginForm';
 import { TIMEOUTS } from '../support/constants';
 import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
 import plSmartSigner from '@smart-signer/locales/pl/smart-signer.json';
+import arSmartSigner from '@smart-signer/locales/ar/smart-signer.json';
 import enBlog from '../../../locales/en/common_blog.json';
 import plBlog from '../../../locales/pl/common_blog.json';
 
@@ -169,6 +170,29 @@ test.describe('Login dialog — sign-in method info', () => {
     ]) {
       await expect(dialog, english).not.toContainText(english);
     }
+  });
+
+  test('LOGIN-INFO-09 — in Arabic a method info label agrees with the gender of the method name', async ({
+    page,
+    baseURL
+  }) => {
+    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'ar', url: baseURL ?? '' }]);
+    const loginForm = await openLoginDialog(page);
+    await loginForm.otherSignInOptionsButton.click();
+    await expect(loginForm.otherSignInOptionsDescription).toBeVisible();
+    const ar = arSmartSigner.login_form;
+
+    // The passkey signing service (خدمة, feminine) takes "ما هي", a product name keeps "ما هو"
+    await expect(page.getByTestId('method-info-passkey')).toHaveAccessibleName(
+      'ما هي خدمة التوقيع بمفتاح المرور؟'
+    );
+    await expect(page.getByTestId('method-info-passkey')).toHaveAccessibleName(
+      ar.method_info.label_female.replace('{{method}}', ar.passkey.method)
+    );
+    await expect(page.getByTestId('method-info-keychain')).toHaveAccessibleName('ما هو Hive Keychain؟');
+    await expect(page.getByTestId('method-info-google')).toHaveAccessibleName(
+      ar.method_info.label.replace('{{method}}', ar.signin_with_google)
+    );
   });
 
   test('LOGIN-INFO-08 — in Polish a short username and password are refused in Polish', async ({ page, baseURL }) => {
