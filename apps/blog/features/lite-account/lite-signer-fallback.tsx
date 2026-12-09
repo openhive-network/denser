@@ -17,7 +17,7 @@ export default function LiteSignerFallback({ choice, disabled }: Props) {
   return (
     <>
       {choice.untrustedHost ? (
-        <p className="text-sm text-destructive" role="status" data-testid="lite-signer-not-configured">
+        <p className="break-words text-sm text-destructive" role="status" data-testid="lite-signer-not-configured">
           {t('lite_account.passkey.signer_not_configured', {
             host: choice.untrustedHost,
             interpolation: { escapeValue: false }

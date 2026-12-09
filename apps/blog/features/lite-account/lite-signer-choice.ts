@@ -10,7 +10,10 @@ const MAX_UNTRUSTED_HOST = 64;
 export type SignerChoice = {
   /** The first recorded origin that is a configured signer. */
   trusted?: string;
-  /** With none trusted, the host of the first recorded origin: never opened, only named in a notice. */
+  /**
+   * With none trusted, the host of the first recorded origin (the whole origin when only its scheme or
+   * form sets it apart from a configured signer), at most 64 characters: never opened, only named in a notice.
+   */
   untrustedHost?: string;
   /**
    * The signer to open without asking: the trusted one; else, with an untrusted origin recorded, the
@@ -19,12 +22,24 @@ export type SignerChoice = {
   signer?: string;
 };
 
-function recordedHost(recorded: string): string {
+function parsedUrl(text: string): URL | undefined {
   try {
-    return new URL(recorded).host || recorded.slice(0, MAX_UNTRUSTED_HOST);
+    return new URL(text);
   } catch {
-    return recorded.slice(0, MAX_UNTRUSTED_HOST);
+    return undefined;
   }
+}
+
+/** Whether `url` names a host of `signers`, so that its host alone would read as a configured signer. */
+function sharesSignerHost(url: URL, signers: readonly string[]): boolean {
+  return signers.some((signer) => parsedUrl(signer)?.host === url.host);
+}
+
+function recordedHost(recorded: string, signers: readonly string[]): string {
+  const url = parsedUrl(recorded) ?? parsedUrl(`https://${recorded}`);
+  const nearMiss = url?.host && sharesSignerHost(url, signers);
+  const host = nearMiss ? recorded : url?.host || recorded;
+  return host.slice(0, MAX_UNTRUSTED_HOST);
 }
 
 /** The signer choice for the origins `recorded`, in order of preference, among the configured `signers`. */
@@ -35,6 +50,6 @@ export function chooseSigner(recorded: readonly (string | undefined)[], signers:
     if (trusted) return { trusted, signer: trusted };
   }
   if (origins.length === 0) return signers.length > 0 ? { signer: signers[0] } : {};
-  const untrustedHost = recordedHost(origins[0]);
+  const untrustedHost = recordedHost(origins[0], signers);
   return signers.length === 1 ? { untrustedHost, signer: signers[0] } : { untrustedHost };
 }

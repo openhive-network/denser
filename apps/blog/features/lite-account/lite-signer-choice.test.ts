@@ -49,6 +49,19 @@ describe('chooseSigner', () => {
     assert.deepEqual(chooseSigner(['x'.repeat(500)], [SIGNER]), { untrustedHost: 'x'.repeat(64), signer: SIGNER });
   });
 
+  it('quotes a long recorded host shortened', () => {
+    const host = `${'a'.repeat(1990)}.example`;
+    assert.deepEqual(chooseSigner([`https://${host}`], [SIGNER]), { untrustedHost: 'a'.repeat(64), signer: SIGNER });
+  });
+
+  it('quotes the whole recorded origin when only its scheme or form sets it apart from a configured signer', () => {
+    assert.deepEqual(chooseSigner(['http://signer.syncad.com'], [SIGNER]), {
+      untrustedHost: 'http://signer.syncad.com',
+      signer: SIGNER
+    });
+    assert.deepEqual(chooseSigner(['signer.syncad.com'], [SIGNER, OTHER]), { untrustedHost: 'signer.syncad.com' });
+  });
+
   it('opens the first configured signer when nothing is recorded', () => {
     assert.deepEqual(chooseSigner([undefined, ''], [SIGNER, OTHER]), { signer: SIGNER });
     assert.deepEqual(chooseSigner([], []), {});
