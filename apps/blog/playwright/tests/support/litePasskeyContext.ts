@@ -116,12 +116,19 @@ const relayTrxId = (index: number) => index.toString(16).padStart(40, '0');
 /**
  * Answers the API node's `transaction_status_api.find_transaction` and `block_api.get_block` for the
  * relayed transactions (`relayed[i]` is irreversible in block `i + 1`, as the gateway's custom_json),
- * and lets every other call through. `l1` false answers that the node never saw them.
+ * and gives `database_api.get_dynamic_global_properties`'s recorded answer a head block at the test's
+ * clock (the recorded time is older, and the edits' expiration is built from it), and lets every
+ * other call through. `l1` false answers that the node never saw them.
  */
 async function mockRelayedOnL1(page: Page, relayed: RelayedTx[], l1: { included: boolean }) {
-  await page.route(isApiNode, (route) => {
+  await page.route(isApiNode, async (route) => {
     const body = route.request().postDataJSON() as { method?: string; id?: number; params?: Record<string, unknown> } | null;
     const id = body?.id ?? 1;
+    if (body?.method === 'database_api.get_dynamic_global_properties') {
+      const response = await route.fetch();
+      const json = await response.json();
+      return route.fulfill({ response, json: { ...json, result: { ...json.result, time: chainTimeIn(0) } } });
+    }
     if (body?.method === 'transaction_status_api.find_transaction') {
       const index = relayed.findIndex((_tx, i) => relayTrxId(i + 1) === body.params?.transaction_id);
       const result =
