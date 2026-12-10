@@ -24,6 +24,7 @@ import {
  *   07 – Non-existent post → 404
  *   08 – No layout shift above the article on a phone viewport
  *   09 – No roles/votes requests after load; voter list loads when opened
+ *   10 – Body headings use the phone size and a long word in them wraps
  *
  * Record:  FIXTURE_MODE=record pnpm --filter @hive/blog test:fixture
  * Replay:  pnpm --filter @hive/blog test:fixture
@@ -160,6 +161,25 @@ test.describe('Post Detail tests (fixture-based)', () => {
 
       const { score, shifts } = await collectAboveArticleLayoutShifts(page);
       expect(score, shifts.join('\n')).toBeLessThan(MAX_ABOVE_ARTICLE_SHIFT);
+    });
+
+    test('ANON-POST-10: body H1 uses the phone size and a long word in it stays within the screen', async ({
+      page
+    }) => {
+      await page.goto(`/${community}/@${author}/${permlink}/`, { waitUntil: 'domcontentloaded' });
+      const heading = postPage.articleBody.locator('h1').first();
+      await expect(heading).toBeVisible();
+      await expect(heading).toHaveCSS('font-size', '26.4px');
+
+      await heading.evaluate((element) => {
+        element.textContent = 'INGREDIENTES/INGREDIENTS/PREPARACION/PREPARATION';
+      });
+      const headingOverflow = await heading.evaluate((element) => element.scrollWidth - element.clientWidth);
+      const documentOverflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth
+      );
+      expect(headingOverflow).toBe(0);
+      expect(documentOverflow).toBe(0);
     });
   });
 
