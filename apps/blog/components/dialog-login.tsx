@@ -11,6 +11,7 @@ import { KeyType } from '@smart-signer/types/common';
 import { siteConfig } from '@ui/config/site';
 import { useTranslation } from '@/blog/i18n/client';
 import LiteLoginEntry from '@/blog/features/lite-account/lite-login-entry';
+import { useCloseOnBack } from '@/blog/components/hooks/use-close-on-back';
 
 // The sign-in form brings the signers, wax and the form validation: load it when the dialog opens.
 const SignInForm = dynamic(() => import('@smart-signer/components/auth/form'), { ssr: false });
@@ -59,6 +60,11 @@ function DialogLogin({
       await signInFormRef?.current?.cancel();
     }
   };
+
+  const closeOnBack = () => {
+    void handleOpenChange(false);
+  };
+  useCloseOnBack(isOpen, closeOnBack);
 
   const openLiteSignIn = () => {
     handingOffRef.current = true;
