@@ -14,6 +14,10 @@
  * category: a locale carries the categories its own plural rules define (ja/zh
  * only `_other`, ru/pl `_one`/`_few`/`_many`/`_other`), not English's.
  *
+ * A locale may also carry the i18next gender context forms (`key_male`,
+ * `key_female`) of any key where its grammar needs them (ar "ما هي" for a
+ * feminine name); English and the other locales keep the single key.
+ *
  * Each app's check-<app>-translations.js supplies its locales directory and
  * its policy: { identicalToEnglishAllowed: { '*' | locale: Set<key> } }.
  */
@@ -24,6 +28,7 @@ const path = require('path');
 const REFERENCE_LOCALE = 'en';
 const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const PLURAL_KEY = new RegExp(`^(.+)_(${PLURAL_CATEGORIES.join('|')})$`);
+const GENDER_CONTEXTS = ['male', 'female'];
 const MAX_LISTED = 10;
 
 /**
@@ -66,6 +71,7 @@ function getPluralBases(reference) {
 /**
  * Work out the keys a locale must have and the keys it may have.
  *
+ * A key's gender context forms are allowed, never required.
  * For a plural base the locale may carry every category its plural rules
  * define, and must carry all of them except `one` when English omits `one`
  * (the string is only ever shown for counts above one).
@@ -86,6 +92,7 @@ function getExpectedKeys(reference, locale) {
     if (match && bases.has(match[1])) continue;
     required.set(key, key);
     allowed.set(key, key);
+    for (const context of GENDER_CONTEXTS) allowed.set(`${key}_${context}`, key);
   }
   for (const [base, referenceCategories] of bases) {
     for (const category of categories) {

@@ -57,6 +57,9 @@ const formSchema = z.object({
 type MethodsFormValues = z.infer<typeof formSchema>;
 
 type MethodInfoKey = 'metamask' | 'google' | 'keychain' | 'peakvault' | 'wif' | 'hiveauth' | 'passkey';
+// Methods whose translated name is grammatically feminine (ar: "خدمة ..."); a locale whose label
+// agrees in gender gives it a `label_female` form, the others fall back to `label`.
+const FEMININE_NAMED_METHODS: ReadonlySet<MethodInfoKey> = new Set(['passkey']);
 
 const Methods: FC<MethodsProps> = ({
   onSetStep,
@@ -134,7 +137,10 @@ const Methods: FC<MethodsProps> = ({
   function renderMethodInfo(method: MethodInfoKey, name: string) {
     return (
       <MethodInfo
-        label={t('login_form.method_info.label', { method: name })}
+        label={t('login_form.method_info.label', {
+          method: name,
+          context: FEMININE_NAMED_METHODS.has(method) ? 'female' : undefined
+        })}
         info={t(`login_form.method_info.${method}`)}
         testId={`method-info-${method}`}
       />

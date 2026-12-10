@@ -36,3 +36,33 @@ test('elsewhere an English sentence and a short label are both reported', () => 
     'login_form.zod_error.key_without_active_authority'
   ]);
 });
+
+test("a gender context form of a key is allowed in one locale only, with the key's placeholders", () => {
+  const withLabel = getLeaves({
+    login_form: {
+      signin_with_hiveauth: 'HiveAuth',
+      use_peakvault: 'Use Peakvault',
+      zod_error: { key_without_active_authority: "This key doesn't have active authority. The wallet needs your active key to sign this" },
+      method_info: { label: 'What is {{method}}?' }
+    }
+  });
+  const ar = getLeaves({
+    login_form: {
+      signin_with_hiveauth: 'HiveAuth',
+      use_peakvault: 'استخدام Peakvault',
+      zod_error: { key_without_active_authority: 'لا يملك هذا المفتاح صلاحية نشطة.' },
+      method_info: { label: 'ما هو {{method}}؟', label_female: 'ما هي {{method}}؟', label_neuter: 'ما {{method}}؟' }
+    }
+  });
+  assert.deepEqual(compareLocale(withLabel, ar, 'ar'), {
+    missing: [],
+    extra: ['login_form.method_info.label_neuter'],
+    placeholders: [],
+    untranslated: []
+  });
+
+  ar.set('login_form.method_info.label_female', 'ما هي؟');
+  assert.deepEqual(compareLocale(withLabel, ar, 'ar').placeholders, [
+    'login_form.method_info.label_female: expected [{{method}}], got []'
+  ]);
+});
