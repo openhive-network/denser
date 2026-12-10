@@ -94,3 +94,31 @@ for (const locale of ['en', 'pl'] as const) {
     await expectMethodIconGaps(loginForm, 'ltr');
   });
 }
+
+const SAFE_STORAGE_INFO_CASES = [
+  { locale: 'ar', viewport: PHONE },
+  { locale: 'pl', viewport: PHONE },
+  { locale: 'ar', viewport: { width: PHONE.height, height: PHONE.width } }
+] as const;
+
+for (const { locale, viewport } of SAFE_STORAGE_INFO_CASES) {
+  test(`LOGIN-RTL-03 [${locale} ${viewport.width}x${viewport.height}]: the safe storage info tooltip stays inside the screen`, async ({
+    page,
+    baseURL
+  }) => {
+    await page.setViewportSize(viewport);
+    await setUiLocale(page.context(), locale, baseURL);
+    await openLoginDialog(page);
+
+    // In ar the heading fits on one line, which leaves the icon with less room than the tooltip's width on either side
+    await page.getByTestId('method-info-safe_storage').click();
+    const tooltip = page.getByTestId('method-info-safe_storage-content');
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toBeInViewport({ ratio: 1 });
+    const box = await tooltip.boundingBox();
+    expect(box).not.toBeNull();
+    if (!box) return;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
+  });
+}
