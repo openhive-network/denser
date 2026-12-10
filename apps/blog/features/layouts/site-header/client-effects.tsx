@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { useLocale } from '@ui/components/locale-context';
 import { ensureLocaleCookie } from '@ui/lib/locale-cookie';
 import { browserLanguages, pickSupportedLocale } from '@ui/lib/locale-negotiation';
@@ -12,6 +12,7 @@ import { useApiSetsEffects } from '@ui/hooks/use-api-sets-effects';
 import type { IApiSetSwitch } from '@ui/lib/api-set-switch-toast';
 import { translateApiSetTitles } from '@ui/lib/api-set-titles';
 import { isLiteEnabled } from '@ui/config/lite';
+import { type IProfilePopStateWatch, watchProfilePopState } from './profile-pop-state';
 
 export default function ClientEffects() {
   const router = useRouter();
@@ -46,29 +47,23 @@ export default function ClientEffects() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Global handler for browser back/forward navigation in subdirectory deployments
-  // This fixes issues when navigating back between different route handlers
+  // In a subdirectory deployment a profile route needs its own handler, which a client-side
+  // traversal to or from it does not reach.
+  const pathname = usePathname();
+  const profilePopStateRef = useRef<IProfilePopStateWatch | null>(null);
   useEffect(() => {
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
-    if (basePath) {
-      const handlePopState = () => {
-        // Get the current path without basePath
-        const pathWithoutBase = window.location.pathname.replace(basePath, '');
-
-        // Force reload when navigating to/from user profile pages
-        // This ensures the correct route handler is used
-        if (pathWithoutBase.startsWith('/@')) {
-          // Small timeout to let browser complete navigation first
-          setTimeout(() => {
-            window.location.replace(window.location.href);
-          }, 0);
-        }
-      };
-
-      window.addEventListener('popstate', handlePopState);
-      return () => window.removeEventListener('popstate', handlePopState);
-    }
+    if (!basePath) return;
+    const watch = watchProfilePopState(window, basePath, () => window.location.replace(window.location.href));
+    profilePopStateRef.current = watch;
+    return () => {
+      watch.dispose();
+      profilePopStateRef.current = null;
+    };
   }, []);
+  useEffect(() => {
+    profilePopStateRef.current?.syncPath();
+  }, [pathname]);
 
   return null;
 }
