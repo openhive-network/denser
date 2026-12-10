@@ -17,6 +17,8 @@
 @config './typography.config.js';
 
 @custom-variant dark (&:is(.dark *));
+/* A viewport too short for a dialog's portrait margins: a phone in landscape. */
+@custom-variant short-screen (@media (max-height: 32rem));
 
 @theme inline {
   /* Tailwind 3's sans stack: v4.3's starts with -apple-system and Roboto instead of system-ui. */
