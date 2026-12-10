@@ -22,6 +22,10 @@ describe('compromised-accounts', () => {
     assert.equal(isFromCompromisedAccount({ msg: '@alice mentioned you', url: '@alice/post' }), false);
     assert.equal(isFromCompromisedAccount({ msg: '@alice replied to @iscrak', url: '@alice/re-iscrak' }), false);
     assert.equal(isFromCompromisedAccount({ msg: '@iscrakx mentioned you', url: '@iscrakx/post' }), false);
+    assert.equal(
+      isFromCompromisedAccount({ msg: '@hive3 flagged a post - scam', url: '@iscrak/re-taibahub-abc' }),
+      false
+    );
   });
 
   it('also checks the names of the on-chain list, until they are cleared', () => {

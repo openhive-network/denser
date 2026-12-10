@@ -76,6 +76,26 @@ const NEW_ITEMS = [
   notification('99999999999999901', 'fixture-new-b', '2026-05-30T09:00:00')
 ];
 
+// A moderator's flag of a listed compromised account's post, then a mention by that account.
+const MODERATION_PAGE: RawNotification[] = [
+  {
+    id: '1102',
+    msg: '@fixture-mod flagged a post - scam - from stolen account',
+    url: '@dreeyorr/re-fixture-post',
+    date: '2026-02-05T10:00:00',
+    type: 'flag_post',
+    score: 50
+  },
+  {
+    id: '1101',
+    msg: '@dreeyorr mentioned you',
+    url: '@dreeyorr/re-fixture-post',
+    date: '2026-02-04T10:00:00',
+    type: 'mention',
+    score: 25
+  }
+];
+
 /**
  * Serve the browser's `bridge.unread_notifications` / `account_notifications`
  * calls from test-controlled state: the unread count is `state.unread`, a
@@ -250,5 +270,33 @@ test.describe('§14 Notifications', () => {
     await expect(notifications.notificationItems.nth(2)).toContainText(firstPageTop);
     await expect(notifications.notificationItems.last()).toContainText('@fixture-older-c');
     expect(calls.headCalls).toBe(headCallsBefore + 1);
+  });
+
+  // NOTIF-07 — A moderator's flag_post shows even when the flagged post's author is a compromised
+  // account; a notification the compromised account caused itself stays hidden.
+  test('NOTIF-07 a flag of a compromised account post shows, its own mention does not', async ({ page }) => {
+    await page.route(
+      (url) => url.hostname === 'localhost' && url.port === String(FIXTURE_PROXY_PORT),
+      async (route) => {
+        const body: { method?: string; params?: { last_id?: unknown }; id?: unknown } | null =
+          route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+        if (body?.method !== 'bridge.account_notifications' || body.params?.last_id === undefined) {
+          return route.continue();
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, result: MODERATION_PAGE })
+        });
+      }
+    );
+    await notifications.gotoLoggedIn(OWNER);
+    await expect(notifications.notificationItems).toHaveCount(50, { timeout: TIMEOUTS.HYDRATION });
+
+    await page.getByRole('button', { name: 'Load more' }).click();
+
+    await expect(notifications.notificationItems).toHaveCount(51);
+    await expect(notifications.notificationItems.last()).toContainText('@fixture-mod');
+    await expect(notifications.notificationItems.filter({ hasText: '@dreeyorr' })).toHaveCount(0);
   });
 });

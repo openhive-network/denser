@@ -68,12 +68,14 @@ export const isCompromisedAccount = (name?: string | null): boolean =>
 
 /**
  * Is this notification caused by a listed account ("@name mentioned you", a reply, a vote, ...)?
- * The account is the first mention in msg; for posts and comments it is also the author in url.
+ * The account is the first mention in msg, or the author in url when msg names none. The url author
+ * alone does not decide: in a moderator's "@mod flagged a post" it is the listed account acted on.
  */
 export const isFromCompromisedAccount = (notification: { msg?: string; url?: string }): boolean => {
-  const actor = (notification.msg || '').match(/^@([a-z0-9.-]+)/i)?.[1];
-  const urlAuthor = (notification.url || '').match(/^@([a-z0-9.-]+)\//i)?.[1];
-  return [actor, urlAuthor].some((name) => !!name && isCompromisedAccount(name.toLowerCase()));
+  const actor =
+    (notification.msg || '').match(/^@([a-z0-9.-]+)/i)?.[1] ??
+    (notification.url || '').match(/^@([a-z0-9.-]+)\//i)?.[1];
+  return !!actor && isCompromisedAccount(actor.toLowerCase());
 };
 
 export default compromisedAccounts;
