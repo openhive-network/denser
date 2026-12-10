@@ -9,6 +9,8 @@ export interface MethodInfoProps {
   testId: string;
 }
 
+const COLLISION_PADDING_PX = 8;
+
 /**
  * Info icon with a tooltip describing a sign-in method. Render it next to the method's button, not
  * inside it: a disabled button swallows the pointer events its tooltip needs.
@@ -16,6 +18,9 @@ export interface MethodInfoProps {
  * The tooltip opens on hover and focus, and also on click, so a tap opens it on touch screens.
  * It is portalled to the body: the sign-in form scrolls, and would clip it. It opens to the left and
  * closes as soon as the pointer leaves the icon, so it never covers the info icon of the next method.
+ * Radix flips it to the right when the left has no room, but never shifts or shrinks it sideways, so
+ * its width is capped at the room left on the chosen side: a right-to-left heading can put the icon
+ * where neither side fits the full width.
  */
 const MethodInfo: FC<MethodInfoProps> = ({ label, info, testId }) => {
   const [open, setOpen] = useState(false);
@@ -39,7 +44,11 @@ const MethodInfo: FC<MethodInfoProps> = ({ label, info, testId }) => {
           <Icons.info className="h-4 w-4" />
         </TooltipTrigger>
         <TooltipPortal>
-          <TooltipContent side="left" className="max-w-xs" data-testid={`${testId}-content`}>
+          <TooltipContent
+            side="left"
+            collisionPadding={COLLISION_PADDING_PX}
+            className="max-w-[min(20rem,var(--radix-tooltip-content-available-width,20rem))]"
+            data-testid={`${testId}-content`}>
             {info}
           </TooltipContent>
         </TooltipPortal>
