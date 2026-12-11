@@ -106,6 +106,15 @@ default:
         # Check if main repo is corrupt - if so, remove .git to force fresh clone
         if ! git rev-parse HEAD >/dev/null 2>&1; then
           echo "pre_get_sources: main repository corrupt, forcing fresh clone"
+          # Submodule work trees hold gitlink files pointing into .git/modules, which the
+          # rm below deletes; the fresh clone's submodule sync fails on them, so drop them too
+          if [ -f ".gitmodules" ]; then
+            git config --file .gitmodules --get-regexp path 2>/dev/null | awk '{print $2}' | while read submod; do
+              case "$submod" in ""|/*|..|../*|*/..|*/../*) continue ;; esac
+              echo "pre_get_sources: removing submodule work tree: $submod"
+              rm -rf "$submod" 2>/dev/null || true
+            done
+          fi
           rm -rf .git
         else
           # Main repo OK - check and clean corrupt submodules
