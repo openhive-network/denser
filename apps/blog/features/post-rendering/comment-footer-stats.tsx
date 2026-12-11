@@ -35,7 +35,7 @@ export const CommentFooterStats = memo(function CommentFooterStats({ comment }: 
             }
           )}
         >
-          {formatDollars(comment.payout, locale)}
+          <bdi dir="ltr">{formatDollars(comment.payout, locale)}</bdi>
         </span>
       </DetailsCardHover>
       <Separator orientation="vertical" className="h-5" />
@@ -45,11 +45,7 @@ export const CommentFooterStats = memo(function CommentFooterStats({ comment }: 
             <DetailsCardVoters
               post={comment}
               className="hover:text-destructive"
-              label={
-                voteCount > 1
-                  ? t('cards.post_card.votes', { votes: voteCount })
-                  : t('cards.post_card.vote')
-              }
+              label={t('cards.post_card.votes_count', { count: voteCount })}
             />
           </div>
           <Separator orientation="vertical" className="h-5" />

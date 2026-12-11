@@ -187,7 +187,7 @@ const PostListItem = memo(
               {nsfw === 'show' && post.blacklists.length < 1 && !blacklistCheck ? (
                 <AuthorProfileLink author={displayAuthor} data-testid="post-card-avatar">
                   <UserAvatarImg
-                    className="mr-3 h-[24px] w-[24px] rounded-3xl object-cover"
+                    className="me-3 h-[24px] w-[24px] rounded-3xl object-cover"
                     src={getUserAvatarUrl(displayAuthor, 'small')}
                     alt=""
                     fetchPriority="low"
@@ -205,7 +205,7 @@ const PostListItem = memo(
                 {isLiteDid(displayAuthor) ? <LiteDidBadge /> : null}
                 <span
                   title={t('post_content.reputation_title')}
-                  className="mr-1 block font-normal"
+                  className="me-1 block font-normal"
                   data-testid="post-author-reputation"
                 >
                   ({accountReputation(displayReputation)})
@@ -217,7 +217,7 @@ const PostListItem = memo(
                   </span>
                 ) : null}
                 {post.author_title ? (
-                  <Badge variant="outline" className="mr-1 border-destructive px-1 py-0 font-thin">
+                  <Badge variant="outline" className="me-1 border-destructive px-1 py-0 font-thin">
                     {post.author_title}
                   </Badge>
                 ) : null}
@@ -253,7 +253,7 @@ const PostListItem = memo(
                     <TimeAgo date={post.created} />
                   </Link>
                   {post.percent_hbd === 0 ? (
-                    <span className="ml-1 flex items-center">
+                    <span className="ms-1 flex items-center">
                       <TooltipProvider>
                         <Tooltip>
                           <TooltipTrigger data-testid="powered-up-100-trigger">
@@ -269,7 +269,7 @@ const PostListItem = memo(
                     </span>
                   ) : null}
                   {post.stats && post.stats.is_pinned && isCommunityPage ? (
-                    <Badge className="ml-1 bg-destructive text-white hover:bg-destructive">
+                    <Badge className="ms-1 bg-destructive text-white hover:bg-destructive">
                       <Link
                         href={`/${post.category}/@${post.author}/${post.permlink}`}
                         data-testid="post-pinned-tag"
@@ -309,7 +309,7 @@ const PostListItem = memo(
                       }`}
                       data-testid="post-payout"
                     >
-                      {formatDollars(post.payout, locale)}
+                      <bdi dir="ltr">{formatDollars(post.payout, locale)}</bdi>
                     </span>
                   </DetailsCardHover>
 
@@ -335,7 +335,7 @@ const PostListItem = memo(
                                   })}
                                   data-testid="post-card-reblog-count"
                                 >
-                                  <Icons.forward className="h-4 w-4 sm:mr-1" />
+                                  <Icons.forward className="h-4 w-4 sm:me-1" />
                                   {reblogCount}
                                 </button>
                               </ReblogDialog>

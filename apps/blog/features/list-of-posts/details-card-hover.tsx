@@ -29,7 +29,7 @@ export default function DetailsCardHover({ post, children, decline, post_page }:
         data-testid="post-payout-decline"
         title={t('cards.payout_declined')}
       >
-        {formatDollars(post.payout, locale)}
+        <bdi dir="ltr">{formatDollars(post.payout, locale)}</bdi>
       </div>
     );
   }

@@ -100,7 +100,7 @@ const CommentListItem = memo(function CommentListItem({
         <li data-testid="comment-list-item" className="w-full min-w-0">
           <div className="flex w-full min-w-0" id={commentId} ref={ref}>
             <UserAvatarImg
-              className={clsx('mr-3 hidden shrink-0 rounded-3xl sm:block', {
+              className={clsx('me-3 hidden shrink-0 rounded-3xl sm:block', {
                 'mx-[15px] h-[25px] w-[25px] opacity-50': hiddenComment,
                 'h-[40px] w-[40px]': !hiddenComment,
                 'opacity-50': tempraryHidden
@@ -127,15 +127,15 @@ const CommentListItem = memo(function CommentListItem({
                         data-testid="comment-card-header"
                       >
                         <div className="flex w-full items-center justify-between text-xs sm:text-sm">
-                          <div className="my-1 flex flex-wrap items-center pl-1">
+                          <div className="my-1 flex flex-wrap items-center ps-1">
                             {comment._temporary && !comment._optimistic ? (
-                              <div className="flex items-center pl-1 font-bold hover:cursor-pointer hover:text-destructive">
+                              <div className="flex items-center ps-1 font-bold hover:cursor-pointer hover:text-destructive">
                                 {comment.author}
                               </div>
                             ) : (
                               <>
                                 {comment._optimistic && (
-                                  <span className="mr-2 flex items-center gap-1 text-xs text-blue-500">
+                                  <span className="me-2 flex items-center gap-1 text-xs text-blue-500">
                                     <CircleSpinner size={10} color="#3b82f6" loading />
                                     {comment._confirmed ? t('global.confirmed_indexing') : t('global.publishing')}
                                   </span>
@@ -159,10 +159,10 @@ const CommentListItem = memo(function CommentListItem({
                                 {comment.author_title ? (
                                   <Badge
                                     variant="outline"
-                                    className="mr-1 border-destructive"
+                                    className="me-1 border-destructive"
                                     data-testid="comment-user-affiliation-tag"
                                   >
-                                    <span className="mr-1">{comment.author_title}</span>
+                                    <span className="me-1">{comment.author_title}</span>
                                     <ChangeTitleDialog
                                       permlink={parentPermlink}
                                       moderateEnabled={permissionToMute}
@@ -182,7 +182,7 @@ const CommentListItem = memo(function CommentListItem({
                                 )}
                                 <Link
                                   href={`#@${comment.author}/${comment.permlink}`}
-                                  className="hover:text-destructive md:text-sm ml-1"
+                                  className="hover:text-destructive md:text-sm ms-1"
                                   title={formatDateTime(comment.created, locale, 'weekdayDateYear', 'UTC')}
                                   data-testid="comment-timestamp-link"
                                   onClick={() => {
@@ -231,7 +231,7 @@ const CommentListItem = memo(function CommentListItem({
                               onClick={() => setOpenState((prev) => (prev === 'item-1' ? '' : 'item-1'))}
                             >
                               <span
-                                className="ml-4 cursor-pointer text-xs sm:text-sm"
+                                className="ms-4 cursor-pointer text-xs sm:text-sm"
                                 onClick={() => setHiddenComment(!hiddenComment)}
                               >
                                 {hiddenComment
@@ -269,7 +269,7 @@ const CommentListItem = memo(function CommentListItem({
 
                         {comment._temporary && !comment._optimistic ? null : !openState ? (
                           <div
-                            className="ml-4 flex h-5 items-center gap-2 text-xs sm:text-sm"
+                            className="ms-4 flex h-5 items-center gap-2 text-xs sm:text-sm"
                             data-testid="comment-card-footer"
                           >
                             <VotesComponentWrapper post={comment} type="comment" />
@@ -282,7 +282,7 @@ const CommentListItem = memo(function CommentListItem({
                                 className="flex items-center hover:cursor-pointer hover:text-destructive "
                                 data-testid="comment-card-footer-payout"
                               >
-                                {formatDollars(comment.payout, locale)}
+                                <bdi dir="ltr">{formatDollars(comment.payout, locale)}</bdi>
                               </div>
                             </DetailsCardHover>
                             {comment.children ? (
@@ -296,7 +296,7 @@ const CommentListItem = memo(function CommentListItem({
                       </div>
                       {!hiddenComment ? (
                         <AccordionTrigger
-                          className="mr-2 hidden pb-0 pt-1 no-underline! sm:block"
+                          className="me-2 hidden pb-0 pt-1 no-underline! sm:block"
                           aria-label={toggleLabel}
                           onClick={() => setOpenState((prev) => (prev === 'item-1' ? '' : 'item-1'))}
                         />

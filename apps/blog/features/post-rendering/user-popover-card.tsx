@@ -47,7 +47,7 @@ export function UserPopoverCard({
           {isLite ? <LiteDidBadge /> : null}
           {warnings && warnings[0] ? (
             <span title={warnings[0]}>
-              <AlertTriangle className="ml-1 h-4 w-4 text-destructive" />
+              <AlertTriangle className="ms-1 h-4 w-4 text-destructive" />
             </span>
           ) : null}
         </button>

@@ -105,10 +105,12 @@ const POLICY = {
       'communities.titles.description',
       'post_content.suggestions.title',
       'select_sort.sort_comments.votes',
-      'cards.post_card.vote',
-      'cards.post_card.votes',
-      'post_content.footer.vote',
-      'post_content.footer.votes'
+      'cards.post_card.votes_count_one',
+      'cards.post_card.votes_count_many',
+      'cards.post_card.votes_count_other',
+      'post_content.footer.votes_count_one',
+      'post_content.footer.votes_count_many',
+      'post_content.footer.votes_count_other'
     ]),
     it: new Set([
       // Lite accounts: borrowed words (blog, feed, backup) and the passkey product term

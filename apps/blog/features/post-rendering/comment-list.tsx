@@ -12,12 +12,12 @@ import { getEntryKey } from './lib/paginate-threads';
  * Shows a vertical line with a curved connector to parent comment
  */
 const ThreadLine = ({ isLast }: { isLast: boolean }) => (
-  <div className="relative shrink-0 w-5 mr-1 group/thread">
+  <div className="relative shrink-0 w-5 me-1 group/thread">
     {/* Vertical line from top to curve junction - connects to parent's line above */}
     <div
       className={clsx(
-        'absolute left-0 top-0 h-3 w-0',
-        'border-l-2',
+        'absolute start-0 top-0 h-3 w-0',
+        'border-s-2',
         'border-thread-line',
         'transition-colors duration-150'
       )}
@@ -25,8 +25,8 @@ const ThreadLine = ({ isLast }: { isLast: boolean }) => (
     {/* Curved connector - branches off to the comment */}
     <div
       className={clsx(
-        'absolute left-0 top-3 w-3 h-3',
-        'border-l-2 border-b-2 rounded-bl-lg',
+        'absolute start-0 top-3 w-3 h-3',
+        'border-s-2 border-b-2 rounded-es-lg',
         'border-thread-line',
         'transition-colors duration-150'
       )}
@@ -35,8 +35,8 @@ const ThreadLine = ({ isLast }: { isLast: boolean }) => (
     {!isLast && (
       <div
         className={clsx(
-          'absolute left-0 top-3 bottom-0 w-0',
-          'border-l-2',
+          'absolute start-0 top-3 bottom-0 w-0',
+          'border-s-2',
           'border-thread-line',
           'transition-colors duration-150'
         )}

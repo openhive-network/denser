@@ -785,7 +785,7 @@ const PostContent = () => {
                               : ''
                           }`}
                         >
-                          {formatDollars(postData.payout ?? 0, locale)}
+                          <bdi dir="ltr">{formatDollars(postData.payout ?? 0, locale)}</bdi>
                         </span>
                       </DetailsCardHover>
                       {postVoteCount ? (
@@ -794,11 +794,7 @@ const PostContent = () => {
                           <DetailsCardVoters
                             post={postData}
                             className="font-medium text-destructive"
-                            label={
-                              postVoteCount > 1
-                                ? t('post_content.footer.votes', { votes: postVoteCount })
-                                : t('post_content.footer.vote')
-                            }
+                            label={t('post_content.footer.votes_count', { count: postVoteCount })}
                           />
                         </>
                       ) : null}
