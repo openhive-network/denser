@@ -120,4 +120,30 @@ test.describe('Change Password per viewer and login method', () => {
     expect(await signTxCalls(page)).toEqual([]);
     expect(broadcasts).toEqual([]);
   });
+
+  test('WALLET-CHANGE-PASSWORD-04 — each generation gives a new master password made of P and a WIF private key', async ({
+    page
+  }) => {
+    const failedChunks: string[] = [];
+    page.on('requestfailed', (request) => failedChunks.push(request.url()));
+    page.on('response', (response) => {
+      if (response.status() >= 400) failedChunks.push(`${response.status()} ${response.url()}`);
+    });
+    await installKeychainStub(page, {});
+    await logInAsStubAccount(page, { loginType: 'keychain', keyType: 'active' });
+
+    const generated: string[] = [];
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await page.goto(`${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/password`);
+      // wax loads the brain key word list in a chunk of its own when the first key is suggested.
+      await page.getByRole('button', { name: PAGE.click_to_generate_password }).click({ timeout: HYDRATION_TIMEOUT });
+      await page.getByLabel(PAGE.security_notes.confirm_security).check();
+      await page.getByRole('button', { name: PAGE.show, exact: true }).click();
+      generated.push(await page.getByTestId('generated-key-master').innerText());
+    }
+
+    for (const password of generated) expect(password).toMatch(/^P5[1-9A-HJ-NP-Za-km-z]{50}$/);
+    expect(generated[0]).not.toEqual(generated[1]);
+    expect(failedChunks.filter((url) => url.includes('/_next/static/'))).toEqual([]);
+  });
 });

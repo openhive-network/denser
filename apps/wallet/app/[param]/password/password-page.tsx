@@ -208,7 +208,7 @@ function ChangePasswordForm({ username }: { username: string }) {
 
   async function handleKey() {
     const wax = await getChain();
-    const brainKeyData = wax.suggestBrainKey();
+    const brainKeyData = await wax.suggestBrainKey();
     const passwordToBeSavedByUser = 'P' + brainKeyData.wifPrivateKey;
 
     const newKeys = {
