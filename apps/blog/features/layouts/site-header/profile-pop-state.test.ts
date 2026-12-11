@@ -21,9 +21,14 @@ describe('watchProfilePopState', () => {
     return createElement('span', { id: 'dialog' }, open ? 'open' : 'closed');
   }
 
+  // jsdom runs a history traversal as two chained timer tasks; one long timer can fire between
+  // them when the event loop stalls, so wait over several timer turns.
+  const SETTLE_TURNS = 4;
   const settle = () =>
     act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
+      for (let turn = 0; turn < SETTLE_TURNS; turn += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 5));
+      }
     });
   const history = () => dom.window.history;
   const pathname = () => dom.window.location.pathname;
