@@ -18,6 +18,7 @@ Arabic string yet; add them here when the first one is written.
 | Hive Keychain / Keychain | Hive Keychain / Keychain | unreviewed | Product name: "استخدام Keychain". |
 | witness / witnesses | الشهود | unreviewed | Navigation link only. |
 | voters | المصوتون | unreviewed | |
+| vote count | صوت; "1 صوت", "2 صوتان", "5 أصوات", "11 صوتًا", "100 صوت" | unreviewed | Plural keys `cards.post_card.votes_count_*` and `post_content.footer.votes_count_*` (#1930). |
 | proposal / proposals | الاقتراحات | unreviewed | Navigation link only. |
 | delegation | تفويض | unreviewed | "جارٍ تفويض أرصدة الموارد". |
 | power up | زيادة الطاقة | unreviewed | "زيادة الطاقة بنسبة 100%". |

@@ -70,7 +70,7 @@ const CommentsSection = memo(function CommentsSection({
     <div ref={sectionRef} className={`${commentsSectionClasses} scroll-mt-20`}>
       <div className="my-1 flex items-center justify-end" translate="no">
         <div className="flex items-center">
-          <span className="pr-1">{t('select_sort.sort_comments.sort')}</span>
+          <span className="pe-1">{t('select_sort.sort_comments.sort')}</span>
           <CommentSelectFilter />
         </div>
       </div>

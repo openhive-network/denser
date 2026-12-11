@@ -9,16 +9,14 @@ const PostCardUpvotesTooltip = ({ votes }: { votes: number }) => {
       <TooltipProvider>
         <Tooltip>
           <TooltipTrigger className="flex items-center" data-testid="post-total-votes">
-            <Icons.chevronUp className="h-4 w-4 sm:mr-1" />
+            <Icons.chevronUp className="h-4 w-4 sm:me-1" />
             {votes}
           </TooltipTrigger>
           <TooltipContent data-testid="post-card-votes-tooltip">
             <p>
               {votes === 0
                 ? t('cards.post_card.no_votes')
-                : votes > 1
-                  ? t('cards.post_card.votes', { votes: votes })
-                  : t('cards.post_card.vote')}
+                : t('cards.post_card.votes_count', { count: votes })}
             </p>
           </TooltipContent>
         </Tooltip>
