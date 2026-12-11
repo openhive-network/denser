@@ -576,7 +576,7 @@
     "description_guest": "par défaut ; peut publier et commenter",
     "description_muted": "nouveaux articles automatiquement masqués",
     "admin": "Administrateur",
-    "admins": "administrateurs",
+    "admins": "Administrateurs",
     "subscribers_count_one": "{{value}} abonné",
     "subscribers_count_many": "{{value}} abonnés",
     "subscribers_count_other": "{{value}} abonnés",

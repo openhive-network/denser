@@ -570,7 +570,7 @@
     "description_guest": "default; can post and comment",
     "description_muted": "new posts automaticly muted",
     "admin": "Admin",
-    "admins": "admins",
+    "admins": "Admins",
     "subscribers_count_one": "{{value}} subscriber",
     "subscribers_count_other": "{{value}} subscribers",
     "authors_count_one": "{{value}} author",

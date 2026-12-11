@@ -104,7 +104,7 @@ const CommunitiesContent = () => {
       </div>
       <div className="mt-4 flex w-full items-center justify-between gap-4" translate="no">
         <div className="relative w-full max-w-md">
-          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+          <div className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3">
             <Icons.search className="h-5 w-5 rotate-90" />
           </div>
           <Input
@@ -113,7 +113,7 @@ const CommunitiesContent = () => {
             value={inputQuery}
             placeholder={t('communities.search')}
             autoComplete="off"
-            className="block rounded-full bg-white p-4 pl-10 text-sm dark:bg-background/95 dark:text-white"
+            className="block rounded-full bg-white p-4 ps-10 text-sm dark:bg-background/95 dark:text-white"
             onChange={(e) => setInputQuery(e.target.value)}
             onKeyDown={(e) => handleSearchCommunity(e)}
           />

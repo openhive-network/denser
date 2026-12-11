@@ -582,7 +582,7 @@
     "description_guest": "domyślna; może publikować i komentować",
     "description_muted": "nowe posty automatycznie wyciszane",
     "admin": "Administrator",
-    "admins": "administratorzy",
+    "admins": "Administratorzy",
     "subscribers_count_one": "{{value}} subskrybent",
     "subscribers_count_few": "{{value}} subskrybenci",
     "subscribers_count_many": "{{value}} subskrybentów",
