@@ -576,7 +576,7 @@
     "description_guest": "predeterminado; puede publicar y comentar",
     "description_muted": "nuevas publicaciones silenciadas automáticamente",
     "admin": "Administrador",
-    "admins": "administradores",
+    "admins": "Administradores",
     "subscribers_count_one": "{{value}} suscriptor",
     "subscribers_count_many": "{{value}} suscriptores",
     "subscribers_count_other": "{{value}} suscriptores",

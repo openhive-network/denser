@@ -35,11 +35,11 @@ const CommunitiesListItem = ({
             className="text-destructive"
             data-testid="community-list-item-title"
           >
-            <CardTitle>{community.title}</CardTitle>
+            <CardTitle dir="auto">{community.title}</CardTitle>
           </Link>
         </CardHeader>
         <CardContent className="px-6">
-          <p data-testid="community-list-item-about">{community.about}</p>
+          <p dir="auto" data-testid="community-list-item-about">{community.about}</p>
         </CardContent>
         <CardFooter
           className="flex flex-col items-start px-6 text-sm"
@@ -76,7 +76,7 @@ const CommunitiesListItem = ({
           ) : null}
         </CardFooter>
       </div>
-      <div className="mr-4 flex w-24 items-center">
+      <div className="me-4 flex w-24 items-center">
         <CommunitySubscribeButton
           t={t}
           subscribed={subscription.subscribed}

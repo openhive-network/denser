@@ -630,7 +630,7 @@
       "updated_description": "تم تحديث المجتمع {{community}}."
     },
     "buttons": {
-      "subscribe": "الاشتراك",
+      "subscribe": "اشترك",
       "new_post": "مشاركة جديدة",
       "activity_log": "سجل النشاط",
       "subscribers": "المشتركين",

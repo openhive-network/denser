@@ -582,7 +582,7 @@
     "description_guest": "по умолчанию; может публиковать посты и комментарии",
     "description_muted": "новые посты автоматически заглушаются",
     "admin": "Админ",
-    "admins": "администраторы",
+    "admins": "Администраторы",
     "subscribers_count_one": "{{value}} подписчик",
     "subscribers_count_few": "{{value}} подписчика",
     "subscribers_count_many": "{{value}} подписчиков",
