@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommunityCustomJson
@@ -57,7 +58,7 @@ test('COM-04 — Subscribe to community via /communities explorer card', async (
   });
 
   await expect(
-    page.getByText(TOAST_SUBSCRIBED(COMMUNITY_NAME), { exact: true })
+    toastRegion(page).getByText(TOAST_SUBSCRIBED(COMMUNITY_NAME), { exact: true })
   ).toBeVisible();
 
   // Flip on the SAME card. The card's state is derived from the

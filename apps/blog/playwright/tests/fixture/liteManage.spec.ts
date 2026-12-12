@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { openReplyEditor } from '../support/commentingContext';
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   NOTE_TEXT,
   OTHER_GATES,
@@ -197,7 +198,7 @@ test.describe('Lite author on a gateway listing its gate accounts (mocked gatewa
     await openReplyEditor(page.getByTestId('comment-respons-header').getByTestId('lite-edit'), form);
     await form.locator('.cm-content').fill('An edit the gateway refuses.');
     await page.getByTestId('lite-edit-save').click();
-    await expect(page.getByText("The key this browser signed with is not, or is no longer, in the lite account's posting authority.")).toBeVisible();
+    await expect(toastRegion(page).getByText("The key this browser signed with is not, or is no longer, in the lite account's posting authority.")).toBeVisible();
   });
 });
 

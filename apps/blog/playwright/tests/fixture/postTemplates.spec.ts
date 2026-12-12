@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommentOperation,
@@ -164,7 +165,7 @@ test.describe('Post creation — post templates (§2.4)', () => {
     // (advanced-settings-post-form.tsx:204-208). Wait on the toast as
     // the load-completed signal before reading form state.
     await expect(modal.advancedSettingsTitleElement).toBeHidden();
-    await expect(page.getByText('Template loaded', { exact: true })).toBeVisible();
+    await expect(toastRegion(page).getByText('Template loaded', { exact: true })).toBeVisible();
 
     // Form fields populated from the template.
     await expect(editor.getPostTitleInput).toHaveValue(TPL_02_PAYLOAD.title);
@@ -230,7 +231,7 @@ test.describe('Post creation — post templates (§2.4)', () => {
     await modal.clickSpecificTemplate(TPL_04_NAME);
     await modal.loadSelectedTemplate();
     await expect(modal.advancedSettingsTitleElement).toBeHidden();
-    await expect(page.getByText('Template loaded', { exact: true })).toBeVisible();
+    await expect(toastRegion(page).getByText('Template loaded', { exact: true })).toBeVisible();
     await expect(
       page.getByText(
         `This template sets beneficiaries: ${TPL_04_BENEFICIARY} (${TPL_04_BENE_WEIGHT_PCT}%)`,

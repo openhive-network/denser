@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommunityCustomJson
@@ -60,7 +61,7 @@ test('COM-11 — Pin post; it shows pinned on the community feed', async ({ page
       permlink: PIN_POST_PERMLINK
     }
   });
-  await expect(page.getByText(TOAST_PINNED, { exact: true })).toBeVisible();
+  await expect(toastRegion(page).getByText(TOAST_PINNED, { exact: true })).toBeVisible();
 
   // Community main feed shows the post with the "Pinned" tag.
   await gotoLoggedIn(page, FEED_URL);

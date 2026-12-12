@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommunityCustomJson
@@ -58,7 +59,7 @@ test('COM-12 — Unpin post; pinned tag gone on the community feed', async ({ pa
       permlink: PIN_POST_PERMLINK
     }
   });
-  await expect(page.getByText(TOAST_UNPINNED, { exact: true })).toBeVisible();
+  await expect(toastRegion(page).getByText(TOAST_UNPINNED, { exact: true })).toBeVisible();
 
   // Community main feed no longer renders the post as pinned.
   await gotoLoggedIn(page, FEED_URL);

@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectFollowCustomJson
@@ -59,7 +60,7 @@ test('FOL-01 + FOL-03 — Follow user from profile; follower count updates', asy
   });
 
   await expect(
-    page.getByText(TOAST_FOLLOWED(FOLLOW_TARGET_USER), { exact: true })
+    toastRegion(page).getByText(TOAST_FOLLOWED(FOLLOW_TARGET_USER), { exact: true })
   ).toBeVisible();
   await expect(profile.followButton).toHaveText('Unfollow');
 

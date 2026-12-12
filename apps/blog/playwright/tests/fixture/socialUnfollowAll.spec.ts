@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectFollowCustomJson
@@ -109,7 +110,7 @@ test('UNF-04 — Confirming broadcasts one reset_following_list and empties the 
     what: WHAT_RESET_FOLLOWING_LIST
   });
 
-  await expect(page.getByText(TOAST_UNFOLLOWED_ALL, { exact: true })).toBeVisible();
+  await expect(toastRegion(page).getByText(TOAST_UNFOLLOWED_ALL, { exact: true })).toBeVisible();
   await expect(followed.items).toHaveCount(0);
   await expect(followed.unfollowAllButton).toBeDisabled();
   expect(broadcast.calls).toHaveLength(1);

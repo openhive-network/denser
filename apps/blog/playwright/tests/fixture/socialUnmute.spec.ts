@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectFollowCustomJson
@@ -49,7 +50,7 @@ test('MUTE-02 — Unmute user from profile', async ({ page }) => {
   });
 
   await expect(
-    page.getByText(TOAST_UNMUTED(FOLLOW_TARGET_USER), { exact: true })
+    toastRegion(page).getByText(TOAST_UNMUTED(FOLLOW_TARGET_USER), { exact: true })
   ).toBeVisible();
   await expect(profile.muteButton).toHaveText('Mute');
 });

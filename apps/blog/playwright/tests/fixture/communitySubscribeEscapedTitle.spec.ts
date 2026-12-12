@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import { CommunitiesPage } from '../support/pages/communitiesPage';
 import {
@@ -40,6 +41,6 @@ for (const { locale, toast } of [
     await community.communitySubscribeButton.click();
     await broadcast.waitForCount(1);
 
-    await expect(page.getByText(toast(COMMUNITY_TITLE_ESCAPABLE), { exact: true })).toBeVisible();
+    await expect(toastRegion(page).getByText(toast(COMMUNITY_TITLE_ESCAPABLE), { exact: true })).toBeVisible();
   });
 }

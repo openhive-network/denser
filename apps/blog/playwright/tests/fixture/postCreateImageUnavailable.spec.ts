@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { LoginType } from '@smart-signer/types/common';
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import {
   installImageUploadStub,
@@ -56,7 +57,7 @@ test.describe('Post editor — image upload with Peak Vault (§2.1)', () => {
       buffer: TINY_PNG
     });
 
-    await expect(page.getByText(UPLOAD_UNAVAILABLE).first()).toBeVisible();
+    await expect(toastRegion(page).getByText(UPLOAD_UNAVAILABLE)).toBeVisible();
     await expect(editor.getEditorContentTextarea).toHaveText(BODY);
     expect(uploads.count()).toBe(0);
   });
@@ -73,7 +74,7 @@ test.describe('Post editor — image upload with Peak Vault (§2.1)', () => {
     }, TINY_PNG.toString('base64'));
     await editor.getEditorContent.dispatchEvent('drop', { dataTransfer });
 
-    await expect(page.getByText(UPLOAD_UNAVAILABLE).first()).toBeVisible();
+    await expect(toastRegion(page).getByText(UPLOAD_UNAVAILABLE)).toBeVisible();
     await expect(editor.getEditorContentTextarea).toHaveText(BODY);
     expect(uploads.count()).toBe(0);
   });
