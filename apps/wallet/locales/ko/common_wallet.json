@@ -602,6 +602,8 @@
     "encrypt_memo_with_peakvault": "Peak Vault로 암호화",
     "encrypt_memo_with_metamask": "MetaMask로 암호화",
     "encrypt_memo_error": "메모 암호화 오류: 개인 키가 유효하지 않거나 받는 사람 계정을 찾을 수 없습니다.",
+    "encrypt_memo_key_mismatch": "메모가 암호화되지 않았습니다. 선택한 API 노드가 알려 준 받는 사람의 메모 키가 이 사이트 서버의 메모 키와 다릅니다. 다른 API 노드를 선택한 후 다시 시도하세요.",
+    "encrypt_memo_key_unavailable": "메모가 암호화되지 않았습니다. 이 사이트의 서버가 받는 사람의 메모 키를 확인하지 못했습니다. 다시 시도하세요.",
     "metamask_snap_outdated": "MetaMask의 Hive Wallet 스냅 버전은 {{installed}}(으)로, 이 사이트에 필요한 {{required}}보다 오래되었습니다. MetaMask에서 스냅을 업데이트한 후 다시 시도하세요.",
     "request_id": "요청 ID",
     "cancel_power_down": "파워 다운 취소",

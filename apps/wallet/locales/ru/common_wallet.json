@@ -642,6 +642,8 @@
     "encrypt_memo_with_peakvault": "Зашифровать через Peak Vault",
     "encrypt_memo_with_metamask": "Зашифровать через MetaMask",
     "encrypt_memo_error": "Ошибка шифрования MEMO: неверный приватный ключ или учётная запись получателя не найдена.",
+    "encrypt_memo_key_mismatch": "Заметка не зашифрована: выбранный узел API сообщил для получателя другой ключ MEMO, чем сервер этого сайта. Выберите другой узел API и повторите попытку.",
+    "encrypt_memo_key_unavailable": "Заметка не зашифрована: сервер этого сайта не смог подтвердить ключ MEMO получателя. Повторите попытку.",
     "metamask_snap_outdated": "Снап Hive Wallet в MetaMask имеет версию {{installed}}, более старую, чем нужная этому сайту {{required}}. Обновите снап в MetaMask и повторите попытку.",
     "request_id": "ID запроса",
     "cancel_power_down": "Отменить уменьшение Силы Голоса",

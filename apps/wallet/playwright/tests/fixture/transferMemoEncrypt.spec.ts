@@ -31,6 +31,10 @@ import {
 
 const WIF = '5JRaypasxMx1L97ZUX7YuC5Psb5EAbF821kkAGtBj7xCJFQcbLg';
 const MEMO = '#hello';
+/** A memo key of another account: what a dishonest or broken API node could answer for the recipient. */
+const OTHER_MEMO_PUBLIC_KEY = 'STM62zRP1wB3gkWjGm1Wg4C3eLa9UGYPiMhSQycRAySAUtdyTmRda';
+const MEMO_KEY_MISMATCH = 'the selected API node reported a different memo key for the recipient';
+const MEMO_KEY_UNAVAILABLE = "this site's server could not confirm the recipient's memo key";
 
 let stub: Server;
 
@@ -73,6 +77,29 @@ const submitTransfer = async (page: Page, memo: string, encodeMessage?: string) 
   await dialog.getByRole('button', { name: 'Next' }).click();
   await expect(encryptDialog(page)).toBeVisible();
   expect(broadcastMemos, 'nothing is broadcast before the memo is encrypted').toEqual([]);
+};
+
+/**
+ * Makes the browser's API node answer OTHER_MEMO_PUBLIC_KEY as the recipient's memo key. Only the
+ * page's requests are rewritten: the wallet's server reads the stub node as it is.
+ */
+const answerOtherMemoKeyInBrowser = (page: Page) =>
+  page.route(`http://127.0.0.1:${FIXTURE_API_PORT}/**`, async (route) => {
+    const body = route.request().postData() ?? '';
+    if (!body.includes('database_api.find_accounts') || !body.includes(STUB_FOLLOWED)) return route.fallback();
+    const response = await route.fetch();
+    const answer = await response.json();
+    for (const account of answer.result.accounts) account.memo_key = OTHER_MEMO_PUBLIC_KEY;
+    await route.fulfill({ response, json: answer });
+  });
+
+/** Cancels the encrypt dialog and checks the transfer's memo still holds its plaintext, unsent. */
+const expectMemoKeptUnencrypted = async (page: Page) => {
+  await encryptDialog(page).getByRole('button', { name: 'Cancel' }).click();
+  await expect(encryptDialog(page)).toBeHidden();
+  const transfer = page.getByRole('dialog', { name: 'Transfer To Account', exact: true });
+  await expect(transfer.getByPlaceholder('Memo')).toHaveValue(MEMO);
+  expect(broadcastMemos).toEqual([]);
 };
 
 const confirmAndBroadcast = async (page: Page) => {
@@ -155,5 +182,34 @@ test.describe('Transfer memo encryption', () => {
     await next.click();
     await expect(encryptDialog(page)).toBeVisible();
     expect(broadcastMemos).toEqual([]);
+  });
+
+  test("WALLET-MEMO-ENC-05 — nothing is encrypted when the browser's API node answers another memo key than the server", async ({
+    page
+  }) => {
+    await answerOtherMemoKeyInBrowser(page);
+    await submitTransfer(page, MEMO, ENCRYPTED_MEMO);
+
+    await encryptDialog(page).getByRole('button', { name: 'Encrypt with Keychain' }).click();
+    await expect(encryptDialog(page)).toContainText(MEMO_KEY_MISMATCH);
+    await encryptDialog(page).getByLabel('MEMO private key').fill(SENDER_MEMO_WIF);
+    await encryptDialog(page).getByRole('button', { name: 'Encrypt with private key' }).click();
+    await expect(encryptDialog(page)).toContainText(MEMO_KEY_MISMATCH);
+
+    expect((await keychainCalls(page)).filter(({ method }) => method === 'requestEncodeMessage')).toEqual([]);
+    await expectMemoKeptUnencrypted(page);
+  });
+
+  test("WALLET-MEMO-ENC-06 — nothing is encrypted while the wallet's server cannot read the recipient's memo key", async ({
+    page
+  }) => {
+    await page.route('**/api/memo-key?*', (route) => route.fulfill({ status: 503, json: { error: { message: 'down' } } }));
+    await submitTransfer(page, MEMO, ENCRYPTED_MEMO);
+
+    await encryptDialog(page).getByRole('button', { name: 'Encrypt with Keychain' }).click();
+    await expect(encryptDialog(page)).toContainText(MEMO_KEY_UNAVAILABLE);
+
+    expect((await keychainCalls(page)).filter(({ method }) => method === 'requestEncodeMessage')).toEqual([]);
+    await expectMemoKeptUnencrypted(page);
   });
 });
