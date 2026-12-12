@@ -30,7 +30,7 @@ export interface CondenserMigrationProfile {
   migratedFlagKey: string;
   /** Prefix of the migration's log messages, e.g. `Condenser migration`. */
   logLabel: string;
-  /** Migrates the settings that need no login (language, API endpoint). */
+  /** Migrates the settings that need no login (language). */
   migrateSettings: () => void;
   /** Migrates the user's data before the login attempt; must be idempotent, as a login may be retried. */
   migrateUserData?: (username: string) => void;
