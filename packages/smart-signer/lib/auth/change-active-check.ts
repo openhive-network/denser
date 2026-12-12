@@ -1,4 +1,3 @@
-import { hbauthService } from '@smart-signer/lib/hbauth-service';
 import { withPromptedCheck, type CheckPrompt } from '@smart-signer/lib/signer/active-check';
 
 /** Opens the check prompt for turning the check on or off; rejects with 'No password from user' when dismissed */
@@ -36,6 +35,8 @@ async function askChangeCheck(prompt: CheckPrompt, requireActiveCheck: boolean):
  * @throws {Error} 'No password from user' when the user closed the prompt
  */
 export async function changeActiveCheck(username: string, requireActiveCheck: boolean): Promise<void> {
+  // hb-auth loads on this action, not with the account menu that offers it
+  const { hbauthService } = await import('@smart-signer/lib/hbauth-service');
   await hbauthService.withOnlineClient((client) =>
     withPromptedCheck(
       { client, username, ask: (prompt) => askChangeCheck(prompt, requireActiveCheck) },

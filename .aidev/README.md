@@ -721,35 +721,37 @@ hermetic and within thresholds. Its `revision` is the commit checked out when it
 measured: a baseline taken with uncommitted changes names their parent, so say here
 what the measured tree was.
 
-The current baseline (2026-11-16, `revision` 5b249dcaa) is that tree, with the
-lighthouse recording's images re-recorded by `--record-images`: #1631 asks for the
-post-card thumbnails as `format=webp`, which the set lacked, so every feed and profile
-missed them and their fallback added requests. The previous baseline (2026-11-06, #1585,
-`revision` 24d37684f with #1585's wallet changes uncommitted on it) failed since. Image
-bytes fell with WebP (`/blog/trending` 389,847 B -> 190,303 B, `/blog/@gtg` 433,342 B ->
-97,631 B, `/blog/trending/hive-160391` 128,623 B -> 18,306 B), and the post pages' TBT
-with #1627. The script growth, weighed by source map against 24d37684f (blog) and
-f2665d64e (wallet), is spread over features, none a stray import: the background
-settlement of unconfirmed broadcasts and its toasts (#1597, about 0.9 KiB on every route),
-the WIF signer's Beekeeper warm-up hook (#1598, 0.3 KiB; Beekeeper itself stays a dynamic
-import), the node probing and failover of #1616, #1618, #1620 and #1621 (about 0.6 KiB),
-the chain-error toasts of #1606 and #1610 (0.3 KiB), and on the blog the card-image
-fixes of #1613 (0.3 KiB) and the lite key-store record and menu of #1605 (0.4 KiB; its
-Safe Storage code loads when used). Script transfer bytes and requests, the previous
-baseline -> the current one:
+The current baseline (2026-12-12, `revision` 1e5ba2330) is that tree with #1705's two
+trims uncommitted on it. The previous one (2026-11-16, #1637, `revision` 5b249dcaa,
+three routes patched by hand on 2026-12-08) had failed on nearly every landing since,
+as the routes' script grew by about 31 KiB on the feeds and posts and 37 KiB on the
+community feed and the profile. Weighed by source map against ec203422e, two
+contributors were loads every visitor paid for and are now made on use: hb-auth and its
+safe-storage service (about 10 KiB and one request on every route), which the account
+menu's active-key check setting (#1513, #1775) imported statically, and the
+smart-signer locale (6.4 KiB and one request on the community feed and the profile),
+which the lite actions' failure toast (#1726) preloaded for a refusal it might show.
+The rest is spread over intended work: the account menu's key protection, passkey
+unlock and active-check items (#1513, #1687, #1703, #1737, #1767-#1790, about 5.7 KiB),
+the read path's answer checks, API sets and render deadlines (#1778, #1843, #1846, about
+4.9 KiB), the i18n runtime (#1693-#1696, #1842: `Trans` escaping, the pseudo-locale,
+locale formatting, the fallback report, 2-4.8 KiB) and the English strings it moved
+into the locale file (2.2 KiB). On the wallet, the generic error toast's title now
+comes from smart-signer keys (#1734), so the toast for the operations request the
+recording answers with a 500 loads that locale. Script transfer bytes and requests,
+the previous baseline -> the current one:
 
-| route | 2026-11-06 | current baseline |
+| route | 2026-11-16 | current baseline |
 |---|---|---|
-| `/blog/trending` | 386,153 B, 87 req | 390,492 B, 87 req |
-| `/blog/hive-160391/@gtg/hive-hardfork-25-jump-starter-kit` | 475,298 B, 47 req | 479,846 B, 47 req |
-| `/blog/hive-163772/@ibarra95/visiting-the-desparramaderos-waterfall-nature` | 475,298 B, 52 req | 479,846 B, 52 req |
-| `/blog/trending/hive-160391` | 401,574 B, 50 req | 406,620 B, 50 req |
-| `/blog/@gtg` | 397,104 B, 58 req | 401,821 B, 58 req |
-| `/wallet/@gtg/transfers` | 448,121 B, 51 req | 450,959 B, 52 req |
+| `/blog/trending` | 390,492 B, 87 req | 412,117 B, 88 req |
+| `/blog/hive-160391/@gtg/hive-hardfork-25-jump-starter-kit` | 479,846 B, 47 req | 501,486 B, 49 req |
+| `/blog/hive-163772/@ibarra95/visiting-the-desparramaderos-waterfall-nature` | 479,846 B, 52 req | 501,486 B, 53 req |
+| `/blog/trending/hive-160391` | 406,620 B, 50 req | 427,122 B, 51 req |
+| `/blog/@gtg` | 401,821 B, 58 req | 423,342 B, 59 req |
+| `/wallet/@gtg/transfers` | 450,959 B, 52 req | 476,273 B, 54 req |
 
-The wallet's added request is a CORS preflight, not an API call: its fetches are the
-same, and one more of its first JSON-RPC posts leaves before the first preflight's
-answer is cached.
+The other added requests are chunks: Turbopack now splits the layout's framework and
+query code over one more file. On the wallet, the smart-signer locale is one of them.
 
 To attribute a change in bytes to source files, build both trees with
 `productionBrowserSourceMaps: true` in each app's `next.config.js` (the chunks keep
