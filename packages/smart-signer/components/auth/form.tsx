@@ -30,6 +30,7 @@ const WALLET_EXTENSION_NAMES: ReadonlyMap<LoginType, string> = new Map([
 import { configuredPasskeySigners } from '@ui/config/public-vars';
 import Step from './step';
 import { SignInFormFrame } from './sign-in-form-shell';
+import { isSafeStorageOffered, offeredOtherMethods } from './methods/offered-methods';
 
 // The first step is safe storage: the others, and the signers they offer, load when they are opened
 const Methods = lazy(() => import('./methods/methods'));
@@ -73,7 +74,12 @@ const SignInForm = forwardRef<SignInFormRef, SignInFormProps>(
   ) => {
     // component controllers
     const passkeyStep = passkey && configuredPasskeySigners.length > 0;
-    const [step, setStep] = useState<Steps>(passkeyStep ? Steps.PASSKEY_LOGIN : Steps.SAFE_STORAGE_LOGIN);
+    const safeStorageOffered = isSafeStorageOffered();
+    const signInOffered = safeStorageOffered || offeredOtherMethods(preferredKeyTypes).length > 0;
+    const [step, setStep] = useState<Steps>(() => {
+      if (passkeyStep) return Steps.PASSKEY_LOGIN;
+      return safeStorageOffered ? Steps.SAFE_STORAGE_LOGIN : Steps.OTHER_LOGIN_OPTIONS;
+    });
     const safeStorageRef = useRef<SafeStorageRef>(null);
     const safeStorageKeyUpdateRef = useRef<SafeStorageKeyUpdateRef>(null);
     const [lastLoggedInUser, setLastLoggedInUser] = useLocalStorage<string>('lastLoggedInUser', '');
@@ -187,6 +193,19 @@ const SignInForm = forwardRef<SignInFormRef, SignInFormProps>(
     function changeStep(nextStep: Steps): void {
       setSafeStorageError(null);
       goToStep(nextStep);
+    }
+
+    if (!signInOffered) {
+      return (
+        <SignInFormFrame>
+          <Step
+            title={t('login_form.sign_in_unavailable.title')}
+            description={
+              <span data-testid="sign-in-unavailable">{t('login_form.sign_in_unavailable.description')}</span>
+            }
+          />
+        </SignInFormFrame>
+      );
     }
 
     return (

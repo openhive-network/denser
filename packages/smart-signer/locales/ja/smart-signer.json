@@ -73,6 +73,10 @@
     "working": "処理中…",
     "other_signin_options": "その他のサインインオプション",
     "other_signing_options_description": "ユーザー名を入力し、サインイン方法を選択してください",
+    "sign_in_unavailable": {
+      "title": "ログインは利用できません",
+      "description": "このサイトではログイン方法が提供されていません。"
+    },
     "go_back_button": "戻る",
     "method_info": {
       "label": "{{method}}とは？",

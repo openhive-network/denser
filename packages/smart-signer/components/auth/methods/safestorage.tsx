@@ -61,6 +61,7 @@ import StrictModeStatus from './strict-mode-status';
 import ActiveCheckCheckbox from './active-check-checkbox';
 import { useStoredStrictMode } from './use-stored-strict-mode';
 import { useInjectedExtensions } from './use-injected-extensions';
+import { offeredOtherMethods } from './offered-methods';
 import { registerSafeStorageKey } from '@smart-signer/lib/signer/safe-storage-registration';
 import { SHARED_KEY_LOOKUP } from '@smart-signer/lib/auth/shared-key-types';
 import { requestPersistentKeyStorage } from '@smart-signer/lib/signer/safe-storage-keys';
@@ -180,6 +181,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
     const [pickedSessionTime, setPickedSessionTime] = useState<number | null>(null);
     const sessionTime = pickedSessionTime ?? storedSessionTime;
     const extensions = useInjectedExtensions();
+    const otherMethodsOffered = useMemo(() => offeredOtherMethods(preferredKeyTypes).length > 0, [preferredKeyTypes]);
     const form = useForm<SafeStorageForm>({
       mode: 'onChange',
       resolver: withTranslatedErrors(zodResolver(getFormSchema()), translateSignerKey),
@@ -844,21 +846,25 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
               )}
             </div>
 
-            <Separator className="my-4" />
+            {otherMethodsOffered ? (
+              <>
+                <Separator className="my-4" />
 
-            <Button
-              className="w-full"
-              data-testid="other-sign-in-options-button"
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                cancelAuth(username);
-                onSetStep(Steps.OTHER_LOGIN_OPTIONS);
-              }}
-            >
-              <Icons.keyRound className="me-2 h-4 w-4" />
-              {t('login_form.other_signin_options')}
-            </Button>
+                <Button
+                  className="w-full"
+                  data-testid="other-sign-in-options-button"
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    cancelAuth(username);
+                    onSetStep(Steps.OTHER_LOGIN_OPTIONS);
+                  }}
+                >
+                  <Icons.keyRound className="me-2 h-4 w-4" />
+                  {t('login_form.other_signin_options')}
+                </Button>
+              </>
+            ) : null}
           </form>
 
           {/* TODO: Re-work offline flow */}

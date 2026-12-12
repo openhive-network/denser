@@ -81,6 +81,10 @@
     "working": "جارٍ العمل…",
     "other_signin_options": "خيارات أخرى لتسجيل الدخول",
     "other_signing_options_description": "أدخل اسم المستخدم واختر طريقة تسجيل الدخول",
+    "sign_in_unavailable": {
+      "title": "تسجيل الدخول غير متاح",
+      "description": "لا يقدّم هذا الموقع أي طريقة لتسجيل الدخول."
+    },
     "go_back_button": "رجوع",
     "method_info": {
       "label": "ما هو {{method}}؟",

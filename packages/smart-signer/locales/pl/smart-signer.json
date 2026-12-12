@@ -73,6 +73,10 @@
     "working": "Przetwarzanie…",
     "other_signin_options": "Inne opcje logowania",
     "other_signing_options_description": "Wprowadź swoją nazwę użytkownika i wybierz metodę logowania",
+    "sign_in_unavailable": {
+      "title": "Logowanie jest niedostępne",
+      "description": "Ta strona nie oferuje żadnej metody logowania."
+    },
     "go_back_button": "Wróć",
     "method_info": {
       "label": "Czym jest {{method}}?",

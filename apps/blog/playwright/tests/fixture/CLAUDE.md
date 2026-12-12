@@ -650,6 +650,18 @@ the fixture signs its default user in again on load, so the page is no longer AC
 
 ---
 
+## Recipe: sign-in method settings
+
+Each sign-in method has a setting (`REACT_APP_SAFE_STORAGE_ENABLED`, `_KEYCHAIN_`, `_PEAKVAULT_`,
+`_METAMASK_`, `_WIF_`, `_GOOGLE_DRIVE_`, read by `isLoginTypeOffered` in
+`packages/smart-signer/lib/auth/known-login-type.ts`). Peak Vault is off unless set, so
+`playwright.fixture.config.ts` (and the wallet's) sets `REACT_APP_PEAKVAULT_ENABLED=yes` for the
+specs that sign in or sign with its stub. A spec of another deployment's values sets them in the
+`__ENV.js` the browser reads, as `signInMethodSettings.spec.ts` does: the dialog and the stored
+session are read in the browser.
+
+---
+
 ## Recipe: the HiveAuth sign-in with a stubbed HAS relay
 
 HiveAuth is on by default (`REACT_APP_HIVEAUTH_ENABLED`), so the fixture build offers it and its

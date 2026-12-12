@@ -2,6 +2,7 @@ import env from '@beam-australia/react-env';
 import { resolveSessionTimeConfig } from '@hive/ui/lib/session-time';
 import { parsePasskeySigners } from '../lib/passkey-signers';
 import { resolveHiveAuthConfig } from './hiveauth';
+import { resolveSignInMethods } from './sign-in-methods';
 
 /// Contains list of public variables which can have safely set defaults and allow application build without explicit env. definition
 
@@ -58,3 +59,9 @@ export const configuredLiteChainId = env('LITE_CHAIN_ID')?.trim().toLowerCase() 
 export const configuredLiteAccountApp = env('LITE_ACCOUNT_APP')?.trim() || 'lite_account';
 /** HiveAuth sign-in (`HIVEAUTH_ENABLED`) and the HAS relay it talks to (`HIVEAUTH_SERVER`). */
 export const configuredHiveAuth = resolveHiveAuthConfig(env);
+/**
+ * The sign-in methods that are on (`SAFE_STORAGE_ENABLED`, `KEYCHAIN_ENABLED`, `PEAKVAULT_ENABLED`,
+ * `METAMASK_ENABLED`, `WIF_ENABLED`, `GOOGLE_DRIVE_ENABLED`); read through `isLoginTypeOffered`
+ * (`@smart-signer/lib/auth/known-login-type`).
+ */
+export const configuredSignInMethods = resolveSignInMethods(env);

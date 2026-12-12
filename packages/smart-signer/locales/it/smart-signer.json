@@ -73,6 +73,10 @@
     "working": "Lavorando…",
     "other_signin_options": "Altre opzioni di accesso",
     "other_signing_options_description": "Inserisci il tuo nome utente e seleziona un metodo di accesso",
+    "sign_in_unavailable": {
+      "title": "L'accesso non è disponibile",
+      "description": "Questo sito non offre alcun metodo di accesso."
+    },
     "go_back_button": "Torna indietro",
     "method_info": {
       "label": "Che cos'è {{method}}?",
