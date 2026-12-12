@@ -41,6 +41,7 @@ export default async function handler(
   const html = `<!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <title>Google Drive Authorization</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
@@ -122,7 +123,7 @@ export default async function handler(
         console.error('Failed to parse state:', e);
       }
 
-      // Validate CSRF nonce (mandatory — reject if missing or mismatched)
+      // Validate CSRF nonce (mandatory: reject if missing or mismatched)
       var storedNonce = sessionStorage.getItem('google_oauth_nonce');
       if (!storedNonce || !stateNonce || stateNonce !== storedNonce) {
         console.error('CSRF nonce validation failed');
@@ -140,6 +141,6 @@ export default async function handler(
 </body>
 </html>`;
 
-  res.setHeader('Content-Type', 'text/html');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
   res.status(200).send(html);
 }
