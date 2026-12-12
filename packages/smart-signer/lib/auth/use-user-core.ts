@@ -37,6 +37,18 @@ function saveUserOnce(user: User): void {
   userLocalStorage.saveUser(user);
 }
 
+let accountsPruned = false;
+
+/**
+ * Reading the remembered accounts removes those of a sign-in method this app no longer has. Read them
+ * once on load, signed in or not, so such an account is gone before the method can be turned back on.
+ */
+function pruneAccountsOnce(): void {
+  if (accountsPruned) return;
+  accountsPruned = true;
+  userLocalStorage.getAccounts();
+}
+
 const subscribeToNothing = () => () => {};
 const getClientSnapshot = () => true;
 const getServerSnapshot = () => false;
@@ -68,6 +80,8 @@ export function useUserCore(
   const userQuery = useQuery(userQueryOptions);
   const user = userQuery.data;
   useQueryErrorEffect(userQuery, () => saveUserOnce(defaultUser));
+
+  useEffect(pruneAccountsOnce, []);
 
   useEffect(() => {
     saveUserOnce(user || defaultUser);
