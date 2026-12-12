@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import type { OnlineClient } from '@hiveio/hb-auth';
-import { hbauthService } from '@smart-signer/lib/hbauth-service';
 import { readShownActiveCheck } from '@smart-signer/lib/auth/shown-active-check';
 import { getLogger } from '@ui/lib/logging';
 
@@ -26,6 +25,8 @@ function useSetting(
     let current = true;
     (async () => {
       try {
+        // hb-auth loads only for the accounts that read the setting, not with the header for every visitor
+        const { hbauthService } = await import('@smart-signer/lib/hbauth-service');
         const setting = await read(await hbauthService.getOnlineClient(), username);
         if (current) setRequireActiveCheck(setting);
       } catch (error) {

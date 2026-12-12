@@ -12,18 +12,19 @@ import { liteWalletFailureMessage } from './lite-wallet-errors';
  * failure, which the caller explains as before.
  */
 export function useLiteWalletFailureToast() {
-  const { t } = useTranslation('common_blog');
-  // Loaded ahead of the toast, which may be the first on the page to need the namespace
-  const { t: tSigner } = useTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  const { t, i18n } = useTranslation('common_blog');
   return useCallback(
     (error: unknown): boolean => {
-      const message = liteWalletFailureMessage(error, tSigner);
-      if (message === undefined) return false;
-      if (message !== null) {
+      const untranslated = liteWalletFailureMessage(error, (key) => key);
+      if (untranslated === undefined) return false;
+      if (untranslated === null) return true;
+      // The namespace loads with the first refusal to explain, not with every page that offers a lite action
+      void i18n.loadNamespaces(SMART_SIGNER_NAMESPACE).then(() => {
+        const message = liteWalletFailureMessage(error, i18n.getFixedT(null, SMART_SIGNER_NAMESPACE)) ?? untranslated;
         toast({ title: t('lite_account.safe_storage.unlock_failed_title'), description: message, variant: 'destructive' });
-      }
+      });
       return true;
     },
-    [t, tSigner]
+    [t, i18n]
   );
 }
