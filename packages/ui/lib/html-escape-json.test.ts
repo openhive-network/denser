@@ -26,6 +26,14 @@ describe('htmlEscapeJsonString', () => {
   it('leaves safe characters unchanged', () => {
     assert.equal(htmlEscapeJsonString('hello world 123'), 'hello world 123');
   });
+
+  it('escapes DEL and every character above it as \\uXXXX', () => {
+    assert.equal(htmlEscapeJsonString('\u007f\u0080Zażółć\uffff'), '\\u007f\\u0080Za\\u017c\\u00f3\\u0142\\u0107\\uffff');
+  });
+
+  it('escapes a character outside the BMP as its two surrogate escapes', () => {
+    assert.equal(htmlEscapeJsonString('a😀b'), 'a\\ud83d\\ude00b');
+  });
 });
 
 describe('safeJsonForScript', () => {
@@ -50,6 +58,15 @@ describe('safeJsonForScript', () => {
     // eval is safe here - we control the input
     // eslint-disable-next-line no-eval
     assert.equal(eval(escaped), original);
+  });
+
+  it('writes non-ASCII text as ASCII that parses back to the same value', () => {
+    const original = { pl: 'Zażółć gęślą jaźń', ja: '日本語', emoji: '👋🏽', mixed: '<ł>&\u2028' };
+    const escaped = safeJsonForScript(original);
+    assert.match(escaped, /^[\x00-\x7e]*$/);
+    assert.deepEqual(JSON.parse(escaped), original);
+    // eslint-disable-next-line no-eval
+    assert.deepEqual(eval(`(${escaped})`), original);
   });
 
   it('handles null', () => {

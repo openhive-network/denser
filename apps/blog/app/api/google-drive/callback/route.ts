@@ -36,6 +36,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   const html = `<!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <title>Google Drive Authorization</title>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <style>
@@ -117,7 +118,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
         console.error('Failed to parse state:', e);
       }
 
-      // Validate CSRF nonce (mandatory — reject if missing or mismatched)
+      // Validate CSRF nonce (mandatory: reject if missing or mismatched)
       var storedNonce = sessionStorage.getItem('google_oauth_nonce');
       if (!storedNonce || !stateNonce || stateNonce !== storedNonce) {
         console.error('CSRF nonce validation failed');
@@ -138,7 +139,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   return new NextResponse(html, {
     status: 200,
     headers: {
-      'Content-Type': 'text/html',
+      'Content-Type': 'text/html; charset=utf-8',
     },
   });
 }
