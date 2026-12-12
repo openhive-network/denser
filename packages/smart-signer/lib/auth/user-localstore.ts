@@ -3,6 +3,8 @@ import { defaultUser } from '@smart-signer/lib/auth/default-user';
 import { isStorageAvailable } from '@smart-signer/lib/utils';
 import { safeJsonParse } from '@smart-signer/lib/safe-json-parse';
 import { hasKnownLoginType } from '@smart-signer/lib/auth/known-login-type';
+import { clearAccountCredentials } from '@smart-signer/lib/signer/credential-storage';
+import { forgetTabCredentials } from '@smart-signer/lib/signer/tab-credentials';
 
 const USER_LOCAL_STORAGE_KEY = 'user';
 const ACCOUNTS_LOCAL_STORAGE_KEY = 'accounts';
@@ -38,13 +40,31 @@ export function saveAccounts(accounts: User[]): void {
   }
 }
 
+/**
+ * The remembered accounts. Those stored by a sign-in method this app no longer has are removed from
+ * storage, with the credentials kept for them, so turning the method back on does not sign them in.
+ * Only this browser's storage is touched: no signer is ended and no other tab or server is told.
+ */
 export function getAccounts(): User[] {
   if (isStorageAvailable('localStorage')) {
     const accounts = localStorage.getItem(ACCOUNTS_LOCAL_STORAGE_KEY);
     const parsed = safeJsonParse<unknown>(accounts, [], ACCOUNTS_LOCAL_STORAGE_KEY);
-    return Array.isArray(parsed) ? parsed.filter(hasKnownLoginType) : [];
+    if (!Array.isArray(parsed)) return [];
+    const kept: User[] = parsed.filter(hasKnownLoginType);
+    if (kept.length < parsed.length) forgetUnofferedAccounts(parsed, kept);
+    return kept;
   }
   return [];
+}
+
+function forgetUnofferedAccounts(stored: User[], kept: User[]): void {
+  saveAccounts(kept);
+  const keptUsernames = new Set(kept.map((account) => account.username));
+  for (const { username } of stored) {
+    if (typeof username !== 'string' || !username || keptUsernames.has(username)) continue;
+    forgetTabCredentials(username);
+    clearAccountCredentials(localStorage, username);
+  }
 }
 
 /**
