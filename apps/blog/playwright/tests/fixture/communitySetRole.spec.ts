@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommunityCustomJson
@@ -59,7 +60,7 @@ test('COM-09 — Set user role via community roles page', async ({ page }) => {
   });
 
   await expect(
-    page.getByText(TOAST_ROLE_UPDATED(ROLE_TARGET_USER, MOD_COMMUNITY_TAG), {
+    toastRegion(page).getByText(TOAST_ROLE_UPDATED(ROLE_TARGET_USER, MOD_COMMUNITY_TAG), {
       exact: true
     })
   ).toBeVisible();

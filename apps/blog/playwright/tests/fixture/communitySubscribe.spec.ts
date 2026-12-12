@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommunityCustomJson
@@ -53,7 +54,7 @@ test('COM-02 — Subscribe to community via community page', async ({ page }) =>
   });
 
   await expect(
-    page.getByText(TOAST_SUBSCRIBED(COMMUNITY_NAME), { exact: true })
+    toastRegion(page).getByText(TOAST_SUBSCRIBED(COMMUNITY_NAME), { exact: true })
   ).toBeVisible();
   await expect(community.communityJoinedLeaveButton).toBeVisible();
 });
@@ -72,5 +73,5 @@ test('COM-02-pl — the subscribe toast is Polish and names the community by its
   await community.communitySubscribeButton.click();
   await broadcast.waitForCount(1);
 
-  await expect(page.getByText(TOAST_SUBSCRIBED_PL(COMMUNITY_NAME), { exact: true })).toBeVisible();
+  await expect(toastRegion(page).getByText(TOAST_SUBSCRIBED_PL(COMMUNITY_NAME), { exact: true })).toBeVisible();
 });

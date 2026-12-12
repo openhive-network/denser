@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   ACCOUNT_APP,
   chainTimeIn,
@@ -189,7 +190,7 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     await page.getByTestId('lite-security-secure').click();
     const dialog = await connectPasskey(page);
     await dialog.getByTestId('lite-secure-confirm').click();
-    await expect(page.getByText('The change was sent but has not shown up on chain yet.').first()).toBeVisible({
+    await expect(toastRegion(page).getByText('The change was sent but has not shown up on chain yet.')).toBeVisible({
       timeout: 90_000
     });
 
@@ -331,7 +332,7 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
       .locator('[data-testid="lite-device-row"][data-current="true"]')
       .getByTestId('lite-device-renew')
       .click();
-    await expect(page.getByText('cannot vouch for: attacker')).toBeVisible({ timeout: 30_000 });
+    await expect(toastRegion(page).getByText('cannot vouch for: attacker')).toBeVisible({ timeout: 30_000 });
     expect(requests).toEqual([]);
     expect(gateway.relayed).toEqual([]);
   });
@@ -471,7 +472,7 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     await stubSigners(context, { kind: 'error', code: 'key_not_found' });
     await dialog.getByTestId('lite-secure-connect').click();
     await expect(
-      page.getByText("This passkey does not hold the account's key.", { exact: false })
+      toastRegion(page).getByText("This passkey does not hold the account's key.")
     ).toBeVisible();
     expect(gateway.relayed).toEqual([]);
   });

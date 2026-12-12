@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectCommunityCustomJson
@@ -83,7 +84,7 @@ test('COM-08 — Edit community properties', async ({ page }) => {
   });
 
   await expect(
-    page.getByText(TOAST_COMMUNITY_UPDATED(EDIT_COMMUNITY_TAG), { exact: true })
+    toastRegion(page).getByText(TOAST_COMMUNITY_UPDATED(EDIT_COMMUNITY_TAG), { exact: true })
   ).toBeVisible();
 
   // The community page must actually reflect the edit — the sidebar title and

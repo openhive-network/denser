@@ -1,6 +1,7 @@
 import type { Page, Request, Route } from '@playwright/test';
 import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
 import { test, expect, isRecordMode } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import {
   ACCOUNT,
@@ -194,7 +195,7 @@ test.describe('Safe-storage Direct Authority Mode of a stored account', () => {
     keyRegistration.release();
 
     // The key is still stored, and its sign-in is not sent
-    await expect(page.getByText(KEY_ADDED_TOAST, { exact: true })).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(toastRegion(page).getByText(KEY_ADDED_TOAST, { exact: true })).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     await page.waitForTimeout(PAST_SIGN_IN_START_MS);
     expect(loginRequests).toHaveLength(0);
     await expect(updateKeyForm).toHaveCount(0);

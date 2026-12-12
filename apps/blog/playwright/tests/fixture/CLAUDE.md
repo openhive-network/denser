@@ -1050,16 +1050,19 @@ await new HomePage(page).getFirstPostUpvoteButton.click();
 Same pattern with `expectFirstPostDownvotedState` (waits for `bg-gray-600`)
 before a downvote-undo click.
 
-### Toast text matches twice — use `{ exact: true }`
+### Toast text matches twice — look it up in `toastRegion(page)`
 
-Radix/shadcn toasts render the description into both a visible `<div>`
-and an `aria-live="assertive"` `<span>` that concatenates title +
-description. `getByText('You have successfully upvoted.')` matches both
-→ strict-mode violation. Pass `{ exact: true }`:
+For about a second after a toast opens, Radix copies its text into a
+screen-reader-only `role="status"` span outside the toast region. A
+page-wide `getByText('You have successfully upvoted.')` then matches both
+the toast and the copy → strict-mode violation, depending on timing. Look
+toast text up inside the region (`support/toasts.ts`), which keeps strict
+mode's check that exactly one toast says it; don't reach for `.first()`:
 
 ```ts
+import { toastRegion } from '../support/toasts';
 await expect(
-  page.getByText('Your vote has been removed.', { exact: true })
+  toastRegion(page).getByText('Your vote has been removed.', { exact: true })
 ).toBeVisible();
 ```
 

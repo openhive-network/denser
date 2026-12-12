@@ -1,4 +1,5 @@
 import { test, expect } from '../support/fixture-proxy-test';
+import { toastRegion } from '../support/toasts';
 import {
   installBroadcastInterceptor,
   expectFollowCustomJson
@@ -51,7 +52,7 @@ test('MUTE-05 — Reset muted list clears all entries with one broadcast', async
   });
 
   await expect(
-    page.getByText(TOAST_RESET_BLOG_LIST, { exact: true })
+    toastRegion(page).getByText(TOAST_RESET_BLOG_LIST, { exact: true })
   ).toBeVisible();
   await expect(userList.emptyState).toBeVisible();
   await expect(userList.items).toHaveCount(0);
