@@ -628,6 +628,8 @@
     "encrypt_memo_with_peakvault": "Cifra con Peak Vault",
     "encrypt_memo_with_metamask": "Cifra con MetaMask",
     "encrypt_memo_error": "Errore durante la cifratura del MEMO: la chiave privata non è valida oppure l'account destinatario non è stato trovato.",
+    "encrypt_memo_key_mismatch": "Il memo non è stato cifrato: il nodo API selezionato ha indicato per il destinatario una chiave Memo diversa da quella del server di questo sito. Scegli un altro nodo API e riprova.",
+    "encrypt_memo_key_unavailable": "Il memo non è stato cifrato: il server di questo sito non è riuscito a confermare la chiave Memo del destinatario. Riprova.",
     "metamask_snap_outdated": "Lo snap Hive Wallet in MetaMask è alla versione {{installed}}, precedente alla {{required}} richiesta da questo sito. Aggiorna lo snap in MetaMask e riprova.",
     "request_id": "ID richiesta",
     "cancel_power_down": "Annulla Power Down",

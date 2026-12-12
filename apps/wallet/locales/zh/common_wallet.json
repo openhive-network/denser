@@ -603,6 +603,8 @@
     "encrypt_memo_with_peakvault": "使用 Peak Vault 加密",
     "encrypt_memo_with_metamask": "使用 MetaMask 加密",
     "encrypt_memo_error": "加密 MEMO 时出错:私钥无效或未找到收款账户。",
+    "encrypt_memo_key_mismatch": "备注未加密：所选 API 节点报告的收款人 Memo 密钥与本站服务器的不一致。请选择其他 API 节点后重试。",
+    "encrypt_memo_key_unavailable": "备注未加密：本站服务器无法确认收款人的 Memo 密钥。请重试。",
     "metamask_snap_outdated": "MetaMask 中的 Hive Wallet snap 版本为 {{installed}}，低于本站所需的 {{required}}。请在 MetaMask 中更新该 snap 后重试。",
     "request_id": "请求 ID",
     "cancel_power_down": "取消 Power Down",

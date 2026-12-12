@@ -13,7 +13,6 @@ import {
   Label
 } from '@ui/components';
 import { encryptMemoWithPrivateKey } from '@smart-signer/lib/memo-crypto';
-import { requireEncryptedMemoFor } from '@smart-signer/lib/memo-layout';
 import { loadNativeMemoSigner } from '@smart-signer/lib/load-native-memo-signer';
 import { OutdatedMetaMaskSnapError } from '@smart-signer/lib/metamask-snap-version';
 import type { SignerTool } from '@smart-signer/lib/signer/get-signer';
@@ -23,6 +22,13 @@ import { useTranslation } from '@/wallet/i18n/client';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import { NATIVE_MEMO_SIGNER_NAME } from '@/wallet/lib/native-memo-signer-name';
 import { getLogger } from '@ui/lib/logging';
+import {
+  encryptMemoForRecipient,
+  MemoKeyMismatchError,
+  ServerMemoKeyUnavailableError,
+  type MemoKeyRead
+} from '@/wallet/lib/recipient-memo-key';
+import { readServerMemoKey } from '@/wallet/lib/server-memo-key';
 
 const logger = getLogger('app');
 
@@ -33,6 +39,23 @@ const NATIVE_SIGNER_ENCRYPT_LABEL_KEY: Partial<Record<LoginType, string>> = {
   [LoginType.peakvault]: 'transfers_page.encrypt_memo_with_peakvault',
   [LoginType.metamask]: 'transfers_page.encrypt_memo_with_metamask'
 };
+
+const readBrowserNodeMemoKey: MemoKeyRead = async (account) => (await getAccount(account))?.memo_key ?? null;
+
+/** The memo `encrypt` makes for `toAccount`, to the memo key the server confirmed (see `encryptMemoForRecipient`). */
+const encryptToConfirmedKey = (toAccount: string, memo: string, encrypt: (memoKey: string) => Promise<string>) =>
+  encryptMemoForRecipient(toAccount, memo, {
+    readFromBrowserNode: readBrowserNodeMemoKey,
+    readFromServer: readServerMemoKey,
+    encrypt
+  });
+
+/** The translation key of the message for a failed encryption, when it is not the generic one. */
+function encryptErrorKey(error: unknown): string {
+  if (error instanceof MemoKeyMismatchError) return 'transfers_page.encrypt_memo_key_mismatch';
+  if (error instanceof ServerMemoKeyUnavailableError) return 'transfers_page.encrypt_memo_key_unavailable';
+  return 'transfers_page.encrypt_memo_error';
+}
 
 interface EncryptMemoDialogProps {
   open: boolean;
@@ -83,13 +106,14 @@ const EncryptMemoDialog = ({
     setLoading(true);
     setError('');
     try {
-      const account = await getAccount(toAccount);
-      if (!account) throw new Error(`Unknown account ${toAccount}`);
-      const encrypted = await encryptMemoWithPrivateKey(privateKey, account.memo_key, memo);
-      onEncrypted(requireEncryptedMemoFor(encrypted, memo, account.memo_key));
+      onEncrypted(
+        await encryptToConfirmedKey(toAccount, memo, (memoKey) =>
+          encryptMemoWithPrivateKey(privateKey, memoKey, memo)
+        )
+      );
     } catch (error) {
       logger.error(error, 'Error encrypting memo with private key');
-      setError(t('transfers_page.encrypt_memo_error'));
+      setError(t(encryptErrorKey(error)));
     } finally {
       setLoading(false);
     }
@@ -100,15 +124,12 @@ const EncryptMemoDialog = ({
     setLoading(true);
     setError('');
     try {
-      const account = await getAccount(toAccount);
-      if (!account) throw new Error(`Unknown account ${toAccount}`);
-      const encrypted = await nativeSigner.encryptData({
-        toAccount,
-        toAccountMemoPublicKey: account.memo_key,
-        memo
-      });
       // Keychain encrypts by account name: the key it used is only known from the memo it returns.
-      onEncrypted(requireEncryptedMemoFor(encrypted, memo, account.memo_key));
+      onEncrypted(
+        await encryptToConfirmedKey(toAccount, memo, (memoKey) =>
+          nativeSigner.encryptData({ toAccount, toAccountMemoPublicKey: memoKey, memo })
+        )
+      );
     } catch (error) {
       logger.error(error, 'Error encrypting memo with native signer');
       setError(
@@ -117,7 +138,7 @@ const EncryptMemoDialog = ({
               installed: error.installedVersion,
               required: error.requiredVersion
             })
-          : t('transfers_page.encrypt_memo_error')
+          : t(encryptErrorKey(error))
       );
     } finally {
       setLoading(false);

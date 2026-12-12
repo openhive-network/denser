@@ -628,6 +628,8 @@
     "encrypt_memo_with_peakvault": "Chiffrer avec Peak Vault",
     "encrypt_memo_with_metamask": "Chiffrer avec MetaMask",
     "encrypt_memo_error": "Erreur lors du chiffrement du MEMO : la clé privée est invalide ou le compte destinataire est introuvable.",
+    "encrypt_memo_key_mismatch": "Le mémo n'a pas été chiffré : le nœud d'API sélectionné a indiqué pour le destinataire une clé mémo différente de celle du serveur de ce site. Choisissez un autre nœud d'API et réessayez.",
+    "encrypt_memo_key_unavailable": "Le mémo n'a pas été chiffré : le serveur de ce site n'a pas pu confirmer la clé mémo du destinataire. Réessayez.",
     "metamask_snap_outdated": "Le snap Hive Wallet de MetaMask est en version {{installed}}, antérieure à la {{required}} requise par ce site. Mettez à jour le snap dans MetaMask, puis réessayez.",
     "request_id": "ID de la demande",
     "cancel_power_down": "Annuler le Power Down",

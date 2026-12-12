@@ -642,6 +642,8 @@
     "encrypt_memo_with_peakvault": "Zaszyfruj za pomocą PeakVault",
     "encrypt_memo_with_metamask": "Zaszyfruj za pomocą MetaMask",
     "encrypt_memo_error": "Błąd szyfrowania MEMO: klucz prywatny jest nieprawidłowy lub nie znaleziono konta odbiorcy.",
+    "encrypt_memo_key_mismatch": "Notatka nie została zaszyfrowana: wybrany węzeł API podał dla odbiorcy inny klucz Memo niż serwer tej strony. Wybierz inny węzeł API i spróbuj ponownie.",
+    "encrypt_memo_key_unavailable": "Notatka nie została zaszyfrowana: serwer tej strony nie mógł potwierdzić klucza Memo odbiorcy. Spróbuj ponownie.",
     "metamask_snap_outdated": "Snap Hive Wallet w MetaMask ma wersję {{installed}}, starszą niż wymagana przez tę stronę {{required}}. Zaktualizuj snap w MetaMask i spróbuj ponownie.",
     "request_id": "ID zlecenia",
     "cancel_power_down": "Anuluj zmniejszanie mocy",
