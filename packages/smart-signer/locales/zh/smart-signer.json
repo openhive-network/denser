@@ -73,6 +73,10 @@
     "working": "处理中…",
     "other_signin_options": "其他登录选项",
     "other_signing_options_description": "输入用户名并选择登录方法",
+    "sign_in_unavailable": {
+      "title": "无法登录",
+      "description": "本站未提供任何登录方式。"
+    },
     "go_back_button": "返回",
     "method_info": {
       "label": "什么是 {{method}}？",

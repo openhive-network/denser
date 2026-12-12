@@ -8,6 +8,7 @@ import { SignerPasskey } from '@smart-signer/lib/signer/signer-passkey';
 import { SignerWif } from '@smart-signer/lib/signer/signer-wif';
 import { LoginType } from '@smart-signer/types/common';
 import { SignerOptions } from '@smart-signer/lib/signer/signer';
+import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
 
 export type SignerTool = SignerHbauth | SignerHiveauth | SignerKeychain | SignerPeakvault | SignerMetaMask | SignerGoogleDrive | SignerWif | SignerPasskey;
 export type RegisteredSigners = {
@@ -57,13 +58,16 @@ function signerFactory({
  * 8. A passkey signer (hive-passkey-signer), in a popup, handled in
  *    SignerPasskey class (posting authority only).
  *
+ * A login type this deployment has switched off (`isLoginTypeOffered`) is
+ * refused like an unknown one.
+ *
  * @export
  * @param {SignerOptions} options
  * @returns {SignerTool}
  */
 export function getSigner(options: SignerOptions): SignerTool {
   const { loginType } = options;
-  if (registeredSigners[loginType]) {
+  if (registeredSigners[loginType] && isLoginTypeOffered(loginType)) {
     return signerFactory(options);
   }
   throw new Error('Invalid loginType');

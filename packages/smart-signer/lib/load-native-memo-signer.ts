@@ -1,5 +1,6 @@
 import type { SignerTool } from '@smart-signer/lib/signer/get-signer';
 import { KeyType, LoginType } from '@smart-signer/types/common';
+import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
 
 // Login types whose Signer encrypts and decrypts a MEMO itself, through its browser extension
 // (Signer.encryptData / decryptData). hb-auth's key store only knows active/posting/owner, and
@@ -11,7 +12,9 @@ const EXTENSION_CHECKS: Partial<Record<LoginType, () => Promise<boolean>>> = {
   [LoginType.metamask]: async () => (await import('@smart-signer/lib/signer/signer-metamask')).hasCompatibleMetaMask()
 };
 
-export const hasNativeMemoCrypto = (loginType: LoginType): boolean => loginType in EXTENSION_CHECKS;
+/** Whether `loginType` encrypts and decrypts memos itself; never for a method this deployment has switched off. */
+export const hasNativeMemoCrypto = (loginType: LoginType): boolean =>
+  loginType in EXTENSION_CHECKS && isLoginTypeOffered(loginType);
 
 const isExtensionInstalled = async (loginType: LoginType): Promise<boolean> =>
   (await EXTENSION_CHECKS[loginType]?.()) ?? false;

@@ -112,6 +112,9 @@ const serverEnv = {
   // stub signer stand for; a spec needing another list rewrites it in __ENV.js
   // (`configureSigners` in support/litePasskeyContext.ts).
   REACT_APP_PASSKEY_SIGNERS: JSON.stringify(['https://signer.syncad.com']),
+  // Peak Vault is off unless a deployment turns it on: on here for the specs of its sign-in and
+  // signing; signInMethodSettings.spec.ts switches it off in __ENV.js
+  REACT_APP_PEAKVAULT_ENABLED: 'yes',
   // The chain and lite_account app the lite specs' gateways name in `/info` (testnet, test namespace):
   // the passkey flows and graduation refuse a gateway naming others.
   REACT_APP_LITE_CHAIN_ID: 'beeab0de00000000000000000000000000000000000000000000000000000000',

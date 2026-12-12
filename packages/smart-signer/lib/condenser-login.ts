@@ -1,5 +1,6 @@
 import { LoginType, KeyType } from '@smart-signer/types/common';
 import { getSigner } from '@smart-signer/lib/signer/get-signer';
+import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
 import { getOperationForLogin } from '@smart-signer/lib/login-operation';
 import { fetchLoginChallenge } from '@smart-signer/lib/auth/login-challenge';
 import { getChain } from '@transaction/lib/chain';
@@ -22,11 +23,11 @@ export async function loginCondenserUser(
   signIn: (data: PostLoginSchema) => Promise<unknown>,
   profile: CondenserMigrationProfile
 ): Promise<void> {
-  // Determine login type: Keychain takes priority (more secure)
+  // Determine login type: Keychain takes priority (more secure); a method switched off is never used
   let loginType: LoginType;
-  if (loginWithKeychain && hasCompatibleKeychain()) {
+  if (loginWithKeychain && isLoginTypeOffered(LoginType.keychain) && hasCompatibleKeychain()) {
     loginType = LoginType.keychain;
-  } else if (postingWif && postingWif !== 'none') {
+  } else if (postingWif && postingWif !== 'none' && isLoginTypeOffered(LoginType.wif)) {
     loginType = LoginType.wif;
     // Kept for this tab only, where SignerWif reads it: no key is stored in plaintext
     rememberTabWif(username, [KeyType.posting], postingWif);

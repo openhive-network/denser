@@ -1,5 +1,5 @@
 /* Component that represents other (secondary) auth options */
-import { FC, useEffect, useState } from 'react';
+import { FC, Fragment, ReactNode, useEffect, useMemo, useState } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -32,7 +32,8 @@ import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import { withTranslatedErrors } from '@smart-signer/lib/validators/translated-errors';
 import { useInjectedExtensions } from './use-injected-extensions';
-import { configuredHiveAuth, configuredPasskeySigners } from '@ui/config/public-vars';
+import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
+import { isSafeStorageOffered, offeredOtherMethods } from './offered-methods';
 
 export interface MethodsProps {
   onSetStep: (step: Steps) => void;
@@ -84,13 +85,13 @@ const Methods: FC<MethodsProps> = ({
   });
 
   const { keychain: isKeychainSupported, peakvault: isPeakvaultSupported } = useInjectedExtensions();
-  // The passkey signer signs posting operations only.
-  const passkeyOffered = preferredKeyTypes.includes(KeyType.posting) && configuredPasskeySigners.length > 0;
+  const offeredMethods = useMemo(() => offeredOtherMethods(preferredKeyTypes), [preferredKeyTypes]);
   const [isMetaMaskSupported, setIsMetaMaskSupported] = useState(false);
   const [isGoogleSupported, setIsGoogleSupported] = useState(false);
 
   useEffect(() => {
-    const googleSupported = hasCompatibleGoogleDriveProvider();
+    // Neither Google nor MetaMask is looked for on a deployment that does not offer it
+    const googleSupported = isLoginTypeOffered(LoginType.google) && hasCompatibleGoogleDriveProvider();
     setIsGoogleSupported(googleSupported);
     // Loaded once Google is offered: its consent popup has to open within the click on its button
     if (googleSupported) {
@@ -98,6 +99,7 @@ const Methods: FC<MethodsProps> = ({
         logger.error('Error loading Google Identity Services: %s', error instanceof Error ? error.message : String(error));
       });
     }
+    if (!isLoginTypeOffered(LoginType.metamask)) return;
     hasCompatibleMetaMask().then((supported) => {
       setIsMetaMaskSupported(supported);
     }).catch((error) => {
@@ -145,6 +147,138 @@ const Methods: FC<MethodsProps> = ({
         testId={`method-info-${method}`}
       />
     );
+  }
+
+  function renderMethodButton(
+    loginType: LoginType,
+    icon: ReactNode,
+    label: string,
+    testId: string,
+    supported = true
+  ) {
+    return (
+      <Button
+        disabled={!form.formState.isValid || !supported}
+        className="flex flex-1 justify-start py-6"
+        type="button"
+        variant="ghost"
+        onClick={form.handleSubmit(() => onSubmit(loginType))}
+        data-testid={testId}
+      >
+        {icon}
+        {label}
+      </Button>
+    );
+  }
+
+  function renderMethodRow(loginType: LoginType) {
+    switch (loginType) {
+      case LoginType.metamask:
+        return (
+          <>
+            {renderMethodButton(
+              loginType,
+              <Icons.metamask className="me-4 h-8 w-8" />,
+              t('login_form.signin_with_metamask'),
+              'metamask-extension-button',
+              isMetaMaskSupported
+            )}
+            {renderMethodInfo('metamask', 'MetaMask')}
+          </>
+        );
+      case LoginType.google:
+        return (
+          <>
+            {renderMethodButton(
+              loginType,
+              <Icons.google className="me-4 h-8 w-8" />,
+              t('login_form.signin_with_google'),
+              'google-button',
+              isGoogleSupported
+            )}
+            {renderMethodInfo('google', t('login_form.signin_with_google'))}
+          </>
+        );
+      case LoginType.keychain:
+        return (
+          <>
+            {renderMethodButton(
+              loginType,
+              <Icons.hivekeychain className="me-4 h-8 w-8" />,
+              t('login_form.signin_with_keychain'),
+              'hive-keychain-extension-button',
+              isKeychainSupported
+            )}
+            {renderMethodInfo('keychain', 'Hive Keychain')}
+          </>
+        );
+      case LoginType.peakvault:
+        return (
+          <>
+            {renderMethodButton(
+              loginType,
+              <Icons.peakvault className="me-4 h-8 w-8" />,
+              t('login_form.signin_with_peakvault'),
+              'peakvault-extension-button',
+              isPeakvaultSupported
+            )}
+            {renderMethodInfo('peakvault', 'PeakVault')}
+          </>
+        );
+      case LoginType.wif:
+        return (
+          <>
+            <Button
+              disabled={!form.formState.isValid}
+              className="flex flex-1 py-6"
+              type="button"
+              variant="ghost"
+              onClick={form.handleSubmit(() => onSubmit(LoginType.wif))}
+              data-testid="sign-in-with-wif-button"
+            >
+              <div className="flex flex-1 items-center">
+                <Icons.keyRound className="me-4 h-8 w-8" />
+                {t('login_form.signin_with_wif')}
+              </div>
+            </Button>
+            {renderMethodInfo('wif', 'WIF')}
+          </>
+        );
+      case LoginType.passkey:
+        return (
+          <>
+            <Button
+              className="flex flex-1 justify-start py-6"
+              type="button"
+              variant="ghost"
+              onClick={() => onSetStep(Steps.PASSKEY_LOGIN)}
+              data-testid="passkey-signer-button"
+            >
+              <Icons.keyRound className="me-4 h-8 w-8" />
+              {t('login_form.passkey.method')}
+            </Button>
+            {renderMethodInfo('passkey', t('login_form.passkey.method'))}
+          </>
+        );
+      case LoginType.hiveauth:
+        return (
+          <>
+            {renderMethodButton(
+              loginType,
+              <Icons.hiveauth className="me-4 h-8 w-8" />,
+              t('login_form.signin_with_hiveauth'),
+              'hive-auth-button'
+            )}
+            {renderMethodInfo('hiveauth', 'HiveAuth')}
+          </>
+        );
+      default:
+        return null;
+    }
+  }
+
+  function renderMethod(loginType: LoginType) {
+    return <div className="flex w-full items-center">{renderMethodRow(loginType)}</div>;
   }
 
   return (
@@ -220,140 +354,26 @@ const Methods: FC<MethodsProps> = ({
           )}
 
           <div className="flex flex-col items-start">
-            <div className="flex w-full items-center">
+            {offeredMethods.map((loginType, index) => (
+              <Fragment key={loginType}>
+                {index > 0 ? <Separator className="my-1 w-full" /> : null}
+                {renderMethod(loginType)}
+              </Fragment>
+            ))}
+
+            {isSafeStorageOffered() ? (
               <Button
-                disabled={!form.formState.isValid || !isMetaMaskSupported}
-                className="flex flex-1 justify-start py-6"
+                className="mt-8 w-full"
                 type="button"
-                variant="ghost"
-                onClick={form.handleSubmit(() => onSubmit(LoginType.metamask))}
-                data-testid="metamask-extension-button"
+                variant="secondary"
+                onClick={() => {
+                  onSetStep(Steps.SAFE_STORAGE_LOGIN);
+                }}
+                data-testid="go-back-button"
               >
-                <Icons.metamask className="me-4 h-8 w-8" />
-                {t('login_form.signin_with_metamask')}
+                <Icons.chevronLeft className="me-2 h-4 w-4" /> {t('login_form.go_back_button')}
               </Button>
-              {renderMethodInfo('metamask', 'MetaMask')}
-            </div>
-
-            <Separator className="my-1 w-full" />
-            <div className="flex w-full items-center">
-              <Button
-                disabled={!form.formState.isValid || !isGoogleSupported}
-                className="flex flex-1 justify-start py-6"
-                type="button"
-                variant="ghost"
-                onClick={form.handleSubmit(() => onSubmit(LoginType.google))}
-                data-testid="google-button"
-              >
-                <Icons.google className="me-4 h-8 w-8" />
-                {t('login_form.signin_with_google')}
-              </Button>
-              {renderMethodInfo('google', t('login_form.signin_with_google'))}
-            </div>
-
-            <Separator className="my-1 w-full" />
-
-            <div className="flex w-full items-center">
-              <Button
-                disabled={!form.formState.isValid || !isKeychainSupported}
-                className="flex flex-1 justify-start py-6"
-                type="button"
-                variant="ghost"
-                onClick={form.handleSubmit(() => onSubmit(LoginType.keychain))}
-                data-testid="hive-keychain-extension-button"
-              >
-                <Icons.hivekeychain className="me-4 h-8 w-8" />
-                {t('login_form.signin_with_keychain')}
-              </Button>
-              {renderMethodInfo('keychain', 'Hive Keychain')}
-            </div>
-
-            <Separator className="my-1 w-full" />
-
-            <div className="flex w-full items-center">
-              <Button
-                disabled={!form.formState.isValid || !isPeakvaultSupported}
-                className="flex flex-1 justify-start py-6"
-                type="button"
-                variant="ghost"
-                onClick={form.handleSubmit(() => onSubmit(LoginType.peakvault))}
-                data-testid="peakvault-extension-button"
-              >
-                <Icons.peakvault className="me-4 h-8 w-8" />
-                {t('login_form.signin_with_peakvault')}
-              </Button>
-              {renderMethodInfo('peakvault', 'PeakVault')}
-            </div>
-
-            <Separator className="my-1 w-full" />
-
-            <div className="flex w-full items-center">
-              <Button
-                disabled={!form.formState.isValid}
-                className="flex flex-1 py-6"
-                type="button"
-                variant="ghost"
-                onClick={form.handleSubmit(() => onSubmit(LoginType.wif))}
-                data-testid="sign-in-with-wif-button"
-              >
-                <div className="flex flex-1 items-center">
-                  <Icons.keyRound className="me-4 h-8 w-8" />
-                  {t('login_form.signin_with_wif')}
-                </div>
-              </Button>
-              {renderMethodInfo('wif', 'WIF')}
-            </div>
-
-            {passkeyOffered ? (
-              <>
-                <Separator className="my-1 w-full" />
-                <div className="flex w-full items-center">
-                  <Button
-                    className="flex flex-1 justify-start py-6"
-                    type="button"
-                    variant="ghost"
-                    onClick={() => onSetStep(Steps.PASSKEY_LOGIN)}
-                    data-testid="passkey-signer-button"
-                  >
-                    <Icons.keyRound className="me-4 h-8 w-8" />
-                    {t('login_form.passkey.method')}
-                  </Button>
-                  {renderMethodInfo('passkey', t('login_form.passkey.method'))}
-                </div>
-              </>
             ) : null}
-
-            {configuredHiveAuth.enabled ? (
-              <>
-                <Separator className="my-1 w-full" />
-                <div className="flex w-full items-center">
-                  <Button
-                    disabled={!form.formState.isValid}
-                    className="flex flex-1 justify-start py-6"
-                    type="button"
-                    variant="ghost"
-                    onClick={form.handleSubmit(() => onSubmit(LoginType.hiveauth))}
-                    data-testid="hive-auth-button"
-                  >
-                    <Icons.hiveauth className="me-4 h-8 w-8" />
-                    {t('login_form.signin_with_hiveauth')}
-                  </Button>
-                  {renderMethodInfo('hiveauth', 'HiveAuth')}
-                </div>
-              </>
-            ) : null}
-
-            <Button
-              className="mt-8 w-full"
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                onSetStep(Steps.SAFE_STORAGE_LOGIN);
-              }}
-              data-testid="go-back-button"
-            >
-              <Icons.chevronLeft className="me-2 h-4 w-4" /> {t('login_form.go_back_button')}
-            </Button>
           </div>
         </form>
       </Form>

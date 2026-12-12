@@ -100,6 +100,9 @@ export default defineConfig({
       DENSER_API_SETS_PROBING: 'off',
       // The pseudo-locale (packages/ui/lib/pseudo-locale.ts) the `i18n-layout` project renders pages in.
       REACT_APP_PSEUDO_LOCALE: 'true',
+      // Peak Vault is off unless a deployment turns it on: on here for the specs of its sign-in and
+      // signing; signInMethodSettings.spec.ts switches it off in __ENV.js
+      REACT_APP_PEAKVAULT_ENABLED: 'yes',
       HOSTNAME: '0.0.0.0',
       PORT: String(PORT)
     }

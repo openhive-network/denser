@@ -81,6 +81,10 @@
     "working": "작업 중…",
     "other_signin_options": "다른 로그인 옵션",
     "other_signing_options_description": "사용자 이름을 입력하고 로그인 방법을 선택하십시오",
+    "sign_in_unavailable": {
+      "title": "로그인을 사용할 수 없습니다",
+      "description": "이 사이트는 로그인 방법을 제공하지 않습니다."
+    },
     "go_back_button": "돌아가기",
     "method_info": {
       "label": "{{method}}란 무엇인가요?",

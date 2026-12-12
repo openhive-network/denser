@@ -73,6 +73,10 @@
     "working": "Trabajando…",
     "other_signin_options": "Otras opciones de inicio de sesión",
     "other_signing_options_description": "Introduce tu nombre de usuario y elige un método de inicio de sesión",
+    "sign_in_unavailable": {
+      "title": "El inicio de sesión no está disponible",
+      "description": "Este sitio no ofrece ningún método de inicio de sesión."
+    },
     "go_back_button": "Regresar",
     "method_info": {
       "label": "¿Qué es {{method}}?",

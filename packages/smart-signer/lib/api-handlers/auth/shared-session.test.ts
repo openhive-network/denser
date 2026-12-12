@@ -49,6 +49,10 @@ const STUBS: Record<string, string> = {
   ),
   '@smart-signer/lib/oidc': stub('export const oidc = undefined;'),
   '@smart-signer/lib/auth/default-user': stub('export const defaultUser = { isLoggedIn: false, username: "" };'),
+  '@ui/config/public-vars': stub(
+    'export const configuredHiveAuth = { enabled: true };' +
+      ' export const configuredSignInMethods = { safeStorage: true, keychain: true, peakVault: true, metaMask: true, wif: true, googleDrive: true };'
+  ),
   // Matrix: a user's chat session is their devices, ended with the admin token
   '@smart-signer/lib/auth/chat-session-ender': stub(
     `export const chatSessionEnder = () => ({

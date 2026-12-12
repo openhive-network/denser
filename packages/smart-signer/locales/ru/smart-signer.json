@@ -73,6 +73,10 @@
     "working": "Работаем…",
     "other_signin_options": "Другие способы входа",
     "other_signing_options_description": "Введите ваше имя пользователя и выберите способ входа",
+    "sign_in_unavailable": {
+      "title": "Вход недоступен",
+      "description": "На этом сайте нет доступных способов входа."
+    },
     "go_back_button": "Назад",
     "method_info": {
       "label": "Что такое {{method}}?",

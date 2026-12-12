@@ -7,7 +7,10 @@ const STUBS: Record<string, string> = {
     'const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop, debug: noop });',
   '@smart-signer/lib/utils': 'export const isStorageAvailable = () => globalThis.localStorageAvailable;',
   '@smart-signer/lib/auth/default-user': "export const defaultUser = { isLoggedIn: false, username: '' };",
-  '@smart-signer/types/common': 'export let User;'
+  '@smart-signer/types/common': 'export let User;',
+  '@ui/config/public-vars':
+    'export const configuredHiveAuth = { enabled: true };' +
+    ' export const configuredSignInMethods = { safeStorage: true, keychain: true, peakVault: true, metaMask: true, wif: true, googleDrive: true };',
 };
 // Under node's type stripping the `@smart-signer/` and `@transaction/` aliases do not resolve
 const MODULES: Record<string, string> = {

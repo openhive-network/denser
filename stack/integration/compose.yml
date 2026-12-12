@@ -58,6 +58,13 @@ x-app: &app
     # HiveAuth: on unless HIVEAUTH_ENABLED=no; HIVEAUTH_SERVER names the HAS relay (default wss://hive-auth.arcange.eu)
     REACT_APP_HIVEAUTH_ENABLED: ${HIVEAUTH_ENABLED:-}
     REACT_APP_HIVEAUTH_SERVER: ${HIVEAUTH_SERVER:-}
+    # Sign-in methods: each on unless its setting is no, Peak Vault off unless PEAKVAULT_ENABLED=yes
+    REACT_APP_SAFE_STORAGE_ENABLED: ${SAFE_STORAGE_ENABLED:-}
+    REACT_APP_KEYCHAIN_ENABLED: ${KEYCHAIN_ENABLED:-}
+    REACT_APP_PEAKVAULT_ENABLED: ${PEAKVAULT_ENABLED:-}
+    REACT_APP_METAMASK_ENABLED: ${METAMASK_ENABLED:-}
+    REACT_APP_WIF_ENABLED: ${WIF_ENABLED:-}
+    REACT_APP_GOOGLE_DRIVE_ENABLED: ${GOOGLE_DRIVE_ENABLED:-}
     # Lite accounts: on unless LITE_ENABLED=no, which turns them off in both apps, reads included
     REACT_APP_LITE_ENABLED: ${LITE_ENABLED:-}
     # Passkey signer sites (hive-passkey-signer): JSON array or comma-separated https origins; empty disables passkey options.

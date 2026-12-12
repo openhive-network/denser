@@ -73,6 +73,10 @@
     "working": "Travail en cours…",
     "other_signin_options": "Autres options de connexion",
     "other_signing_options_description": "Entrez votre nom d'utilisateur et sélectionnez une méthode de connexion",
+    "sign_in_unavailable": {
+      "title": "La connexion n'est pas disponible",
+      "description": "Ce site ne propose aucune méthode de connexion."
+    },
     "go_back_button": "Retour",
     "method_info": {
       "label": "Qu'est-ce que {{method}} ?",
