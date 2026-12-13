@@ -130,7 +130,11 @@ const rejectBroadcasts = async (page: Page, error: unknown): Promise<{ count: nu
 };
 
 /** Submits a 1 HIVE transfer to STUB_FOLLOWED from the HIVE balance menu of the session's own page. */
-const submitTransfer = async (page: Page, labels: LocaleLabels) => {
+/**
+ * Transfers `amount` HIVE to STUB_FOLLOWED. A later transfer of a test takes another amount: the same
+ * operations while the first may still apply would send its transaction again, signing nothing.
+ */
+const submitTransfer = async (page: Page, labels: LocaleLabels, amount = '1') => {
   const dialog = await openBalanceMenuDialog(
     page,
     page.getByTestId('wallet-hive-value').getByRole('button'),
@@ -139,7 +143,7 @@ const submitTransfer = async (page: Page, labels: LocaleLabels) => {
   );
   await dialog.locator('input[cmdk-input]').fill('stub-f');
   await dialog.getByRole('option', { name: `${STUB_FOLLOWED} (${labels.following})` }).click();
-  await dialog.getByPlaceholder(labels.amount).fill('1');
+  await dialog.getByPlaceholder(labels.amount).fill(amount);
   await dialog.getByRole('button', { name: labels.next }).click();
   await page.getByRole('dialog', { name: labels.confirm }).getByRole('button', { name: 'OK' }).click();
 };
@@ -321,13 +325,13 @@ test.describe('A posting-key session on the wallet', () => {
     await transferDialog.getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await submitTransfer(page, EN_LABELS);
+    await submitTransfer(page, EN_LABELS, '2');
     await broadcasts.waitForCount(2);
     await expect(prompt).toHaveCount(0);
     expect(await storedActiveKey(page)).toBeNull();
 
     await page.reload();
-    await submitTransfer(page, EN_LABELS);
+    await submitTransfer(page, EN_LABELS, '3');
     await expect(prompt).toBeVisible({ timeout: HYDRATION_TIMEOUT });
     expect(broadcasts.calls).toHaveLength(2);
   });

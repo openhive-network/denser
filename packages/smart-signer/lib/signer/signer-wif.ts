@@ -56,9 +56,9 @@ export class SignerWif extends SignerHbauth {
       : await this.signDigest(digest, '', singleSignKeyType, requiredKeyType, operation);
     txBuilder.addSignature(signature);
 
-    await verifyAuthorityOrThrow(txBuilder.toApiJson(), this.pack, signingKeyType, 'WIF');
-    // Kept only once the node's authority check took it as the key it was asked for, and for a user
-    // still signed in: the check awaited the node, during which the user may have signed out
+    await verifyAuthorityOrThrow(txBuilder, this.pack, 'WIF');
+    // Kept only once the key check took it as a key of the authority the operation needs, and for a user
+    // still signed in: the check awaited the node's account read, during which the user may have signed out
     if (otherKey?.rememberKey) {
       requireStillSignedInAs(this.username);
       await this.rememberKey(signingKeyType, otherKey.wif, otherKey.rememberKey, operation);

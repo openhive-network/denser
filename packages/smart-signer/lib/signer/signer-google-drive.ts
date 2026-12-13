@@ -581,7 +581,7 @@ export class SignerGoogleDrive extends Signer {
       const provider = await this.getWalletOrSignInAgain(this.username, keyType, operation);
       await provider.signTransaction(authTx);
 
-      await verifyAuthorityOrThrow(authTx.toApiJson(), TTransactionPackType.HF_26, this.keyType, 'Google Drive');
+      await verifyAuthorityOrThrow(authTx, TTransactionPackType.HF_26, 'Google Drive');
       logger.debug('authTx.transaction.signatures: %o', authTx.transaction.signatures);
       return authTx.transaction.signatures[0];
     } catch (error) {

@@ -20,32 +20,92 @@ export interface ITransactionIdObserver {
   };
 }
 
+/** `transaction_status_api.find_transaction`: where the node saw a transaction, by its id in blocks. */
+export type FindTransaction = (params: {
+  transaction_id: string;
+  expiration?: string;
+}) => Promise<{ status: string }>;
+
+/**
+ * What the chain says of a sent transaction: `applied` when a block includes it, `expired` when it
+ * expired in an irreversible block without any including it, `too_old` when it can no longer apply but
+ * the node no longer tells whether it did, `may_still_apply` otherwise.
+ */
+export type TransactionOutcome = 'applied' | 'expired' | 'too_old' | 'may_still_apply';
+
+const TRANSACTION_OUTCOMES: ReadonlySet<string> = new Set<TransactionOutcome>([
+  'applied',
+  'expired',
+  'too_old',
+  'may_still_apply'
+]);
+
+export function isTransactionOutcome(value: unknown): value is TransactionOutcome {
+  return typeof value === 'string' && TRANSACTION_OUTCOMES.has(value);
+}
+
+/**
+ * Asks what the chain says of a transaction known by any of `transactionIds` (its HF26 and legacy ids),
+ * expiring at `expiration` when known; rejects when it cannot tell.
+ */
+export type TransactionStatusLookup = (
+  transactionIds: readonly string[],
+  expiration?: Date
+) => Promise<TransactionOutcome>;
+
 /**
  * Asks the node whether a block includes a transaction known by any of `transactionIds`; rejects
  * when the node cannot tell.
  */
 export type InclusionLookup = (transactionIds: readonly string[]) => Promise<boolean>;
 
-/** `transaction_status_api.find_transaction`: where the node saw a transaction, by its id in blocks. */
-export type FindTransaction = (params: { transaction_id: string }) => Promise<{ status: string }>;
-
 const IN_BLOCK_STATUSES = new Set(['within_reversible_block', 'within_irreversible_block']);
+const EXPIRED_STATUS = 'expired_irreversible';
+const TOO_OLD_STATUS = 'too_old';
 
 /**
- * An `InclusionLookup` asking `findTransaction` about each of the ids. Rejects with a request's
- * failure when no id was found in a block and a request failed.
+ * The outcome `find_transaction`'s statuses for the ids of one transaction tell: `applied` when one id
+ * is in a block; `expired` when every id expired irreversibly; `too_old` when every id expired
+ * irreversibly or is too old; `may_still_apply` otherwise.
  */
-export function inclusionLookupVia(findTransaction: FindTransaction): InclusionLookup {
-  return async (transactionIds) => {
+export function transactionOutcomeOf(statuses: readonly string[]): TransactionOutcome {
+  if (statuses.some((status) => IN_BLOCK_STATUSES.has(status))) return 'applied';
+  if (statuses.length === 0) return 'may_still_apply';
+  if (statuses.every((status) => status === EXPIRED_STATUS)) return 'expired';
+  if (statuses.every((status) => status === EXPIRED_STATUS || status === TOO_OLD_STATUS)) return 'too_old';
+  return 'may_still_apply';
+}
+
+/** `expiration` as hived names it: UTC to the second, without a zone (`2026-11-07T02:06:13`). */
+export function toChainTime(expiration: Date): string {
+  return expiration.toISOString().slice(0, 19);
+}
+
+/**
+ * A `TransactionStatusLookup` asking `findTransaction` about each of the ids, with the expiration when
+ * known. Rejects with a request's failure when no id was found in a block and a request failed.
+ */
+export function transactionStatusVia(findTransaction: FindTransaction): TransactionStatusLookup {
+  return async (transactionIds, expiration) => {
+    const chainExpiration = expiration ? toChainTime(expiration) : undefined;
     const answers = await Promise.allSettled(
-      [...new Set(transactionIds)].map((id) => findTransaction({ transaction_id: id }))
+      [...new Set(transactionIds)].map((id) =>
+        findTransaction(
+          chainExpiration ? { transaction_id: id, expiration: chainExpiration } : { transaction_id: id }
+        )
+      )
     );
-    if (answers.some((answer) => answer.status === 'fulfilled' && IN_BLOCK_STATUSES.has(answer.value.status)))
-      return true;
+    const statuses = answers.flatMap((answer) => (answer.status === 'fulfilled' ? [answer.value.status] : []));
+    if (transactionOutcomeOf(statuses) === 'applied') return 'applied';
     const failure = answers.find((answer): answer is PromiseRejectedResult => answer.status === 'rejected');
     if (failure) throw failure.reason;
-    return false;
+    return transactionOutcomeOf(statuses);
   };
+}
+
+/** The `InclusionLookup` of `lookUpStatus`: true when it answers `applied`. */
+export function inclusionLookupOf(lookUpStatus: TransactionStatusLookup): InclusionLookup {
+  return async (transactionIds) => (await lookUpStatus(transactionIds)) === 'applied';
 }
 
 export interface IInclusionWatch {
@@ -264,6 +324,16 @@ function isUnconfirmedRequestFailure(error: Error): boolean {
   if (!isWaxRequestTimeout(error) && !isNodeNetworkFailure(error)) return false;
   const method = jsonRpcMethodOf(error);
   return method === undefined || !PRE_BROADCAST_VERIFICATION_METHODS.has(method);
+}
+
+/**
+ * True for the failure of one of wax's verification reads, made before it sends the transaction: it shows
+ * nothing was sent.
+ */
+export function isPreBroadcastReadFailure(error: unknown): boolean {
+  if (!(error instanceof Error)) return false;
+  const method = jsonRpcMethodOf(error);
+  return method !== undefined && PRE_BROADCAST_VERIFICATION_METHODS.has(method);
 }
 
 /**
