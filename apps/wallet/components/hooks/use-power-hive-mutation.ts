@@ -7,7 +7,7 @@ import {
   useOperationMutation,
   withBroadcastResult
 } from '@ui/components/hooks/use-operation-mutation';
-import { createAsset } from '@transaction/lib/utils';
+import { createNaiAsset } from '@ui/lib/asset-constants';
 import { ACCOUNT_HISTORY_REFRESH_DELAYS } from '@/wallet/lib/constants';
 
 type PowerUpParams = { fromAccount: string; toAccount: string; amount: asset };
@@ -36,14 +36,16 @@ export const usePowerUpMutation = () =>
     transactionService.transferToVesting(amount, fromAccount, toAccount, OBSERVE)
   );
 
-/** Makes withdraw from vesting transaction. */
+/** Makes withdraw from vesting transaction of `vestingShares` (VESTS). */
 export const usePowerDownMutation = () =>
-  useVestingMutation('usePowerDownMutation', ({ account, hp }: { account: string; hp: asset }) =>
-    transactionService.withdrawFromVesting(account, hp, OBSERVE)
+  useVestingMutation(
+    'usePowerDownMutation',
+    ({ account, vestingShares }: { account: string; vestingShares: asset }) =>
+      transactionService.withdrawFromVesting(account, vestingShares, OBSERVE)
   );
 
 /** Cancels a power down by withdrawing zero vesting shares. */
 export const useCancelPowerDownMutation = () =>
-  useVestingMutation('useCancelPowerDownMutation', async ({ account }: { account: string }) =>
-    transactionService.withdrawFromVesting(account, await createAsset('0', 'HIVE'), OBSERVE)
+  useVestingMutation('useCancelPowerDownMutation', ({ account }: { account: string }) =>
+    transactionService.withdrawFromVesting(account, createNaiAsset('VESTS', 0), OBSERVE)
   );

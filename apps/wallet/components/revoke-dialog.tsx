@@ -12,7 +12,7 @@ import {
 import { useState } from 'react';
 import { useDelegateMutation } from './hooks/use-delegate-mutation';
 import { CircleSpinner } from '@ui/components/circle-spinner';
-import { getAsset } from '@transaction/lib/utils';
+import { createNaiAsset } from '@ui/lib/asset-constants';
 import { handleError } from '@ui/lib/handle-error';
 import { useTranslation } from '@/wallet/i18n/client';
 
@@ -20,26 +20,17 @@ const RevokeDialog = ({ delegator, delegatee }: { delegator: string; delegatee: 
   const { t } = useTranslation('common_wallet');
   const [open, setOpen] = useState(false);
   const delegateMutation = useDelegateMutation();
-  const reportRevokeFailure = (error: unknown) =>
-    handleError(error, { method: 'delegateVestingShares', params: { delegator, delegatee } });
   // Once the revoke was attempted the confirmation is spent: OK could send again what the node has
   // received or rejected.
   const onRevokeError = (error: unknown) => {
-    reportRevokeFailure(error);
+    handleError(error, { method: 'delegateVestingShares', params: { delegator, delegatee } });
     setOpen(false);
   };
-  const onRevoke = async () => {
-    try {
-      // `getAsset` loads the chain, which can fail before anything is signed
-      const hp = await getAsset('0', 'HIVE');
-      delegateMutation.mutate(
-        { delegator, delegatee, hp },
-        { onSuccess: () => setOpen(false), onError: onRevokeError }
-      );
-    } catch (error) {
-      reportRevokeFailure(error);
-    }
-  };
+  const onRevoke = () =>
+    delegateMutation.mutate(
+      { delegator, delegatee, vestingShares: createNaiAsset('VESTS', 0) },
+      { onSuccess: () => setOpen(false), onError: onRevokeError }
+    );
   const loading = delegateMutation.isPending;
   return (
     <Dialog open={open} onOpenChange={setOpen}>

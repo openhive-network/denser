@@ -649,6 +649,7 @@
       "insufficient_funds": "余额不足。",
       "not_found": "未找到该账户。",
       "precision": "最多只能使用 3 位小数",
+      "vesting_conversion_unavailable": "未签署任何内容：本站服务器无法确认该 HP 数量对应多少 VESTS。请重试。",
       "min_delegation": "最低委托数量为 {{min}} HP。",
       "cannot_delegate": "你暂时无法委托：最低委托数量为 {{min}} HP，而你可用的只有 {{available}} HP。",
       "delegation_below_minimum": "委托被拒绝：最低数量为 {{min}} HP（你尝试委托 {{amount}} HP）。",
@@ -660,6 +661,7 @@
       "transfers": "确认转账到账户",
       "transfer_to_savings": "确认转入储蓄",
       "power_up": "确认增加 Hive Power",
+      "power_down": "确认降低 Hive Power",
       "delegate": "确认委托给账户",
       "savings_withdraw": "确认储蓄提款"
     },
@@ -668,6 +670,7 @@
     "from": "从",
     "to": "至",
     "amount": "数量",
+    "vests_amount": "数量（VESTS）",
     "memo": "备注",
     "basic": "基础",
     "advanced": "高级",

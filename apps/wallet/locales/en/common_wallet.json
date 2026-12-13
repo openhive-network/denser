@@ -661,6 +661,7 @@
       "insufficient_funds": "Insufficient funds.",
       "not_found": "Account not found.",
       "precision": "Use only 3 digits of precision",
+      "vesting_conversion_unavailable": "Nothing was signed: this site's server could not confirm how many VESTS the HP amount is worth. Try again.",
       "min_delegation": "Minimum delegation is {{min}} HP.",
       "cannot_delegate": "You cannot delegate yet: the minimum delegation is {{min}} HP and you have {{available}} HP available.",
       "delegation_below_minimum": "Delegation rejected: the minimum is {{min}} HP (you tried {{amount}} HP).",
@@ -672,6 +673,7 @@
       "transfers": "Confirm Transfer To Account",
       "transfer_to_savings": "Confirm Transfer To Savings",
       "power_up": "Confirm Power Up",
+      "power_down": "Confirm Power Down",
       "delegate": "Confirm Delegation To Account",
       "savings_withdraw": "Confirm Savings Withdrawal"
     },
@@ -680,6 +682,7 @@
     "from": "From",
     "to": "To",
     "amount": "Amount",
+    "vests_amount": "Amount in VESTS",
     "currency": "Currency",
     "memo": "Memo",
     "basic": "Basic",

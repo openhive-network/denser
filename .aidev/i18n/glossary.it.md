@@ -25,6 +25,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | delegation / delegate | delega / delegare | unreviewed | "Deleghe", button "Delega". |
 | power up / power down | Fai Power Up / Fai Power Down | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
+| VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
 | payout / after payout | pagamento / dopo il pagamento | unreviewed | 23 of 23 strings. |
 | rewards / claim rewards | ricompense / Riscatta ricompense | unreviewed | |
 | curation rewards | ricompense da curatore | unreviewed | |

@@ -26,6 +26,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | power up | zwiększyć moc; button „Zwiększ moc” | agreed (#1188) | Running text may add the English term once: „zwiększania mocy (Power up)”. Say what it does where it advises it: „zwiększ moc (Power up), zamieniając HIVE na HP” (Adam, #1762). |
 | power down | zmniejszyć moc; button „Zmniejsz moc” | agreed (#1188) | „Anuluj zmniejszanie mocy”, „Następne zmniejszenie mocy nastąpi za”. |
 | HIVE, HBD, HIVE POWER, HP | unchanged | agreed (#1188) | Token symbols. Do not repeat the symbol after an amount that already carries it. |
+| VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
 | after payout | po wypłacie | unreviewed | „+1 głos po wypłacie (niewliczony)”. |
 | payout | wypłata | unreviewed | Most frequent (14 of 23 strings): „Odrzuć wypłatę”, „Maksymalna akceptowana wypłata”. Tabs and titles: „Wypłaty” (#1698). |
 | rewards / claim rewards | nagrody / Odbierz nagrody | agreed (#1609) | Button „Odbierz” (never „Obierz”); toast „Nagrody zostały odebrane.” |

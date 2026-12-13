@@ -676,6 +676,7 @@
       "insufficient_funds": "Fondi insufficienti.",
       "not_found": "Account non trovato.",
       "precision": "Usa solo 3 cifre decimali",
+      "vesting_conversion_unavailable": "Non è stato firmato nulla: il server di questo sito non è riuscito a confermare quanti VESTS vale l'importo in HP. Riprova.",
       "min_delegation": "La delega minima è di {{min}} HP.",
       "cannot_delegate": "Non puoi ancora delegare: la delega minima è di {{min}} HP e hai {{available}} HP disponibili.",
       "delegation_below_minimum": "Delega rifiutata: il minimo è {{min}} HP (hai provato {{amount}} HP).",
@@ -687,6 +688,7 @@
       "transfers": "Conferma il trasferimento all'account",
       "transfer_to_savings": "Conferma il trasferimento ai risparmi",
       "power_up": "Conferma il Power Up",
+      "power_down": "Conferma il Power Down",
       "delegate": "Conferma la delega all'account",
       "savings_withdraw": "Conferma il prelievo dai risparmi"
     },
@@ -695,6 +697,7 @@
     "from": "Da",
     "to": "A",
     "amount": "Importo",
+    "vests_amount": "Importo in VESTS",
     "memo": "Memo",
     "basic": "Base",
     "advanced": "Avanzate",

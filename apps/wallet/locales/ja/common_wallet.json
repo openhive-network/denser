@@ -649,6 +649,7 @@
       "insufficient_funds": "残高が不足しています。",
       "not_found": "アカウントが見つかりません。",
       "precision": "小数点以下は3桁までにしてください",
+      "vesting_conversion_unavailable": "何も署名されていません。このサイトのサーバーが HP の金額に相当する VESTS を確認できませんでした。もう一度お試しください。",
       "min_delegation": "委託の最小額は{{min}} HPです。",
       "cannot_delegate": "まだ委託できません: 委託の最小額は{{min}} HPですが、利用可能額は{{available}} HPです。",
       "delegation_below_minimum": "委託が拒否されました: 最小額は{{min}} HPです（入力額: {{amount}} HP）。",
@@ -660,6 +661,7 @@
       "transfers": "アカウントへの送金の確認",
       "transfer_to_savings": "貯蓄口座への送金の確認",
       "power_up": "パワーアップの確認",
+      "power_down": "パワーダウンの確認",
       "delegate": "アカウントへの委託の確認",
       "savings_withdraw": "貯蓄口座からの引き出しの確認"
     },
@@ -668,6 +670,7 @@
     "from": "送金元",
     "to": "送金先",
     "amount": "金額",
+    "vests_amount": "金額（VESTS）",
     "memo": "メモ",
     "basic": "基本",
     "advanced": "詳細",

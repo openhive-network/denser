@@ -6,7 +6,7 @@ import { createReadClient, JsonRpcApiError } from './read-client';
 import { fetchReadTransport, ReadTransportError } from './read-transport';
 import { calculateCurrentManabarValue, calculateManabarFullRegenerationTime } from './manabar-math';
 import { isTransportError } from './wax-errors';
-import { hiveToHbdSatoshis, vestsToHiveSatoshis } from '../../ui/lib/asset-math';
+import { hiveToHbdSatoshis, hiveToVestsSatoshis, vestsToHiveSatoshis } from '../../ui/lib/asset-math';
 import { formatAsset, formatOptionalAsset } from '../../ui/lib/asset-format';
 import { createNaiAsset } from '../../ui/lib/asset-constants';
 
@@ -38,6 +38,7 @@ interface IWaxChain {
   hbdSatoshis(amount: string): INaiAsset;
   formatter: IWaxFormatter;
   vestsToHp(vests: INaiAsset, totalVestingFundHive: INaiAsset, totalVestingShares: INaiAsset): INaiAsset;
+  hpToVests(hive: INaiAsset, totalVestingFundHive: INaiAsset, totalVestingShares: INaiAsset): INaiAsset;
   hiveToHbd(amount: INaiAsset, base: INaiAsset, quote: INaiAsset): INaiAsset;
   calculateCurrentManabarValue(now: number, maxMana: string, currentMana: string, lastUpdateTime: number): IManabarValue;
   calculateManabarFullRegenerationTime(now: number, maxMana: string, currentMana: string, lastUpdateTime: number): number;
@@ -362,6 +363,20 @@ describe('wasm-free reads, asset and manabar math are equivalent to wax', functi
       const expected = waxChain.vestsToHp(waxChain.vestsSatoshis(vests), waxChain.hiveSatoshis(fund), waxChain.vestsSatoshis(shares));
 
       expect(vestsToHiveSatoshis(BigInt(vests), BigInt(fund), BigInt(shares)).toString()).to.equal(expected.amount, vests);
+    }
+  });
+
+  it('hiveToVestsSatoshis matches wax hpToVests', () => {
+    for (const [fund, shares] of [
+      ['200000000000', '400000000000000000'],
+      ['180000000000', '330000000000000000'],
+      ['3', '1000000']
+    ]) {
+      for (const hive of ['0', '1', '3000', '10000', '123456789', '999999999999']) {
+        const expected = waxChain.hpToVests(waxChain.hiveSatoshis(hive), waxChain.hiveSatoshis(fund), waxChain.vestsSatoshis(shares));
+
+        expect(hiveToVestsSatoshis(BigInt(hive), BigInt(fund), BigInt(shares)).toString()).to.equal(expected.amount, `${hive} at ${fund}/${shares}`);
+      }
     }
   });
 
