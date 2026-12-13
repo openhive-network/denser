@@ -548,6 +548,13 @@ chain, both are off. They take `REACT_APP_LITE_ACCOUNT_APP`, the lite_account cu
 deployment's, not the gateway's: a lite gateway whose `/info` names another `chain_id` or
 `apps.account` is refused before anything is signed.
 
+The gateway itself is `DENSER_SERVER_LITE_GATEWAY_URL` in `.env`: the base URL of the hive/lite_gateway
+instance the blog relays guest replies, lite root posts and L2 operations to, e.g.
+`https://api.hive.blog/lite-gateway-api`. compose.yml passes it to the blog in both modes; set it and run
+`./upgrade.sh`. Empty (the default) configures no gateway: `/blog/api/lite-reply` answers
+`{"enabled":false}` and the lite write features stay hidden. On mainnet the gateway's gate accounts
+broadcast real transactions.
+
 ## One server session for blog and wallet
 
 Blog and wallet share the browser's stored user and accounts list, since they share the
