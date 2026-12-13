@@ -1,12 +1,13 @@
 import {
-  LINK_METHOD,
   l2SignedFields,
+  linkOp,
+  type GraduationKeys,
   type L2SignedFields,
   type L2Transaction
 } from '@hiveio/lite-account';
 import type { SignerPopup } from '@smart-signer/lib/passkey/signer-client';
 import { refuseForeignGateway, signWithRoot, type AuthorityRelay } from './lite-authority-flows.ts';
-import { liteGraduationGateway, type GraduationGateway, type LinkKeys } from './lite-graduation-gateway.ts';
+import { liteGraduationGateway, type GraduationGateway } from './lite-graduation-gateway.ts';
 import { chainL2Expiration, type L1Reads } from './lite-l1-inclusion.ts';
 import type { StoredLiteIdentity } from './lite-identity-record.ts';
 import type { LiteKeyStore } from './lite-key-store.ts';
@@ -48,7 +49,7 @@ export type GraduationRelay = AuthorityRelay;
 type SignerKey = { role: number; publicKey: string };
 
 /** The new account's keys out of the signer's `getPublicKeys` answer (account 0, all four roles). */
-export function graduationKeys(keys: readonly SignerKey[]): LinkKeys {
+export function graduationKeys(keys: readonly SignerKey[]): GraduationKeys {
   const of = (role: keyof typeof GRADUATION_ROLES) => {
     const key = keys.find((item) => item.role === GRADUATION_ROLES[role])?.publicKey;
     if (!key) throw new LiteGraduationError('signer_keys', `the signer returned no ${role} key`);
@@ -75,19 +76,17 @@ export function graduationOwnerSigner(
 }
 
 /**
- * The lite account's `link` to `account` created with `keys`, as `linkOp(name, account, keys)` builds
- * it, expiring 10 minutes after the head block time `reads` name (`chainL2Expiration`), not the local clock.
+ * The lite account's `link` to `account` created with `keys` (`linkOp`), expiring 10 minutes after
+ * the head block time `reads` name (`chainL2Expiration`), not the local clock.
  */
 async function linkFields(
   name: string,
   account: string,
-  keys: LinkKeys,
+  keys: GraduationKeys,
   relay: GraduationRelay,
   reads?: L1Reads
 ): Promise<L2SignedFields> {
-  const { owner, active, posting, memo } = keys;
-  const op = { method: LINK_METHOD, args: { name, account, keys: { owner, active, posting, memo } } };
-  return l2SignedFields(relay.accountApp, [op], await chainL2Expiration(reads));
+  return l2SignedFields(relay.accountApp, [linkOp(name, account, keys)], await chainL2Expiration(reads));
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
@@ -109,7 +108,7 @@ function isSingleKeyAuthority(authority: unknown, key: string): boolean {
 }
 
 /** Whether the chain's `find_accounts` entry `entry` is `name` with exactly `keys`: each role a single-key authority, and the memo key. */
-export function accountHasKeys(entry: unknown, name: string, keys: LinkKeys): boolean {
+export function accountHasKeys(entry: unknown, name: string, keys: GraduationKeys): boolean {
   return (
     isObject(entry) &&
     entry.name === name &&
@@ -120,7 +119,7 @@ export function accountHasKeys(entry: unknown, name: string, keys: LinkKeys): bo
   );
 }
 
-const sameKeys = (a: LinkKeys, b: LinkKeys) =>
+const sameKeys = (a: GraduationKeys, b: GraduationKeys) =>
   a.owner === b.owner && a.active === b.active && a.posting === b.posting && a.memo === b.memo;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -129,7 +128,7 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
  * Reads `account` from the chain until it shows; resolves when it has exactly `keys`, rejects with
  * `keys_mismatch` when it has others or never shows in time (a failed read counts as not shown).
  */
-async function verifyAccountKeys(gateway: GraduationGateway, account: string, keys: LinkKeys, wait: typeof sleep) {
+async function verifyAccountKeys(gateway: GraduationGateway, account: string, keys: GraduationKeys, wait: typeof sleep) {
   for (const delay of ACCOUNT_POLL_MS) {
     await wait(delay);
     const entry = await gateway.findAccount(account).catch(() => null);
@@ -161,7 +160,7 @@ export type GraduationParams = {
   relay: GraduationRelay;
   onStep: (step: GraduationStep) => void;
   /** Called once the chain shows the account with the signed keys, before the link is confirmed: the caller records it. */
-  onCreated: (account: string, keys: LinkKeys) => void;
+  onCreated: (account: string, keys: GraduationKeys) => void;
   gateway?: GraduationGateway;
   /** Where the head block time the link's expiration counts from is read: the browser's API nodes unless given. */
   l1Reads?: L1Reads;
@@ -169,7 +168,7 @@ export type GraduationParams = {
 };
 
 /** How a graduation ended: the account exists with the signed keys; `linked` is false when the link must be retried. */
-export type GraduationOutcome = { account: string; keys: LinkKeys; linked: boolean };
+export type GraduationOutcome = { account: string; keys: GraduationKeys; linked: boolean };
 
 /**
  * Graduates the lite account `identity` to the Hive account `account`. Rejects with
