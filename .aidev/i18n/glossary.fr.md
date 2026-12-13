@@ -25,6 +25,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | delegation / delegate | délégation / déléguer | unreviewed | |
 | power up / power down | Power Up / Power Down | unreviewed | Kept in English in buttons. |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
+| VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
 | payout (the event) / after payout | paiement / après le paiement | agreed (#1727) | "Paiement dans 7 jours", "Refuser le paiement", "Paiement refusé". |
 | rewards / payout (amounts earned) | gains | agreed (#1727) | "Gains", "Gains en attente", "Gains d'auteur", "Gains maximaux acceptés", "Aucun gain en attente". Not "récompenses" outside curation rewards. |
 | claim rewards | Réclamer les gains | agreed (#1727) | |

@@ -10,12 +10,20 @@ import {
   startWalletApiStub,
   storeStubAccountKey
 } from '../support/walletApiStub';
+import {
+  VESTING_CONVERSION_UNAVAILABLE,
+  expectConfirmationValues,
+  failVestingTotalsRoute,
+  lowerBrowserVestingFund
+} from '../support/vestingTotals';
 
 /**
- * Delegate from the HIVE POWER balance menu signs and broadcasts one
- * `delegate_vesting_shares_operation` of the VESTS the HP amount is worth at the stub's vesting
- * fund (180,000,000.000 HIVE for 330,000,000,000.000000 VESTS: 3 HP is 5,500 VESTS); an amount
- * above the account's 900.000 HP, or below the stub's 1.000 HP minimum delegation, broadcasts nothing. Reads come from the stub node
+ * Delegate from the HIVE POWER balance menu confirms, then signs and broadcasts, one
+ * `delegate_vesting_shares_operation` of the VESTS the HP amount is worth at the vesting totals of
+ * the wallet's server (`GET /api/vesting-totals`, read from the stub node: 180,000,000.000 HIVE for
+ * 330,000,000,000.000000 VESTS, so 3 HP is 5,500 VESTS), whatever the browser's node answers; an
+ * amount above the account's 900.000 HP, below the stub's 1.000 HP minimum delegation, or a server
+ * that cannot answer the totals broadcasts nothing. Reads come from the stub node
  * (support/walletApiStub.ts); the broadcast and `verify_authority` are answered by the
  * interceptor, so the key signing it belongs to no account.
  */
@@ -149,14 +157,16 @@ const fillDelegateDialog = async (page: Page, amount: string) => {
 };
 
 test.describe('Delegate broadcast', () => {
-  test('WALLET-TX-DELEGATE-01 — delegating broadcasts the delegator, delegatee and the VESTS of the HP amount', async ({
+  test("WALLET-TX-DELEGATE-01 — delegating confirms and broadcasts the delegator, delegatee and the VESTS of the HP at the server's totals", async ({
     page
   }) => {
+    await lowerBrowserVestingFund(page);
     const broadcasts = await installBroadcastInterceptor(page);
     await fillDelegateDialog(page, '3');
 
     const confirm = page.getByRole('dialog', { name: CONFIRM_TITLE });
     await expect(confirm.getByRole('heading', { name: CONFIRM_TITLE })).toBeFocused();
+    await expectConfirmationValues(confirm, [STUB_ACCOUNT, STUB_FOLLOWED, '3.000 HP', '5,500.000000 VESTS']);
     await confirm.getByRole('button', { name: 'OK' }).click();
 
     await broadcasts.waitForCount(1);
@@ -223,6 +233,19 @@ test.describe('Delegate broadcast', () => {
     await expect(dialog.getByPlaceholder('Amount')).toHaveValue('3');
     await expect(dialog.getByRole('button', { name: 'Next' })).toBeEnabled();
     expect(rejected.count).toBe(1);
+  });
+
+  test("WALLET-TX-DELEGATE-06 — nothing is confirmed or broadcast while the wallet's server cannot answer the vesting totals", async ({
+    page
+  }) => {
+    await failVestingTotalsRoute(page);
+    const broadcasts = await installBroadcastInterceptor(page);
+    const dialog = await fillDelegateDialog(page, '3');
+
+    await expect(dialog.getByRole('alert')).toHaveText(VESTING_CONVERSION_UNAVAILABLE);
+    await expect(page.getByRole('dialog', { name: CONFIRM_TITLE })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: 'Next' })).toBeEnabled();
+    expect(broadcasts.calls).toHaveLength(0);
   });
 });
 

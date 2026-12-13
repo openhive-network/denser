@@ -676,6 +676,7 @@
       "insufficient_funds": "Fonds insuffisants.",
       "not_found": "Compte introuvable.",
       "precision": "Utilisez au maximum 3 décimales",
+      "vesting_conversion_unavailable": "Rien n'a été signé : le serveur de ce site n'a pas pu confirmer combien de VESTS vaut le montant en HP. Réessayez.",
       "min_delegation": "La délégation minimale est de {{min}} HP.",
       "cannot_delegate": "Vous ne pouvez pas encore déléguer : la délégation minimale est de {{min}} HP et vous disposez de {{available}} HP.",
       "delegation_below_minimum": "Délégation refusée : le minimum est de {{min}} HP (vous avez tenté {{amount}} HP).",
@@ -687,6 +688,7 @@
       "transfers": "Confirmer le transfert vers le compte",
       "transfer_to_savings": "Confirmer le transfert vers l'épargne",
       "power_up": "Confirmer le Power Up",
+      "power_down": "Confirmer le Power Down",
       "delegate": "Confirmer la délégation au compte",
       "savings_withdraw": "Confirmer le retrait de l'épargne"
     },
@@ -695,6 +697,7 @@
     "from": "De",
     "to": "À",
     "amount": "Montant",
+    "vests_amount": "Montant en VESTS",
     "memo": "Mémo",
     "basic": "Simple",
     "advanced": "Avancé",

@@ -25,6 +25,7 @@ markup and plural keys, not their wording.
 | delegation / delegate | 위임 / 위임하기 | unreviewed | 33 of 33 strings. |
 | power up / power down | 파워 업 / 파워 다운 | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
+| VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
 | payout / after payout | 지급 / 지급 후 | unreviewed | 21 of 23 strings. |
 | rewards / claim rewards | 보상 / 보상 받기 | unreviewed | |
 | curation rewards | 큐레이션 보상 | unreviewed | |

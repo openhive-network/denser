@@ -24,6 +24,8 @@ import {
 } from './hooks/use-transfer-hive-mutation';
 import { usePowerDownMutation, usePowerUpMutation } from './hooks/use-power-hive-mutation';
 import { useDelegateMutation } from './hooks/use-delegate-mutation';
+import { useVestingConfirmation } from './hooks/use-vesting-confirmation';
+import { VestingConfirmationFields } from './vesting-confirmation-fields';
 import { useMinDelegation } from './hooks/use-min-delegation';
 import { handleError } from '@ui/lib/handle-error';
 import { closesDialogOnFailure } from '@/wallet/lib/closes-dialog-on-failure';
@@ -177,6 +179,9 @@ export function TransferDialog({
   const confirmTitleRef = useRef<HTMLHeadingElement>(null);
   const [nextOpen, setNextOpen] = useState(false);
   const minDelegation = useMinDelegation(type === 'delegate' && open);
+  // Power down and delegation sign VESTS: the confirmation shows, and OK signs, those of `vesting.confirmation`.
+  const signsVests = type === 'powerDown' || type === 'delegate';
+  const vesting = useVestingConfirmation();
   const [encryptDialogOpen, setEncryptDialogOpen] = useState(false);
   // `data.memo` stays the plaintext, which the secret guard above checks; the ciphertext is kept apart.
   const [encryptedMemo, setEncryptedMemo] = useState<EncryptedMemo | null>(null);
@@ -314,14 +319,17 @@ export function TransferDialog({
 
     case 'powerDown':
       data.title = t('transfers_page.power_down');
+      data.confirmTitle = t('transfers_page.confirm_title.power_down');
       data.description = '';
       data.buttonTitle = t('transfers_page.power_down');
       data.amount = amount.reducedHP;
       data.balanceAsset = 'HP';
       data.onSubmit = async () => {
+        const { confirmation } = vesting;
+        if (!confirmation) return;
         await transfersTransaction(
           'powerDown',
-          async () => ({ account: username, hp: await getAsset(value, 'HIVE') }),
+          async () => ({ account: username, vestingShares: confirmation.vests }),
           powerDownMutation.mutateAsync
         );
       };
@@ -334,9 +342,11 @@ export function TransferDialog({
       data.amount = amount.reducedHP;
       data.balanceAsset = 'HP';
       data.onSubmit = async () => {
+        const { confirmation } = vesting;
+        if (!confirmation) return;
         await transfersTransaction(
           'delegate',
-          async () => ({ delegator: username, delegatee: data.to, hp: await getAsset(value, 'HIVE') }),
+          async () => ({ delegator: username, delegatee: data.to, vestingShares: confirmation.vests }),
           delegateMutation.mutateAsync,
           explainDelegationRejection
         );
@@ -393,6 +403,8 @@ export function TransferDialog({
       z.object({
         // A malformed name never reaches the node: find_accounts throws on one longer than 16 characters.
         to: z.string({ message: t('transfers_page.error.required') }).superRefine(async (to, ctx) => {
+          // Power down has no recipient.
+          if (type === 'powerDown') return;
           const formatError = checkAccountNameFormat(to);
           if (formatError) {
             ctx.addIssue({ code: z.ZodIssueCode.custom, message: t(ACCOUNT_FORMAT_ERROR_KEYS[formatError]) });
@@ -440,7 +452,7 @@ export function TransferDialog({
               })
           )
       }),
-    [data.amount, locale, minDelegation, t]
+    [data.amount, locale, minDelegation, t, type]
   );
   type TransferFormValues = z.input<typeof transferSchema>;
 
@@ -458,19 +470,18 @@ export function TransferDialog({
     form.setValue('amount', toDecimalInput(machine, locale));
   };
 
-  const onSubmit: SubmitHandler<TransferFormValues> = () => {
+  const onSubmit: SubmitHandler<TransferFormValues> = async () => {
     if (memoBlocked) return;
     if (type === 'transfers' && memoToBroadcast(data.memo, data.to, encryptedMemo) === null) {
       setEncryptDialogOpen(true);
       return;
     }
+    if (signsVests && !(await vesting.prepare(value))) return;
     setRequestId(newRequestId());
     setNextOpen(true);
   };
 
-  // As each `onSubmit` above signs it: power down in HIVE, every other type in the selected currency.
-  const confirmAsset = type === 'powerDown' ? 'HIVE' : curr;
-  const confirmAmount = formatAmount(convertStringToBig(value === '' ? '0' : value), confirmAsset, locale);
+  const confirmAmount = formatAmount(convertStringToBig(value === '' ? '0' : value), curr, locale);
   const balanceText =
     data.balanceAsset === 'HBD'
       ? formatDollars(data.amount, locale, HIVE_DECIMALS)
@@ -498,6 +509,7 @@ export function TransferDialog({
     transferMutation.isPending ||
     transferToSavingsMutation.isPending ||
     powerUpMutation.isPending ||
+    powerDownMutation.isPending ||
     delegateMutation.isPending ||
     withdrawFromSavingsMutation.isPending;
 
@@ -518,6 +530,7 @@ export function TransferDialog({
       transferMutation.isSuccess ||
       transferToSavingsMutation.isSuccess ||
       powerUpMutation.isSuccess ||
+      powerDownMutation.isSuccess ||
       delegateMutation.isSuccess ||
       withdrawFromSavingsMutation.isSuccess
     ) {
@@ -534,20 +547,10 @@ export function TransferDialog({
     transferMutation.isSuccess,
     transferToSavingsMutation.isSuccess,
     powerUpMutation.isSuccess,
+    powerDownMutation.isSuccess,
     delegateMutation.isSuccess,
     withdrawFromSavingsMutation.isSuccess
   ]);
-
-  useEffect(() => {
-    if (powerDownMutation.isSuccess) {
-      toast({
-        title: t('transfers_page.transaction_success'),
-        description: data.title,
-        variant: 'success'
-      });
-      onOpenChange(false);
-    }
-  }, [powerDownMutation.isSuccess]);
 
   const delegated = amount.delegatedVesting.gt(0);
   const withdrawinformation = amount.to_withdraw.minus(amount.withdraw).gt(0);
@@ -751,6 +754,8 @@ export function TransferDialog({
                     {...form.register('amount', {
                       onChange: (e) => setValue(toMachineDecimal(e.target.value, locale))
                     })}
+                    aria-invalid={!!amountError}
+                    aria-describedby={amountError ? fieldIds.amountError : undefined}
                     placeholder={t('transfers_page.amount')}
                     className="text-stale-900 z-10 block w-full px-3 py-2.5"
                     type="text"
@@ -759,6 +764,11 @@ export function TransferDialog({
                   />
                   <span>HIVE</span>
                 </div>
+                {amountError ? (
+                  <p id={fieldIds.amountError} className="text-sm text-destructive">
+                    {amountError}
+                  </p>
+                ) : null}
                 <div className="flex flex-col gap-2 text-xs">
                   <p>
                     {t('transfers_page.per_week', {
@@ -783,14 +793,19 @@ export function TransferDialog({
                 </div>
               </div>
             )}
+            {vesting.unavailable ? (
+              <p role="alert" className="pb-4 text-sm text-destructive">
+                {t('transfers_page.error.vesting_conversion_unavailable')}
+              </p>
+            ) : null}
             <DialogFooter className="flex flex-row items-start gap-4 sm:flex-row-reverse sm:justify-start">
               <Button
                 variant="redHover"
                 className="w-fit"
-                disabled={badActors || memoBlocked || belowMinDelegation || submitting || powerDownMutation.isPending}
-                onClick={type === 'powerDown' ? onConfirm : form.handleSubmit(onSubmit)}
+                disabled={badActors || memoBlocked || belowMinDelegation || submitting || vesting.converting}
+                onClick={form.handleSubmit(onSubmit)}
               >
-                {submitting || powerDownMutation.isPending ? (
+                {submitting || vesting.converting ? (
                   <CircleSpinner loading size={18} color="#dc2626" />
                 ) : (
                   data.buttonTitle
@@ -834,7 +849,21 @@ export function TransferDialog({
             <DialogTitle ref={confirmTitleRef} tabIndex={-1} className="focus:outline-hidden">
               {data.confirmTitle}
             </DialogTitle>
-            {type !== 'delegate' ? (
+            {signsVests ? (
+              vesting.confirmation ? (
+                <VestingConfirmationFields
+                  accounts={
+                    type === 'delegate'
+                      ? [
+                          { label: t('transfers_page.delegator'), name: username },
+                          { label: t('transfers_page.delegatee'), name: data.to }
+                        ]
+                      : [{ label: t('transfers_page.from'), name: username }]
+                  }
+                  confirmation={vesting.confirmation}
+                />
+              ) : null
+            ) : (
               <>
                 <div className="grid grid-cols-4 items-center gap-4">
                   {t('transfers_page.from')}
@@ -893,42 +922,6 @@ export function TransferDialog({
                     </div>
                   </div>
                 )}
-              </>
-            ) : (
-              <>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  {t('transfers_page.delegator')}
-                  <div className="relative col-span-3">
-                    <Input
-                      defaultValue={username}
-                      className="text-stale-900 pointer-events-none block w-full cursor-default! px-3 py-2.5 pl-11"
-                    />
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <Icons.atSign className="h-5 w-5" />
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  {t('transfers_page.delegatee')}
-                  <div className="relative col-span-3">
-                    <Input
-                      defaultValue={data.to}
-                      className="text-stale-900 pointer-events-none block w-full cursor-default! px-3 py-2.5 pl-11"
-                    />
-                    <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                      <Icons.atSign className="h-5 w-5" />
-                    </div>
-                  </div>
-                </div>
-                <div className="grid grid-cols-4 items-center gap-4">
-                  HIVE
-                  <div className="relative col-span-3">
-                    <Input
-                      defaultValue={value}
-                      className="text-stale-900 pointer-events-none block w-full cursor-default! px-3 py-2.5"
-                    />
-                  </div>
-                </div>
               </>
             )}
             <DialogFooter className="flex flex-row items-start gap-4 sm:flex-row-reverse sm:justify-start">

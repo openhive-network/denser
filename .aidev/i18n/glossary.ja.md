@@ -23,6 +23,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | delegation / delegate | 委託 / 委託する | unreviewed | Every string since #1698. |
 | power up / power down | パワーアップ / パワーダウン | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
+| VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
 | payout / after payout | 支払い / 支払い後 | unreviewed | 20 of 23 strings. |
 | rewards / claim rewards | 報酬 / 報酬を受け取る | unreviewed | |
 | curation rewards | キュレーション報酬 | unreviewed | |

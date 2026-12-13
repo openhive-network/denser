@@ -6,14 +6,15 @@ import {
   withBroadcastResult
 } from '@ui/components/hooks/use-operation-mutation';
 
-type DelegateParams = { delegator: string; delegatee: string; hp: asset };
+/** `vestingShares` in VESTS: 0 revokes the delegation. */
+type DelegateParams = { delegator: string; delegatee: string; vestingShares: asset };
 
 /** Makes delegate vesting shares transaction. */
 export const useDelegateMutation = () =>
   useOperationMutation({
     name: 'useDelegateMutation',
-    run: withBroadcastResult(({ delegator, delegatee, hp }: DelegateParams) =>
-      transactionService.delegateVestingShares(delegator, delegatee, hp, OBSERVE)
+    run: withBroadcastResult(({ delegator, delegatee, vestingShares }: DelegateParams) =>
+      transactionService.delegateVestingShares(delegator, delegatee, vestingShares, OBSERVE)
     ),
     invalidate: ({ delegator }: DelegateParams) => [
       ['vestingDelegation', delegator],

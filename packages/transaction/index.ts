@@ -15,7 +15,6 @@ import {
   AccountAuthorityUpdateOperation,
   ESupportedLanguages,
   type IHiveChainInterface,
-  type GetDynamicGlobalPropertiesResponse,
   ResourceCreditsOperation,
   type TTransactionPackType
 } from '@hiveio/wax';
@@ -330,10 +329,6 @@ export class TransactionService {
 
   async getChain(): Promise<IHiveChainInterface> {
     return await getChain();
-  }
-
-  async getDynamicGlobalProperties(): Promise<GetDynamicGlobalPropertiesResponse> {
-    return (await this.getChain()).api.database_api.get_dynamic_global_properties({});
   }
 
   /**
@@ -1059,14 +1054,8 @@ export class TransactionService {
     }, transactionOptions);
   }
 
-  async withdrawFromVesting(account: string, hp: IAsset, transactionOptions: TransactionOptions = {}) {
-    const { total_vesting_fund_hive, total_vesting_shares } = await this.getDynamicGlobalProperties();
-    const vestingShares = (await this.getChain()).hpToVests(
-      hp,
-      total_vesting_fund_hive,
-      total_vesting_shares
-    );
-
+  /** Withdraws `vestingShares` (VESTS) from `account`'s vesting; 0 VESTS cancels a running power down. */
+  async withdrawFromVesting(account: string, vestingShares: IAsset, transactionOptions: TransactionOptions = {}) {
     return await this.processHiveAppOperation((builder) => {
       builder.pushOperation({
         withdraw_vesting_operation: {
@@ -1077,18 +1066,13 @@ export class TransactionService {
     }, transactionOptions);
   }
 
+  /** Delegates `vestingShares` (VESTS) from `delegator` to `delegatee`; 0 VESTS revokes the delegation. */
   async delegateVestingShares(
     delegator: string,
     delegatee: string,
-    hp: IAsset,
+    vestingShares: IAsset,
     transactionOptions: TransactionOptions = {}
   ) {
-    const { total_vesting_fund_hive, total_vesting_shares } = await this.getDynamicGlobalProperties();
-    const vestingShares = (await this.getChain()).hpToVests(
-      hp,
-      total_vesting_fund_hive,
-      total_vesting_shares
-    );
     return await this.processHiveAppOperation((builder) => {
       builder.pushOperation({
         delegate_vesting_shares_operation: {

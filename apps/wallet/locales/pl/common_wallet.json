@@ -691,6 +691,7 @@
       "insufficient_funds": "Niewystarczające środki.",
       "not_found": "Nie znaleziono konta.",
       "precision": "Używaj maksymalnie 3 miejsc po przecinku",
+      "vesting_conversion_unavailable": "Nic nie zostało podpisane: serwer tej strony nie mógł potwierdzić, ilu VESTS odpowiada kwota HP. Spróbuj ponownie.",
       "min_delegation": "Minimalna delegacja to {{min}} HP.",
       "cannot_delegate": "Nie możesz jeszcze delegować: minimalna delegacja to {{min}} HP, a dostępne masz {{available}} HP.",
       "delegation_below_minimum": "Delegacja odrzucona: minimum to {{min}} HP (próbowano {{amount}} HP).",
@@ -702,6 +703,7 @@
       "transfers": "Potwierdź przelew na konto",
       "transfer_to_savings": "Potwierdź przelew do oszczędności",
       "power_up": "Potwierdź zwiększenie mocy",
+      "power_down": "Potwierdź zmniejszenie mocy",
       "delegate": "Potwierdź delegowanie na konto",
       "savings_withdraw": "Potwierdź wypłatę z oszczędności"
     },
@@ -710,6 +712,7 @@
     "from": "Od",
     "to": "Do",
     "amount": "Kwota",
+    "vests_amount": "Kwota w VESTS",
     "memo": "Notatka",
     "basic": "Podstawowe",
     "advanced": "Zaawansowane",

@@ -1,6 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { decimalToSatoshis, priceOfQuote, vestsToHiveSatoshis, vestsToNearestHiveSatoshis } from './asset-math.ts';
+import {
+  decimalToSatoshis,
+  hiveToVestsSatoshis,
+  priceOfQuote,
+  vestsToHiveSatoshis,
+  vestsToNearestHiveSatoshis
+} from './asset-math.ts';
 
 const PRECISION = { HIVE: 3, HBD: 3, VESTS: 6 } as const;
 
@@ -30,6 +36,16 @@ describe('decimalToSatoshis', () => {
       assert.equal(decimalToSatoshis(value, PRECISION[token]).toString(), amount);
     });
   }
+});
+
+describe('hiveToVestsSatoshis', () => {
+  it('converts HIVE to VESTS at the totals, rounding toward zero', () => {
+    // 180,000,000.000 HIVE for 330,000,000,000.000000 VESTS: 3 HP is 5,500 VESTS
+    assert.equal(hiveToVestsSatoshis(3000n, 180_000_000_000n, 330_000_000_000_000_000n), 5_500_000_000n);
+    // 1 HIVE at 3 HIVE per VESTS is 0.333333(3) VESTS
+    assert.equal(hiveToVestsSatoshis(1000n, 3000n, 1_000_000n), 333_333n);
+    assert.equal(hiveToVestsSatoshis(0n, 3000n, 1_000_000n), 0n);
+  });
 });
 
 describe('vestsToNearestHiveSatoshis', () => {

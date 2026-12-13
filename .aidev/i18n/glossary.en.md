@@ -23,6 +23,7 @@ translate the terms below. Status values and how to use this file:
 | delegation / delegate | unreviewed | Lending HIVE POWER or RC to another account. Revoking one: "Revoke". |
 | power up / power down | unreviewed | Verb form "power up" in text, button "Power Up" / "Power Down". |
 | HIVE, HBD, HIVE POWER, HP | unreviewed | Token symbols. An amount already ending in "HIVE POWER" takes no extra "HIVE" (#1188). |
+| VESTS | unreviewed | Token symbol of vesting shares, which power down and delegation sign: "Amount in VESTS" (#1947). |
 | payout / after payout | unreviewed | The post's reward payment, seven days after posting. "+1 vote after payout (not counted)". |
 | rewards / claim rewards | unreviewed | "Claim rewards", button "Redeem". |
 | curation rewards / author rewards | unreviewed | |

@@ -648,6 +648,7 @@
       "insufficient_funds": "잔액이 부족합니다.",
       "not_found": "계정을 찾을 수 없습니다.",
       "precision": "소수점 이하 3자리까지만 사용하세요",
+      "vesting_conversion_unavailable": "아무것도 서명되지 않았습니다. 이 사이트의 서버가 HP 금액에 해당하는 VESTS를 확인하지 못했습니다. 다시 시도하세요.",
       "min_delegation": "최소 위임 금액은 {{min}} HP입니다.",
       "cannot_delegate": "아직 위임할 수 없습니다: 최소 위임 금액은 {{min}} HP이며 사용 가능한 금액은 {{available}} HP입니다.",
       "delegation_below_minimum": "위임이 거부되었습니다: 최소 금액은 {{min}} HP입니다(시도한 금액: {{amount}} HP).",
@@ -659,6 +660,7 @@
       "transfers": "계정 송금 확인",
       "transfer_to_savings": "저축 송금 확인",
       "power_up": "파워 업 확인",
+      "power_down": "파워 다운 확인",
       "delegate": "계정 위임 확인",
       "savings_withdraw": "저축 출금 확인"
     },
@@ -667,6 +669,7 @@
     "from": "보낸 사람",
     "to": "받는 사람",
     "amount": "금액",
+    "vests_amount": "금액 (VESTS)",
     "currency": "통화",
     "memo": "메모",
     "basic": "기본",

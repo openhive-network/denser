@@ -25,6 +25,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | delegation / delegate | делегирование / делегировать | unreviewed | "Делегирования", "Делегировать". |
 | power up / power down | Увеличить Силу Голоса / Уменьшить Силу Голоса | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
+| VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
 | payout / after payout | выплата / после выплаты | unreviewed | 22 of 23 strings. |
 | rewards / claim rewards | вознаграждения / Получить вознаграждения | unreviewed | "вознаграждение" in 30 of 48 strings, "награда" in 15. |
 | curation rewards | кураторские вознаграждения | unreviewed | |
