@@ -39,8 +39,8 @@ catalogs:
       version: 9.1.5
   lite-toolset:
     '@hiveio/lite-account':
-      specifier: 0.2.0-rc1-stable.261027023737
-      version: 0.2.0-rc1-stable.261027023737
+      specifier: 0.2.0-rc1-stable.261213032142
+      version: 0.2.0-rc1-stable.261213032142
   playwright-toolset:
     '@playwright/test':
       specifier: 1.64.1
@@ -163,7 +163,7 @@ importers:
         version: 2.0.3-stable.261120204600(@hiveio/wax@1.28.10-rc1-stable.261211184218)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.3)
       '@hiveio/lite-account':
         specifier: catalog:lite-toolset
-        version: 0.2.0-rc1-stable.261027023737
+        version: 0.2.0-rc1-stable.261213032142
       '@hiveio/wax':
         specifier: catalog:hiveio-toolset
         version: 1.28.10-rc1-stable.261211184218
@@ -2012,8 +2012,8 @@ packages:
       react-dom: ^18.2.0 || ^19.0.0
       tailwindcss: ^4.0.0
 
-  '@hiveio/lite-account@0.2.0-rc1-stable.261027023737':
-    resolution: {integrity: sha1-BU0pZuCMOPPMjHvqjdW1f/5G64A=, tarball: https://gitlab.syncad.com/api/v4/projects/626/packages/npm/@hiveio/lite-account/-/@hiveio/lite-account-0.2.0-rc1-stable.261027023737.tgz}
+  '@hiveio/lite-account@0.2.0-rc1-stable.261213032142':
+    resolution: {integrity: sha1-cy9r4Cxrlie+1VJpdjrI94zXPjA=, tarball: https://gitlab.syncad.com/api/v4/projects/626/packages/npm/@hiveio/lite-account/-/@hiveio/lite-account-0.2.0-rc1-stable.261213032142.tgz}
 
   '@hiveio/wax-signers-beekeeper@1.28.10-rc1-stable.261211184218':
     resolution: {integrity: sha1-6wxL2gXstbRUC03zaPSF3taAMKs=, tarball: https://gitlab.syncad.com/api/v4/projects/419/packages/npm/@hiveio/wax-signers-beekeeper/-/@hiveio/wax-signers-beekeeper-1.28.10-rc1-stable.261211184218.tgz}
@@ -11896,7 +11896,7 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
       tailwindcss: 4.3.3
 
-  '@hiveio/lite-account@0.2.0-rc1-stable.261027023737':
+  '@hiveio/lite-account@0.2.0-rc1-stable.261213032142':
     dependencies:
       '@noble/curves': 1.4.2
       '@noble/hashes': 1.4.0

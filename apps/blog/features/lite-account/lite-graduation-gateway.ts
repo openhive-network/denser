@@ -1,18 +1,15 @@
-import { relayL2, type L2Transaction } from '@hiveio/lite-account';
+import { relayL2, type GraduationKeys, type L2Transaction, type LiteGraduateRequest } from '@hiveio/lite-account';
 import { liteGatewayEndpoint } from './lite-endpoints.ts';
 import { fetchLiteGraduation } from './lite-graduation-query.ts';
 
-// `POST /graduate` is posted here, not through the package's `graduate`: that one drops the
-// refusal's `account`, which names the account the gateway already created for this lite account.
-
-/** The new Hive account's four public keys, as the owner-signed `link` carries them. */
-export type LinkKeys = { owner: string; active: string; posting: string; memo: string };
+// `POST /graduate` is posted here, not through the package's `graduate`: its `LiteRelayError` drops
+// the refusal's `account`, which names the account the gateway already created for this lite account.
 
 /** `POST /graduate`: the lite account's owner-signed `link`, the only description of the account. */
-export type GraduateRequest = { tx: L2Transaction };
+export type GraduateRequest = LiteGraduateRequest;
 
 /** The gateway's 202: the account it created; `keys` repeats the keys it created it with. */
-export type GraduateAnswer = { account: string; link_trx_id: string | null; keys?: LinkKeys };
+export type GraduateAnswer = { account: string; link_trx_id: string | null; keys?: GraduationKeys };
 
 /** A gateway's refusal of `/graduate`; `account` is the one it created earlier for this lite account (`not_eligible`). */
 export class LiteGraduateRefusal extends Error {
@@ -38,7 +35,7 @@ export type GraduationGateway = {
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-function isLinkKeys(value: unknown): value is LinkKeys {
+function isGraduationKeys(value: unknown): value is GraduationKeys {
   return isObject(value) && ['owner', 'active', 'posting', 'memo'].every((role) => typeof value[role] === 'string');
 }
 
@@ -46,7 +43,7 @@ function graduateAnswer(payload: unknown): GraduateAnswer | null {
   if (!isObject(payload) || payload.ok !== true || typeof payload.account !== 'string') return null;
   const linkTrxId = payload.link_trx_id;
   if (linkTrxId !== null && typeof linkTrxId !== 'string') return null;
-  return { account: payload.account, link_trx_id: linkTrxId, ...(isLinkKeys(payload.keys) ? { keys: payload.keys } : {}) };
+  return { account: payload.account, link_trx_id: linkTrxId, ...(isGraduationKeys(payload.keys) ? { keys: payload.keys } : {}) };
 }
 
 /** Posts `request` to the gateway's `/graduate`; rejects with `LiteGraduateRefusal` for anything but its 202. */

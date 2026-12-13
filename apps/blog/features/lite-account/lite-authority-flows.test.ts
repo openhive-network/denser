@@ -37,6 +37,7 @@ const { removeDeviceWithRoot, renewDeviceWithRoot, secureLiteAccount, signInOnDe
 );
 const { confirmIncludedOnL1 } = await import('./lite-l1-inclusion.ts');
 const { LiteAuthorityError } = await import('./lite-authority-query.ts');
+const { liteAuthorityErrorKey } = await import('./lite-authority-errors.ts');
 const { SignerError } = await import('@smart-signer/lib/passkey/signer-client');
 const { securedIdentity, storedFromCreated, withPendingRenewal } = await import('./lite-identity-record.ts');
 type L1Block = import('./lite-l1-inclusion.ts').L1Block;
@@ -77,7 +78,7 @@ const OTHER = key(OTHER_KEY, { expires: '2027-01-10T00:00:00', meta: { kind: 'de
 /** OTHER as the user approved keeping it, with the expiry they were shown. */
 const APPROVED_OTHER = { key: OTHER_KEY, expires: OTHER.expires };
 const ATTACKER = { account: 'attacker', weight: 1, effective_until: null, active: true };
-/** A member carrying both an account and a key: the package restates it as the account member. */
+/** A member carrying both an account and a key: the package's builders refuse to restate it. */
 const keyedAttacker = (value: string): AuthorityMemberView =>
   JSON.parse(JSON.stringify({ ...key(value), account: 'attacker' }));
 
@@ -688,6 +689,18 @@ describe('secureLiteAccount', () => {
     assert.equal(stored.secured, true);
     assert.equal(stored.ownerPublicKey, ROOT_KEY);
     assert.equal(stored.ownerWif, undefined);
+  });
+});
+
+describe('signOutDevice', () => {
+  it('relays nothing and fails with the unavailable text when the read holds a member with both a key and an account', async () => {
+    const relayed = forgedGateway(view([ROOT], [HERE, keyedAttacker(OTHER_KEY)]));
+    const error = await signOutDevice(secured, RELAY, headReads()).then(
+      () => assert.fail('the sign-out resolved'),
+      (rejection: unknown) => rejection
+    );
+    assert.equal(liteAuthorityErrorKey(error), 'lite_account.authority_errors.unavailable');
+    assert.deepEqual(relayed, []);
   });
 });
 

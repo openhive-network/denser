@@ -12,7 +12,7 @@ import {
   graduationOwnerSigner,
   retryLiteLink
 } from './lite-graduation';
-import type { LinkKeys } from './lite-graduation-gateway';
+import type { GraduationKeys } from '@hiveio/lite-account';
 import { liteGraduationKey } from './lite-graduation-query';
 import { graduationErrorKey, graduationFailureState, type GraduationFlowState } from './lite-graduation-state';
 import { graduatedIdentity, withPasskeySigner, type StoredLiteIdentity } from './lite-identity-record';
@@ -83,7 +83,7 @@ export function useLiteGraduationFlow(pendingLink?: string) {
     if (identity) void queryClient.invalidateQueries({ queryKey: liteGraduationKey(identity.name) });
   };
 
-  const recordCreated = (graduating: StoredLiteIdentity, popup: SignerPopup) => (created: string, keys: LinkKeys) => {
+  const recordCreated = (graduating: StoredLiteIdentity, popup: SignerPopup) => (created: string, keys: GraduationKeys) => {
     store(graduatedIdentity(withPasskeySigner(graduating, popup.origin), created));
     rememberPasskeyBinding(created, { origin: popup.origin, publicKey: keys.posting });
   };
