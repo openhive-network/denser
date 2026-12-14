@@ -26,6 +26,8 @@ export interface OperationMutationConfig<TVariables, TData, TContext> {
    * sent but not yet seen in a block, only the later ones run, or one at UNCONFIRMED_REFRESH_DELAY_MS.
    */
   invalidateDelays?: number[];
+  /** The toast for a failure the caller names, shown instead of the general report; null leaves it to that report. */
+  errorToast?: (error: unknown) => OperationToast | null;
   /** False where the caller reports failures itself. */
   reportErrors?: boolean;
   mutationKey?: QueryKey;
@@ -34,6 +36,7 @@ export interface OperationMutationConfig<TVariables, TData, TContext> {
 /** Side effects outside the query cache, injected so the options stay free of UI imports. */
 export interface OperationEffects {
   notifySuccess: (toast: OperationToast) => void;
+  notifyError: (toast: OperationToast) => void;
   reportError: (error: unknown, method: string, params: unknown) => void;
   logSuccess: (name: string, data: unknown) => void;
   /** True for a broadcast the node took but no block was seen to include in time: it may still apply. */
@@ -62,7 +65,7 @@ export function buildOperationMutationOptions<TVariables, TData, TContext>(
   config: OperationMutationConfig<TVariables, TData, TContext>,
   effects: OperationEffects
 ): MutationOptions<TData, unknown, TVariables, TContext> {
-  const { name, run, optimistic, onSuccess, rollback, successToast, invalidate } = config;
+  const { name, run, optimistic, onSuccess, rollback, successToast, errorToast, invalidate } = config;
   const { invalidateDelays = [0], reportErrors = true, mutationKey } = config;
   return {
     mutationKey,
@@ -84,7 +87,10 @@ export function buildOperationMutationOptions<TVariables, TData, TContext>(
     onError: (error, variables, context) => {
       // Sent but not yet seen in a block: keep the optimistic state, the refresh on settle reads the chain
       if (!effects.isUnconfirmedBroadcast(error)) rollback?.(context, variables, queryClient);
-      if (reportErrors) effects.reportError(error, name, variables ?? {});
+      if (!reportErrors) return;
+      const toast = errorToast?.(error);
+      if (toast) effects.notifyError(toast);
+      else effects.reportError(error, name, variables ?? {});
     },
     onSettled: (_data, error, variables) => {
       if (!invalidate) return;

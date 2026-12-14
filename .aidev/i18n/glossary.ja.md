@@ -24,6 +24,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | power up / power down | パワーアップ / パワーダウン | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
 | VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
+| this site's server | このサイトのサーバー | unreviewed | The app's own server, as against the API node the user picked; the wallet's strings use it too (#1944, #1947, #1975). |
 | payout / after payout | 支払い / 支払い後 | unreviewed | 20 of 23 strings. |
 | rewards / claim rewards | 報酬 / 報酬を受け取る | unreviewed | |
 | curation rewards | キュレーション報酬 | unreviewed | |

@@ -26,6 +26,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | power up / power down | Power Up / Power Down | unreviewed | Kept in English in most strings; the wallet buttons say 增加 Hive Power / 降低 Hive Power. |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
 | VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
+| this site's server | 本站服务器 | unreviewed | The app's own server, as against the API node the user picked; the wallet's strings use it too (#1944, #1947, #1975). |
 | payout (amount earned) | 收益 | agreed (#1727) | Author, curation and beneficiary earnings: tabs "收益", "待结算收益：", "累计收益：", "作者收益：", "策展收益：", "最高可接受收益", "拒绝收益". Never 赏金, 支付 or 付款. |
 | payout (the moment) / after payout | 结算 / 结算后 | agreed (#1727) | "7天后结算", "结算后 +1 票（未计入）", "没有待结算的收益". 支付 stays for paying in general (proposal payments, fees, power-down installments), not for the post payout. |
 | rewards / claim rewards | 奖励 / 领取奖励 | unreviewed | 45 of 48 strings. |

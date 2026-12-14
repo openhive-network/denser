@@ -17,6 +17,7 @@ const POST_KEY = ['postData', AUTHOR, PERMLINK];
 
 const effects = {
   notifySuccess: () => {},
+  notifyError: () => {},
   reportError: () => {},
   logSuccess: () => {},
   isUnconfirmedBroadcast: () => false,

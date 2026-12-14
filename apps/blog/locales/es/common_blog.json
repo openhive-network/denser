@@ -774,7 +774,9 @@
       "updated_title": "Comentario actualizado",
       "updated_description": "Tu comentario se ha actualizado.",
       "deleted_title": "Comentario eliminado",
-      "deleted_description": "Tu comentario se ha eliminado."
+      "deleted_description": "Tu comentario se ha eliminado.",
+      "update_not_saved_title": "Comentario no guardado",
+      "update_not_saved_description": "No se firmó nada: el servidor de este sitio no pudo cargar este comentario. Tu edición sigue en el editor. Vuelve a intentarlo."
     },
     "moderation_toasts": {
       "pinned_title": "Fijada",
@@ -1037,7 +1039,9 @@
     "changes_saved": "Cambios guardados",
     "profile_toasts": {
       "updated_title": "Perfil actualizado",
-      "updated_description": "Tu perfil se ha actualizado."
+      "updated_description": "Tu perfil se ha actualizado.",
+      "not_saved_title": "Perfil no guardado",
+      "not_saved_description": "No se firmó nada: el servidor de este sitio no pudo cargar tu perfil actual. Tus cambios siguen en el formulario. Vuelve a intentarlo."
     }
   },
   "four_oh_four": {

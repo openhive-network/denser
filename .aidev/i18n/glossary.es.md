@@ -25,6 +25,7 @@ most as of 2026-11-19.
 | power up / power down | Power Up / Power Down | unreviewed | Kept in English in buttons; running text may explain ("aumentar"). |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
 | VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
+| this site's server | el servidor de este sitio | unreviewed | The app's own server, as against the API node the user picked; the wallet's strings use it too (#1944, #1947, #1975). |
 | payout / after payout | pago / después del pago | unreviewed | 23 of 23 strings: "Rechazar pago", "+1 voto después del pago (no contado)". |
 | rewards / claim rewards | recompensas / Canjear recompensas | unreviewed | Button "Canjear". |
 | curation rewards | recompensas de curación | unreviewed | |

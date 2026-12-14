@@ -784,7 +784,9 @@
       "updated_title": "Комментарий обновлён",
       "updated_description": "Ваш комментарий обновлён.",
       "deleted_title": "Комментарий удалён",
-      "deleted_description": "Ваш комментарий удалён."
+      "deleted_description": "Ваш комментарий удалён.",
+      "update_not_saved_title": "Комментарий не сохранён",
+      "update_not_saved_description": "Ничего не подписано: сервер этого сайта не смог загрузить этот комментарий. Ваша правка осталась в редакторе. Повторите попытку."
     },
     "moderation_toasts": {
       "pinned_title": "Закреплено",
@@ -1047,7 +1049,9 @@
     "changes_saved": "Изменения сохранены",
     "profile_toasts": {
       "updated_title": "Профиль обновлён",
-      "updated_description": "Ваш профиль обновлён."
+      "updated_description": "Ваш профиль обновлён.",
+      "not_saved_title": "Профиль не сохранён",
+      "not_saved_description": "Ничего не подписано: сервер этого сайта не смог загрузить ваш текущий профиль. Ваши изменения остались в форме. Повторите попытку."
     }
   },
   "four_oh_four": {

@@ -754,7 +754,9 @@
       "updated_title": "댓글 수정됨",
       "updated_description": "댓글이 수정되었습니다.",
       "deleted_title": "댓글 삭제됨",
-      "deleted_description": "댓글이 삭제되었습니다."
+      "deleted_description": "댓글이 삭제되었습니다.",
+      "update_not_saved_title": "댓글이 저장되지 않음",
+      "update_not_saved_description": "아무것도 서명되지 않았습니다. 이 사이트의 서버가 이 댓글을 불러오지 못했습니다. 수정 내용은 편집기에 그대로 있습니다. 다시 시도하세요."
     },
     "moderation_toasts": {
       "pinned_title": "고정됨",
@@ -1017,7 +1019,9 @@
     "changes_saved": "변경 사항이 저장되었습니다",
     "profile_toasts": {
       "updated_title": "프로필 업데이트됨",
-      "updated_description": "프로필이 업데이트되었습니다."
+      "updated_description": "프로필이 업데이트되었습니다.",
+      "not_saved_title": "프로필이 저장되지 않음",
+      "not_saved_description": "아무것도 서명되지 않았습니다. 이 사이트의 서버가 현재 프로필을 불러오지 못했습니다. 변경 내용은 양식에 그대로 있습니다. 다시 시도하세요."
     }
   },
   "four_oh_four": {

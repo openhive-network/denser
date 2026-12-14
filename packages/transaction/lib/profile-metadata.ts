@@ -3,7 +3,8 @@ import { isJsonObject, parseJsonObject, type JsonObject } from './json-object';
 
 /**
  * Profile fields written by the profile settings form. `social` lists the platform keys the
- * caller manages: a non-empty handle sets the key, an empty string removes it.
+ * caller manages: a non-empty handle sets the key, an empty string removes it. The form does not
+ * show `witness_owner` and `witness_description`, so they stay as the merged-into copy has them.
  */
 export interface ProfileMetadataUpdate {
   profile_image?: string;
@@ -12,8 +13,6 @@ export interface ProfileMetadataUpdate {
   about?: string;
   location?: string;
   website?: string;
-  witness_owner?: string;
-  witness_description?: string;
   blacklist_description?: string;
   muted_list_description?: string;
   social?: Partial<Record<string, string>>;
@@ -28,8 +27,6 @@ const MANAGED_PROFILE_KEYS: ReadonlyArray<keyof ProfileMetadataUpdate> = [
   'about',
   'location',
   'website',
-  'witness_owner',
-  'witness_description',
   'blacklist_description',
   'muted_list_description',
   'version'

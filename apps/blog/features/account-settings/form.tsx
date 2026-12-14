@@ -20,7 +20,6 @@ import { type ImageField, useImageFieldUpload } from './hooks/use-image-field-up
 import { SOCIAL_KEYS, type SocialKey } from '@/blog/features/layouts/user-profile/lib/social-links';
 import { Button } from '@ui/components/button';
 import { toast } from '@ui/components/hooks/use-toast';
-import { handleError } from '@ui/lib/handle-error';
 import { useUpdateProfileMutation } from './hooks/use-update-profile-mutation';
 import {
   Select,
@@ -99,8 +98,6 @@ const SettingsForm = ({ username }: { username: string }) => {
       about: settings.about !== '' ? settings.about : undefined,
       location: settings.location !== '' ? settings.location : undefined,
       website: settings.website !== '' ? settings.website : undefined,
-      witness_owner: profileData?.witness_owner,
-      witness_description: profileData?.witness_description,
       blacklist_description:
         settings.blacklist_description !== '' ? settings.blacklist_description : undefined,
       muted_list_description:
@@ -115,8 +112,8 @@ const SettingsForm = ({ username }: { username: string }) => {
         title: t('settings_page.changes_saved'),
         variant: 'success'
       });
-    } catch (error) {
-      handleError(error, { method: 'updateProfile', params: updateProfileParams });
+    } catch {
+      // The profile mutation has reported the failure; the form keeps its input
     }
   }
 

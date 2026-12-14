@@ -16,14 +16,16 @@ type Vars = { name: string };
 function recordingEffects() {
   const toasts: OperationToast[] = [];
   const errors: { error: unknown; method: string; params: unknown }[] = [];
+  const errorToasts: OperationToast[] = [];
   const effects: OperationEffects = {
     notifySuccess: (toast) => toasts.push(toast),
+    notifyError: (toast) => errorToasts.push(toast),
     reportError: (error, method, params) => errors.push({ error, method, params }),
     logSuccess: () => {},
     isUnconfirmedBroadcast: (error) => error instanceof TransactionNotConfirmedError,
     offlineError: () => undefined
   };
-  return { toasts, errors, effects };
+  return { toasts, errors, errorToasts, effects };
 }
 
 function spyInvalidations(client: QueryClient): QueryKey[] {
@@ -164,6 +166,20 @@ describe('buildOperationMutationOptions', () => {
     await assert.rejects(mutate(client, config, effects, { name: 'bob' }));
 
     assert.deepEqual(errors, []);
+  });
+
+  it('shows the errorToast for a failure it names instead of the general report, and reports the rest', async () => {
+    const client = new QueryClient();
+    const { errors, errorToasts, effects } = recordingEffects();
+    const named = new RangeError('named');
+    const other = new Error('other');
+    const errorToast = (error: unknown) => (error instanceof RangeError ? { title: 'Not saved' } : null);
+
+    await assert.rejects(mutate(client, { ...listConfig(async () => Promise.reject(named)), errorToast }, effects, { name: 'bob' }));
+    await assert.rejects(mutate(client, { ...listConfig(async () => Promise.reject(other)), errorToast }, effects, { name: 'eve' }));
+
+    assert.deepEqual(errorToasts, [{ title: 'Not saved' }]);
+    assert.deepEqual(errors, [{ error: other, method: 'useAddToList', params: { name: 'eve' } }]);
   });
 
   it('after a broadcast not seen in a block keeps the optimistic write and refreshes later', async () => {

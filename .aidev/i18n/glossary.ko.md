@@ -26,6 +26,7 @@ markup and plural keys, not their wording.
 | power up / power down | 파워 업 / 파워 다운 | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
 | VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
+| this site's server | 이 사이트의 서버 | unreviewed | The app's own server, as against the API node the user picked; the wallet's strings use it too (#1944, #1947, #1975). |
 | payout / after payout | 지급 / 지급 후 | unreviewed | 21 of 23 strings. |
 | rewards / claim rewards | 보상 / 보상 받기 | unreviewed | |
 | curation rewards | 큐레이션 보상 | unreviewed | |

@@ -26,6 +26,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | power up / power down | Fai Power Up / Fai Power Down | unreviewed | |
 | HIVE, HBD, HIVE POWER, HP | unchanged | unreviewed | Token symbols. |
 | VESTS | unchanged | unreviewed | Token symbol of vesting shares, which power down and delegation sign (#1947). |
+| this site's server | il server di questo sito | unreviewed | The app's own server, as against the API node the user picked; the wallet's strings use it too (#1944, #1947, #1975). |
 | payout / after payout | pagamento / dopo il pagamento | unreviewed | 23 of 23 strings. |
 | rewards / claim rewards | ricompense / Riscatta ricompense | unreviewed | |
 | curation rewards | ricompense da curatore | unreviewed | |

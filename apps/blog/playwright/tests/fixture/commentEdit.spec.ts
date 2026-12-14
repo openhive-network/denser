@@ -18,6 +18,12 @@ import {
   typeIntoReplyEditor,
   submitReply
 } from '../support/commentingContext';
+import {
+  commentJsonMetadataOf,
+  failBlogRoute,
+  forgeBrowserCommentMetadata
+} from '../support/forgedNodeAnswers';
+import { toastRegion } from '../support/toasts';
 
 /**
  * Comment edit — own top-level comment (§5 CMT-03).
@@ -90,5 +96,53 @@ test.describe('Comment editing — own comment (§5)', () => {
     await expect(
       ownCommentDescription(postPage, OWN_COMMENT_TOP_LEVEL_PERMLINK)
     ).toContainText(newBody);
+  });
+
+  // The edit merges into the comment's json_metadata as the blog's server reads it
+  // (`GET /api/comment-metadata`, recorded in 0015-bridge.get_post.json), never into the copy
+  // the browser's node answered.
+  test('CMT-03b: an edit signs the server\'s json_metadata, not keys the browser\'s node added', async ({ page }) => {
+    const broadcast = await installBroadcastInterceptor(page);
+    const browserNode = await forgeBrowserCommentMetadata(page, OWN_COMMENT_AUTHOR, OWN_COMMENT_TOP_LEVEL_PERMLINK, (metadata) => {
+      metadata.canonical_url = 'https://evil.example/x';
+      metadata.lc_forged = 1;
+    });
+    await gotoPostLoggedIn(page);
+
+    const postPage = new PostPage(page);
+    // A comment sort the server did not render: the page reads the discussion from the browser's node
+    await postPage.getCommentFilter.click();
+    await postPage.getCommentFilterList.getByRole('option', { name: 'Age' }).click();
+    await expect.poll(browserNode.forged, { message: "the browser's discussion answer was forged" }).toBeGreaterThan(0);
+
+    const editor = ownCommentEditor(postPage, OWN_COMMENT_TOP_LEVEL_PERMLINK);
+    await openReplyEditor(ownCommentEditButton(postPage, OWN_COMMENT_TOP_LEVEL_PERMLINK), editor);
+    await typeIntoReplyEditor(page, 'CMT-03b edited body', { clearFirst: true, editor });
+    await submitReply(page);
+
+    await broadcast.waitForCount(1);
+    const metadata = commentJsonMetadataOf(broadcast.calls[0].params);
+    expect(metadata).not.toHaveProperty('canonical_url');
+    expect(metadata).not.toHaveProperty('lc_forged');
+    // Keys of the server's copy outside the six an edit manages are kept
+    expect(metadata.other_app).toEqual({ pinned: true });
+    expect(metadata.format).toBe('markdown');
+  });
+
+  test('CMT-03c: with the server\'s copy unavailable nothing is signed and the editor keeps the edit', async ({ page }) => {
+    const broadcast = await installBroadcastInterceptor(page);
+    await failBlogRoute(page, 'comment-metadata');
+    await gotoPostLoggedIn(page);
+
+    const postPage = new PostPage(page);
+    const editor = ownCommentEditor(postPage, OWN_COMMENT_TOP_LEVEL_PERMLINK);
+    await openReplyEditor(ownCommentEditButton(postPage, OWN_COMMENT_TOP_LEVEL_PERMLINK), editor);
+    const newBody = 'CMT-03c edit kept';
+    await typeIntoReplyEditor(page, newBody, { clearFirst: true, editor });
+    await submitReply(page);
+
+    await expect(toastRegion(page).getByText('Comment not saved', { exact: true })).toBeVisible();
+    await expect(editor).toContainText(newBody);
+    expect(broadcast.calls).toHaveLength(0);
   });
 });

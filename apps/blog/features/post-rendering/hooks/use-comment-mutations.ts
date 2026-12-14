@@ -8,6 +8,11 @@ import { getLogger } from '@ui/lib/logging';
 import { CONFIRM_IN_BACKGROUND, useOperationMutation } from '@ui/components/hooks/use-operation-mutation';
 import { RetryValues } from '@ui/lib/retry-values';
 import { newReplyPermlink } from '@transaction/lib/reply-permlink';
+import {
+  readServerCommentJsonMetadata,
+  ServerCopyUnavailableError,
+  signOverServerCopy
+} from '@/blog/lib/server-copy';
 import { scheduleValidatedRefetch } from '@/blog/lib/react-query';
 import { useBackgroundConfirmation } from '@/blog/components/hooks/use-background-confirmation';
 import { setStorageItem, removeStorageItem, StorageTTL } from '@ui/lib/storage-with-ttl';
@@ -31,6 +36,12 @@ const keptReplyPermlinks = new RetryValues<string>({
   isValue: (value): value is string => typeof value === 'string'
 });
 
+// The json_metadata a failed edit merged into, so its retry signs the same operation
+const keptCommentCopies = new RetryValues<unknown>({
+  name: 'comment-metadata',
+  isValue: (value): value is unknown => value !== undefined
+});
+
 type CommentParams = DiscussionParams & {
   parentAuthor: string;
   parentPermlink: string;
@@ -43,8 +54,6 @@ type UpdateCommentParams = DiscussionParams & {
   parentPermlink: string;
   permlink: string;
   body: string;
-  /** The edited comment's json_metadata; keys denser doesn't write are kept */
-  jsonMetadata: unknown;
 };
 type DeleteCommentParams = DiscussionParams & { permlink: string };
 
@@ -148,16 +157,24 @@ export function useUpdateCommentMutation() {
       );
       return snapshot;
     },
-    run: async ({ parentAuthor, parentPermlink, permlink, body, jsonMetadata }: UpdateCommentParams) =>
-      transactionService.updateComment(
-        parentAuthor,
-        parentPermlink,
-        permlink,
-        body,
-        await extractBodyMetadata(body),
-        jsonMetadata,
-        CONFIRM_IN_BACKGROUND
-      ),
+    run: async ({ parentAuthor, parentPermlink, permlink, body }: UpdateCommentParams) => {
+      const bodyMetadata = await extractBodyMetadata(body);
+      return signOverServerCopy(
+        `${username}/${permlink}`,
+        keptCommentCopies,
+        () => readServerCommentJsonMetadata(username, permlink),
+        (current) =>
+          transactionService.updateComment(
+            parentAuthor,
+            parentPermlink,
+            permlink,
+            body,
+            bodyMetadata,
+            current,
+            CONFIRM_IN_BACKGROUND
+          )
+      );
+    },
     onSuccess: (data, params, queryClient) => {
       const { permlink, body } = params;
       confirmInBackground(data);
@@ -179,6 +196,13 @@ export function useUpdateCommentMutation() {
       title: t('post_content.comment_toasts.updated_title'),
       description: t('post_content.comment_toasts.updated_description')
     }),
+    errorToast: (error) =>
+      error instanceof ServerCopyUnavailableError
+        ? {
+            title: t('post_content.comment_toasts.update_not_saved_title'),
+            description: t('post_content.comment_toasts.update_not_saved_description')
+          }
+        : null,
     invalidate: ({ permlink, observer }) => [['postData', username, permlink, observer]],
     invalidateDelays: [8000, 16000, 30000]
   });

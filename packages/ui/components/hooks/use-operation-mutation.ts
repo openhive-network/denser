@@ -16,6 +16,7 @@ const logger = getLogger('app');
 
 const effects: OperationEffects = {
   notifySuccess: (successToast) => toast({ ...successToast, variant: 'success' }),
+  notifyError: (errorToast) => toast({ ...errorToast, variant: 'destructive' }),
   reportError: (error, method, params) => handleError(error, { method, params }),
   logSuccess: (name, data) => logger.info('%s done: %o', name, data),
   isUnconfirmedBroadcast: (error) => error instanceof TransactionNotConfirmedError,
