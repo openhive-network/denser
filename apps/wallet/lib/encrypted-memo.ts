@@ -8,6 +8,17 @@ export interface EncryptedMemo {
   ciphertext: string;
 }
 
+/** True for a stored value that is an `EncryptedMemo`. */
+export const isEncryptedMemo = (value: unknown): value is EncryptedMemo =>
+  typeof value === 'object' &&
+  value !== null &&
+  'plaintext' in value &&
+  typeof value.plaintext === 'string' &&
+  'toAccount' in value &&
+  typeof value.toAccount === 'string' &&
+  'ciphertext' in value &&
+  typeof value.ciphertext === 'string';
+
 export const hasEncryptedMemoMarker = (memo: string): boolean => memo.startsWith(ENCRYPTED_MEMO_MARKER);
 
 /** True for a memo asking to be encrypted with nothing to encrypt: only `#`, or `#` and whitespace. */

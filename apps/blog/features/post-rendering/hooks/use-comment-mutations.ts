@@ -24,9 +24,12 @@ import {
 
 const logger = getLogger('app');
 
-// A retry after a failed reply keeps its permlink, also across a remount of the reply form: the same
+// A retry after a failed reply keeps its permlink, also across a remount of the reply form or a reload: the same
 // transaction is sent again, or the reply edited. Released once the attempt settles, so the next reply is new.
-const keptReplyPermlinks = new RetryValues<string>();
+const keptReplyPermlinks = new RetryValues<string>({
+  name: 'reply-permlinks',
+  isValue: (value): value is string => typeof value === 'string'
+});
 
 type CommentParams = DiscussionParams & {
   parentAuthor: string;
