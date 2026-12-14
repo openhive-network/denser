@@ -50,10 +50,12 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
+const GATEWAY_502: BroadcastRefusal = (route) =>
+  route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' });
+
 const REFUSALS: Record<string, BroadcastRefusal> = {
   'a JSON-RPC error answer': BALANCE_REJECTION,
-  'an HTTP 502 from a gateway': (route) =>
-    route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' }),
+  'an HTTP 502 from a gateway': GATEWAY_502,
   'an error naming transaction_expiration_exception': jsonRpcError({
     code: -32003,
     message: 'transaction_expiration_exception: now < trx.expiration',
@@ -148,6 +150,30 @@ const failTransferWithUnknownRejection = async (page: Page) => {
   return { dialog, transactionId };
 };
 
+/** Checks `button` is what a pointer at its centre hits, and that `toast` does not overlap it */
+const expectClearOfToast = async (button: Locator, toast: Locator) => {
+  await expect(button).toBeVisible();
+  const hitAtCentre = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(hitAtCentre).toBe(true);
+  const [buttonBox, toastBox] = [await button.boundingBox(), await toast.boundingBox()];
+  if (!buttonBox || !toastBox) throw new Error('the button or the toast has no box');
+  const apart =
+    toastBox.x + toastBox.width <= buttonBox.x ||
+    buttonBox.x + buttonBox.width <= toastBox.x ||
+    toastBox.y + toastBox.height <= buttonBox.y ||
+    buttonBox.y + buttonBox.height <= toastBox.y;
+  expect(apart, `toast ${JSON.stringify(toastBox)} over button ${JSON.stringify(buttonBox)}`).toBe(true);
+};
+
+/** Desktop widths at which a right-anchored toast and the centred dialog share columns */
+const NARROW_DESKTOP_VIEWPORTS = [
+  { width: 1024, height: 768 },
+  { width: 800, height: 600 }
+];
+
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `request_error.pending_until` of `signer`, with any time that has a digit in it */
@@ -186,6 +212,35 @@ test.describe('Wallet transfer whose broadcast failed', () => {
       expect(refused.calls[1].params).toEqual(refused.calls[0].params);
       expect(methods.filter((method) => method.endsWith('.verify_authority'))).toEqual([]);
       await expect(nothingSent(page)).toHaveCount(0);
+    });
+  }
+
+  for (const viewport of NARROW_DESKTOP_VIEWPORTS) {
+    test(`WALLET-TX-RESEND-07 — at ${viewport.width}x${viewport.height}, a toast that stays open leaves Next and OK clickable`, async ({
+      page
+    }) => {
+      await page.setViewportSize(viewport);
+      await installBroadcastInterceptor(page);
+      const refused = await refuseBroadcasts(page, GATEWAY_502);
+      const dialog = await openSignedIn(page);
+      await fillTransfer(dialog, MEMO);
+      await confirmTransfer(page, dialog);
+      await refused.waitForCount(1);
+      const toast = page
+        .locator('li[data-state=open]')
+        .filter({ has: page.getByTestId('broadcast-failed-message') });
+      await expect(toast).toBeVisible();
+      await expect(dialog).toBeVisible();
+
+      const next = dialog.getByRole('button', { name: EN_TEXTS.next });
+      await expectClearOfToast(next, toast);
+      await next.click();
+      const ok = confirmDialog(page, EN_TEXTS).getByRole('button', { name: EN_TEXTS.ok });
+      await expectClearOfToast(ok, toast);
+      await ok.click();
+      await refused.waitForCount(2);
+
+      expect(refused.calls[1].params).toEqual(refused.calls[0].params);
     });
   }
 
