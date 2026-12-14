@@ -303,6 +303,7 @@
     "not_confirmed": "Transaction sent, but no block has confirmed it yet. It may still apply: check your history before trying again.",
     "transaction_id": "Transaction ID:",
     "open_in_explorer": "Open in block explorer",
+    "copy_transaction_id": "Copy transaction ID",
     "pending_until": "A block can still include it until {{time}}. Sending it again from this page resends the same transaction, so it cannot apply twice.",
     "broadcast_failed": "The node answered with an error, but it may have received your transaction, so it may still apply.",
     "earlier_may_still_apply": "Not sent: an identical transaction you sent earlier may still apply until {{time}}. Check your history, and try again only if it has not applied by then.",

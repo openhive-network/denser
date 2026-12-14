@@ -303,6 +303,7 @@
     "not_confirmed": "Transacción enviada, pero ningún bloque la ha confirmado todavía. Aún puede aplicarse: revisa tu historial antes de volver a intentarlo.",
     "transaction_id": "ID de la transacción:",
     "open_in_explorer": "Abrir en el explorador de bloques",
+    "copy_transaction_id": "Copiar el ID de la transacción",
     "pending_until": "Un bloque aún puede incluirla hasta las {{time}}. Si la vuelves a enviar desde esta página, se reenvía la misma transacción, así que no puede aplicarse dos veces.",
     "broadcast_failed": "El nodo respondió con un error, pero puede haber recibido tu transacción, así que aún puede aplicarse.",
     "earlier_may_still_apply": "No se envió: una transacción idéntica que enviaste antes aún puede aplicarse hasta las {{time}}. Revisa tu historial y vuelve a intentarlo solo si para entonces no se ha aplicado.",

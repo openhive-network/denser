@@ -303,6 +303,7 @@
     "not_confirmed": "Transazione inviata, ma nessun blocco l'ha ancora confermata. Potrebbe ancora essere applicata: controlla la cronologia prima di riprovare.",
     "transaction_id": "ID della transazione:",
     "open_in_explorer": "Apri nell'esploratore di blocchi",
+    "copy_transaction_id": "Copia l'ID della transazione",
     "pending_until": "Un blocco può ancora includerla fino alle {{time}}. Inviarla di nuovo da questa pagina reinvia la stessa transazione, quindi non può essere applicata due volte.",
     "broadcast_failed": "Il nodo ha risposto con un errore, ma potrebbe aver ricevuto la transazione, quindi potrebbe ancora essere applicata.",
     "earlier_may_still_apply": "Non inviata: una transazione identica inviata in precedenza potrebbe ancora essere applicata fino alle {{time}}. Controlla la cronologia e riprova solo se entro allora non è stata applicata.",
