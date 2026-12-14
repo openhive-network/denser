@@ -6,7 +6,8 @@ import { formatDateTime } from '@ui/lib/locale-format';
 import type { EarlierBroadcastState } from '@transaction/lib/unconfirmed-broadcasts';
 import { TransactionNotConfirmedMessage } from '@smart-signer/components/transaction-not-confirmed-message';
 
-const MESSAGE_KEYS: Record<EarlierBroadcastState, string> = {
+/** The smart-signer translation key of the message for an earlier transaction in `state`, `{{time}}` its expiration */
+export const EARLIER_BROADCAST_MESSAGE_KEYS: Record<EarlierBroadcastState, string> = {
   may_still_apply: 'request_error.earlier_may_still_apply',
   applied: 'request_error.earlier_applied'
 };
@@ -33,7 +34,7 @@ export function EarlierBroadcastPendingMessage({
     <TransactionNotConfirmedMessage
       transactionId={transactionId}
       explorerDomain={explorerDomain}
-      message={t(MESSAGE_KEYS[state], { time: formatDateTime(expiration, i18n.language, 'time') })}
+      message={t(EARLIER_BROADCAST_MESSAGE_KEYS[state], { time: formatDateTime(expiration, i18n.language, 'time') })}
     />
   );
 }

@@ -8,7 +8,10 @@ import {
   transformError
 } from '@hive/transaction/lib/transform-error';
 import { ErrorToastTitle } from '@smart-signer/components/error-toast-title';
-import { MissingAuthorityMessage } from '@smart-signer/components/missing-authority-message';
+import {
+  MISSING_AUTHORITY_MESSAGE_KEYS,
+  MissingAuthorityMessage
+} from '@smart-signer/components/missing-authority-message';
 import { NotEnoughRcMessage } from '@smart-signer/components/not-enough-rc-message';
 import ErrorToastContent from '@ui/components/error-toast-content';
 
@@ -18,6 +21,7 @@ const INSUFFICIENT_BALANCE_REASON_KEYS: Record<InsufficientBalance, string> = {
   balance_too_low: 'broadcast_error.node_refused_balance_too_low'
 };
 const EXPIRATION_REASON_KEY = 'broadcast_error.node_refused_expiration';
+const NOT_ENOUGH_RC_REASON_KEY = 'broadcast_error.not_enough_rc';
 // The node's own message of an unknown reason is wax's English stack text: it stays behind the toast's expand control
 const UNKNOWN_REASON_KEY = 'broadcast_error.node_refused_unknown';
 
@@ -55,4 +59,18 @@ export function broadcastFailureReason<T>(
     ),
     isWellKnownError
   };
+}
+
+/**
+ * The reason of `broadcastFailureReason` as one line in the surrounding text's colour, without the RC
+ * amounts or the node's answer to expand: for the failure told again outside the toast.
+ */
+export function broadcastFailureReasonTitle(cause: unknown): ReactNode {
+  const missingAuthority = findMissingAuthority(cause);
+  if (missingAuthority) return <ErrorToastTitle titleKey={MISSING_AUTHORITY_MESSAGE_KEYS[missingAuthority]} />;
+  if (findNotEnoughRc(cause)) return <ErrorToastTitle titleKey={NOT_ENOUGH_RC_REASON_KEY} />;
+  if (findTransactionExpirationRejection(cause)) return <ErrorToastTitle titleKey={EXPIRATION_REASON_KEY} />;
+  const { insufficientBalance, errorTitleKey, errorTitle } = transformError(cause);
+  const titleKey = reasonKey(insufficientBalance, errorTitleKey);
+  return titleKey ? <ErrorToastTitle titleKey={titleKey} /> : errorTitle;
 }

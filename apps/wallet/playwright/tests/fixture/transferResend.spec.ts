@@ -2,9 +2,18 @@ import type { Server } from 'node:http';
 import { test, expect, type Locator, type Page } from '@playwright/test';
 import { installBroadcastInterceptor } from '../support/broadcastInterceptor';
 import { BALANCE_REJECTION, type BroadcastRefusal, jsonRpcError, refuseBroadcasts } from '../support/balanceRejection';
-import { confirmDialog, fillTransfer, openTransferDialog } from '../support/transferDialog';
+import {
+  type TransferDialogTexts,
+  confirmDialog,
+  fillTransfer,
+  openTransferDialog,
+  transferDialogTexts
+} from '../support/transferDialog';
 import { logInAsStubAccount, startWalletApiStub, storeStubAccountKey } from '../support/walletApiStub';
 import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
+import plSmartSigner from '../../../../../packages/smart-signer/locales/pl/smart-signer.json';
+import enWallet from '../../../locales/en/common_wallet.json';
+import plWallet from '../../../locales/pl/common_wallet.json';
 
 /**
  * A transfer whose broadcast the node answers with an error may still apply: the node may have taken it.
@@ -74,17 +83,19 @@ const recordMethods = (page: Page): string[] => {
   return methods;
 };
 
-const openSignedIn = async (page: Page): Promise<Locator> => {
+const EN_TEXTS = transferDialogTexts(enWallet);
+
+const openSignedIn = async (page: Page, texts = EN_TEXTS): Promise<Locator> => {
   await logInAsStubAccount(page, 'active');
   await storeStubAccountKey(page, 'active', ACTIVE_WIF);
-  return openTransferDialog(page);
+  return openTransferDialog(page, texts);
 };
 
 /** Next, then OK on the confirmation it opens */
-const confirmTransfer = async (page: Page, dialog: Locator) => {
-  await dialog.getByRole('button', { name: 'Next' }).click();
-  await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
-  await expect(confirmDialog(page)).toBeHidden({ timeout: 20_000 });
+const confirmTransfer = async (page: Page, dialog: Locator, texts: TransferDialogTexts = EN_TEXTS) => {
+  await dialog.getByRole('button', { name: texts.next }).click();
+  await confirmDialog(page, texts).getByRole('button', { name: texts.ok }).click();
+  await expect(confirmDialog(page, texts)).toBeHidden({ timeout: 20_000 });
 };
 
 /** Longer than the 5 s after which Radix closes a toast with no `duration` of its own */
@@ -135,6 +146,17 @@ const failTransferWithUnknownRejection = async (page: Page) => {
   await expect(dialog).toBeVisible();
   await expect(dialog.getByTestId('transfer-dialog-transaction-id')).toHaveText(transactionId ?? '');
   return { dialog, transactionId };
+};
+
+const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** `request_error.pending_until` of `signer`, with any time that has a digit in it */
+const pendingUntil = (signer: { request_error: { pending_until: string } }) =>
+  new RegExp(signer.request_error.pending_until.split('{{time}}').map(escapeRegExp).join('\\d[^.]*'));
+
+const LOCALES = {
+  en: { wallet: enWallet, signer: enSmartSigner },
+  pl: { wallet: plWallet, signer: plSmartSigner }
 };
 
 /** A message on the page that says nothing was sent */
@@ -256,4 +278,34 @@ test.describe('Wallet transfer whose broadcast failed', () => {
     expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(transactionId);
     expect(pageErrors).toEqual([]);
   });
+
+  for (const [locale, { wallet, signer }] of Object.entries(LOCALES)) {
+    test(`WALLET-TX-RESEND-06 — in ${locale}, with the dialog still open, screen readers get the reason, that it may still apply until when, and the id`, async ({
+      page,
+      baseURL
+    }) => {
+      await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: baseURL }]);
+      const texts = transferDialogTexts(wallet);
+      await installBroadcastInterceptor(page);
+      const refused = await refuseBroadcasts(page, UNKNOWN_REJECTION);
+      const dialog = await openSignedIn(page, texts);
+      await fillTransfer(dialog, MEMO, texts);
+      await confirmTransfer(page, dialog, texts);
+      await refused.waitForCount(1);
+      await expect(dialog).toBeVisible();
+      const transactionId = await dialog.getByTestId('transfer-dialog-transaction-id').textContent();
+      expect(transactionId).toMatch(/^[0-9a-f]{40}$/);
+
+      // The modal dialog hides the rest of the page, the toast with it, from the accessibility tree
+      const tree = await page.locator('body').ariaSnapshot();
+      expect(tree).toContain(signer.broadcast_error.node_refused_unknown);
+      expect(tree).toContain(signer.request_error.broadcast_failed);
+      expect(tree).toMatch(pendingUntil(signer));
+      expect(tree).toContain(transactionId);
+      await expect(dialog.getByRole('status').filter({ hasText: signer.request_error.broadcast_failed })).toHaveAttribute(
+        'aria-live',
+        'polite'
+      );
+    });
+  }
 });
