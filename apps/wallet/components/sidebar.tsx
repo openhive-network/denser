@@ -50,7 +50,7 @@ const Sidebar = () => {
           <Button
             variant="ghost"
             size="sm"
-            className="h-10 w-10 px-0"
+            className="h-10 w-10 shrink-0 px-0"
             aria-label={t('navigation.main_nav_bar.menu_panel')}
             data-testid="nav-sidebar-menu-button"
           >
