@@ -38,7 +38,8 @@ apps/blog/
         ├── mock-server/fixture-proxy.ts                   # record/replay HTTP proxy on :8200
         ├── fixture-misses/                                # MISS log + global setup/teardown baseline check
         └── fixture-auth/
-            ├── constants.ts                               # shared cookie name + dummy password
+            ├── constants.ts                               # shared cookie name + dummy password, fixture account + posting key
+            ├── fixture-posting-key.ts                     # withFixturePostingKey — the posting key in a recorded account read
             ├── seeder.ts                                  # seedAuthCookie — iron-session + observer cookies, localStorage
             ├── broadcast-interceptor.ts                   # page.route that stubs mutation RPCs
             └── generate-voted-variants.mjs                # fixture-dir post-processor
@@ -95,10 +96,14 @@ Instead, `seedAuthCookie(context)` (in `fixture-auth/seeder.ts`):
    `localStorage['user']`. Without this, `useUserCore`'s
    `useQuery({initialData: () => getUser(), refetchOnMount: false})` locks the
    client into the anonymous state even with a valid cookie.
-3. If `CI_TEST_USER_WIF_POSTING` is set, also writes
-   `localStorage['wif.{username}@posting']` so `signer-wif.ts` signs
-   without popping a password dialog. WIF just needs valid Hive format —
-   it does not need to match a real account. A click on Logout removes that
+3. Writes `localStorage['wif.{username}@posting']` so `signer-wif.ts` signs
+   without popping a password dialog: `CI_TEST_USER_WIF_POSTING` when set,
+   else `FIXTURE_POSTING_WIF`. The signers check a signature's key against
+   the account's authorities read from the node before anything is sent, so
+   the key has to be one the account holds: the replay proxy serves every
+   recorded `find_accounts` answer with `FIXTURE_POSTING_PUBLIC_KEY` among
+   `FIXTURE_ACCOUNT`'s (`guest4test`) posting keys (`withFixturePostingKey`).
+   A click on Logout removes that
    entry first, so the sign-out does not ask about a saved key;
    `test.use({ authenticatedUserAsksAboutSavedKey: true })` keeps it for specs
    of that question (`keyProtection.spec.ts`).
@@ -134,10 +139,13 @@ proxy and get canned responses:
 | `network_broadcast_api.broadcast_transaction` (+ condenser / _synchronous variants) | `null` |
 | `database_api.verify_authority` / `condenser_api.verify_authority`                  | `{valid:true}` / `true` |
 
-`verify_authority` must be stubbed: wax calls it before broadcasting, and
-the seeded WIF won't match the real account's posting authorities, so the
-chain answers "missing posting authority" and the flow aborts before
-broadcast.
+The signers no longer ask `verify_authority`; only hb-auth's safe storage
+still may. Their key check (`smart-signer/lib/signer/verify-authority.ts`)
+reads the signing account and the accounts its roles grant to, two levels
+deep, and refuses a key the account does not accept before anything is sent:
+a signature in a fixture spec must be made with a key the account read holds
+(see "Login state" and "sign with a wallet extension stub").
+`signingKeyCheck.spec.ts` checks the refusal.
 
 The interceptor's `calls[]` array captures broadcast payloads so tests
 can assert on the produced transaction (the test plan's TX-04).
@@ -581,8 +589,8 @@ on every navigation.
 The fixture app signs in without the backend (`LOGIN_AUTHENTICATE_ON_BACKEND`
 unset), so a WIF sign-in replays: "Other sign in options" → username → "Sign in
 with WIF (Legacy)" → `FIXTURE_POSTING_WIF` in the key dialog. Install
-`installBroadcastInterceptor(page)` first: the WIF signer calls
-`verify_authority`, which the throwaway key fails on chain. The first sign-in
+`installBroadcastInterceptor(page)` first, and give the key a role of the account
+(below): the key check refuses a key the account does not hold. The first sign-in
 loads wax and the hb-auth worker, so wait for its effect with a longer timeout.
 `accountSwitchLogout.spec.ts` adds an account this way while a server-held one
 is seeded. `sharedPostingActiveKey.spec.ts` repeats that sign-in on the same
@@ -603,6 +611,22 @@ The WIF (Legacy) key dialog checks its key the same way (`wifKeyDialogKeyboard.s
 sign-in with `FIXTURE_POSTING_WIF`, which is none of the recorded account's keys, first gives it a
 role with `giveKeyRole(page, () => 'posting')` (`accountSwitchLogout.spec.ts`); otherwise the
 holder lookup is a replay miss.
+
+---
+
+## Recipe: sign with a wallet extension stub
+
+A Keychain stub (`window.hive_keychain`) must answer `requestSignTx` with a real
+signature of a key the account holds, or the signer's key check refuses it.
+`exposeFixtureKeySigner(page)` (`support/fixtureKeySigner.ts`) adds a page function,
+`window[SIGN_WITH_FIXTURE_KEY](tx)`, that signs the legacy transaction the stub is
+handed with `FIXTURE_POSTING_WIF` in the test process (wax for the digest, the app's
+`signDigestWithWif`). For `guest4test` the proxy already serves the key as the
+account's; for another account answer its read with the key: `giveKeyRole`
+(`loginExtension.spec.ts`, registered after the broadcast interceptor, which passes
+reads on with `route.continue()`), or `withFixturePostingKey` on a recorded answer a
+spec serves itself (`liteSignIn.spec.ts`). `loggedInVoteSigningStack.spec.ts` checks
+the broadcast carries the stub's signature.
 
 ---
 

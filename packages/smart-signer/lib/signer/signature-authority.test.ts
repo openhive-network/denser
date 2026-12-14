@@ -73,22 +73,55 @@ describe('findAuthorityShortfall', () => {
     });
   });
 
-  test("leaves to the broadcast what it cannot follow: an unread or nested grant, a role the account's keys cannot meet", () => {
+  test("refuses a stranger's key when the account's own keys can meet the role, whatever accounts it grants to", () => {
     const grantedTo = (name: string) => ({
       ...ALICE,
       posting: { weight_threshold: 1, account_auths: [[name, 1]] as [string, number][], key_auths: [[POSTING, 1]] as [string, number][] }
     });
-    const nested = {
+    const app = { ...ALICE, posting: grantedTo('deeper').posting };
+    const required = [{ account: 'alice', role: 'posting' as const }];
+    const refused = { kind: 'missing_authority', account: 'alice', role: 'posting' };
+    const withApp = new Map([...accounts(grantedTo('app')), ['app', app]]);
+    assert.deepEqual(findAuthorityShortfall(required, withApp, [STRANGER]), refused);
+    assert.equal(findAuthorityShortfall(required, withApp, [POSTING]), null);
+    assert.deepEqual(findAuthorityShortfall(required, accounts(grantedTo('app')), [STRANGER]), refused);
+  });
+
+  test('follows grants two accounts deep, as hived does, and no further', () => {
+    const grantedTo = (name: string, key: string) => ({
+      owner: single(`${key}-owner`),
+      active: single(`${key}-active`),
+      posting: { weight_threshold: 1, account_auths: [[name, 1]] as [string, number][], key_auths: [[key, 1]] as [string, number][] }
+    });
+    const required = [{ account: 'alice', role: 'posting' as const }];
+    const alice = grantedTo('app', POSTING);
+    const app = grantedTo('deeper', 'STM-app');
+    const chain = new Map([
+      ['alice', alice],
+      ['app', app],
+      ['deeper', grantedTo('deepest', 'STM-deeper')],
+      ['deepest', grantedTo('alice', 'STM-deepest')]
+    ]);
+    assert.deepEqual(grantedAccountsOf(required, new Map([['alice', alice]])), ['app']);
+    assert.deepEqual(grantedAccountsOf(required, new Map([['alice', alice], ['app', app]])), ['deeper']);
+    assert.deepEqual(grantedAccountsOf(required, chain), []);
+    assert.equal(findAuthorityShortfall(required, chain, ['STM-app']), null);
+    assert.equal(findAuthorityShortfall(required, chain, ['STM-deeper']), null);
+    assert.deepEqual(findAuthorityShortfall(required, chain, ['STM-deepest']), {
+      kind: 'missing_authority',
+      account: 'alice',
+      role: 'posting'
+    });
+  });
+
+  test("leaves to the broadcast a role the account's own keys cannot meet alone", () => {
+    const delegated = {
       ...ALICE,
-      posting: { weight_threshold: 1, account_auths: [['deeper', 1]] as [string, number][], key_auths: [] as [string, number][] }
+      posting: { weight_threshold: 1, account_auths: [['app', 1]] as [string, number][], key_auths: [] as [string, number][] }
     };
     const unmeetable = { ...ALICE, posting: { weight_threshold: 1, account_auths: [], key_auths: [] } };
     const required = [{ account: 'alice', role: 'posting' as const }];
-    assert.equal(findAuthorityShortfall(required, accounts(grantedTo('app')), [STRANGER]), null);
-    assert.equal(
-      findAuthorityShortfall(required, new Map([...accounts(grantedTo('app')), ['app', nested]]), [STRANGER]),
-      null
-    );
+    assert.equal(findAuthorityShortfall(required, accounts(delegated), [STRANGER]), null);
     assert.equal(findAuthorityShortfall(required, accounts(unmeetable), [STRANGER]), null);
   });
 

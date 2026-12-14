@@ -3,6 +3,7 @@ import { getLogger } from '@hive/ui/lib/logging';
 import { AuthFailureError } from '@smart-signer/lib/auth-failure';
 import {
   findAuthorityShortfall,
+  GRANT_DEPTH,
   grantedAccountsOf,
   type RequiredAuthority
 } from '@smart-signer/lib/signer/signature-authority';
@@ -53,10 +54,10 @@ function requiredAuthoritiesOf(transaction: ITransaction): RequiredAuthority[] {
 /**
  * Checks that the keys that signed `transaction`, in the serialization `pack`, meet the authorities its
  * operations require, by the public keys of its signatures and the keys and weights of the accounts' roles
- * and of the accounts those roles list, read through the browser's API node. The signed transaction is sent
- * to no node: it goes out only in its broadcast, once recorded as one that may apply. An authority the
- * accounts' own keys cannot meet alone, or one granted further than one account deep, is left to the
- * broadcast to decide (`findAuthorityShortfall`); a failed read is rethrown as is.
+ * and of the accounts those roles list, two levels deep as hived follows them, read through the browser's
+ * API node. The signed transaction is sent to no node: it goes out only in its broadcast, once recorded as
+ * one that may apply. Only an authority the accounts' own keys cannot meet alone is left to the broadcast
+ * to decide (`findAuthorityShortfall`); a failed read is rethrown as is.
  *
  * @param signerName - Name of the signer for logging (e.g. 'Google Drive', 'Keychain')
  * @throws {AuthFailureError} `auth_error.account_not_found` for an account the chain does not have,
@@ -71,7 +72,11 @@ export async function verifyAuthorityOrThrow(
   if (required.length === 0) return;
   const signingKeys = recoverSigningKeys(transaction, pack, signerName);
   const accounts = new Map(await readAccounts([...new Set(required.map(({ account }) => account))]));
-  for (const [name, account] of await readAccounts(grantedAccountsOf(required, accounts))) accounts.set(name, account);
+  for (let depth = 0; depth < GRANT_DEPTH; depth++) {
+    const granted = await readAccounts(grantedAccountsOf(required, accounts));
+    if (granted.length === 0) break;
+    for (const [name, account] of granted) accounts.set(name, account);
+  }
   const shortfall = findAuthorityShortfall(required, accounts, signingKeys);
   if (!shortfall) return;
   if (shortfall.kind === 'unknown_account') {

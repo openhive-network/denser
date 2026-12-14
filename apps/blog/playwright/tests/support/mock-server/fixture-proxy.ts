@@ -4,6 +4,8 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import type { Server } from 'http';
+import { FIXTURE_ACCOUNT } from '../fixture-auth/constants';
+import { withFixturePostingKey } from '../fixture-auth/fixture-posting-key';
 
 /**
  * A single recorded request/response pair.
@@ -210,7 +212,7 @@ function grantedAccountsOf(fixtures: Map<string, IFixtureEntry[]>): Set<string> 
 
 /**
  * The signers' key check reads the accounts a role is granted to, to weigh their keys: a recording made
- * before it answers as a node without those accounts, which leaves that grant to the broadcast.
+ * before it answers as a node without those accounts, whose keys then meet no grant.
  */
 const isGrantedAccountsRead = (call: IJsonRpcCall, granted: ReadonlySet<string>): boolean => {
   const accounts = call.params.accounts;
@@ -221,6 +223,13 @@ const isGrantedAccountsRead = (call: IJsonRpcCall, granted: ReadonlySet<string>)
     accounts.every((name) => typeof name === 'string' && granted.has(name))
   );
 };
+
+/**
+ * A recorded answer as the replay serves it: `find_accounts` with FIXTURE_ACCOUNT holding the key the
+ * seeded session signs with (FIXTURE_POSTING_WIF) among its posting keys.
+ */
+const servedResponse = (call: IJsonRpcCall | null, response: unknown): unknown =>
+  call?.method === 'database_api.find_accounts' ? withFixturePostingKey(response, FIXTURE_ACCOUNT) : response;
 
 /** What such a hivemind answers a method it lacks, the namespace mangled as it mangles it. */
 const unknownMethodError = (method: string) => ({
@@ -771,7 +780,7 @@ export async function createReplayProxy(
     if (typeof entry.response === 'string') {
       res.status(status).send(entry.response);
     } else {
-      res.status(status).json(entry.response);
+      res.status(status).json(servedResponse(jsonRpc, entry.response));
     }
   });
 
