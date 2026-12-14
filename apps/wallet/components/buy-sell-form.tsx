@@ -16,10 +16,13 @@ import { getAsset } from '@transaction/lib/utils';
 import { exceedsAvailableBalance, isBelowMinimumOrder, orderFormReducer } from '../lib/market-order-form';
 import OrderFormField from './order-form-field';
 import { useLocale } from '@ui/components/locale-context';
-import { useRetryValue } from '@ui/components/hooks/use-retry-value';
+import { RetryValues } from '@ui/lib/retry-values';
 
 /** How long a new order stays on the book: 27 days. */
 const ORDER_LIFETIME_SECONDS = 60 * 60 * 24 * 27;
+
+// A retry after a failed order keeps its id and expiration: the same transaction is sent again
+const keptOrderTerms = new RetryValues<{ orderId: number; expiration: string }>();
 
 /** A new order's id and expiration, drawn from the clock. */
 function drawOrderTerms(): { orderId: number; expiration: string } {
@@ -52,8 +55,6 @@ export default function BuyOrSellForm({
   const [submitting, setSubmitting] = useState(false);
   const { user } = useUserClient();
   const createBuyOrderMutation = useCreateMarketOrder();
-  // A retry after a failed order keeps its id and expiration: the same transaction is sent again
-  const orderTerms = useRetryValue<{ orderId: number; expiration: string }>();
   const { data: accountData } = useQuery({
     queryKey: ['accountData', user.username],
     queryFn: () => getAccount(user.username),
@@ -73,7 +74,8 @@ export default function BuyOrSellForm({
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
-    const { orderId, expiration } = orderTerms.take(transaction, drawOrderTerms);
+    const retryScope = `${user.username}/${transaction}`;
+    const { orderId, expiration } = keptOrderTerms.take(retryScope, drawOrderTerms);
 
     try {
       const hbd = await getAsset(state.total, 'HBD');
@@ -86,8 +88,9 @@ export default function BuyOrSellForm({
         fillOrKill: false,
         expiration
       });
-      orderTerms.release();
+      keptOrderTerms.release(retryScope);
     } catch (error) {
+      keptOrderTerms.failed(retryScope, error);
       handleError(error, {
         method: 'limit_order_create',
         params: { owner: user.username, amount: state.amount, total: state.total, orderId }
@@ -98,7 +101,7 @@ export default function BuyOrSellForm({
       setDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['openOrders', user.username] });
     }
-  }, [createBuyOrderMutation, orderTerms, queryClient, state.amount, state.total, transaction, user.username]);
+  }, [createBuyOrderMutation, queryClient, state.amount, state.total, transaction, user.username]);
 
   const availableAsset = transaction === 'buy' ? accountData?.hbd_balance : accountData?.balance;
   const availableText = availableAsset ? formatAsset(availableAsset, { locale }) : '';

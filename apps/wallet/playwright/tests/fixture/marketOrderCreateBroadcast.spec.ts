@@ -3,17 +3,20 @@ import { test, expect, type Page } from '@playwright/test';
 import { WALLET_BASE_PATH } from '../support/basePath';
 import { FIXTURE_API_PORT } from '../support/apiStub';
 import { installBroadcastInterceptor } from '../support/broadcastInterceptor';
+import { refuseBroadcasts } from '../support/balanceRejection';
 import { confirmBroadcastsInBlocks } from '../support/blockConfirmation';
 import { openOtherTab, signOutInTab } from '../support/otherTab';
 import { expectLimitOrderCreateOperation, naiAsset } from '../support/walletOperations';
 import { STUB_ACCOUNT, logInAsStubAccount, startWalletApiStub, storeStubAccountKey } from '../support/walletApiStub';
+import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 
 /**
  * Placing a buy or sell order from the market page signs and broadcasts one
  * `limit_order_create_operation` built from the form. Reads come from the stub node
  * (support/walletApiStub.ts: lowest ask 0.251, highest bid 0.249); the broadcast and
  * `verify_authority` are answered by the interceptor. The page's clock is fixed, as the order id
- * and expiration derive from it.
+ * and expiration derive from it. A failed order keeps them for its retry, until the wallet's server tells,
+ * from the stub node's `transaction_status_api.find_transaction`, that the first one applied.
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -27,10 +30,15 @@ const ORDER_ID = NOW.getTime() / 1000;
 /** The form's expiration: 27 days on. */
 const EXPIRATION = '2026-10-28T12:00:00';
 
+/** What the stub node answers about a transaction, as the wallet's server asks it */
+const chain = { status: 'unknown' };
+
 let stub: Server;
 
 test.beforeAll(async () => {
-  stub = await startWalletApiStub();
+  stub = await startWalletApiStub(undefined, {
+    'transaction_status_api.find_transaction': () => ({ status: chain.status })
+  });
 });
 
 test.afterAll(async () => {
@@ -39,6 +47,7 @@ test.afterAll(async () => {
 
 // As anonymousNoWasm.spec.ts: without a network Chromium reports offline and React Query pauses.
 test.beforeEach(async ({ context, page }) => {
+  chain.status = 'unknown';
   await context.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'onLine', {
       configurable: true,
@@ -204,4 +213,42 @@ test.describe('Market limit order create broadcast', () => {
       await expect(page.getByTestId('error-toast-content')).toHaveCount(0);
     });
   }
+
+  test('WALLET-TX-ORDER-CREATE-07 — once a retried order is found applied, the next order draws a new id', async ({
+    page
+  }) => {
+    const broadcasts = await installBroadcastInterceptor(page);
+    const node = { abortBroadcasts: true };
+    // Registered after the interceptor, so it runs first: the first order reaches no node, and may still apply
+    const unanswered = await refuseBroadcasts(page, (route) =>
+      node.abortBroadcasts ? route.abort('connectionreset') : route.fallback()
+    );
+    await fillMarketForm(page, 'buy-form', '9', '2.259');
+    await confirmOrder(page, 'buy-form');
+    await unanswered.waitForCount(1);
+    await expect(page.getByTestId('buy-form-dialog')).toBeHidden();
+
+    chain.status = 'within_irreversible_block';
+    await confirmOrder(page, 'buy-form');
+    await expect(
+      page.getByTestId('transaction-not-confirmed-message').getByText(enSmartSigner.request_error.earlier_applied)
+    ).toBeVisible();
+    expect(unanswered.calls).toHaveLength(1);
+
+    node.abortBroadcasts = false;
+    const later = new Date(NOW.getTime() + 60_000);
+    await page.clock.setFixedTime(later);
+    await page.getByTestId('buy-form-amount-input').fill('8');
+    await expect(page.getByTestId('buy-form-total-input')).toHaveValue('2.008');
+    await confirmOrder(page, 'buy-form');
+    await broadcasts.waitForCount(1);
+    expectLimitOrderCreateOperation(broadcasts.calls[0], {
+      owner: STUB_ACCOUNT,
+      orderid: later.getTime() / 1000,
+      amount_to_sell: naiAsset('2.008 HBD'),
+      min_to_receive: naiAsset('8.000 HIVE'),
+      fill_or_kill: false,
+      expiration: '2026-10-28T12:01:00'
+    });
+  });
 });

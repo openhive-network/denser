@@ -4,6 +4,7 @@ import { FIXTURE_API_PORT } from '../support/apiStub';
 import { openBalanceMenuDialog } from '../support/balanceMenu';
 import { WALLET_BASE_PATH } from '../support/basePath';
 import { installBroadcastInterceptor } from '../support/broadcastInterceptor';
+import { refuseBroadcasts } from '../support/balanceRejection';
 import { expectTransferFromSavingsOperation, naiAsset } from '../support/walletOperations';
 import {
   STUB_ACCOUNT,
@@ -18,7 +19,8 @@ import {
  * `transfer_from_savings_operation` back to the owner (the dialog's basic mode), with no memo and
  * a request id of the current Unix time in seconds, fixed here by the page clock. Reads come from
  * the stub node (support/walletApiStub.ts), here with 4.321 HIVE and $1.250 HBD in savings; the
- * broadcast is answered by the interceptor.
+ * broadcast is answered by the interceptor. A withdrawal whose broadcast may still apply keeps its
+ * request id, so a retry from the dialog opened again is the same transaction, sent again unsigned.
  */
 
 /** Randomly generated, of no account. */
@@ -75,12 +77,14 @@ const submitAmount = async (dialog: Locator, amount: string) => {
 
 const confirmDialog = (page: Page) => page.getByRole('dialog', { name: 'Confirm Savings Withdrawal' });
 
+const requestIdField = (page: Page) => confirmDialog(page).getByRole('textbox').last();
+
 test.describe('Transfer from savings broadcast', () => {
   test('WALLET-TX-SAVINGS-OUT-01 — withdrawing HIVE sends it back to the owner', async ({ page }) => {
     const broadcasts = await installBroadcastInterceptor(page);
     const dialog = await openWithdrawDialog(page, /^4\.321 HIVE/, 'Withdraw HIVE');
     await submitAmount(dialog, '4.3');
-    await expect(confirmDialog(page).getByRole('textbox').last()).toHaveValue(String(REQUEST_ID));
+    await expect(requestIdField(page)).toHaveValue(String(REQUEST_ID));
     await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
 
     await broadcasts.waitForCount(1);
@@ -121,5 +125,42 @@ test.describe('Transfer from savings broadcast', () => {
     await expect(dialog.getByText('Insufficient funds.')).toBeVisible();
     await expect(confirmDialog(page)).toBeHidden();
     expect(broadcasts.calls).toHaveLength(0);
+  });
+
+  test('WALLET-TX-SAVINGS-OUT-04 — a withdrawal that timed out, retried from the dialog opened again, sends the same transaction', async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    // Nothing reaches the node, and no block is seen to include the withdrawal: it may still apply
+    const unanswered = await refuseBroadcasts(page, (route) => route.abort('connectionreset'));
+    const dialog = await openWithdrawDialog(page, /^4\.321 HIVE/, 'Withdraw HIVE');
+    await submitAmount(dialog, '4.3');
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+    await unanswered.waitForCount(1);
+    await expect(page.getByTestId('transaction-not-confirmed-message')).toBeVisible({ timeout: 20_000 });
+    await expect(dialog).toBeHidden();
+
+    // A later second would draw a later request id
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 5000));
+    const reopened = await openBalanceMenuDialog(
+      page,
+      page.getByRole('button').filter({ hasText: /^4\.321 HIVE/ }),
+      'Withdraw HIVE',
+      'Savings Withdraw'
+    );
+    await submitAmount(reopened, '4.3');
+    await expect(requestIdField(page)).toHaveValue(String(REQUEST_ID));
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+    await unanswered.waitForCount(2);
+
+    // The same signed transaction: same request id, same signatures
+    expect(unanswered.calls[1].params).toEqual(unanswered.calls[0].params);
+    expectTransferFromSavingsOperation(unanswered.calls[1], {
+      from: STUB_ACCOUNT,
+      to: STUB_ACCOUNT,
+      amount: naiAsset('4.300 HIVE'),
+      memo: '',
+      request_id: REQUEST_ID
+    });
   });
 });
