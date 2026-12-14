@@ -52,6 +52,13 @@ const REFUSALS: Record<string, BroadcastRefusal> = {
   })
 };
 
+/** A node error no message of the app names: unlike a well-known refusal, its toast stays until closed */
+const UNKNOWN_REJECTION = jsonRpcError({
+  code: -32003,
+  message: 'Assert Exception:false: an assertion no known reason matches',
+  data: { code: 10, name: 'assert_exception', message: 'Assert Exception' }
+});
+
 /** The JSON-RPC methods the page sends, as they go out */
 const recordMethods = (page: Page): string[] => {
   const methods: string[] = [];
@@ -136,7 +143,7 @@ test.describe('Wallet transfer whose broadcast failed', () => {
     page
   }) => {
     await installBroadcastInterceptor(page);
-    const refused = await refuseBroadcasts(page, BALANCE_REJECTION);
+    const refused = await refuseBroadcasts(page, UNKNOWN_REJECTION);
     const dialog = await openSignedIn(page);
     await fillTransfer(dialog, MEMO);
     await confirmTransfer(page, dialog);

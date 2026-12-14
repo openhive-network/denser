@@ -167,7 +167,8 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
     return;
   }
 
-  // The node answered the broadcast with an error but may have taken it: its reason, and that it may still apply
+  // The node answered the broadcast with an error but may have taken it: its reason, and that it may still apply.
+  // Only an unknown reason keeps the toast open: a well-known one is a refusal that leaves nothing to watch for
   if (error instanceof BroadcastFailedError) {
     const { reason, isWellKnownError } = broadcastFailureReason(error.cause, ctx);
     logger.warn('Broadcast of transaction %s in %s failed: %s', error.transactionId, ctx?.method, summarizeErrorForLog(error));
@@ -182,7 +183,7 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
         />
       ),
       variant: 'destructive',
-      duration: UNTIL_DISMISSED,
+      ...(isWellKnownError ? {} : { duration: UNTIL_DISMISSED }),
       ...toastOptions
     });
     return;
