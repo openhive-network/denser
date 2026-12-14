@@ -59,7 +59,7 @@ import { parseDecimalInput, toDecimalInput, toMachineDecimal } from '@/wallet/li
 import type { GetDynamicGlobalPropertiesResponse } from '@hiveio/wax';
 import { createNaiAsset } from '@ui/lib/asset-constants';
 import { convertToHP } from '@ui/lib/utils';
-import { useRetryValue } from '@ui/components/hooks/use-retry-value';
+import { RetryValues } from '@ui/lib/retry-values';
 
 // After applying this operation, vesting_shares will be withdrawn at a rate of vesting_shares/13 per week for 13 weeks starting one week after this operation is included in the blockchain.
 const HIVE_VESTING_WITHDRAW_INTERVALS = 13;
@@ -75,6 +75,11 @@ const ACCOUNT_FORMAT_ERROR_KEYS: Record<AccountNameFormatError, string> = {
 };
 
 const newRequestId = () => Math.floor((Date.now() / 1000) % 4294967295);
+
+// Kept outside the dialog, which remounts on every opening: a retry after reopening it is the same operation.
+const keptRequestIds = new RetryValues<number>();
+// A new encryption gives a new ciphertext, so a retry encrypting again would be another transaction.
+const keptEncryptedMemos = new RetryValues<EncryptedMemo>();
 
 // wax is imported only once a broadcast has failed, so it stays out of the page's initial chunks.
 // A wax that cannot be imported now was never loaded, so it threw nothing: the failure is reported as it is.
@@ -158,10 +163,10 @@ export function TransferDialog({
   const [value, setValue] = useState('0');
   const [advanced, setAdvanced] = useState(false);
   const [data, setData] = useState(defaultValue);
+  const retryScope = `${username}/${type}`;
   // Drawn when the confirmation opens, so the id it shows is the one broadcast. A retry after a failed
   // attempt keeps it, so the same transaction is sent again rather than a second withdrawal.
   const [requestId, setRequestId] = useState(0);
-  const requestIdRetry = useRetryValue<number>();
   const badActors = badActorList.includes(data.to);
   const memoSecret = detectSecretInMemo(data.memo);
   // The override covers only the memo it was given for: any edit has to be acknowledged again.
@@ -187,7 +192,9 @@ export function TransferDialog({
   const vesting = useVestingConfirmation();
   const [encryptDialogOpen, setEncryptDialogOpen] = useState(false);
   // `data.memo` stays the plaintext, which the secret guard above checks; the ciphertext is kept apart.
-  const [encryptedMemo, setEncryptedMemo] = useState<EncryptedMemo | null>(null);
+  const [encryptedMemo, setEncryptedMemo] = useState<EncryptedMemo | null>(
+    () => keptEncryptedMemos.peek(retryScope) ?? null
+  );
   const queryClient = useQueryClient();
 
   const invalidateData = useCallback(() => {
@@ -207,9 +214,12 @@ export function TransferDialog({
       try {
         params = await buildParams();
         await transaction(params);
-        requestIdRetry.release();
+        keptRequestIds.release(retryScope);
+        keptEncryptedMemos.release(retryScope);
         invalidateData();
       } catch (error) {
+        keptRequestIds.failed(retryScope, error);
+        keptEncryptedMemos.failed(retryScope, error);
         // Once the transaction was attempted the confirmation is spent: its OK could send again what the
         // node has received or rejected. The form keeps its input, so Next draws a fresh confirmation.
         if (params !== undefined) setNextOpen(false);
@@ -231,7 +241,7 @@ export function TransferDialog({
         }
       }
     },
-    [invalidateData, onOpenChange, requestIdRetry, t]
+    [invalidateData, onOpenChange, retryScope, t]
   );
 
   // The transfers page holds the global properties, so the chain's minimum (in VESTS) can be told in HP.
@@ -481,7 +491,7 @@ export function TransferDialog({
       return;
     }
     if (signsVests && !(await vesting.prepare(value))) return;
-    setRequestId(requestIdRetry.take(type, newRequestId));
+    setRequestId(keptRequestIds.take(retryScope, newRequestId));
     setNextOpen(true);
   };
 
@@ -567,7 +577,9 @@ export function TransferDialog({
         toAccount={data.to}
         memo={data.memo}
         onEncrypted={(ciphertext) => {
-          setEncryptedMemo({ plaintext: data.memo, toAccount: data.to, ciphertext });
+          const encrypted = { plaintext: data.memo, toAccount: data.to, ciphertext };
+          keptEncryptedMemos.keep(retryScope, encrypted);
+          setEncryptedMemo(encrypted);
           setEncryptDialogOpen(false);
           setNextOpen(true);
         }}
