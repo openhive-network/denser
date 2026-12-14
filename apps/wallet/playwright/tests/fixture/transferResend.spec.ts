@@ -211,6 +211,27 @@ const PHONE_VIEWPORTS = [
   { width: 360, height: 800 }
 ];
 
+/** A phone held sideways: wider than sm, so dialogs are centred, but lower than a grown dialog */
+const PHONE_LANDSCAPE = { width: 844, height: 390 };
+
+const expectWithinViewport = async (element: Locator, viewport: { width: number; height: number }) => {
+  const box = await element.boundingBox();
+  if (!box) throw new Error(`${element} has no box`);
+  expect(box.y, JSON.stringify(box)).toBeGreaterThanOrEqual(0);
+  expect(box.y + box.height, JSON.stringify(box)).toBeLessThanOrEqual(viewport.height);
+};
+
+/** Checks `button` is what a pointer at its centre hits, scrolled to as a pointer user would */
+const expectHitAtCentre = async (button: Locator) => {
+  await button.scrollIntoViewIfNeeded();
+  await expect(button).toBeInViewport({ ratio: 1 });
+  const hitAtCentre = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(hitAtCentre).toBe(true);
+};
+
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `request_error.pending_until` of `signer`, with any time that has a digit in it */
@@ -321,6 +342,38 @@ test.describe('Wallet transfer whose broadcast failed', () => {
         expect(refused.calls[1].params).toEqual(refused.calls[0].params);
       });
     }
+  }
+
+  for (const [locale, { wallet }] of Object.entries(LOCALES)) {
+    test(`WALLET-TX-RESEND-09 — at ${PHONE_LANDSCAPE.width}x${PHONE_LANDSCAPE.height} (${locale}), the dialog grown by the failure fits the screen and Next and OK resend`, async ({
+      page,
+      baseURL
+    }) => {
+      await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: baseURL }]);
+      const texts = transferDialogTexts(wallet);
+      await page.setViewportSize(PHONE_LANDSCAPE);
+      await installBroadcastInterceptor(page);
+      const refused = await refuseBroadcasts(page, GATEWAY_502);
+      const dialog = await openSignedIn(page, texts);
+      await fillTransfer(dialog, MEMO, texts);
+      await confirmTransfer(page, dialog, texts);
+      await refused.waitForCount(1);
+      await expect(dialog.getByTestId('transfer-dialog-transaction-id')).toBeVisible();
+
+      await expectWithinViewport(dialog, PHONE_LANDSCAPE);
+      const next = dialog.getByRole('button', { name: texts.next });
+      await expectHitAtCentre(next);
+      await next.click();
+      const confirm = confirmDialog(page, texts);
+      await expect(confirm).toBeVisible();
+      await expectWithinViewport(confirm, PHONE_LANDSCAPE);
+      const ok = confirm.getByRole('button', { name: texts.ok });
+      await expectHitAtCentre(ok);
+      await ok.click();
+      await refused.waitForCount(2);
+
+      expect(refused.calls[1].params).toEqual(refused.calls[0].params);
+    });
   }
 
   test('WALLET-TX-RESEND-02 — after a reload, the same transfer waits for the server to tell how the first one settled; both toasts stay until closed', async ({

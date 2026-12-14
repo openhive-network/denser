@@ -47,7 +47,7 @@ const DialogContent = React.forwardRef<
       // Radix hides the rest of the page from assistive tech but never sets aria-modal itself.
       aria-modal="true"
       className={cn(
-        'fixed z-50 grid w-full gap-4 rounded-b-lg border bg-background p-6 shadow-lg animate-in data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-10 sm:max-w-lg sm:rounded-lg sm:zoom-in-90 sm:data-[state=open]:slide-in-from-bottom-0',
+        'fixed z-50 grid max-h-dvh w-full gap-4 overflow-y-auto rounded-b-lg border bg-background p-6 shadow-lg sm:max-h-[calc(100dvh-2rem)] animate-in data-[state=open]:fade-in-90 data-[state=open]:slide-in-from-bottom-10 sm:max-w-lg sm:rounded-lg sm:zoom-in-90 sm:data-[state=open]:slide-in-from-bottom-0',
         className
       )}
       {...props}
@@ -69,7 +69,11 @@ DialogHeader.displayName = 'DialogHeader';
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
-    className={cn('flex select-none flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end', className)}
+    // Sticky so the actions stay on screen while the content of a dialog taller than the viewport scrolls under them.
+    className={cn(
+      'sticky bottom-0 flex select-none flex-col-reverse gap-2 bg-background sm:flex-row sm:flex-wrap sm:justify-end',
+      className
+    )}
     {...props}
   />
 );
