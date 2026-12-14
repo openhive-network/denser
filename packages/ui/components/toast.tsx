@@ -11,10 +11,11 @@ const ToastViewport = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Viewport>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Viewport>
 >(({ className, ...props }, ref) => (
+  // Capped so that a long toast, which may stay until closed, keeps clear of a centred dialog's buttons.
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
-      'fixed  top-0 z-100 flex max-h-screen w-fit flex-col-reverse items-end p-4 sm:bottom-0 sm:right-0 sm:top-auto',
+      'fixed  top-0 z-100 flex max-h-screen w-fit flex-col-reverse items-end p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:max-w-sm',
       className
     )}
     {...props}
