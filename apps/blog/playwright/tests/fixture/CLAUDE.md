@@ -775,6 +775,9 @@ Existing flags the generator supports:
   response so the UI renders the "already voted" branch.
 - `highHP: true` — bumps the seeded user's `vesting_shares.amount` to
   50M VESTS, flipping `enable_slider` true on vote components.
+- `noVotes: true` — empties the first post's `active_votes` and sets its
+  `stats.total_votes` to 0 (a feed card without votes), with a far-future
+  `payout_at` so the optimistic count of a new vote applies.
 
 Combine flags as needed (e.g. `highHP` + `priorVote` → slider path on
 an already-voted post).
