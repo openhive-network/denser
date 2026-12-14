@@ -315,6 +315,11 @@
     "settled_expired": "您的交易已过期，没有任何区块包含它，因此未生效。您可以再次发送。",
     "settled_unknown": "无法确定您的交易在过期前是否已生效。再次发送前请查看您的历史记录。"
   },
+  "error_toast": {
+    "show_details": "显示详情",
+    "hide_details": "隐藏详情",
+    "copy_details": "复制错误详情"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "未找到钱包",
     "wallet_not_found_description": "在您的 Google Drive 中未找到 Hive 钱包。请先使用 Hive Bridge 创建钱包。",

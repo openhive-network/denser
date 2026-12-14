@@ -315,6 +315,11 @@
     "settled_expired": "Votre transaction a expiré sans qu'aucun bloc ne l'inclue, elle n'a donc pas été appliquée. Vous pouvez l'envoyer à nouveau.",
     "settled_unknown": "Impossible de savoir si votre transaction a été appliquée avant son expiration. Vérifiez votre historique avant de l'envoyer à nouveau."
   },
+  "error_toast": {
+    "show_details": "Afficher les détails",
+    "hide_details": "Masquer les détails",
+    "copy_details": "Copier les détails de l'erreur"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "Portefeuille introuvable",
     "wallet_not_found_description": "Aucun portefeuille Hive n’a été trouvé dans votre Google Drive. Créez d’abord un portefeuille avec Hive Bridge.",

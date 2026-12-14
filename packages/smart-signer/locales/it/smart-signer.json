@@ -315,6 +315,11 @@
     "settled_expired": "La tua transazione è scaduta senza che alcun blocco la includesse, quindi non è stata applicata. Puoi inviarla di nuovo.",
     "settled_unknown": "Impossibile sapere se la tua transazione è stata applicata prima della scadenza. Controlla la cronologia prima di inviarla di nuovo."
   },
+  "error_toast": {
+    "show_details": "Mostra dettagli",
+    "hide_details": "Nascondi dettagli",
+    "copy_details": "Copia i dettagli dell'errore"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "Portafoglio non trovato",
     "wallet_not_found_description": "Nessun portafoglio Hive trovato nel tuo Google Drive. Crea prima un portafoglio con Hive Bridge.",
