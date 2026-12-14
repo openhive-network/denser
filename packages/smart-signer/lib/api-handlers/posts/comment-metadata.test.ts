@@ -9,7 +9,7 @@ import type { NextApiRequest, NextApiResponse } from 'next';
  * operator's nodes know (an `error` is answered as hivemind's JSON-RPC error), and the reads made.
  */
 interface ChainStandIn {
-  posts: Record<string, { json_metadata: unknown } | { error: { code: number; message: string; data: string } }>;
+  posts: Record<string, { json_metadata: unknown } | { error: { code: number; message: string; data: unknown } }>;
   failure?: Error;
   asked: unknown[];
 }
@@ -64,6 +64,18 @@ const route = apiHandler({ GET: getCommentMetadata });
 
 const COMMENT_METADATA = { app: 'peakd/2024.1', format: 'markdown', tags: ['hive'], other_app: { pinned: true } };
 
+/** hivemind's assert form of "does not exist", as api.syncad.com answers it: the text in `message` and the assertion. */
+const assertedMissingPost = (post: string) => ({
+  code: -32602,
+  message: `Assert Exception:Post ${post} does not exist`,
+  data: {
+    code: 10,
+    name: 'assert_exception',
+    message: 'Assert Exception',
+    extension: { assertion_expression: `Post ${post} does not exist` }
+  }
+});
+
 interface Answer {
   status: number;
   headers: Record<string, unknown>;
@@ -107,25 +119,42 @@ describe('GET /api/comment-metadata', () => {
     assert.deepEqual(chain.asked, [{ author: 'alice', permlink: 're-bob-1', observer: '' }]);
   });
 
-  test('answers 404 for a comment the chain does not have, or its author deleted', async () => {
+  test('answers 404, uncached, for a comment the chain does not have, or its author deleted', async () => {
     chain.posts = {
-      'alice/gone': { error: { code: -31999, message: 'Invalid parameters', data: 'Post alice/gone was deleted 1 time(s)' } }
+      'alice/gone': { error: { code: -31999, message: 'Invalid parameters', data: 'Post alice/gone was deleted 1 time(s)' } },
+      'alice/asserted': { error: assertedMissingPost('alice/asserted') },
+      'alice/Bad Perm!': { error: assertedMissingPost('alice/Bad Perm!') }
     };
     chain.failure = undefined;
-    for (const permlink of ['never-was', 'gone']) {
+    for (const permlink of ['never-was', 'gone', 'asserted', 'Bad Perm!']) {
       const answer = await askCommentMetadata({ author: 'alice', permlink });
       assert.equal(answer.status, 404, permlink);
       assert.deepEqual(answer.body, { error: { message: `Comment alice/${permlink} not found` } });
+      assert.equal(answer.headers['cache-control'], 'no-store', permlink);
     }
   });
 
-  test('answers a failure, not 404, when the nodes cannot answer', async () => {
+  test('answers a failure, not 404, uncached, when the nodes cannot answer', async () => {
     chain.posts = {};
     chain.failure = new Error('connect ECONNREFUSED');
     const answer = await askCommentMetadata({ author: 'alice', permlink: 're-bob-1' });
     chain.failure = undefined;
     assert.equal(answer.status, 500);
-    assert.equal(answer.headers['cache-control'], undefined);
+    assert.equal(answer.headers['cache-control'], 'no-store');
+  });
+
+  test('answers a failure for an invalid-parameters answer that is not about a missing post', async () => {
+    chain.posts = {
+      'alice/odd': { error: { code: -32602, message: 'Invalid parameters', data: 'observer must be a string' } },
+      'alice/other': {
+        error: { code: -32602, message: 'Assert Exception:limit too high', data: { extension: { assertion_expression: 'limit too high' } } }
+      }
+    };
+    chain.failure = undefined;
+    for (const permlink of ['odd', 'other']) {
+      const answer = await askCommentMetadata({ author: 'alice', permlink });
+      assert.equal(answer.status, 500, permlink);
+    }
   });
 
   test('answers 400 for an invalid author or permlink without reading the chain', async () => {
@@ -143,6 +172,7 @@ describe('GET /api/comment-metadata', () => {
       const answer = await askCommentMetadata(query);
       assert.equal(answer.status, 400, JSON.stringify(query));
       assert.deepEqual(answer.body, { error: { message } });
+      assert.equal(answer.headers['cache-control'], 'no-store', JSON.stringify(query));
     }
     assert.deepEqual(chain.asked, []);
   });
