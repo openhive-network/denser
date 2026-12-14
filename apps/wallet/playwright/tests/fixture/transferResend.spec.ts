@@ -109,6 +109,34 @@ const expectIdSelectable = async (page: Page, message: Locator) => {
   expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(transactionId);
 };
 
+/** Presses Tab until `target` has focus, at most `MAX_TABS` times */
+const MAX_TABS = 40;
+const tabTo = async (page: Page, target: Locator) => {
+  for (let presses = 0; presses < MAX_TABS; presses++) {
+    await page.keyboard.press('Tab');
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+  }
+  throw new Error(`Tab did not reach ${target} in ${MAX_TABS} presses`);
+};
+
+/** Sends a transfer the node answers with an error no message names; returns the dialog, still open, and the id */
+const failTransferWithUnknownRejection = async (page: Page) => {
+  await installBroadcastInterceptor(page);
+  const refused = await refuseBroadcasts(page, UNKNOWN_REJECTION);
+  const dialog = await openSignedIn(page);
+  await fillTransfer(dialog, MEMO);
+  await confirmTransfer(page, dialog);
+  await refused.waitForCount(1);
+  const transactionId = await page
+    .getByTestId('broadcast-failed-message')
+    .getByTestId('transaction-not-confirmed-id')
+    .textContent();
+  expect(transactionId).toMatch(/^[0-9a-f]{40}$/);
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByTestId('transfer-dialog-transaction-id')).toHaveText(transactionId ?? '');
+  return { dialog, transactionId };
+};
+
 /** A message on the page that says nothing was sent */
 const nothingSent = (page: Page) => page.getByText(/nothing was sent|Not sent/i);
 
@@ -191,5 +219,41 @@ test.describe('Wallet transfer whose broadcast failed', () => {
 
     const signatures = (index: number) => (refused.calls[index].params as { trx: { signatures: string[] } }).trx.signatures;
     expect(signatures(1)).not.toEqual(signatures(0));
+  });
+
+  test('WALLET-TX-RESEND-04 — with the dialog still open, the keyboard reaches a copy button in it that copies the id and says so', async ({
+    page,
+    context
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const { dialog, transactionId } = await failTransferWithUnknownRejection(page);
+
+    await tabTo(page, dialog.getByRole('button', { name: enSmartSigner.request_error.copy_transaction_id }));
+    await page.keyboard.press('Enter');
+
+    await expect(dialog.getByTestId('transfer-dialog-transaction-id-copy-status')).toHaveText(
+      enSmartSigner.request_error.transaction_id_copied
+    );
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(transactionId);
+  });
+
+  test('WALLET-TX-RESEND-05 — without navigator.clipboard, copying throws nothing and selects the id', async ({
+    page,
+    context
+  }) => {
+    // As in an insecure context (plain http)
+    await context.addInitScript(() => {
+      Reflect.deleteProperty(Navigator.prototype, 'clipboard');
+    });
+    const pageErrors: Error[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error));
+    const { dialog, transactionId } = await failTransferWithUnknownRejection(page);
+    expect(await page.evaluate(() => 'clipboard' in navigator)).toBe(false);
+
+    await dialog.getByRole('button', { name: enSmartSigner.request_error.copy_transaction_id }).click();
+
+    await expect(dialog.getByTestId('transfer-dialog-transaction-id-copy-status')).not.toBeEmpty();
+    expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(transactionId);
+    expect(pageErrors).toEqual([]);
   });
 });
