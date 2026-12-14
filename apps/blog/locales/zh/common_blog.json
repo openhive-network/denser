@@ -754,7 +754,9 @@
       "updated_title": "评论已更新",
       "updated_description": "你的评论已更新。",
       "deleted_title": "评论已删除",
-      "deleted_description": "你的评论已删除。"
+      "deleted_description": "你的评论已删除。",
+      "update_not_saved_title": "评论未保存",
+      "update_not_saved_description": "未签署任何内容：本站服务器无法加载这条评论。你的编辑仍保留在编辑器中。请重试。"
     },
     "moderation_toasts": {
       "pinned_title": "已置顶",
@@ -1017,7 +1019,9 @@
     "changes_saved": "更改已保存",
     "profile_toasts": {
       "updated_title": "个人资料已更新",
-      "updated_description": "你的个人资料已更新。"
+      "updated_description": "你的个人资料已更新。",
+      "not_saved_title": "个人资料未保存",
+      "not_saved_description": "未签署任何内容：本站服务器无法加载你当前的个人资料。你的更改仍保留在表单中。请重试。"
     }
   },
   "four_oh_four": {

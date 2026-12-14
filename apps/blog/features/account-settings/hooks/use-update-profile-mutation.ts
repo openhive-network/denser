@@ -6,8 +6,20 @@ import type { ProfileMetadataUpdate } from '@transaction/index';
 import { mergePostingJsonMetadata } from '@transaction/lib/profile-metadata';
 import { OBSERVE, useOperationMutation } from '@ui/components/hooks/use-operation-mutation';
 import { recordAvatarVersion } from '@ui/lib/avatar-version';
+import { RetryValues } from '@ui/lib/retry-values';
+import {
+  readServerPostingJsonMetadata,
+  ServerCopyUnavailableError,
+  signOverServerCopy
+} from '@/blog/lib/server-copy';
 
 type UpdateProfileParams = Omit<ProfileMetadataUpdate, 'version'> & { version?: number };
+
+// The posting_json_metadata a failed save merged into, so its retry signs the same operation
+const keptProfileCopies = new RetryValues<string>({
+  name: 'profile-metadata',
+  isValue: (value): value is string => typeof value === 'string'
+});
 
 const PROFILE_METADATA_VERSION = 2; // signals the upgrade to posting_json_metadata
 
@@ -27,7 +39,12 @@ export function useUpdateProfileMutation() {
   return useOperationMutation({
     name: 'useUpdateProfileMutation',
     run: (params: UpdateProfileParams) =>
-      transactionService.updateProfile(withVersion(params), OBSERVE),
+      signOverServerCopy(
+        `${user.username}/profile`,
+        keptProfileCopies,
+        () => readServerPostingJsonMetadata(user.username),
+        (current) => transactionService.updateProfile(withVersion(params), current, OBSERVE)
+      ),
     onSuccess: (_data, params, queryClient) => {
       const prevProfileData: FullAccount | undefined = queryClient.getQueryData(queryKey);
       if (!prevProfileData) return;
@@ -55,6 +72,13 @@ export function useUpdateProfileMutation() {
       title: t('settings_page.profile_toasts.updated_title'),
       description: t('settings_page.profile_toasts.updated_description')
     }),
+    errorToast: (error) =>
+      error instanceof ServerCopyUnavailableError
+        ? {
+            title: t('settings_page.profile_toasts.not_saved_title'),
+            description: t('settings_page.profile_toasts.not_saved_description')
+          }
+        : null,
     invalidate: () => [queryKey],
     invalidateDelays: [4000]
   });

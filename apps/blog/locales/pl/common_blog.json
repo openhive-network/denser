@@ -784,7 +784,9 @@
       "updated_title": "Komentarz zaktualizowany",
       "updated_description": "Twój komentarz został zaktualizowany.",
       "deleted_title": "Komentarz usunięty",
-      "deleted_description": "Twój komentarz został usunięty."
+      "deleted_description": "Twój komentarz został usunięty.",
+      "update_not_saved_title": "Nie zapisano komentarza",
+      "update_not_saved_description": "Nic nie zostało podpisane: serwer tej strony nie mógł wczytać tego komentarza. Twoja zmiana nadal jest w edytorze. Spróbuj ponownie."
     },
     "moderation_toasts": {
       "pinned_title": "Przypięto",
@@ -1047,7 +1049,9 @@
     "changes_saved": "Zmiany zostały zapisane",
     "profile_toasts": {
       "updated_title": "Zaktualizowano profil",
-      "updated_description": "Twój profil został zaktualizowany."
+      "updated_description": "Twój profil został zaktualizowany.",
+      "not_saved_title": "Nie zapisano profilu",
+      "not_saved_description": "Nic nie zostało podpisane: serwer tej strony nie mógł wczytać Twojego obecnego profilu. Twoje zmiany nadal są w formularzu. Spróbuj ponownie."
     }
   },
   "four_oh_four": {

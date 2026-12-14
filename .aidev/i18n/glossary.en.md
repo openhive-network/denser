@@ -24,6 +24,7 @@ translate the terms below. Status values and how to use this file:
 | power up / power down | unreviewed | Verb form "power up" in text, button "Power Up" / "Power Down". |
 | HIVE, HBD, HIVE POWER, HP | unreviewed | Token symbols. An amount already ending in "HIVE POWER" takes no extra "HIVE" (#1188). |
 | VESTS | unreviewed | Token symbol of vesting shares, which power down and delegation sign: "Amount in VESTS" (#1947). |
+| this site's server | unreviewed | The app's own server, which reads only the operator's API nodes, as against the API node the user picked: "this site's server could not load your current profile" (#1944, #1947, #1975). |
 | payout / after payout | unreviewed | The post's reward payment, seven days after posting. "+1 vote after payout (not counted)". |
 | rewards / claim rewards | unreviewed | "Claim rewards", button "Redeem". |
 | curation rewards / author rewards | unreviewed | |

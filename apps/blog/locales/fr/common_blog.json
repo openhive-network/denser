@@ -774,7 +774,9 @@
       "updated_title": "Commentaire mis à jour",
       "updated_description": "Votre commentaire a été mis à jour.",
       "deleted_title": "Commentaire supprimé",
-      "deleted_description": "Votre commentaire a été supprimé."
+      "deleted_description": "Votre commentaire a été supprimé.",
+      "update_not_saved_title": "Commentaire non enregistré",
+      "update_not_saved_description": "Rien n'a été signé : le serveur de ce site n'a pas pu charger ce commentaire. Votre modification est toujours dans l'éditeur. Réessayez."
     },
     "moderation_toasts": {
       "pinned_title": "Épinglé",
@@ -1037,7 +1039,9 @@
     "changes_saved": "Modifications enregistrées",
     "profile_toasts": {
       "updated_title": "Profil mis à jour",
-      "updated_description": "Votre profil a été mis à jour."
+      "updated_description": "Votre profil a été mis à jour.",
+      "not_saved_title": "Profil non enregistré",
+      "not_saved_description": "Rien n'a été signé : le serveur de ce site n'a pas pu charger votre profil actuel. Vos modifications sont toujours dans le formulaire. Réessayez."
     }
   },
   "four_oh_four": {

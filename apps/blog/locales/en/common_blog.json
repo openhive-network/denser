@@ -764,7 +764,9 @@
       "updated_title": "Comment updated successfully",
       "updated_description": "Your comment has been updated successfully.",
       "deleted_title": "Comment deleted successfully",
-      "deleted_description": "Your comment has been deleted successfully."
+      "deleted_description": "Your comment has been deleted successfully.",
+      "update_not_saved_title": "Comment not saved",
+      "update_not_saved_description": "Nothing was signed: this site's server could not load this comment. Your edit is still in the editor. Try again."
     },
     "moderation_toasts": {
       "pinned_title": "Pinned",
@@ -1027,7 +1029,9 @@
     "changes_saved": "Changes saved",
     "profile_toasts": {
       "updated_title": "Profile updated successfully",
-      "updated_description": "Your profile has been updated."
+      "updated_description": "Your profile has been updated.",
+      "not_saved_title": "Profile not saved",
+      "not_saved_description": "Nothing was signed: this site's server could not load your current profile. Your changes are still in the form. Try again."
     }
   },
   "four_oh_four": {

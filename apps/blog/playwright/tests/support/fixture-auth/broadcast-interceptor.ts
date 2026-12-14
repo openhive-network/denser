@@ -807,12 +807,11 @@ export function expectDeleteCommentOperation(
  *     account: <username>
  *     json_metadata: ""
  *     posting_json_metadata: JSON.stringify({
- *       ...<the account's current posting_json_metadata>,
+ *       ...<the account's posting_json_metadata, as the blog's server reads it>,
  *       profile: {
- *         ...<current profile keys the form does not manage>,
+ *         ...<current profile keys the form does not manage, witness ones included>,
  *         profile_image, cover_image, name, about, location, website,
- *         witness_owner, witness_description, blacklist_description,
- *         muted_list_description, social, version: 2
+ *         blacklist_description, muted_list_description, social, version: 2
  *       }
  *     })
  *     extensions: []

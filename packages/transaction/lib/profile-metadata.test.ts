@@ -21,6 +21,14 @@ describe('mergePostingJsonMetadata', () => {
     });
   });
 
+  it('keeps the witness fields, which the form does not show, as the current copy has them', () => {
+    const current = JSON.stringify({ profile: { witness_owner: 'alice', witness_description: 'Seed node' } });
+    const merged = JSON.parse(mergePostingJsonMetadata(current, { about: 'bio', version: 2 }));
+    expect(merged).to.deep.equal({
+      profile: { witness_owner: 'alice', witness_description: 'Seed node', about: 'bio', version: 2 }
+    });
+  });
+
   it('removes managed fields the update leaves empty, and a social left with no key', () => {
     const current = JSON.stringify({
       profile: { about: 'old bio', location: 'KTW', social: { x: 'alice', ig: 'alice' } }

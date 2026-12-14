@@ -774,7 +774,9 @@
       "updated_title": "Commento aggiornato",
       "updated_description": "Il tuo commento è stato aggiornato.",
       "deleted_title": "Commento eliminato",
-      "deleted_description": "Il tuo commento è stato eliminato."
+      "deleted_description": "Il tuo commento è stato eliminato.",
+      "update_not_saved_title": "Commento non salvato",
+      "update_not_saved_description": "Non è stato firmato nulla: il server di questo sito non è riuscito a caricare questo commento. La tua modifica è ancora nell'editor. Riprova."
     },
     "moderation_toasts": {
       "pinned_title": "In evidenza",
@@ -1037,7 +1039,9 @@
     "changes_saved": "Modifiche salvate",
     "profile_toasts": {
       "updated_title": "Profilo aggiornato",
-      "updated_description": "Il tuo profilo è stato aggiornato."
+      "updated_description": "Il tuo profilo è stato aggiornato.",
+      "not_saved_title": "Profilo non salvato",
+      "not_saved_description": "Non è stato firmato nulla: il server di questo sito non è riuscito a caricare il tuo profilo attuale. Le tue modifiche sono ancora nel modulo. Riprova."
     }
   },
   "four_oh_four": {

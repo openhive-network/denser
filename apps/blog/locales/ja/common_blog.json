@@ -754,7 +754,9 @@
       "updated_title": "コメントを更新しました",
       "updated_description": "コメントが更新されました。",
       "deleted_title": "コメントを削除しました",
-      "deleted_description": "コメントが削除されました。"
+      "deleted_description": "コメントが削除されました。",
+      "update_not_saved_title": "コメントは保存されていません",
+      "update_not_saved_description": "何も署名されていません。このサイトのサーバーがこのコメントを読み込めませんでした。編集内容はエディターに残っています。もう一度お試しください。"
     },
     "moderation_toasts": {
       "pinned_title": "固定しました",
@@ -1017,7 +1019,9 @@
     "changes_saved": "変更が保存されました",
     "profile_toasts": {
       "updated_title": "プロフィールを更新しました",
-      "updated_description": "プロフィールを更新しました。"
+      "updated_description": "プロフィールを更新しました。",
+      "not_saved_title": "プロフィールは保存されていません",
+      "not_saved_description": "何も署名されていません。このサイトのサーバーが現在のプロフィールを読み込めませんでした。変更内容はフォームに残っています。もう一度お試しください。"
     }
   },
   "four_oh_four": {

@@ -804,7 +804,9 @@
       "updated_title": "تم تحديث التعليق",
       "updated_description": "تم تحديث تعليقك.",
       "deleted_title": "تم حذف التعليق",
-      "deleted_description": "تم حذف تعليقك."
+      "deleted_description": "تم حذف تعليقك.",
+      "update_not_saved_title": "لم يُحفظ التعليق",
+      "update_not_saved_description": "لم يُوقَّع أي شيء: تعذّر على خادم هذا الموقع تحميل هذا التعليق. تعديلك لا يزال في المحرر. حاول مرة أخرى."
     },
     "moderation_toasts": {
       "pinned_title": "تم التثبيت",
@@ -1067,7 +1069,9 @@
     "changes_saved": "تم حفظ التغييرات",
     "profile_toasts": {
       "updated_title": "تم تحديث الملف الشخصي",
-      "updated_description": "تم تحديث ملفك الشخصي."
+      "updated_description": "تم تحديث ملفك الشخصي.",
+      "not_saved_title": "لم يُحفظ الملف الشخصي",
+      "not_saved_description": "لم يُوقَّع أي شيء: تعذّر على خادم هذا الموقع تحميل ملفك الشخصي الحالي. تغييراتك لا تزال في النموذج. حاول مرة أخرى."
     }
   },
   "four_oh_four": {

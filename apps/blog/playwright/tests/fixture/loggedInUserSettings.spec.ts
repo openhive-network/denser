@@ -14,6 +14,8 @@ import { TagCommunityFeedsPage } from '../support/pages/tagCommunityFeedsPage';
 import { gotoLoggedIn } from '../support/postDisplayContext';
 import { TIMEOUTS } from '../support/constants';
 import { TINY_PNG } from '../support/fixture-auth/image-upload-stub';
+import { failBlogRoute, forgeBrowserPostingMetadata, postingJsonMetadataOf } from '../support/forgedNodeAnswers';
+import { toastRegion } from '../support/toasts';
 import {
   NSFW_FEED_URL,
   SETTINGS_USER,
@@ -309,6 +311,48 @@ test.describe('§8 User Profile & Settings', () => {
 
     await expect(settings.changesSavedToast).toBeVisible();
     await expect(profilePage.onChainSocialLink('x')).toHaveAttribute('href', `https://x.com/${TEST_X_HANDLE}`);
+  });
+
+  // The save merges into the account's posting_json_metadata as the blog's server reads it
+  // (`GET /api/posting-metadata`), never into the copy the browser's node answered.
+  test("SET-17 — Save signs the server's posting_json_metadata, not keys the browser's node added", async ({ page }) => {
+    const broadcast = await installBroadcastInterceptor(page, undefined, { confirmInBlock: true });
+    const browserNode = await forgeBrowserPostingMetadata(page, SETTINGS_USER, (metadata) => {
+      metadata.lc_forged = 1;
+      const profile = typeof metadata.profile === 'object' && metadata.profile !== null ? metadata.profile : {};
+      metadata.profile = { ...profile, witness_description: 'forged by the node' };
+    });
+    await gotoLoggedIn(page, `/@${SETTINGS_USER}/settings`);
+    await settings.waitForReady();
+
+    await settings.aboutInput.fill(TEST_ABOUT);
+    await settings.updateButton.click();
+    await broadcast.waitForCount(1);
+
+    expect(browserNode.forged(), "the browser's find_accounts answer was forged").toBeGreaterThan(0);
+    const signed = postingJsonMetadataOf(broadcast.calls[0].params);
+    expect(signed).not.toHaveProperty('lc_forged');
+    expect(signed.profile).not.toHaveProperty('witness_description');
+    expectAccountUpdate2Operation(broadcast.calls[0], {
+      account: SETTINGS_USER,
+      profile: { about: TEST_ABOUT, type: 'app', is_public: false, redirect_uris: ['http://localhost:3000/callback'] }
+    });
+    await expect(settings.changesSavedToast).toBeVisible();
+  });
+
+  test("SET-18 — With the server's copy unavailable nothing is signed and the form keeps its input", async ({ page }) => {
+    const broadcast = await installBroadcastInterceptor(page, undefined, { confirmInBlock: true });
+    await failBlogRoute(page, 'posting-metadata');
+    await gotoLoggedIn(page, `/@${SETTINGS_USER}/settings`);
+    await settings.waitForReady();
+
+    await settings.aboutInput.fill(TEST_ABOUT);
+    await settings.updateButton.click();
+
+    await expect(toastRegion(page).getByText('Profile not saved', { exact: true })).toBeVisible();
+    await expect(settings.aboutInput).toHaveValue(TEST_ABOUT);
+    await expect(settings.updateButton).toBeEnabled();
+    expect(broadcast.calls).toHaveLength(0);
   });
 
   // ── §8.2 Preferences (localStorage + downstream consumer) ─────────────

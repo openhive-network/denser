@@ -182,6 +182,8 @@ const SCENARIOS = [
           parent_permlink: 'hive-hardfork-25-jump-starter-kit',
           depth: 1,
           body: 'guest4test fixture-test top-level comment',
+          // Keys outside the six a comment edit manages, which the edit keeps
+          jsonMetadata: { app: 'peakd/2024.12.1', format: 'markdown', tags: ['hive'], other_app: { pinned: true } },
           templateKey: 'sicarius/re-gtg-qux0er'
         }
       },
@@ -234,7 +236,7 @@ function injectComment(content, injection, file) {
   entry.depth = injection.depth;
   entry.body = injection.body;
   entry.title = '';
-  entry.json_metadata = {};
+  entry.json_metadata = injection.jsonMetadata ?? {};
   entry.replies = [];
   entry.children = 0;
   // Far-future payout so PostDeleteDialog's `now < payout_at` holds.
@@ -255,6 +257,24 @@ function injectComment(content, injection, file) {
   entry.url = `/${entry.category}/@${entry.author}/${entry.permlink}#@${entry.author}/${entry.permlink}`;
 
   result[key] = entry;
+}
+
+/** The file the blog's server reads an injected comment from: `GET /api/comment-metadata`'s `bridge.get_post`. */
+const SERVER_COMMENT_READ_FILE = '0015-bridge.get_post.json';
+
+/** The recording of the blog's server reading `entry` (`/api/comment-metadata`), the observer left empty. */
+function serverCommentRead(entry) {
+  const params = { author: entry.author, permlink: entry.permlink, observer: '' };
+  return {
+    httpMethod: 'POST',
+    requestPath: '/',
+    requestBody: { jsonrpc: '2.0', method: 'bridge.get_post', params, id: 1 },
+    method: 'bridge.get_post',
+    params,
+    response: { id: 1, jsonrpc: '2.0', result: entry },
+    responseStatus: 200,
+    responseContentType: 'application/json'
+  };
 }
 
 function readBaseFixture(baseDir, filename) {
@@ -395,6 +415,7 @@ function runScenario(scenario) {
   for (const variant of scenario.variants) {
     const targetDir = path.join(FIXTURES_ROOT, variant.name);
     const overlayFiles = [];
+    const addedFiles = [];
 
     fs.rmSync(targetDir, { recursive: true, force: true });
     fs.mkdirSync(targetDir, { recursive: true });
@@ -521,19 +542,26 @@ function runScenario(scenario) {
           `No bridge.get_discussion fixture in ${baseDir} — cannot inject`
         );
       }
+      let injected;
       for (const f of bridgeFiles) {
         const content = readBaseFixture(baseDir, f);
         injectComment(content, variant.injectComment, f);
         writeFixture(targetDir, f, content);
         overlayFiles.push(f);
+        injected = content.response.result[`${variant.injectComment.author}/${variant.injectComment.permlink}`];
       }
+      // A comment edit reads the comment again through the blog's server, a call the base never made
+      writeFixture(targetDir, SERVER_COMMENT_READ_FILE, serverCommentRead(injected));
+      overlayFiles.push(SERVER_COMMENT_READ_FILE);
+      addedFiles.push(SERVER_COMMENT_READ_FILE);
     }
 
     writeFixture(targetDir, '_index.json', {
       testName: variant.name,
       base: scenario.baseName,
       generatedAt: new Date().toISOString(),
-      overlayFiles
+      overlayFiles,
+      ...(addedFiles.length > 0 ? { addedFiles } : {})
     });
 
     const tag = variant.priorVote

@@ -36,7 +36,6 @@ import { getPostCategory } from './lib/post-category';
 import { subscribeToSignerOptions } from './lib/signer-options';
 import { requireSignedIn, requireStillSignedInAs } from './lib/signed-out';
 import { requireStillSignedInAs as requireStoredUser } from '@smart-signer/lib/signer/signed-in-check';
-import { getFindAccounts } from './lib/hive-api';
 import { mergePostingJsonMetadata, type ProfileMetadataUpdate } from './lib/profile-metadata';
 import { buildCommentJsonMetadata, type CommentBodyMetadata } from './lib/comment-metadata';
 import { resolveRequiredKeyType } from './lib/required-key-type';
@@ -948,12 +947,17 @@ export class TransactionService {
    * Broadcasts `account_update2` with the profile merged into the account's current
    * `posting_json_metadata`, so keys other frontends set survive the save.
    */
-  async updateProfile(profile: ProfileMetadataUpdate, transactionOptions: TransactionOptions = {}) {
+  /**
+   * Signs `profile` merged into `currentPostingJsonMetadata`, the signed-in account's
+   * `posting_json_metadata` as the caller read it from a source it trusts (the app's server).
+   */
+  async updateProfile(
+    profile: ProfileMetadataUpdate,
+    currentPostingJsonMetadata: string,
+    transactionOptions: TransactionOptions = {}
+  ) {
     const { username } = this.signerOptions;
-    const { accounts } = await getFindAccounts(username);
-    const account = accounts[0];
-    if (!account) throw new Error(`Account ${username} not found`);
-    const postingJsonMetadata = mergePostingJsonMetadata(account.posting_json_metadata, profile);
+    const postingJsonMetadata = mergePostingJsonMetadata(currentPostingJsonMetadata, profile);
     return await this.processHiveAppOperation((builder) => {
       builder.pushOperation({
         account_update2_operation: {

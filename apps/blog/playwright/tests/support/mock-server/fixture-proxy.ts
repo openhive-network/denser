@@ -572,6 +572,8 @@ function loadFixtures(fixtureDir: string, fixturesRoot: string = FIXTURES_ROOT):
   // drift — irrelevant when the missing key was never expected to exist
   // in the base.
   let additive = false;
+  // `addedFiles` names the variant's files that add a call the base never made, the rest patching it
+  let addedFiles = new Set<string>();
   if (fs.existsSync(indexPath)) {
     const index = JSON.parse(fs.readFileSync(indexPath, 'utf-8'));
     if (typeof index.base === 'string' && index.base.length > 0) {
@@ -579,6 +581,9 @@ function loadFixtures(fixtureDir: string, fixturesRoot: string = FIXTURES_ROOT):
     }
     if (index.additive === true) {
       additive = true;
+    }
+    if (Array.isArray(index.addedFiles)) {
+      addedFiles = new Set(index.addedFiles);
     }
   }
 
@@ -599,7 +604,7 @@ function loadFixtures(fixtureDir: string, fixturesRoot: string = FIXTURES_ROOT):
         // Variant's entries for this key fully replace the base's.
         fixtures.set(key, []);
       }
-      if (!baseKeys.has(key) && !additive) {
+      if (!baseKeys.has(key) && !additive && !addedFiles.has(file)) {
         console.warn(
           `[fixture-proxy:replay] STALE OVERLAY — ${file} (hash=${key}) ` +
             `in ${path.basename(fixtureDir)} has no matching entry in base "${path.basename(baseDir!)}". ` +

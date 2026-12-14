@@ -1,0 +1,76 @@
+{
+  "httpMethod": "POST",
+  "requestPath": "/",
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "method": "bridge.get_post",
+    "params": {
+      "author": "guest4test",
+      "permlink": "re-gtg-test-1",
+      "observer": ""
+    },
+    "id": 1
+  },
+  "method": "bridge.get_post",
+  "params": {
+    "author": "guest4test",
+    "permlink": "re-gtg-test-1",
+    "observer": ""
+  },
+  "response": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+      "active_votes": [],
+      "author": "guest4test",
+      "author_payout_value": "0.000 HBD",
+      "author_reputation": 53.09,
+      "author_role": "guest",
+      "author_title": "",
+      "beneficiaries": [],
+      "blacklists": [],
+      "body": "guest4test fixture-test top-level comment",
+      "category": "hive-160391",
+      "children": 0,
+      "community": "hive-160391",
+      "community_title": "Blockchain Wizardry",
+      "created": "2026-05-05T10:38:22",
+      "curator_payout_value": "0.000 HBD",
+      "depth": 1,
+      "is_paidout": false,
+      "json_metadata": {
+        "app": "peakd/2024.12.1",
+        "format": "markdown",
+        "tags": [
+          "hive"
+        ],
+        "other_app": {
+          "pinned": true
+        }
+      },
+      "max_accepted_payout": "1000000.000 HBD",
+      "net_rshares": 0,
+      "parent_author": "gtg",
+      "parent_permlink": "hive-hardfork-25-jump-starter-kit",
+      "payout": 0,
+      "payout_at": "2099-01-01T00:00:00",
+      "pending_payout_value": "0.000 HBD",
+      "percent_hbd": 10000,
+      "permlink": "re-gtg-test-1",
+      "post_id": 999000389,
+      "reblogs": 0,
+      "replies": [],
+      "stats": {
+        "gray": false,
+        "hide": false,
+        "total_votes": 0
+      },
+      "title": "",
+      "updated": "2026-05-05T10:38:22",
+      "url": "/hive-160391/@guest4test/re-gtg-test-1#@guest4test/re-gtg-test-1",
+      "last_update": "2026-05-05T10:38:22"
+    }
+  },
+  "responseStatus": 200,
+  "responseContentType": "application/json"
+}
