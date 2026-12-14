@@ -29,7 +29,8 @@ import { VestingConfirmationFields } from './vesting-confirmation-fields';
 import { useMinDelegation } from './hooks/use-min-delegation';
 import { handleError } from '@ui/lib/handle-error';
 import { closesDialogOnFailure } from '@/wallet/lib/closes-dialog-on-failure';
-import { mayStillApplyTransactionId } from '@/wallet/lib/may-still-apply-transaction-id';
+import { type MayStillApplyFailure, mayStillApplyFailure } from '@/wallet/lib/may-still-apply-failure';
+import { MayStillApplyStatus } from './may-still-apply-status';
 import { TransactionIdLine } from '@smart-signer/components/transaction-id-line';
 import env from '@beam-australia/react-env';
 import { useQueryClient } from '@tanstack/react-query';
@@ -216,8 +217,9 @@ export function TransferDialog({
   const [encryptDialogOpen, setEncryptDialogOpen] = useState(false);
   // `data.memo` stays the plaintext, which the secret guard above checks; the ciphertext is kept apart.
   const [encryptedMemo, setEncryptedMemo] = useState<EncryptedMemo | null>(null);
-  // The modal dialog keeps keyboard focus from the toast that names this transaction: it names it too.
-  const [pendingTransactionId, setPendingTransactionId] = useState<string | null>(null);
+  // The modal dialog keeps keyboard focus from the toast that names this transaction, and hides it from
+  // screen readers: the dialog tells what the toast does.
+  const [pendingFailure, setPendingFailure] = useState<MayStillApplyFailure | null>(null);
   const queryClient = useQueryClient();
 
   const invalidateData = useCallback(() => {
@@ -234,7 +236,7 @@ export function TransferDialog({
     ) => {
       // Built inside the try: `getAsset` loads the chain and checks the amount's precision, and either can fail.
       let params: T | undefined;
-      setPendingTransactionId(null);
+      setPendingFailure(null);
       try {
         params = await buildParams();
         await transaction(params);
@@ -262,7 +264,7 @@ export function TransferDialog({
           onOpenChange(false);
           return;
         }
-        setPendingTransactionId(mayStillApplyTransactionId(error));
+        setPendingFailure(mayStillApplyFailure(error));
       }
     },
     [invalidateData, onOpenChange, retryScope, t]
@@ -854,10 +856,11 @@ export function TransferDialog({
                 {t('transfers_page.error.vesting_conversion_unavailable')}
               </p>
             ) : null}
-            {pendingTransactionId ? (
+            <MayStillApplyStatus failure={pendingFailure} />
+            {pendingFailure ? (
               <div className="pb-4 text-sm">
                 <TransactionIdLine
-                  transactionId={pendingTransactionId}
+                  transactionId={pendingFailure.transactionId}
                   explorerDomain={env('EXPLORER_DOMAIN')}
                   testId="transfer-dialog-transaction-id"
                 />
