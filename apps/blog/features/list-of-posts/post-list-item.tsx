@@ -185,9 +185,9 @@ const PostListItem = memo(
           <CardHeader className="px-0 py-1">
             <div className="md:text-md flex items-center text-sm">
               {nsfw === 'show' && post.blacklists.length < 1 && !blacklistCheck ? (
-                <AuthorProfileLink author={displayAuthor} data-testid="post-card-avatar">
+                <AuthorProfileLink author={displayAuthor} className="shrink-0" data-testid="post-card-avatar">
                   <UserAvatarImg
-                    className="me-3 h-[24px] w-[24px] rounded-3xl object-cover"
+                    className="me-3 h-[24px] w-[24px] shrink-0 rounded-3xl object-cover"
                     src={getUserAvatarUrl(displayAuthor, 'small')}
                     alt=""
                     fetchPriority="low"
