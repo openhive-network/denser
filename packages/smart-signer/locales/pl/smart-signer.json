@@ -304,6 +304,8 @@
     "transaction_id": "ID transakcji:",
     "open_in_explorer": "Otwórz w eksploratorze bloków",
     "copy_transaction_id": "Kopiuj ID transakcji",
+    "transaction_id_copied": "Skopiowano ID transakcji",
+    "transaction_id_copy_failed": "Nie udało się skopiować ID transakcji. Jest teraz zaznaczone, więc możesz je skopiować samodzielnie.",
     "pending_until": "Blok może ją jeszcze uwzględnić do {{time}}. Ponowne wysłanie z tej strony wyśle tę samą transakcję, więc nie zostanie wykonana dwa razy.",
     "broadcast_failed": "Węzeł odpowiedział błędem, ale mógł otrzymać Twoją transakcję, więc może ona jeszcze zostać wykonana.",
     "earlier_may_still_apply": "Nie wysłano: identyczna transakcja wysłana wcześniej może jeszcze zostać wykonana do {{time}}. Sprawdź historię i spróbuj ponownie tylko wtedy, gdy do tego czasu nie zostanie wykonana.",

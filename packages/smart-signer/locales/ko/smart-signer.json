@@ -304,6 +304,8 @@
     "transaction_id": "트랜잭션 ID:",
     "open_in_explorer": "블록 탐색기에서 열기",
     "copy_transaction_id": "트랜잭션 ID 복사",
+    "transaction_id_copied": "트랜잭션 ID를 복사했습니다",
+    "transaction_id_copy_failed": "트랜잭션 ID를 복사하지 못했습니다. ID가 선택되어 있으니 직접 복사하세요.",
     "pending_until": "{{time}}까지는 블록에 포함될 수 있습니다. 이 페이지에서 다시 보내면 같은 트랜잭션이 재전송되므로 두 번 적용되지 않습니다.",
     "broadcast_failed": "노드가 오류로 응답했지만 트랜잭션을 받았을 수 있으므로 나중에 적용될 수 있습니다.",
     "earlier_may_still_apply": "전송되지 않음: 이전에 보낸 동일한 트랜잭션이 {{time}}까지 적용될 수 있습니다. 내역을 확인하고 그때까지 적용되지 않은 경우에만 다시 시도하세요.",

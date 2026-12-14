@@ -304,6 +304,8 @@
     "transaction_id": "ID della transazione:",
     "open_in_explorer": "Apri nell'esploratore di blocchi",
     "copy_transaction_id": "Copia l'ID della transazione",
+    "transaction_id_copied": "ID della transazione copiato",
+    "transaction_id_copy_failed": "Impossibile copiare l'ID della transazione. Ora è selezionato, quindi puoi copiarlo tu.",
     "pending_until": "Un blocco può ancora includerla fino alle {{time}}. Inviarla di nuovo da questa pagina reinvia la stessa transazione, quindi non può essere applicata due volte.",
     "broadcast_failed": "Il nodo ha risposto con un errore, ma potrebbe aver ricevuto la transazione, quindi potrebbe ancora essere applicata.",
     "earlier_may_still_apply": "Non inviata: una transazione identica inviata in precedenza potrebbe ancora essere applicata fino alle {{time}}. Controlla la cronologia e riprova solo se entro allora non è stata applicata.",

@@ -304,6 +304,8 @@
     "transaction_id": "ID de la transaction :",
     "open_in_explorer": "Ouvrir dans l'explorateur de blocs",
     "copy_transaction_id": "Copier l'ID de la transaction",
+    "transaction_id_copied": "ID de la transaction copié",
+    "transaction_id_copy_failed": "Impossible de copier l'ID de la transaction. Il est maintenant sélectionné : vous pouvez le copier vous-même.",
     "pending_until": "Un bloc peut encore l'inclure jusqu'à {{time}}. La renvoyer depuis cette page renvoie la même transaction : elle ne peut donc pas s'appliquer deux fois.",
     "broadcast_failed": "Le nœud a répondu par une erreur, mais il a peut-être reçu votre transaction : elle peut donc encore s'appliquer.",
     "earlier_may_still_apply": "Non envoyée : une transaction identique envoyée plus tôt peut encore s'appliquer jusqu'à {{time}}. Vérifiez votre historique et ne réessayez que si elle ne s'est pas appliquée d'ici là.",

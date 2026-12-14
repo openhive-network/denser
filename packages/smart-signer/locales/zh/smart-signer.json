@@ -304,6 +304,8 @@
     "transaction_id": "交易 ID：",
     "open_in_explorer": "在区块浏览器中打开",
     "copy_transaction_id": "复制交易 ID",
+    "transaction_id_copied": "已复制交易 ID",
+    "transaction_id_copy_failed": "无法复制交易 ID。它现已选中，你可以自行复制。",
     "pending_until": "在 {{time}} 之前，它仍可能被区块收录。从此页面再次发送会重新提交同一笔交易，因此它不会生效两次。",
     "broadcast_failed": "节点返回了错误，但可能已收到您的交易，因此它仍可能生效。",
     "earlier_may_still_apply": "未发送：您之前发送的相同交易在 {{time}} 之前仍可能生效。请查看历史记录，仅当到那时仍未生效时再重试。",
