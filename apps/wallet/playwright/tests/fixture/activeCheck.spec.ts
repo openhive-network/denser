@@ -123,7 +123,11 @@ async function openSignInOfWallet(page: Page): Promise<LoginForm> {
 }
 
 /** Fills in a transfer of 1 HIVE to STUB_FOLLOWED and confirms it */
-async function startTransfer(page: Page) {
+/**
+ * Transfers `amount` HIVE to STUB_FOLLOWED. A later transfer of a test takes another amount: the same
+ * operations while the first may still apply would send its transaction again, signing nothing.
+ */
+async function startTransfer(page: Page, amount = '1') {
   const dialog = await openBalanceMenuDialog(
     page,
     page.getByTestId('wallet-hive-value').getByRole('button'),
@@ -132,16 +136,16 @@ async function startTransfer(page: Page) {
   );
   await dialog.locator('input[cmdk-input]').fill('stub-f');
   await dialog.getByRole('option', { name: `${STUB_FOLLOWED} (Following)` }).click();
-  await dialog.getByPlaceholder('Amount').fill('1');
+  await dialog.getByPlaceholder('Amount').fill(amount);
   await dialog.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('dialog', { name: 'Confirm Transfer To Account' }).getByRole('button', { name: 'OK' }).click();
 }
 
-function expectTransferBroadcast(broadcasts: BroadcastInterceptor, index: number) {
+function expectTransferBroadcast(broadcasts: BroadcastInterceptor, index: number, amount = '1.000 HIVE') {
   expectTransferOperation(broadcasts.calls[index], {
     from: STUB_ACCOUNT,
     to: STUB_FOLLOWED,
-    amount: naiAsset('1.000 HIVE'),
+    amount: naiAsset(amount),
     memo: ''
   });
 }
@@ -183,10 +187,10 @@ test.describe('The check before active-key operations of a safe-storage wallet',
     await page.getByRole('dialog', { name: 'Transfer To Account', exact: true }).getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await startTransfer(page);
+    await startTransfer(page, '2');
     await confirmCheck(page);
     await broadcasts.waitForCount(2);
-    expectTransferBroadcast(broadcasts, 1);
+    expectTransferBroadcast(broadcasts, 1, '2.000 HIVE');
   });
 
   test('WALLET-ACTIVE-CHECK-03 — a locked wallet from before the setting signs two transfers after one password prompt', async ({
@@ -213,7 +217,7 @@ test.describe('The check before active-key operations of a safe-storage wallet',
     await page.getByRole('dialog', { name: 'Transfer To Account', exact: true }).getByRole('button', { name: 'Close' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    await startTransfer(page);
+    await startTransfer(page, '2');
     await expect(async () => {
       expect(
         await loginForm.enterYourPasswordForm.count(),
@@ -221,7 +225,7 @@ test.describe('The check before active-key operations of a safe-storage wallet',
       ).toBe(0);
       expect(broadcasts.calls).toHaveLength(2);
     }).toPass({ timeout: HYDRATION_TIMEOUT });
-    expectTransferBroadcast(broadcasts, 1);
+    expectTransferBroadcast(broadcasts, 1, '2.000 HIVE');
 
     await page.getByTestId('profile-avatar-button').click();
     await expect(

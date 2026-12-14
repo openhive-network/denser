@@ -68,7 +68,7 @@ export class SignerKeychain extends Signer {
       );
       await provider.signTransaction(authTx);
 
-      await verifyAuthorityOrThrow(authTx.toApiJson(), TTransactionPackType.LEGACY, this.keyType, 'Keychain');
+      await verifyAuthorityOrThrow(authTx, TTransactionPackType.LEGACY, 'Keychain');
       logger.debug('authTx.transaction.signatures: %o', authTx.transaction.signatures);
       return authTx.transaction.signatures[0];
     } catch (error) {

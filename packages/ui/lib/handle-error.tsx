@@ -10,6 +10,7 @@ import {
   findWaxRequestTimeout,
   TransactionNotConfirmedError
 } from '@hive/transaction/lib/transaction-inclusion';
+import { BroadcastFailedError } from '@hive/transaction/lib/broadcast-failure';
 import { findTransactionExpirationRejection } from '@hive/transaction/lib/transaction-expired';
 import { EarlierBroadcastPendingError } from '@hive/transaction/lib/unconfirmed-broadcasts';
 import { AssetPrecisionMessage } from '@smart-signer/components/asset-precision-message';
@@ -28,6 +29,8 @@ import { RequestTimeoutMessage } from '@smart-signer/components/request-timeout-
 import { TransactionNotConfirmedMessage } from '@smart-signer/components/transaction-not-confirmed-message';
 import { TransactionExpiredMessage } from '@smart-signer/components/transaction-expired-message';
 import { EarlierBroadcastPendingMessage } from '@smart-signer/components/earlier-broadcast-pending-message';
+import { BroadcastFailedMessage } from '@smart-signer/components/broadcast-failed-message';
+import { broadcastFailureReason } from '@ui/lib/broadcast-failure-reason';
 import { WrongSafeStoragePasswordMessage } from '@smart-signer/components/wrong-safe-storage-password-message';
 import { SafeStorageKeyNotAuthorizedMessage } from '@smart-signer/components/safe-storage-key-not-authorized-message';
 import { AuthFailureMessage } from '@smart-signer/components/auth-failure-message';
@@ -158,6 +161,26 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
     logger.error(error, 'Key write in %s was superseded by another app', ctx?.method);
     toast({
       description: <SupersededKeyWriteMessage {...supersededKeyWrite} />,
+      variant: 'destructive',
+      ...toastOptions
+    });
+    return;
+  }
+
+  // The node answered the broadcast with an error but may have taken it: its reason, and that it may still apply
+  if (error instanceof BroadcastFailedError) {
+    const { reason, isWellKnownError } = broadcastFailureReason(error.cause, ctx);
+    logger.warn('Broadcast of transaction %s in %s failed: %s', error.transactionId, ctx?.method, summarizeErrorForLog(error));
+    if (!!env('SENTRY_DSN') && !isWellKnownError) reportToSentry(error);
+    toast({
+      description: (
+        <BroadcastFailedMessage
+          reason={reason}
+          transactionId={error.transactionId}
+          expiration={error.expiration}
+          explorerDomain={env('EXPLORER_DOMAIN')}
+        />
+      ),
       variant: 'destructive',
       ...toastOptions
     });

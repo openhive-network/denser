@@ -177,6 +177,8 @@ export const stubTransfer = ({
 const JSON_RPC_RESULTS: JsonRpcResults = {
   ...WITNESS_RESULTS,
   'database_api.find_accounts': findAccounts,
+  // As a node answers about a transaction it does not know: asked by the wallet's server after a failed broadcast
+  'transaction_status_api.find_transaction': () => ({ status: 'unknown' }),
   'database_api.get_dynamic_global_properties': () => ({
     ...(WITNESS_RESULTS['database_api.get_dynamic_global_properties']({}) as object),
     time: '2026-10-01T12:00:00',

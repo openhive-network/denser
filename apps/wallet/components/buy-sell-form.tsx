@@ -16,6 +16,19 @@ import { getAsset } from '@transaction/lib/utils';
 import { exceedsAvailableBalance, isBelowMinimumOrder, orderFormReducer } from '../lib/market-order-form';
 import OrderFormField from './order-form-field';
 import { useLocale } from '@ui/components/locale-context';
+import { useRetryValue } from '@ui/components/hooks/use-retry-value';
+
+/** How long a new order stays on the book: 27 days. */
+const ORDER_LIFETIME_SECONDS = 60 * 60 * 24 * 27;
+
+/** A new order's id and expiration, drawn from the clock. */
+function drawOrderTerms(): { orderId: number; expiration: string } {
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  return {
+    orderId: nowSeconds,
+    expiration: new Date((nowSeconds + ORDER_LIFETIME_SECONDS) * 1000).toISOString().split('.')[0]
+  };
+}
 
 export default function BuyOrSellForm({
   price,
@@ -39,6 +52,8 @@ export default function BuyOrSellForm({
   const [submitting, setSubmitting] = useState(false);
   const { user } = useUserClient();
   const createBuyOrderMutation = useCreateMarketOrder();
+  // A retry after a failed order keeps its id and expiration: the same transaction is sent again
+  const orderTerms = useRetryValue<{ orderId: number; expiration: string }>();
   const { data: accountData } = useQuery({
     queryKey: ['accountData', user.username],
     queryFn: () => getAccount(user.username),
@@ -58,10 +73,7 @@ export default function BuyOrSellForm({
     if (submittingRef.current) return;
     submittingRef.current = true;
     setSubmitting(true);
-    const DEFAULT_EXPIRE = new Date(Math.floor(Date.now() / 1000 + 60 * 60 * 24 * 27) * 1000)
-      .toISOString()
-      .split('.')[0];
-    const orderId = Math.floor(Date.now() / 1000);
+    const { orderId, expiration } = orderTerms.take(transaction, drawOrderTerms);
 
     try {
       const hbd = await getAsset(state.total, 'HBD');
@@ -72,8 +84,9 @@ export default function BuyOrSellForm({
         minToReceive: transaction === 'buy' ? hive : hbd,
         orderId,
         fillOrKill: false,
-        expiration: DEFAULT_EXPIRE
+        expiration
       });
+      orderTerms.release();
     } catch (error) {
       handleError(error, {
         method: 'limit_order_create',
@@ -85,7 +98,7 @@ export default function BuyOrSellForm({
       setDialogOpen(false);
       queryClient.invalidateQueries({ queryKey: ['openOrders', user.username] });
     }
-  }, [createBuyOrderMutation, queryClient, state.amount, state.total, transaction, user.username]);
+  }, [createBuyOrderMutation, orderTerms, queryClient, state.amount, state.total, transaction, user.username]);
 
   const availableAsset = transaction === 'buy' ? accountData?.hbd_balance : accountData?.balance;
   const availableText = availableAsset ? formatAsset(availableAsset, { locale }) : '';
