@@ -325,14 +325,14 @@
     "cancel": "取消"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "待结算收益：${{value}}",
+    "pending_payout_amount": "待结算收益：<amount>{{value}}</amount>",
     "breakdown": "明细：{{items}}",
     "payout_in": "{{time}}结算",
-    "past_payouts": "累计收益：${{value}}",
-    "author": "作者收益：${{value}}",
-    "curators": "策展收益：${{value}}",
-    "max_accepted_payout": "最高可接受收益：${{value}}",
-    "show_breakdown": "收益 ${{value}}，显示明细"
+    "past_payouts": "累计收益：<amount>{{value}}</amount>",
+    "author": "作者收益：<amount>{{value}}</amount>",
+    "curators": "策展收益：<amount>{{value}}</amount>",
+    "max_accepted_payout": "最高可接受收益：<amount>{{value}}</amount>",
+    "show_breakdown": "收益 {{value}}，显示明细"
   },
   "login_form": {
     "title_action_login": "登录",

@@ -99,7 +99,11 @@ export class TagTransformingSanitizer {
                 a: ['href', 'rel', 'title', 'class', 'target', 'id'],
 
                 // start attribute allows ordered lists to continue numbering after interruption
-                ol: ['start'],
+                ol: ['start', 'dir'],
+
+                // dir is never the author's: always "auto" (below)
+                ul: ['dir'],
+                blockquote: ['dir'],
 
                 // language of a fenced code block, restricted to ^language-X$ (below)
                 code: ['class']
@@ -190,6 +194,18 @@ export class TagTransformingSanitizer {
                     const retTag: sanitize.Tag = {tagName, attribs: atts};
                     return retTag;
                 },
+                // A list's marker side and a quote's border follow its own text, not the reader's UI
+                // direction: CSS cannot take the direction of a box from its content, dir="auto" can.
+                ol: (tagName, attribs) => {
+                    const attys: sanitize.Attributes = {dir: 'auto'};
+                    if (attribs.start) {
+                        attys.start = attribs.start;
+                    }
+                    const retTag: sanitize.Tag = {tagName, attribs: attys};
+                    return retTag;
+                },
+                ul: contentDirectedTag,
+                blockquote: contentDirectedTag,
                 code: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {};
                     const klass = attribs.class || '';
@@ -299,6 +315,10 @@ export class TagTransformingSanitizer {
         ow(o.addExternalCssClassToMatchingLinksFn, 'TagsSanitizerOptions.addExternalCssClassToMatchingLinksFn', ow.function);
     }
 }
+function contentDirectedTag(tagName: string): sanitize.Tag {
+    return {tagName, attribs: {dir: 'auto'}};
+}
+
 export interface TagsSanitizerOptions {
     iframeWidth: number;
     iframeHeight: number;

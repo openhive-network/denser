@@ -35,11 +35,16 @@ const VotersDetailsData = ({ post }: { post: Entry }) => {
           <li key={index}>
             <BasePathLink href={`/@${vote.voter}`} className="hover:cursor-pointer hover:text-red-600">
               {vote.voter}
-              {vote.reward
-                ? Math.abs(parseFloat(vote.reward.toString())) < 0.0001
-                  ? `: ${formatDollars(0, locale, 0)}`
-                  : `: ${formatDollars(Number(vote.reward), locale)}`
-                : null}
+              {vote.reward ? (
+                <>
+                  :{' '}
+                  <bdi dir="ltr">
+                    {Math.abs(parseFloat(vote.reward.toString())) < 0.0001
+                      ? formatDollars(0, locale, 0)
+                      : formatDollars(Number(vote.reward), locale)}
+                  </bdi>
+                </>
+              ) : null}
               {vote.rshares < 0 ? '[-]' : ''}
             </BasePathLink>
           </li>

@@ -334,14 +334,14 @@
     "cancel": "Отмена"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "Ожидаемая выплата: ${{value}}",
+    "pending_payout_amount": "Ожидаемая выплата: <amount>{{value}}</amount>",
     "breakdown": "Детализация: {{items}}",
     "payout_in": "Выплата {{time}}",
-    "past_payouts": "Предыдущие выплаты ${{value}}",
-    "author": "Авторские ${{value}}",
-    "curators": "Кураторские ${{value}}",
-    "max_accepted_payout": "Максимальная принимаемая выплата: ${{value}}",
-    "show_breakdown": "Выплата ${{value}}, показать детали"
+    "past_payouts": "Предыдущие выплаты <amount>{{value}}</amount>",
+    "author": "Авторские <amount>{{value}}</amount>",
+    "curators": "Кураторские <amount>{{value}}</amount>",
+    "max_accepted_payout": "Максимальная принимаемая выплата: <amount>{{value}}</amount>",
+    "show_breakdown": "Выплата {{value}}, показать детали"
   },
   "login_form": {
     "title_action_login": "Войти",

@@ -325,14 +325,14 @@
     "cancel": "キャンセル"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "保留支払額 ${{value}}",
+    "pending_payout_amount": "保留支払額 <amount>{{value}}</amount>",
     "breakdown": "内訳: {{items}}",
     "payout_in": "支払い: {{time}}",
-    "past_payouts": "支払い済み ${{value}}",
-    "author": "投稿者 ${{value}}",
-    "curators": "キュレーター ${{value}}",
-    "max_accepted_payout": "最大受け取り報酬額: ${{value}}",
-    "show_breakdown": "支払い ${{value}}、内訳を表示"
+    "past_payouts": "支払い済み <amount>{{value}}</amount>",
+    "author": "投稿者 <amount>{{value}}</amount>",
+    "curators": "キュレーター <amount>{{value}}</amount>",
+    "max_accepted_payout": "最大受け取り報酬額: <amount>{{value}}</amount>",
+    "show_breakdown": "支払い {{value}}、内訳を表示"
   },
   "login_form": {
     "title_action_login": "ログイン",

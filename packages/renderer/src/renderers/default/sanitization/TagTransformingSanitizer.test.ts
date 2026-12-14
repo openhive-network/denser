@@ -93,6 +93,14 @@ describe('TagTransformingSanitizer', () => {
         });
     });
 
+    describe('lists and quotes', () => {
+        it('take their direction from their own text, whatever direction the author wrote', () => {
+            const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
+            const sanitized = sanitizer.sanitize('<ul dir="rtl"><li>a</li></ul><ol dir="ltr" start="3" reversed><li>b</li></ol><blockquote dir="rtl">c</blockquote>');
+            expect(sanitized).to.equal('<ul dir="auto"><li>a</li></ul><ol dir="auto" start="3"><li>b</li></ol><blockquote dir="auto">c</blockquote>');
+        });
+    });
+
     describe('img', () => {
         const authorHints = '<img src="https://proxy.test/a.jpg" srcset="https://x.example/t.jpg 2x" sizes="50vw" loading="eager" fetchpriority="high">';
 

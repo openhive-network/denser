@@ -331,14 +331,14 @@
     "cancel": "Annuler"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "Gains en attente : ${{value}}",
+    "pending_payout_amount": "Gains en attente : <amount>{{value}}</amount>",
     "breakdown": "Détail : {{items}}",
     "payout_in": "Paiement {{time}}",
-    "past_payouts": "Gains antérieurs : ${{value}}",
-    "author": "Auteur ${{value}}",
-    "curators": "Curateurs ${{value}}",
-    "max_accepted_payout": "Gains maximaux acceptés : ${{value}}",
-    "show_breakdown": "Gains ${{value}}, afficher le détail"
+    "past_payouts": "Gains antérieurs : <amount>{{value}}</amount>",
+    "author": "Auteur <amount>{{value}}</amount>",
+    "curators": "Curateurs <amount>{{value}}</amount>",
+    "max_accepted_payout": "Gains maximaux acceptés : <amount>{{value}}</amount>",
+    "show_breakdown": "Gains {{value}}, afficher le détail"
   },
   "login_form": {
     "title_action_login": "Se connecter",
