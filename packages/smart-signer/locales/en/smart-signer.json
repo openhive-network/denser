@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "The node refused it: your balance is too low for this amount.",
     "node_refused_rewards_already_claimed": "The node refused it: your rewards were already claimed or are smaller than shown.",
     "node_refused_expiration": "The node refused your transaction's expiration time. Check that your device's clock is correct.",
+    "node_refused_unknown": "The node refused the transaction.",
     "generic_title": "Error",
     "vote_identical": "Your vote on this post is already the same as this one.",
     "not_enough_downvote_mana": "Your downvote power is too low to downvote.",

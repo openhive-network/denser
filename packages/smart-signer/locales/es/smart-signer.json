@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "El nodo la rechazó: tu saldo es insuficiente para esta cantidad.",
     "node_refused_rewards_already_claimed": "El nodo la rechazó: tus recompensas ya se reclamaron o son menores de lo mostrado.",
     "node_refused_expiration": "El nodo rechazó la hora de caducidad de tu transacción. Comprueba que el reloj de tu dispositivo sea correcto.",
+    "node_refused_unknown": "El nodo rechazó la transacción.",
     "generic_title": "Error",
     "vote_identical": "Tu voto en esta publicación ya es igual a este.",
     "not_enough_downvote_mana": "Tu poder de voto negativo es demasiado bajo para votar negativamente.",

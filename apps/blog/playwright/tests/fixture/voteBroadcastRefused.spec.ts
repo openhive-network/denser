@@ -5,6 +5,7 @@ import { HomePage } from '../support/pages/homePage';
 import { VOTER, gotoTrendingLoggedIn } from '../support/postVotingContext';
 import { toastRegion } from '../support/toasts';
 import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
+import plSmartSigner from '@smart-signer/locales/pl/smart-signer.json';
 
 /**
  * A vote the node answers with an error: a well-known refusal (lack of RC) toasts on the normal timing,
@@ -26,6 +27,20 @@ const UNKNOWN_ERROR = {
   message: 'Assert Exception:false: an assertion no known reason matches',
   data: { code: 10, name: 'assert_exception', message: 'Assert Exception' }
 };
+
+/** A node answer wax could not parse: its message is wax's own English stack text */
+const WASM_RUNTIME_ERROR = {
+  code: -32003,
+  message: 'Non-typed Error during Wasm call: std::runtime_error: Unexpected token in the node answer',
+  data: { code: 0, name: 'std_exception', message: 'std::runtime_error' }
+};
+/** What of the node's answer must not show until the user expands it */
+const RAW_ERROR_TEXT = /WaxError|Wasm|runtime_error/;
+
+const UNKNOWN_REASONS = [
+  { locale: 'en', reason: enSmartSigner.broadcast_error.node_refused_unknown },
+  { locale: 'pl', reason: plSmartSigner.broadcast_error.node_refused_unknown }
+];
 
 /** Longer than the 5 s after which Radix closes a toast with no `duration` of its own */
 const PAST_DEFAULT_TOAST_DURATION_MS = 6_000;
@@ -83,3 +98,22 @@ test.describe('Vote whose broadcast the node refuses', () => {
     await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(transactionId);
   });
 });
+
+for (const { locale, reason } of UNKNOWN_REASONS) {
+  test(`VOTE-REFUSED-03-${locale} — an error of unknown reason reads as a generic refusal, the node's answer only on expanding`, async ({
+    page,
+    baseURL
+  }) => {
+    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: baseURL ?? '' }]);
+    const message = await voteRefusedWith(page, WASM_RUNTIME_ERROR);
+    const failureReason = message.getByTestId('broadcast-failed-reason');
+
+    await expect(failureReason.getByTestId('error-toast-title')).toHaveText(reason);
+    // innerText leaves out what is not rendered, as the user sees it
+    expect(await message.innerText()).not.toMatch(RAW_ERROR_TEXT);
+
+    await failureReason.getByTestId('error-toast-content-trigger').click();
+    await expect(failureReason.getByTestId('error-toast-content-message')).toBeVisible();
+    await expect(failureReason.getByTestId('error-toast-content-message')).toContainText('Non-typed Error during Wasm call');
+  });
+}

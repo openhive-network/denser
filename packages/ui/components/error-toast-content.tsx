@@ -30,7 +30,13 @@ const ErrorToastContent: React.FC<ErrorToastContentProps> = ({
         <h1 className="mr-6 font-semibold">{errorTitle}</h1>
         {displayControls && (
           <div className="top-0 flex flex-row gap-x-2">
-            <Button onClick={() => setShowMoreOpen(!showMoreOpen)} variant="link" className="p-0" data-testid="error-toast-content-trigger">
+            <Button
+              onClick={() => setShowMoreOpen(!showMoreOpen)}
+              variant="link"
+              className="p-0"
+              aria-expanded={showMoreOpen}
+              data-testid="error-toast-content-trigger"
+            >
               <ChevronDown
                 className={cn({
                   'rotate-180': showMoreOpen
@@ -46,8 +52,8 @@ const ErrorToastContent: React.FC<ErrorToastContentProps> = ({
       </div>
       {displayControls && (
         <pre
-          className={cn('h-0 w-0 overflow-hidden text-wrap wrap-break-word', {
-            'h-full max-h-[60vh] w-full overflow-y-auto px-4 md:max-h-[80vh]': showMoreOpen
+          className={cn('max-h-[60vh] w-full overflow-y-auto px-4 text-wrap wrap-break-word md:max-h-[80vh]', {
+            hidden: !showMoreOpen
           })}
           data-testid="error-toast-content-message"
         >

@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "Węzeł ją odrzucił: Twoje saldo jest za niskie na tę kwotę.",
     "node_refused_rewards_already_claimed": "Węzeł ją odrzucił: Twoje nagrody zostały już odebrane lub są mniejsze niż pokazane.",
     "node_refused_expiration": "Węzeł odrzucił czas wygaśnięcia transakcji. Sprawdź, czy zegar urządzenia jest ustawiony poprawnie.",
+    "node_refused_unknown": "Węzeł odrzucił transakcję.",
     "generic_title": "Błąd",
     "vote_identical": "Twój głos na ten post jest już taki sam jak ten.",
     "not_enough_downvote_mana": "Twoja siła głosu przeciw jest za niska, aby zagłosować przeciw.",
