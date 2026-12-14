@@ -35,3 +35,25 @@ test('a short label left in English is reported in a locale without a review, as
     'communities.mod'
   ]);
 });
+
+test('an Arabic one or two form may leave out {{count}}; a Russian one form, which also covers 21, may not', () => {
+  const votes = getLeaves({ votes_count_one: '{{count}} vote', votes_count_other: '{{count}} votes' });
+  const ar = getLeaves({
+    votes_count_zero: '{{count}} صوت',
+    votes_count_one: 'صوت واحد',
+    votes_count_two: 'صوتان',
+    votes_count_few: '{{count}} أصوات',
+    votes_count_many: 'صوتًا',
+    votes_count_other: '{{count}} صوت'
+  });
+  assert.deepEqual(compareLocale(votes, ar, 'ar').placeholders, [
+    'votes_count_many: expected [{{count}}], got []'
+  ]);
+  const ru = getLeaves({
+    votes_count_one: 'голос',
+    votes_count_few: '{{count}} голоса',
+    votes_count_many: '{{count}} голосов',
+    votes_count_other: '{{count}} голоса'
+  });
+  assert.deepEqual(compareLocale(votes, ru, 'ru').placeholders, ['votes_count_one: expected [{{count}}], got []']);
+});

@@ -12,7 +12,10 @@
  *
  * i18next plural keys (`base_one`, `base_other`, ...) are matched by plural
  * category: a locale carries the categories its own plural rules define (ja/zh
- * only `_other`, ru/pl `_one`/`_few`/`_many`/`_other`), not English's.
+ * only `_other`, ru/pl `_one`/`_few`/`_many`/`_other`), not English's. A form
+ * whose category covers a single number in the locale (ar `_one` is only 1,
+ * `_two` only 2) may leave out `{{count}}`: the word carries the number
+ * (ar "صوتان", two votes). ru `_one` also covers 21, 31, ... and keeps it.
  *
  * A locale may also carry the i18next gender context forms (`key_male`,
  * `key_female`) of any key where its grammar needs them (ar "ما هي" for a
@@ -30,6 +33,8 @@ const PLURAL_CATEGORIES = ['zero', 'one', 'two', 'few', 'many', 'other'];
 const PLURAL_KEY = new RegExp(`^(.+)_(${PLURAL_CATEGORIES.join('|')})$`);
 const GENDER_CONTEXTS = ['male', 'female'];
 const MAX_LISTED = 10;
+const COUNT_PLACEHOLDER = '{{count}}';
+const PLURAL_SAMPLE_LIMIT = 1000;
 
 /**
  * Flatten a nested translation object into dot-notation leaf keys.
@@ -106,6 +111,22 @@ function getExpectedKeys(reference, locale) {
 }
 
 /**
+ * Whether a plural category of the locale covers exactly one whole number, so
+ * the form's word alone names the count.
+ * @param {string} locale
+ * @param {string} category
+ * @returns {boolean}
+ */
+function isSingleNumberCategory(locale, category) {
+  const rules = new Intl.PluralRules(locale);
+  let matches = 0;
+  for (let n = 0; n <= PLURAL_SAMPLE_LIMIT && matches < 2; n++) {
+    if (rules.select(n) === category) matches++;
+  }
+  return matches === 1;
+}
+
+/**
  * The interpolation placeholders and <Trans> tags of a string, sorted.
  * @param {string} value
  * @returns {string[]}
@@ -143,6 +164,7 @@ function isUntranslated(key, value, englishValue, locale, policy) {
  */
 function compareLocale(reference, target, locale, policy) {
   const { required, allowed } = getExpectedKeys(reference, locale);
+  const pluralBases = getPluralBases(reference);
   const missing = [...required.keys()].filter((key) => !target.has(key));
   const extra = [...target.keys()].filter((key) => !allowed.has(key));
   const placeholders = [];
@@ -153,7 +175,15 @@ function compareLocale(reference, target, locale, policy) {
     const englishValue = reference.get(allowed.get(key));
     const expected = getPlaceholders(englishValue).join(' ');
     const actual = getPlaceholders(value).join(' ');
-    if (expected !== actual) placeholders.push(`${key}: expected [${expected}], got [${actual}]`);
+    const plural = PLURAL_KEY.exec(key);
+    const countImplied =
+      plural !== null &&
+      pluralBases.has(plural[1]) &&
+      isSingleNumberCategory(locale, plural[2]) &&
+      getPlaceholders(englishValue)
+        .filter((placeholder) => placeholder !== COUNT_PLACEHOLDER)
+        .join(' ') === actual;
+    if (expected !== actual && !countImplied) placeholders.push(`${key}: expected [${expected}], got [${actual}]`);
     if (isUntranslated(key, value, englishValue, locale, policy)) untranslated.push(key);
   }
   return { missing, extra, placeholders, untranslated };
