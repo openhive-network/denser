@@ -9,6 +9,9 @@ const ToastProvider = ToastPrimitives.Provider;
 
 const MODAL_OPEN_PLACEMENT =
   'sm:[body:has([aria-modal=true][data-state=open])_&]:top-0 sm:[body:has([aria-modal=true][data-state=open])_&]:bottom-auto';
+// Entering from below, a toast would sweep over the dialog's footer on its way up to the top.
+const MODAL_OPEN_ENTRANCE =
+  'sm:[body:has([aria-modal=true][data-state=open])_&]:data-[state=open]:slide-in-from-top-full';
 
 const ToastViewport = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Viewport>,
@@ -48,7 +51,13 @@ const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & VariantProps<typeof toastVariants>
 >(({ className, variant, ...props }, ref) => {
-  return <ToastPrimitives.Root ref={ref} className={cn(toastVariants({ variant }), className)} {...props} />;
+  return (
+    <ToastPrimitives.Root
+      ref={ref}
+      className={cn(toastVariants({ variant }), MODAL_OPEN_ENTRANCE, className)}
+      {...props}
+    />
+  );
 });
 Toast.displayName = ToastPrimitives.Root.displayName;
 
