@@ -316,7 +316,7 @@ const PostListItem = memo(
                   </DetailsCardHover>
 
                   <Separator orientation="vertical" />
-                  {post.stats ? <PostCardUpvotesTooltip votes={castVoteCount(post)} /> : null}
+                  {post.stats ? <PostCardUpvotesTooltip post={post} votes={castVoteCount(post)} /> : null}
                   <Separator orientation="vertical" />
                   <PostCardCommentTooltip
                     comments={post.children}
