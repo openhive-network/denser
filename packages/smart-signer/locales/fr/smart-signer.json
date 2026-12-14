@@ -302,6 +302,7 @@
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
     "not_confirmed": "Transaction envoyée, mais aucun bloc ne l'a encore confirmée. Elle peut encore s'appliquer : vérifiez votre historique avant de réessayer.",
     "transaction_id": "ID de la transaction :",
+    "open_in_explorer": "Ouvrir dans l'explorateur de blocs",
     "pending_until": "Un bloc peut encore l'inclure jusqu'à {{time}}. La renvoyer depuis cette page renvoie la même transaction : elle ne peut donc pas s'appliquer deux fois.",
     "broadcast_failed": "Le nœud a répondu par une erreur, mais il a peut-être reçu votre transaction : elle peut donc encore s'appliquer.",
     "earlier_may_still_apply": "Non envoyée : une transaction identique envoyée plus tôt peut encore s'appliquer jusqu'à {{time}}. Vérifiez votre historique et ne réessayez que si elle ne s'est pas appliquée d'ici là.",

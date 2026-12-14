@@ -2,7 +2,7 @@ import { useCallback } from 'react';
 import env from '@beam-australia/react-env';
 import type { TransactionBroadcastResult } from '@transaction/index';
 import { TransactionNotConfirmedMessage } from '@smart-signer/components/transaction-not-confirmed-message';
-import { toast } from '@ui/components/hooks/use-toast';
+import { toast, UNTIL_DISMISSED } from '@ui/components/hooks/use-toast';
 import { getLogger } from '@ui/lib/logging';
 import { useTranslation } from '@/blog/i18n/client';
 
@@ -38,7 +38,8 @@ export function useBackgroundConfirmation(operation: ConfirmedOperation) {
                   operation === 'comment' ? t('global.comment_not_confirmed') : t('global.vote_not_confirmed')
                 }
               />
-            )
+            ),
+            duration: UNTIL_DISMISSED
           });
         },
         // No block could be scanned, which says nothing about the transaction: no warning

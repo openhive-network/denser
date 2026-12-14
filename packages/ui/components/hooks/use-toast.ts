@@ -9,6 +9,8 @@ const TOAST_REMOVE_DELAY = 1000000;
 const DUPLICATE_WINDOW_MS = 10_000;
 /** How deep `isSameContent` compares props before calling content different. */
 const MAX_CONTENT_DEPTH = 6;
+/** A toast `duration` with which it stays until the user closes it: Radix starts no close timer for it. */
+export const UNTIL_DISMISSED = Infinity;
 
 export type ToasterToast = ToastProps & {
   id: string;

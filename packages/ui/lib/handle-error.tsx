@@ -45,7 +45,7 @@ import { findChunkLoadError } from '@ui/lib/chunk-load-error';
 import { bufferHandledError } from '@ui/lib/sentry-early-errors';
 import { BrowserOfflineError } from '@hive/transaction/lib/connectivity';
 import ErrorToastContent from '@ui/components/error-toast-content';
-import { toast, Toast } from '@ui/components/hooks/use-toast';
+import { toast, Toast, UNTIL_DISMISSED } from '@ui/components/hooks/use-toast';
 import env from "@beam-australia/react-env";
 import { getLogger } from '@ui/lib/logging';
 import { isUserCancelled } from '@ui/lib/user-cancelled';
@@ -182,6 +182,7 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
         />
       ),
       variant: 'destructive',
+      duration: UNTIL_DISMISSED,
       ...toastOptions
     });
     return;
@@ -273,6 +274,7 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
         />
       ),
       variant: 'default',
+      duration: UNTIL_DISMISSED,
       ...toastOptions
     });
     return;
@@ -291,6 +293,7 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
         />
       ),
       variant: 'default',
+      duration: UNTIL_DISMISSED,
       ...toastOptions
     });
     return;
