@@ -89,11 +89,12 @@ describe('GET /api/posting-metadata', () => {
     assert.deepEqual(chain.asked, ['alice']);
   });
 
-  test('answers 404 for an account the chain does not have', async () => {
+  test('answers 404, uncached, for an account the chain does not have', async () => {
     chain.accounts = { alice: ALICE_METADATA };
     const answer = await askPostingMetadata({ account: 'nobody-here' });
     assert.equal(answer.status, 404);
     assert.deepEqual(answer.body, { error: { message: 'Hive account nobody-here not found' } });
+    assert.equal(answer.headers['cache-control'], 'no-store');
   });
 
   test('answers 400 for an invalid account name without reading the chain', async () => {
@@ -102,6 +103,7 @@ describe('GET /api/posting-metadata', () => {
       const answer = await askPostingMetadata(query);
       assert.equal(answer.status, 400, JSON.stringify(query));
       assert.deepEqual(answer.body, { error: { message: 'Invalid account name' } });
+      assert.equal(answer.headers['cache-control'], 'no-store', JSON.stringify(query));
     }
     assert.deepEqual(chain.asked, []);
   });

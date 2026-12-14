@@ -14,7 +14,12 @@ export interface CommentMetadataResponse {
 const MAX_PERMLINK_LENGTH = 255;
 /** hivemind's "invalid parameters" code, which it answers a post that does not exist with. */
 const INVALID_PARAMETERS_CODE = -32602;
-const MISSING_POST_DATA = /^Post \S+ does not exist$/;
+/**
+ * hivemind's text for a post that does not exist: `data` itself on some nodes, on others (an assert)
+ * `message` with an "Assert Exception:" prefix and `data.extension.assertion_expression`. The permlink
+ * may hold spaces when it is malformed.
+ */
+const MISSING_POST_TEXT = /^(?:Assert Exception:)?Post .+ does not exist$/;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
@@ -22,8 +27,10 @@ const isRecord = (value: unknown): value is Record<string, unknown> => typeof va
 function isMissingPostAnswer(error: unknown): boolean {
   if (isPostDeletedError(error)) return true;
   if (!(error instanceof JsonRpcApiError) || !isRecord(error.response) || !isRecord(error.response.error)) return false;
-  const { code, data } = error.response.error;
-  return code === INVALID_PARAMETERS_CODE && typeof data === 'string' && MISSING_POST_DATA.test(data);
+  const { code, message, data } = error.response.error;
+  if (code !== INVALID_PARAMETERS_CODE) return false;
+  const assertion = isRecord(data) && isRecord(data.extension) ? data.extension.assertion_expression : undefined;
+  return [data, message, assertion].some((text) => typeof text === 'string' && MISSING_POST_TEXT.test(text));
 }
 
 async function readComment(author: string, permlink: string) {
@@ -39,9 +46,10 @@ async function readComment(author: string, permlink: string) {
  * `GET /api/comment-metadata?author=<name>&permlink=<permlink>`: the `json_metadata` of a post or
  * comment, read on the server, so through the operator's API nodes only (DR-009) whatever node the
  * browser uses. Answers 400 for an invalid author or permlink, before any read, and 404 for a comment
- * the chain does not have. Never cached.
+ * the chain does not have. Never cached, errors included.
  */
 export const getCommentMetadata: NextApiHandler<CommentMetadataResponse> = async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const { author, permlink } = req.query;
   if (typeof author !== 'string' || checkAccountNameFormat(author)) {
     throw new createHttpError.BadRequest('Invalid author');
@@ -51,6 +59,5 @@ export const getCommentMetadata: NextApiHandler<CommentMetadataResponse> = async
   }
   const comment = await readComment(author, permlink);
   if (!comment) throw new createHttpError.NotFound(`Comment ${author}/${permlink} not found`);
-  res.setHeader('Cache-Control', 'no-store');
   res.json({ jsonMetadata: comment.json_metadata });
 };
