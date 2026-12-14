@@ -6,7 +6,7 @@ import { Preferences, Entry } from '@hive/common-hiveio-packages/wax';
 import type { CommentBodyMetadata } from '@transaction/lib/comment-metadata';
 import { getLogger } from '@ui/lib/logging';
 import { CONFIRM_IN_BACKGROUND, useOperationMutation } from '@ui/components/hooks/use-operation-mutation';
-import { useRetryValue } from '@ui/components/hooks/use-retry-value';
+import { RetryValues } from '@ui/lib/retry-values';
 import { newReplyPermlink } from '@transaction/lib/reply-permlink';
 import { scheduleValidatedRefetch } from '@/blog/lib/react-query';
 import { useBackgroundConfirmation } from '@/blog/components/hooks/use-background-confirmation';
@@ -23,6 +23,10 @@ import {
 } from '../lib/discussion-cache';
 
 const logger = getLogger('app');
+
+// A retry after a failed reply keeps its permlink, also across a remount of the reply form: the same
+// transaction is sent again, or the reply edited. Released once the attempt settles, so the next reply is new.
+const keptReplyPermlinks = new RetryValues<string>();
 
 type CommentParams = DiscussionParams & {
   parentAuthor: string;
@@ -53,8 +57,6 @@ export function useCommentMutation() {
   const { username } = useUserClient().user;
   const cleanupRef = useRef<(() => void) | null>(null);
   const confirmInBackground = useBackgroundConfirmation('comment');
-  // A retry after a failed reply keeps its permlink: the same transaction is sent again, or the reply edited
-  const replyPermlink = useRetryValue<string>();
   const shadowKey = ({ parentAuthor, parentPermlink }: CommentParams) =>
     `shadow-reply-${username}-${parentAuthor}-${parentPermlink}`;
 
@@ -72,18 +74,26 @@ export function useCommentMutation() {
       setStorageItem(shadowKey(params), { body, parentAuthor, parentPermlink }, StorageTTL.SHADOW_DRAFT);
       return snapshot;
     },
-    run: async ({ parentAuthor, parentPermlink, body, preferences }: CommentParams) =>
-      transactionService.comment(
-        parentAuthor,
-        parentPermlink,
-        replyPermlink.take(`${username}/${parentAuthor}/${parentPermlink}`, () => newReplyPermlink(parentAuthor)),
-        body,
-        await extractBodyMetadata(body),
-        preferences,
-        CONFIRM_IN_BACKGROUND
-      ),
+    run: async ({ parentAuthor, parentPermlink, body, preferences }: CommentParams) => {
+      const retryScope = `${username}/${parentAuthor}/${parentPermlink}`;
+      try {
+        const result = await transactionService.comment(
+          parentAuthor,
+          parentPermlink,
+          keptReplyPermlinks.take(retryScope, () => newReplyPermlink(parentAuthor)),
+          body,
+          await extractBodyMetadata(body),
+          preferences,
+          CONFIRM_IN_BACKGROUND
+        );
+        keptReplyPermlinks.release(retryScope);
+        return result;
+      } catch (error) {
+        keptReplyPermlinks.failed(retryScope, error);
+        throw error;
+      }
+    },
     onSuccess: (data, params, queryClient) => {
-      replyPermlink.release();
       const { parentAuthor, parentPermlink, body } = params;
       confirmInBackground(data, () =>
         queryClient.setQueryData<Discussion>(discussionKey(params), (discussion: Discussion | undefined) =>
