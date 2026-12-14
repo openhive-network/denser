@@ -2,15 +2,24 @@ import type { Page } from '@playwright/test';
 
 const FIXTURE_PROXY_PORT = 8200;
 
-/** Answers `verify_authority` as valid and every broadcast with `error`; returns the broadcast count. */
-export async function rejectBroadcasts(page: Page, error: unknown): Promise<{ count: number }> {
-  const broadcasts = { count: 0 };
+/** The broadcasts a page sent: how many, and the JSON-RPC params of each */
+export interface RejectedBroadcasts {
+  count: number;
+  params: unknown[];
+}
+
+/**
+ * Answers `verify_authority` as valid and every broadcast with `error`; returns the broadcasts. The
+ * signers no longer ask `verify_authority`, which only hb-auth's safe storage still may.
+ */
+export async function rejectBroadcasts(page: Page, error: unknown): Promise<RejectedBroadcasts> {
+  const broadcasts: RejectedBroadcasts = { count: 0, params: [] };
   await page.route(
     (url) => url.hostname === 'localhost' && url.port === String(FIXTURE_PROXY_PORT),
     async (route) => {
       const request = route.request();
       if (request.method() !== 'POST') return route.continue();
-      let body: { method?: unknown; id?: unknown } | null;
+      let body: { method?: unknown; params?: unknown; id?: unknown } | null;
       try {
         body = request.postDataJSON();
       } catch {
@@ -23,6 +32,7 @@ export async function rejectBroadcasts(page: Page, error: unknown): Promise<{ co
       }
       if (/broadcast_transaction(_synchronous)?$/.test(method)) {
         broadcasts.count++;
+        broadcasts.params.push(body?.params);
         return route.fulfill({ json: { jsonrpc: '2.0', id, error } });
       }
       return route.continue();

@@ -15,6 +15,11 @@ interface IWaxTransaction {
 interface IWaxModule {
   createWaxFoundation(): Promise<{
     createTransactionWithTaPoS(taposBlockId: string, expirationTime?: string): IWaxTransaction;
+    createTransactionWithChainReferenceData(
+      taposBlockId: string,
+      headBlockTime: Date,
+      expirationTime: string
+    ): IWaxTransaction;
   }>;
 }
 
@@ -29,6 +34,7 @@ const MAX_TIME_UNTIL_EXPIRATION_MS = 60 * MINUTE_MS;
 
 describe('TRANSACTION_EXPIRATION', function () {
   let build: (expiration?: string) => IWaxTransaction;
+  let buildAtHeadBlockTime: (headBlockTime: Date) => IWaxTransaction;
 
   before(async function () {
     this.timeout(30_000);
@@ -38,6 +44,17 @@ describe('TRANSACTION_EXPIRATION', function () {
       foundation.createTransactionWithTaPoS(TAPOS_BLOCK_ID, expiration).pushOperation({
         vote_operation: { voter: 'alice', author: 'bob', permlink: 'post', weight: 10000 }
       });
+    buildAtHeadBlockTime = (headBlockTime) =>
+      foundation.createTransactionWithChainReferenceData(TAPOS_BLOCK_ID, headBlockTime, TRANSACTION_EXPIRATION);
+  });
+
+  it("on the mainnet chain id, counts from the device's clock whatever head block time a node reports", () => {
+    const before = Date.now();
+    for (const headBlockTime of [new Date('2020-01-01T00:00:00Z'), new Date(before + 50 * MINUTE_MS)]) {
+      const expiration = readTransactionExpiration(buildAtHeadBlockTime(headBlockTime).transaction.expiration);
+      if (!expiration) return expect.fail('no expiration');
+      expect(expiration.getTime()).to.be.within(before + 10 * MINUTE_MS - 1_000, Date.now() + 10 * MINUTE_MS);
+    }
   });
 
   it('builds a transaction that expires 10 minutes after its reference time', () => {

@@ -69,7 +69,7 @@ function loadTransactionService(walletTransactionId: string, found: boolean) {
     './lib/operation-names': {},
     './lib/workerbee-session': { WorkerBeeSession: class {} },
     './lib/transaction-inclusion': {
-      inclusionLookupVia: () => async () => false,
+      inclusionLookupOf: () => async () => false,
       pollInclusion: async (_lookup: unknown, transactionIds: string[]) => {
         recorded.polls.push(transactionIds);
         return found;
@@ -79,6 +79,9 @@ function loadTransactionService(walletTransactionId: string, found: boolean) {
     './lib/follow-list-reset': {},
     './lib/transaction-expiration': { TRANSACTION_EXPIRATION: 60_000 },
     './lib/unconfirmed-broadcasts': { UnconfirmedBroadcasts: class { checkResend = async () => undefined; } },
+    './lib/broadcast-failure': {},
+    './lib/server-transaction-status': {},
+    './lib/broadcast-record-store': {},
     './lib/broadcast-settlement': {},
     './lib/password-change': passwordChange,
     './lib/authority-threshold': authorityThreshold,

@@ -20,11 +20,12 @@ import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
  *   LITE-SIGNIN-03 – root post: "Sign in … instead" from the submit page's name dialog; the post
  *                    editor holds the guest's title, body and tags, the lite draft is gone
  *
- * The page is the `litePost` recording; the gateway is answered in the browser, Keychain is a stub
- * and verify_authority is stubbed (see loginExtension.spec.ts). The sign-in's own reads of `gtg`
- * (accounts, RC, global properties, profile, lists) are not in that recording: the browser's
- * calls that `accountSwitchLogout` (which signs `gtg` in) recorded are answered from it, and the
- * signed-in page's reads of gtg's subscriptions and reblogs, recorded nowhere, as empty.
+ * The page is the `litePost` recording; the gateway is answered in the browser and Keychain is a stub
+ * (see loginExtension.spec.ts). The sign-in's own reads of `gtg` (accounts, RC, global properties,
+ * profile, lists) are not in that recording: the browser's calls that `accountSwitchLogout` (which
+ * signs `gtg` in) recorded are answered from it, and the signed-in page's reads of gtg's subscriptions
+ * and reblogs, recorded nowhere, as empty. The signer's key check also reads the accounts gtg's roles
+ * are granted to, recorded nowhere: answered as unknown, which leaves the stub's key to the broadcast.
  */
 
 test.use({ fixtureTestName: 'litePost' });
@@ -53,9 +54,34 @@ const signInRecording = (): RecordedCall[] =>
     .filter((file) => /^\d{4}-.*\.json$/.test(file))
     .map((file) => JSON.parse(fs.readFileSync(path.join(SIGN_IN_RECORDING, file), 'utf8')));
 
-/** Answers the browser's JSON-RPC calls that the sign-in recording holds, and the empty reads; the rest go to the proxy. */
+/** The accounts the recorded accounts' authorities grant one of their roles to (`account_auths`). */
+const grantedAccountsOf = (recorded: RecordedCall[]): Set<string> =>
+  new Set(
+    recorded
+      .filter(({ method }) => method === 'database_api.find_accounts')
+      .flatMap(({ response }) => (response.result as { accounts?: Record<string, { account_auths?: [string, number][] }>[] })?.accounts ?? [])
+      .flatMap((account) => ['owner', 'active', 'posting'].flatMap((role) => account[role]?.account_auths ?? []))
+      .map(([name]) => name)
+  );
+
+/** The key check's read of accounts a recorded account grants a role to, which no recording holds. */
+const isGrantedAccountsRead = (method: unknown, params: unknown, granted: ReadonlySet<string>): boolean => {
+  const accounts = typeof params === 'object' && params !== null && 'accounts' in params ? params.accounts : undefined;
+  return (
+    method === 'database_api.find_accounts' &&
+    Array.isArray(accounts) &&
+    accounts.length > 0 &&
+    accounts.every((name) => typeof name === 'string' && granted.has(name))
+  );
+};
+
+/**
+ * Answers the browser's JSON-RPC calls that the sign-in recording holds, the empty reads, and the key
+ * check's read of granted accounts as none; the rest go to the proxy.
+ */
 async function answerSignInReads(page: Page): Promise<void> {
   const recorded = signInRecording();
+  const granted = grantedAccountsOf(recorded);
   await page.route(`${API_NODE}/**`, (route: Route) => {
     const body: unknown = route.request().method() === 'POST' ? route.request().postDataJSON() : null;
     if (typeof body !== 'object' || body === null || Array.isArray(body) || !('method' in body)) return route.fallback();
@@ -65,6 +91,9 @@ async function answerSignInReads(page: Page): Promise<void> {
     if (call) return route.fulfill({ json: { ...call.response, id } });
     if (typeof body.method === 'string' && EMPTY_SIGNED_IN_READS.has(body.method)) {
       return route.fulfill({ json: { jsonrpc: '2.0', result: [], id } });
+    }
+    if (isGrantedAccountsRead(body.method, params, granted)) {
+      return route.fulfill({ json: { jsonrpc: '2.0', result: { accounts: [] }, id } });
     }
     return route.fallback();
   });
@@ -129,7 +158,7 @@ test.describe('A guest signs in instead and keeps the draft (mocked gateway, Key
   test.beforeEach(async ({ page }) => {
     await mockGateway(page);
     await installKeychainStub(page);
-    // The stub's signature is no key of the account: verify_authority is stubbed
+    // The stub's signature is no key of the account: the key check leaves gtg's granted posting role to the broadcast
     await installBroadcastInterceptor(page);
     // After the interceptor, so it is asked first (the interceptor passes reads on to the network)
     await answerSignInReads(page);

@@ -1,6 +1,6 @@
-import { TTransactionPackType } from '@hiveio/wax';
 import type { PostLoginSchema } from '@smart-signer/lib/auth/utils';
 import { getChain } from '@transaction/lib/chain';
+import { signatureKeysOf } from '@smart-signer/lib/signer/verify-authority';
 import { getAccount } from '@transaction/lib/hive-api';
 import { areOwnKeys, findKeyRole, type AccountAuthorities } from '@smart-signer/lib/validators/key-role';
 import { LoginType } from '@smart-signer/types/common';
@@ -28,7 +28,7 @@ export async function readLoginKeys(data: PostLoginSchema, account?: AccountAuth
   try {
     const chain = await getChain();
     const tx = chain.createTransactionFromJson(data.txJSON);
-    const signingKeys = data.pack === TTransactionPackType.LEGACY ? tx.legacy_signatureKeys : tx.signatureKeys;
+    const signingKeys = signatureKeysOf(tx, data.pack);
     const authorities = account ?? (await getAccount(data.username));
     if (!authorities) return { strict: false };
     return {
