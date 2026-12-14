@@ -315,6 +315,11 @@
     "settled_expired": "Your transaction expired without any block including it, so it did not apply. You can send it again.",
     "settled_unknown": "Could not find out whether your transaction applied before it expired. Check your history before sending it again."
   },
+  "error_toast": {
+    "show_details": "Show details",
+    "hide_details": "Hide details",
+    "copy_details": "Copy error details"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "Wallet Not Found",
     "wallet_not_found_description": "No Hive wallet was found in your Google Drive. Please create a wallet first using Hive Bridge.",

@@ -316,6 +316,11 @@
     "settled_expired": "انتهت صلاحية معاملتك دون أن تتضمنها أي كتلة، لذا لم تُطبَّق. يمكنك إرسالها مرة أخرى.",
     "settled_unknown": "تعذرت معرفة ما إذا كانت معاملتك قد طُبِّقت قبل انتهاء صلاحيتها. تحقق من سجلك قبل إرسالها مرة أخرى."
   },
+  "error_toast": {
+    "show_details": "إظهار التفاصيل",
+    "hide_details": "إخفاء التفاصيل",
+    "copy_details": "نسخ تفاصيل الخطأ"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "المحفظة غير موجودة",
     "wallet_not_found_description": "لم يُعثر على محفظة Hive في Google Drive الخاص بك. يرجى إنشاء محفظة أولاً باستخدام Hive Bridge.",

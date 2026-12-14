@@ -315,6 +315,11 @@
     "settled_expired": "Tu transacción caducó sin que ningún bloque la incluyera, así que no se aplicó. Puedes enviarla de nuevo.",
     "settled_unknown": "No se pudo averiguar si tu transacción se aplicó antes de caducar. Revisa tu historial antes de enviarla de nuevo."
   },
+  "error_toast": {
+    "show_details": "Mostrar detalles",
+    "hide_details": "Ocultar detalles",
+    "copy_details": "Copiar los detalles del error"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "Billetera no encontrada",
     "wallet_not_found_description": "No se encontró ninguna billetera de Hive en tu Google Drive. Crea primero una billetera con Hive Bridge.",

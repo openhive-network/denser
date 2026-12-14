@@ -315,6 +315,11 @@
     "settled_expired": "Twoja transakcja wygasła, zanim uwzględnił ją jakikolwiek blok, więc nie została wykonana. Możesz wysłać ją ponownie.",
     "settled_unknown": "Nie udało się ustalić, czy Twoja transakcja została wykonana przed wygaśnięciem. Sprawdź historię, zanim wyślesz ją ponownie."
   },
+  "error_toast": {
+    "show_details": "Pokaż szczegóły",
+    "hide_details": "Ukryj szczegóły",
+    "copy_details": "Kopiuj szczegóły błędu"
+  },
   "google_drive_error": {
     "wallet_not_found_title": "Nie znaleziono portfela",
     "wallet_not_found_description": "Na Twoim Dysku Google nie znaleziono portfela Hive. Najpierw utwórz portfel za pomocą Hive Bridge.",

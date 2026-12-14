@@ -38,8 +38,8 @@ const WASM_RUNTIME_ERROR = {
 const RAW_ERROR_TEXT = /WaxError|Wasm|runtime_error/;
 
 const UNKNOWN_REASONS = [
-  { locale: 'en', reason: enSmartSigner.broadcast_error.node_refused_unknown },
-  { locale: 'pl', reason: plSmartSigner.broadcast_error.node_refused_unknown }
+  { locale: 'en', reason: enSmartSigner.broadcast_error.node_refused_unknown, errorToast: enSmartSigner.error_toast },
+  { locale: 'pl', reason: plSmartSigner.broadcast_error.node_refused_unknown, errorToast: plSmartSigner.error_toast }
 ];
 
 /** Longer than the 5 s after which Radix closes a toast with no `duration` of its own */
@@ -50,6 +50,25 @@ const DEFAULT_TOAST_CLOSE_TIMEOUT_MS = 10_000;
 const MAX_TABS_TO_COPY = 8;
 
 test.use({ fixtureTestName: 'postVoting', authenticatedUser: {} });
+
+/**
+ * Records the texts of Radix's toast announcer: a `role=status` span it fills a frame after the toast
+ * mounts and removes a second later, so it is caught as it changes rather than looked up.
+ */
+const recordToastAnnouncements = (page: Page) =>
+  page.addInitScript(() => {
+    const announced: string[] = [];
+    Object.assign(window, { toastAnnouncements: announced });
+    new MutationObserver(() => {
+      document.querySelectorAll('[role="status"][aria-live]').forEach((status) => {
+        const text = status.textContent ?? '';
+        if (text && !announced.includes(text)) announced.push(text);
+      });
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+
+const toastAnnouncements = (page: Page) =>
+  page.evaluate((): string[] => Reflect.get(window, 'toastAnnouncements') ?? []);
 
 const voteRefusedWith = async (page: Page, error: unknown): Promise<Locator> => {
   const broadcasts = await rejectBroadcasts(page, error);
@@ -99,21 +118,34 @@ test.describe('Vote whose broadcast the node refuses', () => {
   });
 });
 
-for (const { locale, reason } of UNKNOWN_REASONS) {
+for (const { locale, reason, errorToast } of UNKNOWN_REASONS) {
   test(`VOTE-REFUSED-03-${locale} — an error of unknown reason reads as a generic refusal, the node's answer only on expanding`, async ({
     page,
     baseURL
   }) => {
     await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: baseURL ?? '' }]);
+    await recordToastAnnouncements(page);
     const message = await voteRefusedWith(page, WASM_RUNTIME_ERROR);
     const failureReason = message.getByTestId('broadcast-failed-reason');
 
     await expect(failureReason.getByTestId('error-toast-title')).toHaveText(reason);
     // innerText leaves out what is not rendered, as the user sees it
     expect(await message.innerText()).not.toMatch(RAW_ERROR_TEXT);
+    expect(await failureReason.ariaSnapshot()).not.toMatch(RAW_ERROR_TEXT);
+    await expect.poll(() => toastAnnouncements(page)).toContainEqual(expect.stringContaining(reason));
+    for (const announcement of await toastAnnouncements(page)) expect(announcement).not.toMatch(RAW_ERROR_TEXT);
 
-    await failureReason.getByTestId('error-toast-content-trigger').click();
+    const expand = failureReason.getByRole('button', { name: errorToast.show_details });
+    await expect(expand).toHaveAttribute('aria-expanded', 'false');
+    await expect(failureReason.getByRole('button', { name: errorToast.copy_details })).toBeVisible();
+    await expand.click();
+
+    await expect(failureReason.getByRole('button', { name: errorToast.hide_details })).toHaveAttribute(
+      'aria-expanded',
+      'true'
+    );
     await expect(failureReason.getByTestId('error-toast-content-message')).toBeVisible();
     await expect(failureReason.getByTestId('error-toast-content-message')).toContainText('Non-typed Error during Wasm call');
+    expect(await failureReason.ariaSnapshot()).toContain('Non-typed Error during Wasm call');
   });
 }
