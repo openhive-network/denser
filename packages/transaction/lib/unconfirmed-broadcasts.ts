@@ -1,13 +1,21 @@
-import type { InclusionLookup } from './transaction-inclusion';
+import type { TransactionOutcome, TransactionStatusLookup } from './transaction-inclusion';
 
-// A block whose timestamp is the expiration's second can still include the transaction; it arrives about
-// a block interval later.
-const BLOCK_INTERVAL_MS = 3_000;
-
-/** How often a broadcast that may still apply is looked up, until a block includes it or it expires. */
+/** How often a broadcast that may still apply is looked up, until the chain tells how it settled. */
 const SETTLE_POLL_INTERVAL_MS = 20_000;
 
-/** A broadcast that may still apply: sent, but not seen in a block before an answer was due. */
+/**
+ * How long past its expiration a broadcast is looked up before its outcome is reported unknown: the block
+ * past the expiration turns irreversible within about a minute, when the chain answers `expired`.
+ */
+const SETTLE_GIVE_UP_MS = 5 * 60_000;
+
+/**
+ * How long past its expiration a record is kept when the chain never told how it settled. Long past any
+ * expiration hived accepts: the transaction can no longer apply.
+ */
+const RECORD_RETENTION_MS = 24 * 60 * 60_000;
+
+/** A broadcast that may still apply: recorded before its request went out, until the chain tells how it settled. */
 export interface IUnconfirmedBroadcast {
   /** The id the user is shown, the one a block lists for it. */
   transactionId: string;
@@ -19,13 +27,20 @@ export interface IUnconfirmedBroadcast {
   expiration: Date;
 }
 
-/** `may_still_apply` until the earlier transaction's expiration; `applied` once a block was found to include it. */
+/** Where an account's broadcasts that may still apply are recorded, seen by every tab of the app. */
+export interface IBroadcastRecordStore {
+  read(account: string): IUnconfirmedBroadcast[];
+  write(account: string, broadcasts: readonly IUnconfirmedBroadcast[]): void;
+}
+
+/** `may_still_apply` while the chain cannot tell; `applied` once a block was found to include it. */
 export type EarlierBroadcastState = 'may_still_apply' | 'applied';
 
 /**
  * Refuses, before anything is signed, a transaction with the same operations as an earlier broadcast that
- * may still apply (`may_still_apply`, until `expiration`) or turned out applied (`applied`): sending it
- * could apply the operations twice. After `applied`, the same operations are sent when submitted again.
+ * may still apply (`may_still_apply`, of which this page does not hold the signed transaction to send
+ * again) or turned out applied (`applied`): signing them anew could apply them twice. After `applied`,
+ * the same operations are sent when submitted again.
  */
 export class EarlierBroadcastPendingError extends Error {
   constructor(
@@ -42,12 +57,12 @@ export class EarlierBroadcastPendingError extends Error {
 
 /**
  * How a broadcast that may still apply settled: `applied` once a block was found to include it, `expired`
- * when the node answered that none did after its expiration, `unknown` when the lookup at the expiration
- * failed.
+ * when the chain answered that it expired without any block including it, `unknown` when the chain no
+ * longer tells or could not be asked until well past its expiration.
  */
 export type BroadcastSettlement = 'applied' | 'expired' | 'unknown';
 
-/** With `unknown`, `failure` is the failure of the lookup at the expiration. */
+/** With `unknown`, `failure` is the failure of the last lookup, if it failed. */
 export type BroadcastSettledListener = (
   broadcast: IUnconfirmedBroadcast,
   settlement: BroadcastSettlement,
@@ -65,95 +80,164 @@ const REAL_CLOCK: ISettleClock = {
   wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 };
 
+/** A recorded broadcast that may still apply, with the signed transaction this page holds of it. */
+export interface IHeldBroadcast<TSigned> {
+  broadcast: IUnconfirmedBroadcast;
+  signed: TSigned;
+}
+
+/** One request sending a recorded broadcast: tells the record how it ended. */
+export interface IBroadcastAttempt {
+  /** The node accepted it (or, for one confirmed so, a block included it): the record is dropped. */
+  succeeded(): void;
+  /** It failed once the request may have gone out: the record is kept, and followed until it settles. */
+  failed(): void;
+  /** It failed before the request went out: the record is dropped, unless an earlier request sent it. */
+  notSent(): void;
+}
+
+const NO_FAILURE = Symbol('no failure');
+
 /**
- * The broadcasts of this page that may still apply, held until their expiration or a block includes them.
- * Each one recorded is looked up every `SETTLE_POLL_INTERVAL_MS` until then, and `onSettled` is told how
- * it settled, unless `checkResend` reported it applied first.
+ * The broadcasts of the signed-in accounts that may still apply, recorded in `store` before their request
+ * goes out, so every tab of the app sees them, and the signed transactions of those this page sent, held
+ * in its memory only. A failed one is looked up every `SETTLE_POLL_INTERVAL_MS` until the chain tells
+ * how it settled, which `onSettled` is told, unless `checkResend` found it out first.
  */
-export class UnconfirmedBroadcasts {
-  private pending: IUnconfirmedBroadcast[] = [];
+export class UnconfirmedBroadcasts<TSigned> {
+  /** By `heldKey`: this page's signed transactions of its recorded broadcasts. */
+  private readonly held = new Map<string, TSigned>();
+  private readonly settling = new Set<string>();
 
   constructor(
-    private readonly lookUpInclusion: InclusionLookup,
+    private readonly lookUpStatus: TransactionStatusLookup,
     private readonly onSettled: BroadcastSettledListener,
+    private readonly store: IBroadcastRecordStore,
     private readonly clock: ISettleClock = REAL_CLOCK
   ) {}
 
-  record(broadcast: IUnconfirmedBroadcast): void {
-    this.pending.push(broadcast);
-    void this.settle(broadcast);
-  }
-
-  /**
-   * Resolves when `operations` were not sent in a broadcast that may still apply. Otherwise asks the node
-   * whether a block includes that broadcast and rejects with `EarlierBroadcastPendingError`: `applied`
-   * when one does (and forgets it), else `may_still_apply`, with the lookup's failure as `cause`.
-   */
-  async checkResend(operations: string): Promise<void> {
-    const earlier = this.findPending(operations);
-    if (!earlier) return;
-    let included = false;
-    let lookupFailure: unknown;
-    try {
-      included = await this.lookUpInclusion(earlier.transactionIds);
-    } catch (error) {
-      // The node cannot tell: the earlier broadcast may still apply
-      lookupFailure = error;
-    }
-    if (included) {
-      this.forget(earlier);
-      throw new EarlierBroadcastPendingError(earlier.transactionId, 'applied', earlier.expiration);
-    }
-    if (!this.findPending(operations)) return;
-    throw new EarlierBroadcastPendingError(
-      earlier.transactionId,
-      'may_still_apply',
-      earlier.expiration,
-      lookupFailure
-    );
-  }
-
-  /**
-   * Looks `broadcast` up until a block includes it or its expiration, plus a block interval, has passed,
-   * waiting a poll interval before the first lookup. A lookup failure before then is retried at the next.
-   */
-  private async settle(broadcast: IUnconfirmedBroadcast): Promise<void> {
-    const deadline = broadcast.expiration.getTime() + BLOCK_INTERVAL_MS;
-    let wait = SETTLE_POLL_INTERVAL_MS;
-    for (;;) {
-      await this.clock.wait(wait);
-      if (!this.pending.includes(broadcast)) return;
-      const final = this.clock.now() >= deadline;
-      let settlement: BroadcastSettlement | undefined;
-      let failure: unknown;
-      try {
-        if (await this.lookUpInclusion(broadcast.transactionIds)) settlement = 'applied';
-        else if (final) settlement = 'expired';
-      } catch (error) {
-        // The node cannot tell: ask again, or at the expiration report the outcome unknown
-        failure = error;
-        if (final) settlement = 'unknown';
+  /** Records `broadcast` of `account`, signed as `signed`, before its request goes out. */
+  record(account: string, broadcast: IUnconfirmedBroadcast, signed: TSigned): IBroadcastAttempt {
+    const recorded = this.recorded(account);
+    const sentEarlier = recorded.some(({ transactionId }) => transactionId === broadcast.transactionId);
+    if (!sentEarlier) this.store.write(account, [...recorded, broadcast]);
+    this.held.set(heldKey(account, broadcast.transactionId), signed);
+    return {
+      succeeded: () => this.forget(account, broadcast.transactionId),
+      failed: () => this.follow(account, broadcast),
+      notSent: () => {
+        if (!sentEarlier) this.forget(account, broadcast.transactionId);
       }
-      // `checkResend` reported it applied meanwhile
-      if (!this.pending.includes(broadcast)) return;
+    };
+  }
+
+  /**
+   * Resolves undefined when `operations` were not sent in a broadcast of `account` that may still apply,
+   * or every such broadcast can no longer apply (and is forgotten). Otherwise asks the chain about it:
+   * when it applied, forgets it and rejects with `EarlierBroadcastPendingError` `applied`; when it may
+   * still apply, resolves with the signed transaction to send again if this page holds it and it has not
+   * expired, else rejects with `may_still_apply`, with the lookup's failure as `cause`.
+   */
+  async checkResend(account: string, operations: string): Promise<IHeldBroadcast<TSigned> | undefined> {
+    for (const earlier of this.recorded(account).filter((broadcast) => broadcast.operations === operations)) {
+      const { outcome, failure } = await this.lookUp(earlier);
+      if (outcome === 'applied') {
+        this.forget(account, earlier.transactionId);
+        throw new EarlierBroadcastPendingError(earlier.transactionId, 'applied', earlier.expiration);
+      }
+      if (outcome === 'expired' || outcome === 'too_old') {
+        this.forget(account, earlier.transactionId);
+        continue;
+      }
+      // Settled meanwhile, here or in another tab
+      if (!this.isRecorded(account, earlier.transactionId)) continue;
+      const signed = this.held.get(heldKey(account, earlier.transactionId));
+      if (signed !== undefined && this.clock.now() < earlier.expiration.getTime()) {
+        return { broadcast: earlier, signed };
+      }
+      throw new EarlierBroadcastPendingError(
+        earlier.transactionId,
+        'may_still_apply',
+        earlier.expiration,
+        failure === NO_FAILURE ? undefined : failure
+      );
+    }
+    return undefined;
+  }
+
+  private follow(account: string, broadcast: IUnconfirmedBroadcast): void {
+    const key = heldKey(account, broadcast.transactionId);
+    if (this.settling.has(key)) return;
+    this.settling.add(key);
+    void this.settle(account, broadcast).finally(() => this.settling.delete(key));
+  }
+
+  /**
+   * Looks `broadcast` up every poll interval, the first one after a wait, until the chain tells how it
+   * settled, then forgets it and tells `onSettled`. Past its expiration plus `SETTLE_GIVE_UP_MS` the outcome
+   * is told unknown, and the record is kept for `checkResend` to ask again. A lookup failure before then is
+   * retried at the next.
+   */
+  private async settle(account: string, broadcast: IUnconfirmedBroadcast): Promise<void> {
+    const giveUpAt = broadcast.expiration.getTime() + SETTLE_GIVE_UP_MS;
+    for (;;) {
+      await this.clock.wait(SETTLE_POLL_INTERVAL_MS);
+      if (!this.isRecorded(account, broadcast.transactionId)) return;
+      const { outcome, failure } = await this.lookUp(broadcast);
+      // `checkResend` or another tab found out meanwhile
+      if (!this.isRecorded(account, broadcast.transactionId)) return;
+      const settlement = settlementOf(outcome);
       if (settlement) {
-        this.forget(broadcast);
-        this.onSettled(broadcast, settlement, failure);
+        this.forget(account, broadcast.transactionId);
+        this.onSettled(broadcast, settlement);
         return;
       }
-      wait = Math.min(SETTLE_POLL_INTERVAL_MS, Math.max(deadline - this.clock.now(), 0));
+      if (this.clock.now() >= giveUpAt) {
+        this.held.delete(heldKey(account, broadcast.transactionId));
+        this.onSettled(broadcast, 'unknown', failure === NO_FAILURE ? undefined : failure);
+        return;
+      }
     }
   }
 
-  private findPending(operations: string): IUnconfirmedBroadcast | undefined {
-    const now = this.clock.now();
-    return this.pending.find(
-      (broadcast) =>
-        broadcast.operations === operations && broadcast.expiration.getTime() + BLOCK_INTERVAL_MS > now
-    );
+  /** The chain's outcome for `broadcast`; `may_still_apply`, with the failure, when it cannot be asked. */
+  private async lookUp(
+    broadcast: IUnconfirmedBroadcast
+  ): Promise<{ outcome: TransactionOutcome; failure: unknown }> {
+    try {
+      return { outcome: await this.lookUpStatus(broadcast.transactionIds, broadcast.expiration), failure: NO_FAILURE };
+    } catch (error) {
+      return { outcome: 'may_still_apply', failure: error };
+    }
   }
 
-  private forget(broadcast: IUnconfirmedBroadcast): void {
-    this.pending = this.pending.filter((candidate) => candidate !== broadcast);
+  /** `account`'s records, without those kept past `RECORD_RETENTION_MS`. */
+  private recorded(account: string): IUnconfirmedBroadcast[] {
+    const oldest = this.clock.now() - RECORD_RETENTION_MS;
+    return this.store.read(account).filter(({ expiration }) => expiration.getTime() > oldest);
   }
+
+  private isRecorded(account: string, transactionId: string): boolean {
+    return this.recorded(account).some((broadcast) => broadcast.transactionId === transactionId);
+  }
+
+  private forget(account: string, transactionId: string): void {
+    this.held.delete(heldKey(account, transactionId));
+    const recorded = this.recorded(account);
+    const remaining = recorded.filter((broadcast) => broadcast.transactionId !== transactionId);
+    if (remaining.length !== recorded.length || recorded.length !== this.store.read(account).length) {
+      this.store.write(account, remaining);
+    }
+  }
+}
+
+function heldKey(account: string, transactionId: string): string {
+  return `${account}/${transactionId}`;
+}
+
+function settlementOf(outcome: TransactionOutcome): BroadcastSettlement | undefined {
+  if (outcome === 'applied') return 'applied';
+  if (outcome === 'expired') return 'expired';
+  if (outcome === 'too_old') return 'unknown';
+  return undefined;
 }

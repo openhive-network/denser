@@ -1,5 +1,6 @@
 import type { Server } from 'node:http';
 import { test, expect, type Page, type Route } from '@playwright/test';
+import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 import { WALLET_BASE_PATH } from '../support/basePath';
 import { BROADCAST_METHODS, installBroadcastInterceptor } from '../support/broadcastInterceptor';
 import { expectClaimRewardBalanceOperation, naiAsset, type NaiAsset } from '../support/walletOperations';
@@ -17,8 +18,9 @@ import {
  * reports them. Reads come from the stub node (support/walletApiStub.ts), its accounts holding
  * `rewards`; the broadcast and `verify_authority` are answered by the interceptor. Claiming needs
  * the posting key, so the active-key WIF session stores the account's posting key as well. A claim
- * the node rejects shows only the error toast, saying in the app's words that nothing was claimed,
- * and the banner re-reads the account.
+ * the node rejects shows only the error toast, giving the node's reason in the app's words and saying
+ * the claim may still apply (the node may have taken it) and that sending it again resends the same
+ * transaction, and the banner re-reads the account.
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -104,7 +106,9 @@ const CLAIM_TOO_MUCH_REJECTION = {
   }
 };
 
-const REWARDS_ALREADY_CLAIMED_TITLE = 'Your rewards were already claimed or are smaller than shown, so nothing was claimed.';
+const REWARDS_ALREADY_CLAIMED_REASON = enSmartSigner.broadcast_error.node_refused_rewards_already_claimed;
+/** The words of `request_error.pending_until` after its `{{time}}` */
+const RESENDS_SAME_TRANSACTION = enSmartSigner.request_error.pending_until.split('{{time}}')[1].replace(/^\. /, '');
 
 /**
  * Answers every broadcast with CLAIM_TOO_MUCH_REJECTION, the stub node then holding no rewards (as
@@ -203,7 +207,7 @@ test.describe('Claim rewards broadcast', () => {
     expect(broadcasts.calls).toHaveLength(0);
   });
 
-  test('WALLET-TX-CLAIM-04 — a claim the node rejects says nothing was claimed and the banner re-reads the account', async ({
+  test('WALLET-TX-CLAIM-04 — a claim the node rejects says it may still apply and the banner re-reads the account', async ({
     page
   }) => {
     rewards = { ...NO_REWARDS, reward_hive_balance: naiAsset('0.001 HIVE') };
@@ -215,7 +219,12 @@ test.describe('Claim rewards broadcast', () => {
 
     const errorToast = page.getByTestId('error-toast-content');
     await expect(errorToast).toHaveCount(1);
-    await expect(errorToast).toContainText(REWARDS_ALREADY_CLAIMED_TITLE);
+    await expect(errorToast).toContainText(REWARDS_ALREADY_CLAIMED_REASON);
+    const failedMessage = page.getByTestId('broadcast-failed-message');
+    await expect(failedMessage.getByText(enSmartSigner.request_error.broadcast_failed)).toBeVisible();
+    await expect(failedMessage.getByTestId('transaction-not-confirmed-until')).toContainText(RESENDS_SAME_TRANSACTION);
+    await expect(failedMessage.getByTestId('transaction-not-confirmed-id')).toHaveText(/^[0-9a-f]{40}$/);
+    await expect(page.getByText(/nothing was (claimed|sent)/)).toHaveCount(0);
     await expect(errorToast).not.toContainText('WaxInsufficientBalanceError');
     await expect(errorToast).not.toContainText('[object Object]');
     expect(rejected.count).toBeGreaterThan(0);

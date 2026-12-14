@@ -6,6 +6,8 @@ import { Preferences, Entry } from '@hive/common-hiveio-packages/wax';
 import type { CommentBodyMetadata } from '@transaction/lib/comment-metadata';
 import { getLogger } from '@ui/lib/logging';
 import { CONFIRM_IN_BACKGROUND, useOperationMutation } from '@ui/components/hooks/use-operation-mutation';
+import { useRetryValue } from '@ui/components/hooks/use-retry-value';
+import { newReplyPermlink } from '@transaction/lib/reply-permlink';
 import { scheduleValidatedRefetch } from '@/blog/lib/react-query';
 import { useBackgroundConfirmation } from '@/blog/components/hooks/use-background-confirmation';
 import { setStorageItem, removeStorageItem, StorageTTL } from '@ui/lib/storage-with-ttl';
@@ -51,6 +53,8 @@ export function useCommentMutation() {
   const { username } = useUserClient().user;
   const cleanupRef = useRef<(() => void) | null>(null);
   const confirmInBackground = useBackgroundConfirmation('comment');
+  // A retry after a failed reply keeps its permlink: the same transaction is sent again, or the reply edited
+  const replyPermlink = useRetryValue<string>();
   const shadowKey = ({ parentAuthor, parentPermlink }: CommentParams) =>
     `shadow-reply-${username}-${parentAuthor}-${parentPermlink}`;
 
@@ -72,12 +76,14 @@ export function useCommentMutation() {
       transactionService.comment(
         parentAuthor,
         parentPermlink,
+        replyPermlink.take(`${username}/${parentAuthor}/${parentPermlink}`, () => newReplyPermlink(parentAuthor)),
         body,
         await extractBodyMetadata(body),
         preferences,
         CONFIRM_IN_BACKGROUND
       ),
     onSuccess: (data, params, queryClient) => {
+      replyPermlink.release();
       const { parentAuthor, parentPermlink, body } = params;
       confirmInBackground(data, () =>
         queryClient.setQueryData<Discussion>(discussionKey(params), (discussion: Discussion | undefined) =>

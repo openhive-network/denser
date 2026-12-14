@@ -19,8 +19,9 @@ import { testTimeout } from '../../../../../playwright/support/timeouts';
 /**
  * A transfer from a balance menu signs and broadcasts one `transfer_operation` with what the
  * dialog was given, in the currency of the balance it was opened from. Reads come from the stub
- * node (support/walletApiStub.ts: 1,234.567 HIVE and $2.500 HBD); the broadcast and
- * `verify_authority` are answered by the interceptor, so the key signing it belongs to no account.
+ * node (support/walletApiStub.ts: 1,234.567 HIVE and $2.500 HBD); the broadcast is answered by the
+ * interceptor, and the stub account's authorities hold no key, which leaves the signing key to the
+ * broadcast: it belongs to no account.
  */
 
 /** Randomly generated, of no account. */
@@ -31,8 +32,13 @@ const HBD_MEMO = 'rent for October';
 
 let stub: Server;
 
+/** What the stub node answers `transaction_status_api.find_transaction`, as the wallet's server asks it */
+const chain = { findStatus: 'unknown' };
+
 test.beforeAll(async () => {
-  stub = await startWalletApiStub();
+  stub = await startWalletApiStub(undefined, {
+    'transaction_status_api.find_transaction': () => ({ status: chain.findStatus })
+  });
 });
 
 test.afterAll(async () => {
@@ -41,6 +47,7 @@ test.afterAll(async () => {
 
 // As anonymousNoWasm.spec.ts: without a network Chromium reports offline and React Query pauses.
 test.beforeEach(async ({ context }) => {
+  chain.findStatus = 'unknown';
   await context.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'onLine', {
       configurable: true,
@@ -123,20 +130,17 @@ const delayCodeLoads = (page: Page, delayMs: number) =>
 const RAW_NETWORK_ERROR = 'Unknown request error caught';
 
 /**
- * The node's side of a broadcast that may still apply, which a spec moves on: whether a broadcast
- * fails on the network, and what `find_transaction` answers.
+ * The node's side of a broadcast that may still apply, which a spec moves on: whether a broadcast fails
+ * on the network. What the wallet's server finds of it is `chain.findStatus`.
  */
 const routeUnconfirmedTransfer = async (page: Page) => {
-  const node = { abortBroadcasts: true, findStatus: 'unknown' };
+  const node = { abortBroadcasts: true };
   await page.route(
     (url) => url.hostname === '127.0.0.1' && url.port === String(FIXTURE_API_PORT),
     (route) => {
       const body = route.request().postDataJSON() as { method?: string; id?: number } | null;
       if (body?.method === 'network_broadcast_api.broadcast_transaction' && node.abortBroadcasts) {
         return route.abort('connectionreset');
-      }
-      if (body?.method === 'transaction_status_api.find_transaction') {
-        return route.fulfill({ json: { jsonrpc: '2.0', id: body.id ?? 1, result: { status: node.findStatus } } });
       }
       return route.fallback();
     }
@@ -256,11 +260,11 @@ test.describe('Transfer broadcast', () => {
   });
 
   test('WALLET-TX-TRANSFER-07 — a signing check failed on the network is a translated failure', async ({ page }) => {
-    // The signer checks the key's authority before anything is sent
+    // The signer reads the account to check the key's authority before anything is sent
     const broadcasts = await installBroadcastInterceptor(page);
     const dialog = await openTransferDialog(page, 'wallet-hive-value');
     await fillTransfer(dialog, '1.5', MEMO);
-    await abortMethod(page, 'database_api.verify_authority');
+    await abortMethod(page, 'database_api.find_accounts');
     await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
 
     await expect(page.getByTestId('request-network-error-message')).toHaveText(enSmartSigner.request_error.network, {
@@ -333,7 +337,7 @@ test.describe('Transfer broadcast', () => {
     await expect(page.getByTestId('transaction-not-confirmed-message')).toBeVisible({ timeout: 20_000 });
     const transactionId = await page.getByTestId('transaction-not-confirmed-id').textContent();
 
-    node.findStatus = 'within_reversible_block';
+    chain.findStatus = 'within_reversible_block';
     const settled = page.getByTestId('broadcast-settled-message');
     await expect(settled).toHaveAttribute('data-settlement', 'applied', { timeout: SETTLE_TIMEOUT_MS });
     await expect(settled).toContainText(enSmartSigner.request_error.settled_applied);
@@ -351,7 +355,7 @@ test.describe('Transfer broadcast', () => {
     });
   });
 
-  test('WALLET-TX-TRANSFER-11 — a transfer that may still apply is reported not applied once it expires, and is sent again', async ({
+  test('WALLET-TX-TRANSFER-11 — a transfer that may still apply is reported not applied once the chain says it expired, and is sent again', async ({
     page
   }) => {
     test.setTimeout(testTimeout('settle-expired', 120_000));
@@ -362,9 +366,8 @@ test.describe('Transfer broadcast', () => {
     await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
     await expect(page.getByTestId('transaction-not-confirmed-message')).toBeVisible({ timeout: 20_000 });
 
-    // The page's clock passes the transaction's expiration, ten minutes after it was built; the next
-    // lookup is the last
-    await page.clock.setSystemTime(Date.now() + 11 * 60_000);
+    // Only the chain's answer that it expired in an irreversible block tells it did not apply
+    chain.findStatus = 'expired_irreversible';
 
     const settled = page.getByTestId('broadcast-settled-message');
     await expect(settled).toHaveAttribute('data-settlement', 'expired', { timeout: SETTLE_TIMEOUT_MS });
@@ -391,11 +394,13 @@ test.describe('Transfer broadcast', () => {
     await expectFilledTransfer(dialog, '2', MEMO);
     expect(rejected.calls).toHaveLength(1);
 
-    // Only Next and OK again send it again, from a fresh confirmation
+    // Only Next and OK again send it again, from a fresh confirmation: the same transaction, which the node
+    // may have taken
     await dialog.getByRole('button', { name: 'Next' }).click();
     await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
     await rejected.waitForCount(2);
     await expect(confirmDialog(page)).toBeHidden();
     expect(rejected.calls).toHaveLength(2);
+    expect(rejected.calls[1].params).toEqual(rejected.calls[0].params);
   });
 });

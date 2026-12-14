@@ -93,7 +93,7 @@ export class SignerMetaMask extends Signer {
 
       await provider.signTransaction(authTx);
 
-      await verifyAuthorityOrThrow(authTx.toApiJson(), TTransactionPackType.HF_26, this.keyType, 'MetaMask');
+      await verifyAuthorityOrThrow(authTx, TTransactionPackType.HF_26, 'MetaMask');
       logger.debug('authTx.transaction.signatures: %o', authTx.transaction.signatures);
       return authTx.transaction.signatures[0];
     } catch (error) {

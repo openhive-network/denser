@@ -5,7 +5,10 @@ import {
   type ITransactionIdObserver,
   findNodeNetworkFailure,
   findWaxRequestTimeout,
-  inclusionLookupVia,
+  inclusionLookupOf,
+  isPreBroadcastReadFailure,
+  transactionOutcomeOf,
+  transactionStatusVia,
   isNodeNetworkFailure,
   pollInclusion,
   isWaxRequestTimeout,
@@ -285,7 +288,7 @@ describe('pollInclusion', () => {
   });
 });
 
-describe('inclusionLookupVia', () => {
+describe('transactionStatusVia', () => {
   const answering =
     (statuses: Partial<Record<string, string | Error>>) =>
     async ({ transaction_id }: { transaction_id: string }) => {
@@ -294,38 +297,56 @@ describe('inclusionLookupVia', () => {
       return { status: answer };
     };
 
-  it('finds a transaction in a reversible or irreversible block under either id', async () => {
-    expect(await inclusionLookupVia(answering({ abc123: 'within_reversible_block' }))(IDS)).to.equal(true);
-    expect(await inclusionLookupVia(answering({ legacy456: 'within_irreversible_block' }))(IDS)).to.equal(true);
+  it('answers applied for a transaction in a reversible or irreversible block under either id', async () => {
+    expect(await transactionStatusVia(answering({ abc123: 'within_reversible_block' }))(IDS)).to.equal('applied');
+    expect(await transactionStatusVia(answering({ legacy456: 'within_irreversible_block' }))(IDS)).to.equal(
+      'applied'
+    );
   });
 
-  it('finds no transaction the node does not know or holds in its mempool only', async () => {
-    expect(await inclusionLookupVia(answering({ abc123: 'within_mempool' }))(IDS)).to.equal(false);
-    expect(await inclusionLookupVia(answering({ abc123: 'expired_irreversible' }))(IDS)).to.equal(false);
+  it('answers expired only when every id expired irreversibly, too_old when one is too old', async () => {
+    const expired = { abc123: 'expired_irreversible', legacy456: 'expired_irreversible' };
+    expect(await transactionStatusVia(answering(expired))(IDS)).to.equal('expired');
+    expect(await transactionStatusVia(answering({ ...expired, legacy456: 'too_old' }))(IDS)).to.equal('too_old');
   });
 
-  it('asks once for a transaction whose ids are the same', async () => {
-    const asked: string[] = [];
-    const lookUpInclusion = inclusionLookupVia(async ({ transaction_id }) => {
-      asked.push(transaction_id);
+  it('answers may_still_apply for a transaction unknown, in the mempool or expired reversibly', async () => {
+    for (const status of ['unknown', 'within_mempool', 'expired_reversible']) {
+      const answer = await transactionStatusVia(answering({ abc123: status, legacy456: 'expired_irreversible' }))(IDS);
+      expect(answer, status).to.equal('may_still_apply');
+    }
+  });
+
+  it('asks once for a transaction whose ids are the same, with its expiration as hived names it', async () => {
+    const asked: object[] = [];
+    const lookUpStatus = transactionStatusVia(async (params) => {
+      asked.push(params);
       return { status: 'unknown' };
     });
 
-    expect(await lookUpInclusion(['abc123', 'abc123'])).to.equal(false);
-    expect(asked).to.deep.equal(['abc123']);
+    expect(await lookUpStatus(['abc123', 'abc123'], new Date('2026-11-07T02:06:13.500Z'))).to.equal(
+      'may_still_apply'
+    );
+    expect(asked).to.deep.equal([{ transaction_id: 'abc123', expiration: '2026-11-07T02:06:13' }]);
   });
 
   it('rejects when a request failed and no id was found, else answers from the other id', async () => {
     const failure = new Error('node unreachable');
 
-    const error = await inclusionLookupVia(answering({ abc123: failure }))(IDS).then(
+    const error = await transactionStatusVia(answering({ abc123: failure }))(IDS).then(
       () => undefined,
       (reason: unknown) => reason
     );
     expect(error).to.equal(failure);
     expect(
-      await inclusionLookupVia(answering({ abc123: failure, legacy456: 'within_reversible_block' }))(IDS)
-    ).to.equal(true);
+      await transactionStatusVia(answering({ abc123: failure, legacy456: 'within_reversible_block' }))(IDS)
+    ).to.equal('applied');
+  });
+});
+
+describe('transactionOutcomeOf', () => {
+  it('takes no status as may_still_apply', () => {
+    expect(transactionOutcomeOf([])).to.equal('may_still_apply');
   });
 });
 
@@ -482,7 +503,7 @@ describe("watchInclusion on WorkerBee's block collector", function () {
   it('confirms a transaction in that block through the lookup', async () => {
     const node = new FakeNode();
     node.transactionIdsOf.set(100, [TX_ID]);
-    const lookUpInclusion = inclusionLookupVia(async () => ({ status: 'within_reversible_block' }));
+    const lookUpInclusion = inclusionLookupOf(transactionStatusVia(async () => ({ status: 'within_reversible_block' })));
     const { bot, watch } = await watchOnFreshBotWithFailedFirstRead(node, lookUpInclusion);
 
     expect(await watch.included).to.equal(true);
@@ -497,7 +518,7 @@ describe("watchInclusion on WorkerBee's block collector", function () {
       bot,
       [TX_ID],
       WATCH_MS,
-      inclusionLookupVia(async () => ({ status: 'within_reversible_block' }))
+      inclusionLookupOf(transactionStatusVia(async () => ({ status: 'within_reversible_block' })))
     );
     await poll(bot);
     node.head = 101;
@@ -515,7 +536,7 @@ describe("watchInclusion on WorkerBee's block collector", function () {
     const node = new FakeNode();
     const { bot, watch } = await watchOnFreshBotWithFailedFirstRead(
       node,
-      inclusionLookupVia(async () => ({ status: 'unknown' }))
+      inclusionLookupOf(transactionStatusVia(async () => ({ status: 'unknown' })))
     );
 
     expect(await watch.included).to.equal(false);
@@ -886,5 +907,20 @@ describe('findNodeNetworkFailure', () => {
     expect(findNodeNetworkFailure(timeout)).to.equal(undefined);
     expect(findNodeNetworkFailure(new Error('Invalid credentials'))).to.equal(undefined);
     expect(findNodeNetworkFailure(undefined)).to.equal(undefined);
+  });
+});
+
+describe('isPreBroadcastReadFailure', () => {
+  const failedRead = (method: string) =>
+    Object.assign(new Error('Assert Exception'), { request: { data: { jsonrpc: '2.0', method, id: 1 } } });
+
+  it("takes any failure of wax's verification reads, made before sending", () => {
+    expect(isPreBroadcastReadFailure(failedRead('database_api.find_accounts'))).to.equal(true);
+    expect(isPreBroadcastReadFailure(failedRead('rc_api.find_rc_accounts'))).to.equal(true);
+  });
+
+  it('takes neither the broadcast request nor a failure without a request', () => {
+    expect(isPreBroadcastReadFailure(failedRead('network_broadcast_api.broadcast_transaction'))).to.equal(false);
+    expect(isPreBroadcastReadFailure(new Error('Status: 502'))).to.equal(false);
   });
 });

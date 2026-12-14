@@ -185,6 +185,43 @@ const isOnChainCompromisedListCall = (call: IJsonRpcCall): boolean =>
   call.params.observer === 'hive.blog' &&
   call.params.follow_type === 'blacklisted';
 
+/**
+ * A lookup of a transaction by the app's server (`GET /api/transaction-status`), made after a broadcast
+ * fails: a recording made without it answers as a node that does not know the transaction.
+ */
+const isFindTransactionCall = (call: IJsonRpcCall): boolean =>
+  call.method === 'transaction_status_api.find_transaction';
+
+/** The accounts the recorded accounts' authorities grant one of their roles to (`account_auths`). */
+function grantedAccountsOf(fixtures: Map<string, IFixtureEntry[]>): Set<string> {
+  const granted = new Set<string>();
+  for (const entry of [...fixtures.values()].flat()) {
+    if (entry.method !== 'database_api.find_accounts') continue;
+    const accounts = (entry.response as { result?: { accounts?: unknown } } | null)?.result?.accounts;
+    if (!Array.isArray(accounts)) continue;
+    for (const account of accounts as Record<string, { account_auths?: [string, number][] } | undefined>[]) {
+      for (const role of ['owner', 'active', 'posting']) {
+        for (const [name] of account[role]?.account_auths ?? []) granted.add(name);
+      }
+    }
+  }
+  return granted;
+}
+
+/**
+ * The signers' key check reads the accounts a role is granted to, to weigh their keys: a recording made
+ * before it answers as a node without those accounts, which leaves that grant to the broadcast.
+ */
+const isGrantedAccountsRead = (call: IJsonRpcCall, granted: ReadonlySet<string>): boolean => {
+  const accounts = call.params.accounts;
+  return (
+    call.method === 'database_api.find_accounts' &&
+    Array.isArray(accounts) &&
+    accounts.length > 0 &&
+    accounts.every((name) => typeof name === 'string' && granted.has(name))
+  );
+};
+
 /** What such a hivemind answers a method it lacks, the namespace mangled as it mangles it. */
 const unknownMethodError = (method: string) => ({
   code: -32602,
@@ -600,6 +637,7 @@ export async function createReplayProxy(
   }
 
   const fixtures = loadFixtures(fixtureDir, fixturesRoot);
+  const grantedAccounts = grantedAccountsOf(fixtures);
   const callCounters = new Map<string, number>();
   let servedCount = 0;
   let missCount = 0;
@@ -681,6 +719,16 @@ export async function createReplayProxy(
     // A recording without it answers as an empty blacklist does: no account is flagged on chain.
     if ((!entries || entries.length === 0) && jsonRpc && isOnChainCompromisedListCall(jsonRpc)) {
       res.status(200).json({ id: (reqBody as { id?: unknown })?.id ?? 0, jsonrpc: '2.0', result: [] });
+      return;
+    }
+
+    if ((!entries || entries.length === 0) && jsonRpc && isFindTransactionCall(jsonRpc)) {
+      res.status(200).json({ id: (reqBody as { id?: unknown })?.id ?? 0, jsonrpc: '2.0', result: { status: 'unknown' } });
+      return;
+    }
+
+    if ((!entries || entries.length === 0) && jsonRpc && isGrantedAccountsRead(jsonRpc, grantedAccounts)) {
+      res.status(200).json({ id: (reqBody as { id?: unknown })?.id ?? 0, jsonrpc: '2.0', result: { accounts: [] } });
       return;
     }
 

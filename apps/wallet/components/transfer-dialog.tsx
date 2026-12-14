@@ -59,6 +59,7 @@ import { parseDecimalInput, toDecimalInput, toMachineDecimal } from '@/wallet/li
 import type { GetDynamicGlobalPropertiesResponse } from '@hiveio/wax';
 import { createNaiAsset } from '@ui/lib/asset-constants';
 import { convertToHP } from '@ui/lib/utils';
+import { useRetryValue } from '@ui/components/hooks/use-retry-value';
 
 // After applying this operation, vesting_shares will be withdrawn at a rate of vesting_shares/13 per week for 13 weeks starting one week after this operation is included in the blockchain.
 const HIVE_VESTING_WITHDRAW_INTERVALS = 13;
@@ -157,8 +158,10 @@ export function TransferDialog({
   const [value, setValue] = useState('0');
   const [advanced, setAdvanced] = useState(false);
   const [data, setData] = useState(defaultValue);
-  // Drawn when the confirmation opens, so the id it shows is the one broadcast.
+  // Drawn when the confirmation opens, so the id it shows is the one broadcast. A retry after a failed
+  // attempt keeps it, so the same transaction is sent again rather than a second withdrawal.
   const [requestId, setRequestId] = useState(0);
+  const requestIdRetry = useRetryValue<number>();
   const badActors = badActorList.includes(data.to);
   const memoSecret = detectSecretInMemo(data.memo);
   // The override covers only the memo it was given for: any edit has to be acknowledged again.
@@ -204,6 +207,7 @@ export function TransferDialog({
       try {
         params = await buildParams();
         await transaction(params);
+        requestIdRetry.release();
         invalidateData();
       } catch (error) {
         // Once the transaction was attempted the confirmation is spent: its OK could send again what the
@@ -227,7 +231,7 @@ export function TransferDialog({
         }
       }
     },
-    [invalidateData, onOpenChange, t]
+    [invalidateData, onOpenChange, requestIdRetry, t]
   );
 
   // The transfers page holds the global properties, so the chain's minimum (in VESTS) can be told in HP.
@@ -477,7 +481,7 @@ export function TransferDialog({
       return;
     }
     if (signsVests && !(await vesting.prepare(value))) return;
-    setRequestId(newRequestId());
+    setRequestId(requestIdRetry.take(type, newRequestId));
     setNextOpen(true);
   };
 

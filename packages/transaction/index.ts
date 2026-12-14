@@ -16,7 +16,8 @@ import {
   ESupportedLanguages,
   type IHiveChainInterface,
   ResourceCreditsOperation,
-  type TTransactionPackType
+  type TTransactionPackType,
+  WaxPrivateKeyLeakDetectedException
 } from '@hiveio/wax';
 import { getSigner } from '@smart-signer/lib/signer/get-signer';
 import {
@@ -44,21 +45,24 @@ import { WorkerBeeSession } from './lib/workerbee-session';
 import {
   type IInclusionWatch,
   INCLUSION_TIMEOUT_MS,
-  inclusionLookupVia,
+  inclusionLookupOf,
+  isPreBroadcastReadFailure,
   pollInclusion,
   recordedTransactionId,
   TransactionNotConfirmedError,
-  toNotConfirmedError,
-  toObservedBroadcastError,
   watchInclusion
 } from './lib/transaction-inclusion';
+import { toSentBroadcastError } from './lib/broadcast-failure';
+import { lookUpTransactionStatus } from './lib/server-transaction-status';
 import { buildFollowListReset, type FollowListReset } from './lib/follow-list-reset';
 import { readTransactionExpiration, TRANSACTION_EXPIRATION } from './lib/transaction-expiration';
 import {
   type BroadcastSettlement,
+  type IBroadcastAttempt,
   type IUnconfirmedBroadcast,
   UnconfirmedBroadcasts
 } from './lib/unconfirmed-broadcasts';
+import { localBroadcastRecordStore } from './lib/broadcast-record-store';
 import { notifyBroadcastSettled } from './lib/broadcast-settlement';
 import {
   PasswordChangeRefusedError,
@@ -72,9 +76,8 @@ export type { ProfileMetadataUpdate } from './lib/profile-metadata';
 
 const logger = getLogger('app');
 
-const lookUpTransactionInclusion = inclusionLookupVia((params) =>
-  getReadChain().api.transaction_status_api.find_transaction(params)
-);
+// Asked of the app's server, which reads the operator's nodes: the browser's node may be the one a broadcast failed on
+const lookUpTransactionInclusion = inclusionLookupOf(lookUpTransactionStatus);
 
 export type TransactionErrorCallback = (error: any) => any;
 
@@ -115,6 +118,14 @@ function serializedOperations(txBuilder: ITransaction): string {
   return JSON.stringify(txBuilder.transaction.operations);
 }
 
+/** True for a broadcast failure shown to have come before its request went out. */
+function isNotSent(error: unknown): boolean {
+  return isPreBroadcastReadFailure(error) || error instanceof WaxPrivateKeyLeakDetectedException;
+}
+
+/** The attempt of a transaction whose expiration cannot be read: nothing to hold it until. */
+const UNRECORDED_ATTEMPT: IBroadcastAttempt = { succeeded: () => {}, failed: () => {}, notSent: () => {} };
+
 function reportSettled(
   { transactionId }: IUnconfirmedBroadcast,
   settlement: BroadcastSettlement,
@@ -148,12 +159,18 @@ export class TransactionService {
   });
 
   /**
-   * This page's broadcasts that may still apply, refused as resends until their expiration, and looked
-   * up until then: how each settles is told to `subscribeToBroadcastSettlement`'s listeners.
+   * The signed-in accounts' broadcasts that may still apply, recorded before their request goes out and
+   * seen by every tab, with this page's signed transactions of them: a resend of the same operations
+   * sends that transaction again, or is refused where it is not held. A failed one is looked up until
+   * the chain tells how it settled, which is told to `subscribeToBroadcastSettlement`'s listeners.
    *
    * @memberof TransactionService
    */
-  private readonly unconfirmedBroadcasts = new UnconfirmedBroadcasts(lookUpTransactionInclusion, reportSettled);
+  private readonly unconfirmedBroadcasts = new UnconfirmedBroadcasts<ITransaction>(
+    lookUpTransactionStatus,
+    reportSettled,
+    localBroadcastRecordStore
+  );
 
   setSignerOptions(signerOptions: SignerOptions) {
     this.signerOptions = signerOptions;
@@ -175,8 +192,10 @@ export class TransactionService {
    * Rejects with `SignedOutError`, building nothing, when no user is
    * signed in. The transaction expires `TRANSACTION_EXPIRATION` after
    * the head block, the time the user has to approve it in the signer.
-   * Rejects with `EarlierBroadcastPendingError`, signing nothing, when
-   * an earlier broadcast of the same operations may still apply.
+   * When an earlier broadcast of the same operations may still apply,
+   * this page sends that same signed transaction again, signing nothing;
+   * where it does not hold it (a reload, another tab) it rejects with
+   * `EarlierBroadcastPendingError`, as when the earlier one applied.
    *
    * @param {(opBuilder: ITransaction) => void} cb
    * @param {TransactionOptions} [transactionOptions={}]
@@ -209,7 +228,14 @@ export class TransactionService {
     // Validate transaction
     txBuilder.validate();
 
-    await this.unconfirmedBroadcasts.checkResend(serializedOperations(txBuilder));
+    const held = await this.unconfirmedBroadcasts.checkResend(
+      this.signerOptions.username,
+      serializedOperations(txBuilder)
+    );
+    if (held) {
+      logger.info('Sending transaction %s, which may still apply, again', held.broadcast.transactionId);
+      return await this.broadcastSigned(held.signed, held.broadcast.transactionId, { observe, confirmInBackground });
+    }
 
     const keyType = resolveRequiredKeyType({ singleSignKeyType, requiredKeyType }, txBuilder.requiredAuthorities);
     const signer = getSigner(this.signerOptions);
@@ -223,13 +249,17 @@ export class TransactionService {
     txBuilder.addSignature(signature);
     const transactionId = recordedTransactionId(txBuilder, pack);
 
-    if (observe) {
-      return await this.broadcastAndObserveTransaction(txBuilder, transactionId);
-    } else if (confirmInBackground) {
-      return await this.broadcastAndConfirmInBackground(txBuilder, transactionId);
-    } else {
-      return await this.broadcastTransaction(txBuilder, transactionId);
-    }
+    return await this.broadcastSigned(txBuilder, transactionId, { observe, confirmInBackground });
+  }
+
+  private async broadcastSigned(
+    txBuilder: ITransaction,
+    transactionId: string,
+    { observe, confirmInBackground }: Pick<TransactionOptions, 'observe' | 'confirmInBackground'>
+  ): Promise<TransactionBroadcastResult> {
+    if (observe) return await this.broadcastAndObserveTransaction(txBuilder, transactionId);
+    if (confirmInBackground) return await this.broadcastAndConfirmInBackground(txBuilder, transactionId);
+    return await this.broadcastTransaction(txBuilder, transactionId);
   }
 
   /**
@@ -297,10 +327,15 @@ export class TransactionService {
 
   /**
    * Broadcasts transaction. Resolves after sending request to API
-   * server. Does not wait for applying transaction in blockchain. When
-   * the request times out or fails on the network, the node may still have taken the transaction:
-   * it rejects with `TransactionNotConfirmedError`. `transactionId` is the
-   * id a block lists for it, reported in the result and errors.
+   * server. Does not wait for applying transaction in blockchain. The
+   * transaction is recorded before the request goes out, and dropped once
+   * the node accepted it. When the request times out or fails on the
+   * network, it rejects with `TransactionNotConfirmedError`; when the node,
+   * or a gateway in front of it, answers with an error, with
+   * `BroadcastFailedError`: either way the node may have taken the
+   * transaction, which stays recorded until the chain tells how it settled.
+   * `transactionId` is the id a block lists for it, reported in the result
+   * and errors.
    *
    * @param {ITransaction} txBuilder
    * @return {*}  {Promise<TransactionBroadcastResult>}
@@ -310,21 +345,59 @@ export class TransactionService {
     txBuilder: ITransaction,
     transactionId = txBuilder.id
   ): Promise<TransactionBroadcastResult> {
-    // Do broadcast
+    const attempt = await this.requestBroadcast(txBuilder, transactionId);
+    attempt.succeeded();
+    return { transactionId };
+  }
+
+  /** Records the transaction, then sends it; resolves once the node accepted it. */
+  private async requestBroadcast(txBuilder: ITransaction, transactionId: string): Promise<IBroadcastAttempt> {
     logger.info('Broadcasting transaction id: %s', transactionId);
     logger.debug('Transaction %s body: %o', transactionId, txBuilder.toApi());
     const chain = await getChain();
+    const attempt = this.recordBroadcast(txBuilder, transactionId);
     try {
       await chain.api.network_broadcast_api.broadcast_transaction({ max_block_age: -1, trx: txBuilder.toApiJson() });
     } catch (caught) {
-      const error = toNotConfirmedError(caught, transactionId, transactionExpiration(txBuilder));
-      if (error instanceof TransactionNotConfirmedError) {
-        logger.warn('Broadcast request for transaction %s got no answer; it may still apply', transactionId);
-        this.recordUnconfirmed(txBuilder, transactionId);
-      }
-      throw error;
+      throw this.failedBroadcast(attempt, caught, txBuilder, transactionId);
     }
-    return { transactionId };
+    return attempt;
+  }
+
+  /** Records the signed transaction of the signed-in user, before its request goes out. */
+  private recordBroadcast(txBuilder: ITransaction, transactionId: string): IBroadcastAttempt {
+    const expiration = transactionExpiration(txBuilder);
+    if (!expiration) return UNRECORDED_ATTEMPT;
+    return this.unconfirmedBroadcasts.record(
+      this.signerOptions.username,
+      {
+        transactionId,
+        transactionIds: [txBuilder.id, txBuilder.legacy_id],
+        operations: serializedOperations(txBuilder),
+        expiration
+      },
+      txBuilder
+    );
+  }
+
+  /**
+   * The error to report for a broadcast that failed: as is, the record dropped, when it is shown to have
+   * come before the request; else, the record kept, as `toSentBroadcastError` takes it.
+   */
+  private failedBroadcast(
+    attempt: IBroadcastAttempt,
+    caught: unknown,
+    txBuilder: ITransaction,
+    transactionId: string,
+    isWorkerBeeError?: (error: unknown) => boolean
+  ): unknown {
+    if (isNotSent(caught)) {
+      attempt.notSent();
+      return caught;
+    }
+    attempt.failed();
+    logger.warn('Broadcast of transaction %s failed once it may have reached a node; it may still apply', transactionId);
+    return toSentBroadcastError(caught, transactionId, transactionExpiration(txBuilder), isWorkerBeeError);
   }
 
   async getChain(): Promise<IHiveChainInterface> {
@@ -335,13 +408,16 @@ export class TransactionService {
    * Broadcast transaction with the session's bot (block scanner, created
    * and started if needed), wait until bot reports applying transaction
    * into Hive blockchain, then resolve. The bot stays running for further
-   * observed broadcasts and is stopped after a minute without any. When
-   * the node accepted the transaction but the bot doesn't find it in a
-   * block in time, or a request timed out or failed on the network (the
-   * broadcast itself or a read of the bot watching for it), or the bot failed
-   * with WorkerBee's own error, it rejects with `TransactionNotConfirmedError`.
-   * Such a failure of a read of wax's on-chain verification, made before
-   * anything is sent, rejects as is.
+   * observed broadcasts and is stopped after a minute without any. The
+   * transaction is recorded before the bot sends it, and dropped once a
+   * block includes it. When the node accepted the transaction but the bot
+   * doesn't find it in a block in time, or a request timed out or failed on
+   * the network (the broadcast itself or a read of the bot watching for it),
+   * or the bot failed with WorkerBee's own error, it rejects with
+   * `TransactionNotConfirmedError`; when the node answered with an error,
+   * with `BroadcastFailedError`, and the record is kept. Such a failure of a
+   * read of wax's on-chain verification, made before anything is sent,
+   * rejects as is, and the record is dropped.
    *
    * @param {ITransaction} txBuilder
    * @return {*}  {Promise<TransactionBroadcastResult>}
@@ -351,26 +427,25 @@ export class TransactionService {
     txBuilder: ITransaction,
     transactionId = txBuilder.id
   ): Promise<TransactionBroadcastResult> {
+    let attempt: IBroadcastAttempt | undefined;
     try {
       return await this.workerBeeSession.use(async (bot) => {
         logger.info('Broadcasting transaction id: %s', transactionId);
         logger.debug('Transaction %s body: %o', transactionId, txBuilder.toApi());
 
+        attempt = this.recordBroadcast(txBuilder, transactionId);
         // Broadcast and wait for block inclusion (irreversible with OBI)
         await bot.broadcast(txBuilder, { verifySignatures: true, expireInMs: 10_000 });
+        attempt.succeeded();
 
         return { transactionId };
       });
     } catch (caught) {
-      const error = toObservedBroadcastError(
-        caught,
-        transactionId,
-        (e) => e instanceof WorkerBeeError,
-        transactionExpiration(txBuilder)
-      );
+      // The bot could not be set up: nothing was sent
+      if (!attempt) throw caught;
+      const error = this.failedBroadcast(attempt, caught, txBuilder, transactionId, (e) => e instanceof WorkerBeeError);
       const operationNames = getOperationNames(txBuilder.transaction.operations).join(', ');
       if (error instanceof TransactionNotConfirmedError) {
-        this.recordUnconfirmed(txBuilder, transactionId);
         logger.warn(
           '%s of %s sent but not confirmed in time, it may still apply: transaction %s',
           operationNames,
@@ -396,8 +471,9 @@ export class TransactionService {
    * it in a block under its HF26 or legacy id. The bot watches from
    * before the broadcast, so the transaction cannot land in a block it
    * skipped. When the bot cannot be set up, the transaction is broadcast
-   * without `included`. When `included` is false or rejects, the
-   * transaction may still apply and is held as an unconfirmed broadcast.
+   * without `included`. It stays recorded until a block was seen to
+   * include it: when `included` is false or rejects, it may still apply,
+   * and is followed until the chain tells how it settled.
    *
    * @param {ITransaction} txBuilder
    * @return {*}  {Promise<TransactionBroadcastResult>}
@@ -413,33 +489,22 @@ export class TransactionService {
     } catch (error) {
       logger.error(error, 'Cannot watch blocks for transaction %s', transactionId);
     }
+    let attempt: IBroadcastAttempt;
     try {
-      const result = await this.broadcastTransaction(txBuilder, transactionId);
-      if (!watch) return result;
-      const recordUnlessIncluded = (included: boolean) => {
-        if (!included) this.recordUnconfirmed(txBuilder, transactionId);
-      };
-      watch.included.then(recordUnlessIncluded, () => recordUnlessIncluded(false));
-      return { ...result, included: watch.included, expiration: transactionExpiration(txBuilder) };
+      attempt = await this.requestBroadcast(txBuilder, transactionId);
     } catch (error) {
       watch?.cancel();
       throw error;
     }
-  }
-
-  /**
-   * Holds a sent transaction that may still apply until its expiration, so a resend of it is refused,
-   * and follows it until a block includes it or it expires, to tell the page.
-   */
-  private recordUnconfirmed(txBuilder: ITransaction, transactionId: string): void {
-    const expiration = transactionExpiration(txBuilder);
-    if (!expiration) return;
-    this.unconfirmedBroadcasts.record({
-      transactionId,
-      transactionIds: [txBuilder.id, txBuilder.legacy_id],
-      operations: serializedOperations(txBuilder),
-      expiration
-    });
+    if (!watch) {
+      attempt.succeeded();
+      return { transactionId };
+    }
+    watch.included.then(
+      (included) => (included ? attempt.succeeded() : attempt.failed()),
+      () => attempt.failed()
+    );
+    return { transactionId, included: watch.included, expiration: transactionExpiration(txBuilder) };
   }
 
   /** Subscribes the session's bot to `transactionIds`, holding the bot until the watch settles. */
@@ -688,9 +753,14 @@ export class TransactionService {
     return await this.removeFromFollowList('unfollowMutedBlog', blog, transactionOptions);
   }
 
+  /**
+   * Replies to `parentAuthor`'s `parentPermlink` as `permlink` (`newReplyPermlink`): a retry passes the
+   * same one, so it repeats the same operation, which edits the reply should the first attempt have applied.
+   */
   async comment(
     parentAuthor: string,
     parentPermlink: string,
+    permlink: string,
     body: string,
     bodyMetadata: CommentBodyMetadata,
     preferences: Preferences,
@@ -701,7 +771,7 @@ export class TransactionService {
       parentPermlink,
       author: this.signerOptions.username,
       body,
-      permlink: `re-${parentAuthor.replaceAll('.', '-')}-${Date.now()}`,
+      permlink,
       jsonMetadata: buildCommentJsonMetadata(bodyMetadata)
     };
 

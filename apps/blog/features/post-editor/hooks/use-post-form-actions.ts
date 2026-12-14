@@ -68,6 +68,9 @@ export function usePostFormActions({
   const latestPostAreaRef = useRef(storedPost.postArea || defaultValues.postArea);
   const postAreaSyncTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const storeTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // A retry after a failed publish keeps the permlink, so the same transaction is sent again, or, once the
+  // first one applied, the post is edited; a new permlink would be prefixed and publish a second post
+  const retriedPermlinkRef = useRef<string | null>(null);
 
   // Debounce form.setValue for postArea to avoid re-rendering entire PostForm on every keystroke.
   const handlePostAreaChange = useCallback(
@@ -105,7 +108,7 @@ export function usePostFormActions({
 
     const tags = parseTags(data.tags);
     const maxAcceptedPayout = await createAsset((data.maxAcceptedPayout * 1000).toString(), "HBD");
-    const postPermlink = await createPermlink(data?.title ?? "", username);
+    const postPermlink = retriedPermlinkRef.current ?? (await createPermlink(data?.title ?? "", username));
     const permlinInEditMode = post_s?.permlink;
 
     let newPercentHbd = data.payoutType ? (data.payoutType === "100%" ? 0 : 10000) : 10000;
@@ -151,6 +154,7 @@ export function usePostFormActions({
       try {
         // Keychain answers one request at a time: signing while the preview's token prompt is open fails both
         await settleProxyAuth();
+        if (!editMode) retriedPermlinkRef.current = postPermlink;
         await postMutation.mutateAsync(postParams);
       } catch {
         // usePostMutation has reported the failure
@@ -162,6 +166,7 @@ export function usePostFormActions({
       }
 
       hasSubmittedRef.current = true;
+      retriedPermlinkRef.current = null;
       removePost();
       latestPostAreaRef.current = defaultValues.postArea;
       form.reset(defaultValues);

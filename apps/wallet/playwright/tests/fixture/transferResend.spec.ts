@@ -1,0 +1,159 @@
+import type { Server } from 'node:http';
+import { test, expect, type Locator, type Page } from '@playwright/test';
+import { installBroadcastInterceptor } from '../support/broadcastInterceptor';
+import { BALANCE_REJECTION, type BroadcastRefusal, jsonRpcError, refuseBroadcasts } from '../support/balanceRejection';
+import { confirmDialog, fillTransfer, openTransferDialog } from '../support/transferDialog';
+import { logInAsStubAccount, startWalletApiStub, storeStubAccountKey } from '../support/walletApiStub';
+import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
+
+/**
+ * A transfer whose broadcast the node answers with an error may still apply: the node may have taken it.
+ * The wallet records it before the broadcast goes out; Next and OK again send that same signed transaction,
+ * signing nothing; after a reload, the same transfer waits for the wallet's server to tell, from the stub
+ * node's `transaction_status_api.find_transaction`, whether the first one applied. The key that signs is
+ * checked against the account's keys, which the stub account leaves to the broadcast, and is sent to no node.
+ */
+
+/** Randomly generated, of no account. */
+const ACTIVE_WIF = '5Jp5Ei5K5Yg8BpALHRsS1bnfsWu7oLUAUk77CinpCbHDsCTeJrR';
+const MEMO = 'resend me';
+
+/** What the stub node answers about a transaction, as the wallet's server asks it */
+const chain = { status: 'unknown' };
+
+let stub: Server;
+
+test.beforeAll(async () => {
+  stub = await startWalletApiStub(undefined, {
+    'transaction_status_api.find_transaction': () => ({ status: chain.status })
+  });
+});
+
+test.afterAll(async () => {
+  await new Promise((resolve) => stub.close(resolve));
+});
+
+test.beforeEach(async ({ context }) => {
+  chain.status = 'unknown';
+  // As anonymousNoWasm.spec.ts: without a network Chromium reports offline and React Query pauses.
+  await context.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, 'onLine', { configurable: true, get: () => true });
+  });
+});
+
+const REFUSALS: Record<string, BroadcastRefusal> = {
+  'a JSON-RPC error answer': BALANCE_REJECTION,
+  'an HTTP 502 from a gateway': (route) =>
+    route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' }),
+  'an error naming transaction_expiration_exception': jsonRpcError({
+    code: -32003,
+    message: 'transaction_expiration_exception: now < trx.expiration',
+    data: { code: 3020000, name: 'transaction_expiration_exception', message: 'transaction expiration exception' }
+  })
+};
+
+/** The JSON-RPC methods the page sends, as they go out */
+const recordMethods = (page: Page): string[] => {
+  const methods: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'POST') return;
+    try {
+      const { method } = JSON.parse(request.postData() ?? '');
+      if (typeof method === 'string') methods.push(method);
+    } catch {
+      // not JSON-RPC
+    }
+  });
+  return methods;
+};
+
+const openSignedIn = async (page: Page): Promise<Locator> => {
+  await logInAsStubAccount(page, 'active');
+  await storeStubAccountKey(page, 'active', ACTIVE_WIF);
+  return openTransferDialog(page);
+};
+
+/** Next, then OK on the confirmation it opens */
+const confirmTransfer = async (page: Page, dialog: Locator) => {
+  await dialog.getByRole('button', { name: 'Next' }).click();
+  await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+  await expect(confirmDialog(page)).toBeHidden({ timeout: 20_000 });
+};
+
+/** A message on the page that says nothing was sent */
+const nothingSent = (page: Page) => page.getByText(/nothing was sent|Not sent/i);
+
+test.describe('Wallet transfer whose broadcast failed', () => {
+  for (const [kind, refusal] of Object.entries(REFUSALS)) {
+    test(`WALLET-TX-RESEND-01 — after ${kind}, Next and OK send the same transaction again`, async ({ page }) => {
+      await installBroadcastInterceptor(page);
+      const refused = await refuseBroadcasts(page, refusal);
+      const methods = recordMethods(page);
+      const dialog = await openSignedIn(page);
+      await fillTransfer(dialog, MEMO);
+
+      await confirmTransfer(page, dialog);
+      await refused.waitForCount(1);
+      await expect(page.getByTestId('broadcast-failed-message').or(page.getByTestId('transaction-not-confirmed-message')).first()).toBeVisible();
+      await expect(nothingSent(page)).toHaveCount(0);
+
+      if (await dialog.isHidden()) {
+        // A request that got no answer closes the dialog, as one the node took: open it again
+        await fillTransfer(await openTransferDialog(page), MEMO);
+      }
+      await confirmTransfer(page, page.getByRole('dialog', { name: 'Transfer To Account', exact: true }));
+      await refused.waitForCount(2);
+
+      expect(refused.calls[1].params).toEqual(refused.calls[0].params);
+      expect(methods.filter((method) => method.endsWith('.verify_authority'))).toEqual([]);
+      await expect(nothingSent(page)).toHaveCount(0);
+    });
+  }
+
+  test('WALLET-TX-RESEND-02 — after a reload, the same transfer waits for the server to tell how the first one settled', async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    const refused = await refuseBroadcasts(page, BALANCE_REJECTION);
+    const dialog = await openSignedIn(page);
+    await fillTransfer(dialog, MEMO);
+    await confirmTransfer(page, dialog);
+    await refused.waitForCount(1);
+
+    // May still apply: held back, nothing signed or sent
+    await page.reload();
+    const reloaded = await openTransferDialog(page);
+    await fillTransfer(reloaded, MEMO);
+    await confirmTransfer(page, reloaded);
+    const pending = enSmartSigner.request_error.earlier_may_still_apply.split('{{time}}')[0];
+    await expect(page.getByTestId('transaction-not-confirmed-message').getByText(pending)).toBeVisible();
+    expect(refused.calls).toHaveLength(1);
+
+    // Applied: the user is told, nothing is sent
+    chain.status = 'within_irreversible_block';
+    await confirmTransfer(page, reloaded);
+    await expect(
+      page.getByTestId('transaction-not-confirmed-message').getByText(enSmartSigner.request_error.earlier_applied)
+    ).toBeVisible();
+    expect(refused.calls).toHaveLength(1);
+  });
+
+  test('WALLET-TX-RESEND-03 — after a reload, a transfer whose first one expired is signed anew', async ({ page }) => {
+    await installBroadcastInterceptor(page);
+    const refused = await refuseBroadcasts(page, BALANCE_REJECTION);
+    const dialog = await openSignedIn(page);
+    await fillTransfer(dialog, MEMO);
+    await confirmTransfer(page, dialog);
+    await refused.waitForCount(1);
+
+    chain.status = 'expired_irreversible';
+    await page.reload();
+    const reloaded = await openTransferDialog(page);
+    await fillTransfer(reloaded, MEMO);
+    await confirmTransfer(page, reloaded);
+    await refused.waitForCount(2);
+
+    const signatures = (index: number) => (refused.calls[index].params as { trx: { signatures: string[] } }).trx.signatures;
+    expect(signatures(1)).not.toEqual(signatures(0));
+  });
+});
