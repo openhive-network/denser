@@ -57,6 +57,7 @@ Arabic string yet; add them here when the first one is written.
 | biometric unlock | الفتح البيومتري | unreviewed | Fingerprint, face or device PIN (#1832). |
 | memo | مذكرة | unreviewed | Transfer memo (#1832). |
 | content | المحتوى | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |
+| block explorer | مستكشف الكتل | unreviewed | "فتح في مستكشف الكتل" (#1954); كتلة as in the transaction / block row, not البلوك. |
 
 ## Register
 

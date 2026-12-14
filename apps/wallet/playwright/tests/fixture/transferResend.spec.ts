@@ -80,6 +80,28 @@ const confirmTransfer = async (page: Page, dialog: Locator) => {
   await expect(confirmDialog(page)).toBeHidden({ timeout: 20_000 });
 };
 
+/** Longer than the 5 s after which Radix closes a toast with no `duration` of its own */
+const PAST_DEFAULT_TOAST_DURATION_MS = 6_000;
+
+/**
+ * Waits past the default toast duration with the pointer off the toast (hovering it pauses Radix's timer)
+ * and checks `message` is still shown
+ */
+const expectToStayOpen = async (page: Page, message: Locator) => {
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(PAST_DEFAULT_TOAST_DURATION_MS);
+  await expect(message).toBeVisible();
+};
+
+/** Triple-clicks the transaction id in `message`, with the transfer dialog still open, and checks it is selected */
+const expectIdSelectable = async (page: Page, message: Locator) => {
+  const id = message.getByTestId('transaction-not-confirmed-id');
+  const transactionId = await id.textContent();
+  expect(transactionId).toMatch(/^[0-9a-f]{40}$/);
+  await id.click({ clickCount: 3 });
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe(transactionId);
+};
+
 /** A message on the page that says nothing was sent */
 const nothingSent = (page: Page) => page.getByText(/nothing was sent|Not sent/i);
 
@@ -110,7 +132,7 @@ test.describe('Wallet transfer whose broadcast failed', () => {
     });
   }
 
-  test('WALLET-TX-RESEND-02 — after a reload, the same transfer waits for the server to tell how the first one settled', async ({
+  test('WALLET-TX-RESEND-02 — after a reload, the same transfer waits for the server to tell how the first one settled; both toasts stay until closed', async ({
     page
   }) => {
     await installBroadcastInterceptor(page);
@@ -119,6 +141,10 @@ test.describe('Wallet transfer whose broadcast failed', () => {
     await fillTransfer(dialog, MEMO);
     await confirmTransfer(page, dialog);
     await refused.waitForCount(1);
+    const failed = page.getByTestId('broadcast-failed-message');
+    await expect(failed).toBeVisible();
+    await expectToStayOpen(page, failed);
+    await expectIdSelectable(page, failed);
 
     // May still apply: held back, nothing signed or sent
     await page.reload();
@@ -126,8 +152,11 @@ test.describe('Wallet transfer whose broadcast failed', () => {
     await fillTransfer(reloaded, MEMO);
     await confirmTransfer(page, reloaded);
     const pending = enSmartSigner.request_error.earlier_may_still_apply.split('{{time}}')[0];
-    await expect(page.getByTestId('transaction-not-confirmed-message').getByText(pending)).toBeVisible();
+    const heldBack = page.getByTestId('transaction-not-confirmed-message').filter({ hasText: pending });
+    await expect(heldBack).toBeVisible();
     expect(refused.calls).toHaveLength(1);
+    await expectToStayOpen(page, heldBack);
+    await expectIdSelectable(page, heldBack);
 
     // Applied: the user is told, nothing is sent
     chain.status = 'within_irreversible_block';

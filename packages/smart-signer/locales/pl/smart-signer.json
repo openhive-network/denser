@@ -302,6 +302,7 @@
     "network": "Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.",
     "not_confirmed": "Transakcja wysłana, ale żaden blok jeszcze jej nie potwierdził. Może jeszcze zostać wykonana: sprawdź historię, zanim spróbujesz ponownie.",
     "transaction_id": "ID transakcji:",
+    "open_in_explorer": "Otwórz w eksploratorze bloków",
     "pending_until": "Blok może ją jeszcze uwzględnić do {{time}}. Ponowne wysłanie z tej strony wyśle tę samą transakcję, więc nie zostanie wykonana dwa razy.",
     "broadcast_failed": "Węzeł odpowiedział błędem, ale mógł otrzymać Twoją transakcję, więc może ona jeszcze zostać wykonana.",
     "earlier_may_still_apply": "Nie wysłano: identyczna transakcja wysłana wcześniej może jeszcze zostać wykonana do {{time}}. Sprawdź historię i spróbuj ponownie tylko wtedy, gdy do tego czasu nie zostanie wykonana.",

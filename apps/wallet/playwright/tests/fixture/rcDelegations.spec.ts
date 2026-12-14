@@ -342,6 +342,7 @@ test.describe('Wallet RC delegations', () => {
     // OK must not be there to send the rejected revoke again
     await expect(dialog).toHaveCount(0);
     expect(rejected).toBe(1);
-    await expect(page.getByTestId('transaction-not-confirmed-message')).toHaveCount(0);
+    // The node answered with an error but may have taken the revoke: the error says it may still apply
+    await expect(page.getByTestId('broadcast-failed-message')).toBeVisible();
   });
 });
