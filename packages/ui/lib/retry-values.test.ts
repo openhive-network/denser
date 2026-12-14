@@ -4,14 +4,24 @@ import { registerHooks } from 'node:module';
 
 // The package's path aliases; the error class is restated, as its module's parameter properties need a transform.
 const EARLIER_BROADCAST_ERROR = `export class EarlierBroadcastPendingError extends Error {
-  constructor(transactionId, state) { super('earlier'); this.transactionId = transactionId; this.state = state; }
+  constructor(transactionId, state, expiration) {
+    super('earlier'); this.transactionId = transactionId; this.state = state; this.expiration = expiration;
+  }
 }`;
+// Each test gives its own store: local storage is the browser's.
+const UNUSED_STORAGE = `export const StorageTTL = { SESSION: 7 * 24 * 60 * 60 * 1000 };
+export const getStorageItem = () => null, setStorageItem = () => {}, removeStorageItem = () => {};`;
+const dataModule = (source: string) => `data:text/javascript,${encodeURIComponent(source)}`;
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@hive/transaction/lib/unconfirmed-broadcasts')
-      return { url: `data:text/javascript,${encodeURIComponent(EARLIER_BROADCAST_ERROR)}`, shortCircuit: true };
-    if (specifier === '@hive/transaction/lib/broadcast-settlement')
-      return nextResolve(new URL('../../transaction/lib/broadcast-settlement.ts', import.meta.url).href, context);
+      return { url: dataModule(EARLIER_BROADCAST_ERROR), shortCircuit: true };
+    if (specifier === '@ui/lib/storage-with-ttl') return { url: dataModule(UNUSED_STORAGE), shortCircuit: true };
+    if (specifier.startsWith('@hive/transaction/lib/'))
+      return nextResolve(
+        new URL(`../../transaction/lib/${specifier.slice('@hive/transaction/lib/'.length)}.ts`, import.meta.url).href,
+        context
+      );
     return nextResolve(specifier, context);
   }
 });
@@ -21,25 +31,55 @@ const { EarlierBroadcastPendingError } = await import('@hive/transaction/lib/unc
 const { notifyBroadcastSettled } = await import('../../transaction/lib/broadcast-settlement.ts');
 
 const SCOPE = 'alice/withdrawHive';
+const NOW = Date.parse('2026-12-14T12:00:00Z');
+const MINUTE = 60_000;
 
 /** A failure after the transaction was sent, as `TransactionNotConfirmedError` reports it. */
 class SentTransactionError extends Error {
   readonly transactionId: string;
+  readonly expiration?: Date;
 
-  constructor(transactionId: string) {
+  constructor(transactionId: string, expiration?: Date) {
     super(`Transaction ${transactionId} was broadcast but not seen in a block in time`);
     this.transactionId = transactionId;
+    this.expiration = expiration;
   }
 }
+
+/** The chain refusing an order id or request id the account already used, as a broadcast reports it. */
+const duplicateIdRefusal = () =>
+  new Error('Broadcast of transaction hh failed', {
+    cause: new Error('could not insert object, most likely a uniqueness constraint was violated')
+  });
 
 function counter() {
   let drawn = 0;
   return () => ++drawn;
 }
 
+/** Local storage as every tab and reload of one browser sees it, and its clock. */
+function browser() {
+  const items = new Map<string, unknown>();
+  const clock = { now: NOW };
+  const store = {
+    get: (key: string) => (items.has(key) ? JSON.parse(JSON.stringify(items.get(key))) : null),
+    set: (key: string, value: unknown) => items.set(key, value),
+    remove: (key: string) => items.delete(key)
+  };
+  /** The values one page of the browser keeps: a new one is a reload or another tab. */
+  const page = (name = 'request-ids') =>
+    new RetryValues<number>({
+      name,
+      isValue: (value): value is number => typeof value === 'number',
+      store,
+      now: () => clock.now
+    });
+  return { items, clock, page };
+}
+
 describe('RetryValues', () => {
   it('keeps the drawn value per scope until it is released', () => {
-    const values = new RetryValues<number>();
+    const values = browser().page();
     const draw = counter();
     assert.equal(values.take(SCOPE, draw), 1);
     assert.equal(values.take(SCOPE, draw), 1);
@@ -51,37 +91,66 @@ describe('RetryValues', () => {
   });
 
   it('keeps a value given outside take, and peeks without drawing', () => {
-    const values = new RetryValues<string>();
+    const values = browser().page();
     assert.equal(values.peek(SCOPE), undefined);
-    values.keep(SCOPE, 'ciphertext');
-    assert.equal(values.peek(SCOPE), 'ciphertext');
+    values.keep(SCOPE, 7);
+    assert.equal(values.peek(SCOPE), 7);
     assert.equal(
-      values.take(SCOPE, () => 'other'),
-      'ciphertext'
+      values.take(SCOPE, () => 8),
+      7
     );
   });
 
+  it('keeps the value across a reload and in another tab, until its attempt settles', () => {
+    const { page } = browser();
+    const draw = counter();
+    const first = page();
+    first.take(SCOPE, draw);
+    first.failed(SCOPE, new SentTransactionError('aa', new Date(NOW + MINUTE)));
+    const reloaded = page();
+    assert.equal(reloaded.take(SCOPE, draw), 1);
+    assert.equal(page().peek(SCOPE), 1);
+    assert.equal(page('order-terms').peek(SCOPE), undefined);
+    notifyBroadcastSettled({ transactionId: 'aa', settlement: 'expired' });
+    assert.equal(page().take(SCOPE, draw), 2);
+  });
+
+  it('drops a stored value that is not of its type', () => {
+    const { items, page } = browser();
+    items.set('retry-values-request-ids', { [SCOPE]: { value: 'text', releaseAt: NOW + MINUTE } });
+    assert.equal(page().take(SCOPE, counter()), 1);
+  });
+
   it('releases the value when a retry finds the earlier transaction applied', () => {
-    const values = new RetryValues<number>();
+    const values = browser().page();
     const draw = counter();
     values.take(SCOPE, draw);
-    values.failed(SCOPE, new EarlierBroadcastPendingError('aa', 'applied'));
+    values.failed(SCOPE, new EarlierBroadcastPendingError('aa', 'applied', new Date(NOW)));
+    assert.equal(values.take(SCOPE, draw), 2);
+  });
+
+  it('releases the value when the chain refuses its id as used', () => {
+    const values = browser().page();
+    const draw = counter();
+    values.take(SCOPE, draw);
+    values.failed(SCOPE, new SentTransactionError('aa', new Date(NOW + MINUTE)));
+    values.failed(SCOPE, duplicateIdRefusal());
     assert.equal(values.take(SCOPE, draw), 2);
   });
 
   it('keeps the value while the earlier transaction may still apply, or nothing was sent', () => {
-    const values = new RetryValues<number>();
+    const values = browser().page();
     const draw = counter();
     values.take(SCOPE, draw);
-    values.failed(SCOPE, new EarlierBroadcastPendingError('aa', 'may_still_apply'));
+    values.failed(SCOPE, new EarlierBroadcastPendingError('aa', 'may_still_apply', new Date(NOW + MINUTE)));
     values.failed(SCOPE, new Error('The signer refused'));
     values.failed(SCOPE, new SentTransactionError('bb'));
     assert.equal(values.take(SCOPE, draw), 1);
   });
 
-  for (const settlement of ['applied', 'expired'] as const) {
+  for (const settlement of ['applied', 'expired', 'unknown'] as const) {
     it(`releases the value once the chain tells its transaction ${settlement}`, () => {
-      const values = new RetryValues<number>();
+      const values = browser().page();
       const draw = counter();
       values.take(SCOPE, draw);
       values.take('alice/withdrawHiveDollars', draw);
@@ -93,24 +162,50 @@ describe('RetryValues', () => {
     });
   }
 
-  it('keeps the value when the chain cannot tell how its transaction settled', () => {
-    const values = new RetryValues<number>();
+  it('releases an order id whose transaction the chain no longer tells about (too_old), so the next order draws anew', () => {
+    const { page } = browser();
+    const orders = page('order-terms');
+    const draw = counter();
+    orders.take('alice/buy', draw);
+    orders.failed('alice/buy', new SentTransactionError('ee', new Date(NOW + MINUTE)));
+    // The settle loop reports a `too_old` answer as unknown
+    notifyBroadcastSettled({ transactionId: 'ee', settlement: 'unknown' });
+    assert.equal(page('order-terms').take('alice/buy', draw), 2);
+  });
+
+  it("releases the value past its transaction's expiration, though nothing told how it settled", () => {
+    const { clock, page } = browser();
+    const values = page();
     const draw = counter();
     values.take(SCOPE, draw);
-    values.failed(SCOPE, new SentTransactionError('ee'));
-    notifyBroadcastSettled({ transactionId: 'ee', settlement: 'unknown' });
+    values.failed(SCOPE, new SentTransactionError('ff', new Date(NOW + MINUTE)));
+    clock.now = NOW + 5 * MINUTE;
     assert.equal(values.take(SCOPE, draw), 1);
+    clock.now = NOW + 7 * MINUTE;
+    assert.equal(values.take(SCOPE, draw), 2);
+  });
+
+  it("releases the value of a wallet's broadcast, of unknown expiration, once no transaction can outlive it", () => {
+    const { clock, page } = browser();
+    const values = page();
+    const draw = counter();
+    values.take(SCOPE, draw);
+    values.failed(SCOPE, new SentTransactionError('gg'));
+    clock.now = NOW + 60 * MINUTE;
+    assert.equal(values.take(SCOPE, draw), 1);
+    clock.now = NOW + 66 * MINUTE;
+    assert.equal(values.take(SCOPE, draw), 2);
   });
 
   it('follows the transaction of the last attempt sent', () => {
-    const values = new RetryValues<number>();
+    const values = browser().page();
     const draw = counter();
     values.take(SCOPE, draw);
-    values.failed(SCOPE, new SentTransactionError('ff'));
-    values.failed(SCOPE, new SentTransactionError('gg'));
-    notifyBroadcastSettled({ transactionId: 'ff', settlement: 'expired' });
+    values.failed(SCOPE, new SentTransactionError('hh'));
+    values.failed(SCOPE, new SentTransactionError('ii'));
+    notifyBroadcastSettled({ transactionId: 'hh', settlement: 'expired' });
     assert.equal(values.take(SCOPE, draw), 1);
-    notifyBroadcastSettled({ transactionId: 'gg', settlement: 'expired' });
+    notifyBroadcastSettled({ transactionId: 'ii', settlement: 'expired' });
     assert.equal(values.take(SCOPE, draw), 2);
   });
 });

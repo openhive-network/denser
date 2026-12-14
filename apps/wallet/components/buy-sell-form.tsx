@@ -21,11 +21,24 @@ import { RetryValues } from '@ui/lib/retry-values';
 /** How long a new order stays on the book: 27 days. */
 const ORDER_LIFETIME_SECONDS = 60 * 60 * 24 * 27;
 
-// A retry after a failed order keeps its id and expiration: the same transaction is sent again
-const keptOrderTerms = new RetryValues<{ orderId: number; expiration: string }>();
+interface IOrderTerms {
+  orderId: number;
+  expiration: string;
+}
+
+const isOrderTerms = (value: unknown): value is IOrderTerms =>
+  typeof value === 'object' &&
+  value !== null &&
+  'orderId' in value &&
+  Number.isSafeInteger(value.orderId) &&
+  'expiration' in value &&
+  typeof value.expiration === 'string';
+
+// A retry after a failed order, also after a reload, keeps its id and expiration: the same transaction is sent again
+const keptOrderTerms = new RetryValues<IOrderTerms>({ name: 'order-terms', isValue: isOrderTerms });
 
 /** A new order's id and expiration, drawn from the clock. */
-function drawOrderTerms(): { orderId: number; expiration: string } {
+function drawOrderTerms(): IOrderTerms {
   const nowSeconds = Math.floor(Date.now() / 1000);
   return {
     orderId: nowSeconds,

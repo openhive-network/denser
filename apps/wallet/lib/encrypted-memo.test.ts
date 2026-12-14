@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { hasEncryptedMemoMarker, isMarkerOnlyMemo, memoToBroadcast } from './encrypted-memo.ts';
+import { hasEncryptedMemoMarker, isEncryptedMemo, isMarkerOnlyMemo, memoToBroadcast } from './encrypted-memo.ts';
 
 const ENCRYPTED = { plaintext: '#hello', toAccount: 'alice', ciphertext: '#8j3XSecWPyvLkxjZ' };
 
@@ -48,5 +48,15 @@ describe('isMarkerOnlyMemo', () => {
     assert.equal(isMarkerOnlyMemo('hello'), false);
     assert.equal(isMarkerOnlyMemo(' #'), false);
     assert.equal(isMarkerOnlyMemo(''), false);
+  });
+});
+
+describe('isEncryptedMemo', () => {
+  it('is true only for an object with a string plaintext, recipient and ciphertext', () => {
+    assert.equal(isEncryptedMemo(ENCRYPTED), true);
+    assert.equal(isEncryptedMemo({ ...ENCRYPTED, ciphertext: 7 }), false);
+    assert.equal(isEncryptedMemo({ plaintext: '#hello', toAccount: 'alice' }), false);
+    assert.equal(isEncryptedMemo('#8j3XSecWPyvLkxjZ'), false);
+    assert.equal(isEncryptedMemo(null), false);
   });
 });

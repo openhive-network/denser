@@ -51,6 +51,7 @@ import { MemoSecretWarning } from './memo-secret-warning';
 import {
   type EncryptedMemo,
   hasEncryptedMemoMarker,
+  isEncryptedMemo,
   isMarkerOnlyMemo,
   memoToBroadcast
 } from '@/wallet/lib/encrypted-memo';
@@ -76,10 +77,14 @@ const ACCOUNT_FORMAT_ERROR_KEYS: Record<AccountNameFormatError, string> = {
 
 const newRequestId = () => Math.floor((Date.now() / 1000) % 4294967295);
 
-// Kept outside the dialog, which remounts on every opening: a retry after reopening it is the same operation.
-const keptRequestIds = new RetryValues<number>();
+// Kept outside the dialog, which remounts on every opening: a retry after reopening it, or after a reload, is
+// the same operation.
+const keptRequestIds = new RetryValues<number>({
+  name: 'savings-request-ids',
+  isValue: (value): value is number => Number.isSafeInteger(value)
+});
 // A new encryption gives a new ciphertext, so a retry encrypting again would be another transaction.
-const keptEncryptedMemos = new RetryValues<EncryptedMemo>();
+const keptEncryptedMemos = new RetryValues<EncryptedMemo>({ name: 'encrypted-memos', isValue: isEncryptedMemo });
 
 // wax is imported only once a broadcast has failed, so it stays out of the page's initial chunks.
 // A wax that cannot be imported now was never loaded, so it threw nothing: the failure is reported as it is.
