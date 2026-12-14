@@ -50,10 +50,12 @@ test.beforeEach(async ({ context }) => {
   });
 });
 
+const GATEWAY_502: BroadcastRefusal = (route) =>
+  route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' });
+
 const REFUSALS: Record<string, BroadcastRefusal> = {
   'a JSON-RPC error answer': BALANCE_REJECTION,
-  'an HTTP 502 from a gateway': (route) =>
-    route.fulfill({ status: 502, contentType: 'text/html', body: '<html><body>502 Bad Gateway</body></html>' }),
+  'an HTTP 502 from a gateway': GATEWAY_502,
   'an error naming transaction_expiration_exception': jsonRpcError({
     code: -32003,
     message: 'transaction_expiration_exception: now < trx.expiration',
@@ -148,6 +150,61 @@ const failTransferWithUnknownRejection = async (page: Page) => {
   return { dialog, transactionId };
 };
 
+type Box = { x: number; y: number; width: number; height: number };
+
+const overlap = (a: Box, b: Box) =>
+  a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+const FAILURE_TOAST = 'li[data-state=open]:has([data-testid=broadcast-failed-message])';
+
+/** How long after the failure toast first shows to keep sampling it: past its entrance animation */
+const ENTRANCE_SAMPLE_MS = 1_000;
+
+/**
+ * Records the failure toast's box on every frame from when it first shows until `ENTRANCE_SAMPLE_MS` later,
+ * so a toast that sweeps over a button while it slides in is caught too
+ */
+const sampleFailureToastBoxes = (page: Page) =>
+  page.evaluate(
+    ([selector, sampleMs]) =>
+      new Promise<Box[]>((resolve) => {
+        const boxes: Box[] = [];
+        let firstSeen: number | undefined;
+        const sample = (now: number) => {
+          const toast = document.querySelector(selector);
+          if (toast) {
+            const { x, y, width, height } = toast.getBoundingClientRect();
+            boxes.push({ x, y, width, height });
+            firstSeen ??= now;
+          }
+          if (firstSeen !== undefined && now - firstSeen > sampleMs) resolve(boxes);
+          else requestAnimationFrame(sample);
+        };
+        requestAnimationFrame(sample);
+      }),
+    [FAILURE_TOAST, ENTRANCE_SAMPLE_MS] as const
+  );
+
+/** Checks `button` is what a pointer at its centre hits, and that none of `toastBoxes` overlaps it */
+const expectClearOfToast = async (button: Locator, toastBoxes: Box[]) => {
+  await expect(button).toBeVisible();
+  const hitAtCentre = await button.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    return element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  expect(hitAtCentre).toBe(true);
+  const buttonBox = await button.boundingBox();
+  if (!buttonBox) throw new Error('the button has no box');
+  const covering = toastBoxes.filter((toastBox) => overlap(toastBox, buttonBox));
+  expect(covering, `toast boxes over button ${JSON.stringify(buttonBox)}`).toEqual([]);
+};
+
+/** Desktop widths at which a right-anchored toast and the centred dialog share columns */
+const NARROW_DESKTOP_VIEWPORTS = [
+  { width: 1024, height: 768 },
+  { width: 800, height: 600 }
+];
+
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `request_error.pending_until` of `signer`, with any time that has a digit in it */
@@ -186,6 +243,34 @@ test.describe('Wallet transfer whose broadcast failed', () => {
       expect(refused.calls[1].params).toEqual(refused.calls[0].params);
       expect(methods.filter((method) => method.endsWith('.verify_authority'))).toEqual([]);
       await expect(nothingSent(page)).toHaveCount(0);
+    });
+  }
+
+  for (const viewport of NARROW_DESKTOP_VIEWPORTS) {
+    test(`WALLET-TX-RESEND-07 — at ${viewport.width}x${viewport.height}, a toast that stays open leaves Next and OK clickable`, async ({
+      page
+    }) => {
+      await page.setViewportSize(viewport);
+      await installBroadcastInterceptor(page);
+      const refused = await refuseBroadcasts(page, GATEWAY_502);
+      const dialog = await openSignedIn(page);
+      await fillTransfer(dialog, MEMO);
+      const enteringToastBoxes = sampleFailureToastBoxes(page);
+      await confirmTransfer(page, dialog);
+      await refused.waitForCount(1);
+      const toastBoxes = await enteringToastBoxes;
+      expect(toastBoxes.length).toBeGreaterThan(0);
+      await expect(dialog).toBeVisible();
+
+      const next = dialog.getByRole('button', { name: EN_TEXTS.next });
+      await expectClearOfToast(next, toastBoxes);
+      await next.click();
+      const ok = confirmDialog(page, EN_TEXTS).getByRole('button', { name: EN_TEXTS.ok });
+      await expectClearOfToast(ok, toastBoxes.slice(-1));
+      await ok.click();
+      await refused.waitForCount(2);
+
+      expect(refused.calls[1].params).toEqual(refused.calls[0].params);
     });
   }
 

@@ -7,15 +7,23 @@ import { cn } from '@ui/lib/utils';
 
 const ToastProvider = ToastPrimitives.Provider;
 
+const MODAL_OPEN_PLACEMENT =
+  'sm:[body:has([aria-modal=true][data-state=open])_&]:top-0 sm:[body:has([aria-modal=true][data-state=open])_&]:bottom-auto';
+// Entering from below, a toast would sweep over the dialog's footer on its way up to the top.
+const MODAL_OPEN_ENTRANCE =
+  'sm:[body:has([aria-modal=true][data-state=open])_&]:data-[state=open]:slide-in-from-top-full';
+
 const ToastViewport = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Viewport>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Viewport>
 >(({ className, ...props }, ref) => (
-  // Capped so that a long toast, which may stay until closed, keeps clear of a centred dialog's buttons.
+  // A toast may stay until closed. Capped, it keeps clear of a centred dialog's buttons on wide screens;
+  // while a modal is open it moves to the top, so on narrower ones it cannot sit over the dialog's footer.
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
       'fixed  top-0 z-100 flex max-h-screen w-fit flex-col-reverse items-end p-4 sm:bottom-0 sm:right-0 sm:top-auto sm:max-w-sm',
+      MODAL_OPEN_PLACEMENT,
       className
     )}
     {...props}
@@ -43,7 +51,13 @@ const Toast = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Root>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Root> & VariantProps<typeof toastVariants>
 >(({ className, variant, ...props }, ref) => {
-  return <ToastPrimitives.Root ref={ref} className={cn(toastVariants({ variant }), className)} {...props} />;
+  return (
+    <ToastPrimitives.Root
+      ref={ref}
+      className={cn(toastVariants({ variant }), MODAL_OPEN_ENTRANCE, className)}
+      {...props}
+    />
+  );
 });
 Toast.displayName = ToastPrimitives.Root.displayName;
 
