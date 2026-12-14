@@ -334,14 +334,14 @@
     "cancel": "Anuluj"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "Oczekująca wypłata: ${{value}}",
+    "pending_payout_amount": "Oczekująca wypłata: <amount>{{value}}</amount>",
     "breakdown": "Podział: {{items}}",
     "payout_in": "Wypłata {{time}}",
-    "past_payouts": "Wcześniejsze wypłaty ${{value}}",
-    "author": "Autor ${{value}}",
-    "curators": "Kuratorzy ${{value}}",
-    "max_accepted_payout": "Maksymalna wypłata: ${{value}}",
-    "show_breakdown": "Wypłata ${{value}}, pokaż szczegóły"
+    "past_payouts": "Wcześniejsze wypłaty <amount>{{value}}</amount>",
+    "author": "Autor <amount>{{value}}</amount>",
+    "curators": "Kuratorzy <amount>{{value}}</amount>",
+    "max_accepted_payout": "Maksymalna wypłata: <amount>{{value}}</amount>",
+    "show_breakdown": "Wypłata {{value}}, pokaż szczegóły"
   },
   "login_form": {
     "title_action_login": "Zaloguj się",

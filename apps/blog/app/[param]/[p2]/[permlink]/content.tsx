@@ -690,6 +690,7 @@ const PostContent = () => {
                             <li key={tag}>
                               <Link
                                 href={`/trending/${tag}`}
+                                dir="auto"
                                 className="inline-block rounded-full border border-border bg-background-secondary px-3 py-1 text-sm font-medium text-muted-foreground transition-all hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
                               >
                                 #{tag}
@@ -719,6 +720,7 @@ const PostContent = () => {
                             href={`/trending/${crossPostData?.community ?? postData.community}`}
                             className="hover:underline"
                             data-testid="footer-comment-community-category-link"
+                            dir="auto"
                           >
                             {crossPostData?.community_title ?? postData.community_title}
                           </Link>
@@ -727,6 +729,7 @@ const PostContent = () => {
                             href={`/trending/${postData.category}`}
                             className="hover:underline"
                             data-testid="footer-comment-community-category-link"
+                            dir="auto"
                           >
                             #{postData.category}
                           </Link>

@@ -8,7 +8,7 @@ import { useTranslation } from '@/blog/i18n/client';
 import type { TrimmedEntry } from './lib/card-entry';
 import PayoutHoverContent from './payout-hover-content';
 import { useLocale } from '@ui/components/locale-context';
-import { formatDollars, formatNumber } from '@ui/lib/locale-format';
+import { formatDollars } from '@ui/lib/locale-format';
 
 type DetailsCardHoverProps = {
   post: TrimmedEntry;
@@ -38,7 +38,7 @@ export default function DetailsCardHover({ post, children, decline, post_page }:
     <Popover {...rootProps}>
       <PopoverTrigger
         className="flex items-center"
-        aria-label={t('amount_hover_card.show_breakdown', { value: formatNumber(post.payout, locale, 2) })}
+        aria-label={t('amount_hover_card.show_breakdown', { value: formatDollars(post.payout, locale) })}
         {...triggerProps}
       >
         {children}

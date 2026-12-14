@@ -895,9 +895,9 @@ describe('XSS Security Tests', () => {
             expect(output).to.include('<p>');
             expect(output).to.include('<strong>');
             expect(output).to.include('<em>');
-            expect(output).to.include('<ul>');
+            expect(output).to.include('<ul dir="auto">');
             expect(output).to.include('<li>');
-            expect(output).to.include('<blockquote>');
+            expect(output).to.include('<blockquote dir="auto">');
             expect(output).to.include('<pre>');
             expect(output).to.include('<code>');
             expect(output).to.include('<a href=');

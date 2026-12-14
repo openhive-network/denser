@@ -230,6 +230,7 @@ const PostListItem = memo(
                           href={`/trending/${displayCommunity}`}
                           className="hover:cursor-pointer hover:text-destructive"
                           data-testid="post-card-community"
+                          dir="auto"
                         >
                           {displayCommunityTitle}
                         </Link>
@@ -238,6 +239,7 @@ const PostListItem = memo(
                           href={`/trending/${displayCategory}`}
                           className="hover:cursor-pointer hover:text-destructive"
                           data-testid="post-card-category"
+                          dir="auto"
                         >
                           #{displayCategory}
                         </Link>

@@ -325,14 +325,14 @@
     "cancel": "취소"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "지급 예정 금액: ${{value}}",
+    "pending_payout_amount": "지급 예정 금액: <amount>{{value}}</amount>",
     "breakdown": "세부 내역: {{items}}",
     "payout_in": "지급: {{time}}",
-    "past_payouts": "지난 지급 ${{value}}",
-    "author": "저자 ${{value}}",
-    "curators": "큐레이터 ${{value}}",
-    "max_accepted_payout": "최대 허용 지급액: ${{value}}",
-    "show_breakdown": "지급 ${{value}}, 세부 내역 보기"
+    "past_payouts": "지난 지급 <amount>{{value}}</amount>",
+    "author": "저자 <amount>{{value}}</amount>",
+    "curators": "큐레이터 <amount>{{value}}</amount>",
+    "max_accepted_payout": "최대 허용 지급액: <amount>{{value}}</amount>",
+    "show_breakdown": "지급 {{value}}, 세부 내역 보기"
   },
   "login_form": {
     "cancel_button": "취소",

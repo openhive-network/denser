@@ -331,14 +331,14 @@
     "cancel": "Annulla"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "Pagamento in attesa: ${{value}}",
+    "pending_payout_amount": "Pagamento in attesa: <amount>{{value}}</amount>",
     "breakdown": "Dettaglio: {{items}}",
     "payout_in": "Pagamento {{time}}",
-    "past_payouts": "Pagamenti precedenti di {{value}}$",
-    "author": "Autore {{value}}$",
-    "curators": "Curatori {{value}}$",
-    "max_accepted_payout": "Pagamento massimo accettato: ${{value}}",
-    "show_breakdown": "Pagamento ${{value}}, mostra dettaglio"
+    "past_payouts": "Pagamenti precedenti di <amount>{{value}}</amount>",
+    "author": "Autore <amount>{{value}}</amount>",
+    "curators": "Curatori <amount>{{value}}</amount>",
+    "max_accepted_payout": "Pagamento massimo accettato: <amount>{{value}}</amount>",
+    "show_breakdown": "Pagamento {{value}}, mostra dettaglio"
   },
   "login_form": {
     "title_action_login": "Accedi",

@@ -606,8 +606,17 @@ html[data-lite='off'] .prose a[title^='did:lite:']::after {
 .prose li,
 .prose blockquote,
 .prose td,
-.prose th {
+.prose th,
+.prose center,
+.prose div:not(.text-rtl) {
   unicode-bidi: plaintext;
+}
+
+/* Lists and quotes get dir="auto" from @hive/renderer's sanitizer, so their markers and border
+   sit on the side their text starts; code reads left to right in every UI language. */
+.prose pre {
+  direction: ltr;
+  text-align: left;
 }
 
 .prose .text-rtl {

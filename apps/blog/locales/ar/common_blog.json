@@ -340,14 +340,14 @@
     "cancel": "إلغاء"
   },
   "amount_hover_card": {
-    "pending_payout_amount": "مبلغ الدفعة المعلقة: ${{value}}",
+    "pending_payout_amount": "مبلغ الدفعة المعلقة: <amount>{{value}}</amount>",
     "breakdown": "التفصيل: {{items}}",
     "payout_in": "الدفعة {{time}}",
-    "past_payouts": "المدفوعات السابقة ${{value}}",
-    "author": "المؤلف ${{value}}",
-    "curators": "المنظمون ${{value}}",
-    "max_accepted_payout": "أقصى مبلغ مقبول للدفع: ${{value}}",
-    "show_breakdown": "الدفع ${{value}}، عرض التفاصيل"
+    "past_payouts": "المدفوعات السابقة <amount>{{value}}</amount>",
+    "author": "المؤلف <amount>{{value}}</amount>",
+    "curators": "المنظمون <amount>{{value}}</amount>",
+    "max_accepted_payout": "أقصى مبلغ مقبول للدفع: <amount>{{value}}</amount>",
+    "show_breakdown": "الدفع {{value}}، عرض التفاصيل"
   },
   "login_form": {
     "cancel_button": "إلغاء",
