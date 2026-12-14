@@ -205,6 +205,12 @@ const NARROW_DESKTOP_VIEWPORTS = [
   { width: 800, height: 600 }
 ];
 
+/** Phone portrait sizes, below sm, at which the toast and the confirm dialog are both anchored at the top */
+const PHONE_VIEWPORTS = [
+  { width: 390, height: 844 },
+  { width: 360, height: 800 }
+];
+
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** `request_error.pending_until` of `signer`, with any time that has a digit in it */
@@ -272,6 +278,49 @@ test.describe('Wallet transfer whose broadcast failed', () => {
 
       expect(refused.calls[1].params).toEqual(refused.calls[0].params);
     });
+  }
+
+  for (const viewport of PHONE_VIEWPORTS) {
+    for (const [locale, { wallet }] of Object.entries(LOCALES)) {
+      test(`WALLET-TX-RESEND-08 — at ${viewport.width}x${viewport.height} (${locale}), a toast that stays open keeps clear of the confirm dialog`, async ({
+        page,
+        baseURL
+      }) => {
+        await page.context().addCookies([{ name: 'NEXT_LOCALE', value: locale, url: baseURL }]);
+        const texts = transferDialogTexts(wallet);
+        await page.setViewportSize(viewport);
+        await installBroadcastInterceptor(page);
+        const refused = await refuseBroadcasts(page, GATEWAY_502);
+        const dialog = await openSignedIn(page, texts);
+        await fillTransfer(dialog, MEMO, texts);
+        const enteringToastBoxes = sampleFailureToastBoxes(page);
+        await confirmTransfer(page, dialog, texts);
+        await refused.waitForCount(1);
+        const toastBoxes = await enteringToastBoxes;
+        expect(toastBoxes.length).toBeGreaterThan(0);
+        await expect(dialog).toBeVisible();
+
+        const next = dialog.getByRole('button', { name: texts.next });
+        await expectClearOfToast(next, toastBoxes);
+        await next.click();
+        const confirm = confirmDialog(page, texts);
+        await expect(confirm).toBeVisible();
+        const settled = toastBoxes.slice(-1);
+        const confirmBox = await confirm.boundingBox();
+        if (!confirmBox) throw new Error('the confirm dialog has no box');
+        const covering = settled.filter((toastBox) => overlap(toastBox, confirmBox));
+        expect(covering, `toast boxes over the confirm dialog ${JSON.stringify(confirmBox)}`).toEqual([]);
+        for (const button of await confirm.getByRole('button').all()) await expectClearOfToast(button, settled);
+        // Held to the strip below the dialog, the toast scrolls: its id is still within reach
+        const toastId = page.locator(FAILURE_TOAST).getByTestId('transaction-not-confirmed-id');
+        await toastId.scrollIntoViewIfNeeded();
+        await expect(toastId).toBeInViewport();
+        await confirm.getByRole('button', { name: texts.ok }).click();
+        await refused.waitForCount(2);
+
+        expect(refused.calls[1].params).toEqual(refused.calls[0].params);
+      });
+    }
   }
 
   test('WALLET-TX-RESEND-02 — after a reload, the same transfer waits for the server to tell how the first one settled; both toasts stay until closed', async ({

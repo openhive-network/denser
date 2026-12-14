@@ -7,18 +7,23 @@ import { cn } from '@ui/lib/utils';
 
 const ToastProvider = ToastPrimitives.Provider;
 
+// While a modal is open the toast takes the edge the dialog does not use: on phones the dialog hangs from
+// the top, so the toast goes to the bottom; from sm up the dialog's actions are in its footer, so the toast goes to the top.
 const MODAL_OPEN_PLACEMENT =
-  'sm:[body:has([aria-modal=true][data-state=open])_&]:top-0 sm:[body:has([aria-modal=true][data-state=open])_&]:bottom-auto';
-// Entering from below, a toast would sweep over the dialog's footer on its way up to the top.
+  'max-sm:[body:has([aria-modal=true][data-state=open])_&]:top-auto max-sm:[body:has([aria-modal=true][data-state=open])_&]:bottom-0 sm:[body:has([aria-modal=true][data-state=open])_&]:top-0 sm:[body:has([aria-modal=true][data-state=open])_&]:bottom-auto';
+// That bottom strip is all a phone has below a tall dialog: the toast is held to it and scrolls, from its start.
+const MODAL_OPEN_PHONE_HEIGHT =
+  'max-sm:[body:has([aria-modal=true][data-state=open])_&]:max-h-[30dvh] max-sm:[body:has([aria-modal=true][data-state=open])_&]:overflow-y-auto max-sm:[body:has([aria-modal=true][data-state=open])_&]:items-start';
+// Entering from the far edge, a toast would sweep over the dialog on its way to its own edge.
 const MODAL_OPEN_ENTRANCE =
-  'sm:[body:has([aria-modal=true][data-state=open])_&]:data-[state=open]:slide-in-from-top-full';
+  'max-sm:[body:has([aria-modal=true][data-state=open])_&]:data-[state=open]:slide-in-from-bottom-full sm:[body:has([aria-modal=true][data-state=open])_&]:data-[state=open]:slide-in-from-top-full';
 
 const ToastViewport = React.forwardRef<
   React.ElementRef<typeof ToastPrimitives.Viewport>,
   React.ComponentPropsWithoutRef<typeof ToastPrimitives.Viewport>
 >(({ className, ...props }, ref) => (
   // A toast may stay until closed. Capped, it keeps clear of a centred dialog's buttons on wide screens;
-  // while a modal is open it moves to the top, so on narrower ones it cannot sit over the dialog's footer.
+  // while a modal is open it moves to the edge the dialog leaves free (MODAL_OPEN_PLACEMENT).
   <ToastPrimitives.Viewport
     ref={ref}
     className={cn(
@@ -54,7 +59,7 @@ const Toast = React.forwardRef<
   return (
     <ToastPrimitives.Root
       ref={ref}
-      className={cn(toastVariants({ variant }), MODAL_OPEN_ENTRANCE, className)}
+      className={cn(toastVariants({ variant }), MODAL_OPEN_ENTRANCE, MODAL_OPEN_PHONE_HEIGHT, className)}
       {...props}
     />
   );
