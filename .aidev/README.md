@@ -46,6 +46,19 @@ tag is `aidev-` plus a hash of its inputs: `runtime/Dockerfile`, `pnpm-lock.yaml
 is there; `build.sh --tag` prints the tag. The registry cleanup policy keeps
 `aidev-*` tags, so a pinned image isn't expired.
 
+Otherwise `build.sh` builds with `region_build` and, with `--push`, publishes with
+`region_push`: the two functions `aidev project scaffold` prints (aidev's
+`docs/operations/onboarding-an-external-project.md`, "Images"), copied verbatim.
+`region_build` builds through the region's GitLab image cache when
+`AIDEV_IMAGE_CACHE_BY_REGION` names one (a plain `docker build` otherwise) and loads
+the image into dockerd. `region_push` pushes it from there with `aidev image push`,
+which uploads the largest blobs first, checks every blob again before writing the
+manifest and uploads again the ones the registry dropped, then seeds the region's
+cache with the digest. Never push this image with `docker buildx build --push` or
+`docker push`: GitLab's registry deletes a new blob no manifest names yet a few
+minutes after its upload, so a multi-GB push from docker or BuildKit is refused at its
+manifest with `blob unknown`, and a rerun hits the same race.
+
 ### Changing dependencies (lockfile + fallback bump)
 
 The fallback's store installs only the lockfile it was baked from. **Rebuild the
@@ -56,9 +69,10 @@ slot. The stacks and follow mode have no shared route: with a stale `x-image` th
 dev stack's offline install fails, and follow mode would build on a store that lacks
 the new packages.
 
-1. Run `.aidev/runtime/build.sh --push` (needs push rights on the registry). It prints
-   `registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:<digest>`, building and
-   pushing only when no image for these inputs exists yet.
+1. Run `.aidev/runtime/build.sh --push` (needs push rights on the registry). Its last
+   stdout line is `registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:<digest>`,
+   building and pushing (through `region_push`) only when no image for these inputs
+   exists yet.
 2. Put that reference in `project.yaml` `environment.fallback` and in the `x-image`
    line of `dev-stack.compose.yml` and `test-stack.compose.yml`, and commit them
    together with the lockfile change.

@@ -54,21 +54,89 @@ if [ -n "$digest" ]; then
 fi
 echo "$REPOSITORY:$TAG is not in the registry; building it" >&2
 
+# The region_build and region_push of `aidev project scaffold`
+# (aidev's docs/operations/onboarding-an-external-project.md, "Images"), verbatim.
+# Build through the region's GitLab image cache (:5001): FROM registry.gitlab.syncad.com/... stays
+# canonical and BuildKit fetches its blobs from the cache. AIDEV_IMAGE_CACHE_BY_REGION
+# (region=host:port,...; a region matches a label of the host's FQDN, * any other host)
+# names the caches; unset, the build goes straight to the registry.
+region_build() {
+  local cache_map="${AIDEV_IMAGE_CACHE_BY_REGION:-}"
+  local region="*" label entry cache="" builder config
+  local -a entries
+  if [ -z "$cache_map" ]; then
+    docker build "$@"
+    return
+  fi
+  IFS=, read -r -a entries <<<"$cache_map"
+  for label in $( (hostname -f 2>/dev/null || hostname) | tr 'A-Z.' 'a-z '); do
+    for entry in "${entries[@]}"; do
+      if [ "${entry%%=*}" = "$label" ]; then region="$label"; fi
+    done
+  done
+  for entry in "${entries[@]}"; do
+    if [ "${entry%%=*}" = "$region" ]; then cache="${entry#*=}"; fi
+  done
+  if [ -z "$cache" ]; then
+    echo "region_build: no image cache serves region $region; building straight from registry.gitlab.syncad.com" >&2
+    docker build "$@"
+    return
+  fi
+  builder="aidev-region-build-${cache//[.:]/-}"
+  if ! docker buildx inspect "$builder" >/dev/null 2>&1; then
+    config="$(mktemp)"
+    printf '[registry."%s"]\n  mirrors = ["%s"]\n\n[registry."%s"]\n  http = true\n  insecure = true\n' \
+      "registry.gitlab.syncad.com" "$cache" "$cache" >"$config"
+    docker buildx create --name "$builder" --driver docker-container --config "$config" >/dev/null
+    rm -f "$config"
+  fi
+  docker buildx build --builder "$builder" --load "$@"
+}
+
+# Push <image>:<tag>, print <image>@sha256:<digest>, and seed the build region's cache
+# with that digest (aidev image seed-region-cache) so the region's first pull is a LAN hit.
+# Push a runtime image only through this, never `docker buildx build --push` or `docker push`:
+# where aidev has `image push` the push runs through aidev's registry client, which records it
+# as this host's own and uploads again the new blobs a registry deletes before the manifest names
+# them (GitLab's does, minutes after their upload); docker and BuildKit lose a large image's push to that.
+region_push() {
+  local ref="" out
+  if command -v aidev >/dev/null 2>&1 && aidev image push --help >/dev/null 2>&1; then
+    out="$(aidev image push "$1")" || return 1
+    ref="$(printf '%s\n' "$out" | grep -o "${1%:*}@sha256:[0-9a-f]\{64\}" | tail -1 || true)"
+  else
+    docker push -q "$1" >/dev/null
+  fi
+  if [ -z "$ref" ]; then
+    ref="$(docker image inspect "$1" | grep -o "\"${1%:*}@sha256:[0-9a-f]*\"" | head -1 | tr -d '"' || true)"
+  fi
+  if [ -z "$ref" ]; then
+    echo "region_push: docker recorded no digest for $1 after the push" >&2
+    return 1
+  fi
+  if [ -n "${AIDEV_IMAGE_CACHE_BY_REGION:-}" ] && [ -z "${AIDEV_RUNTIME_SEED_BY_CALLER:-}" ] && command -v aidev >/dev/null 2>&1; then
+    aidev image seed-region-cache "$ref" >&2 || echo "region_push: could not seed the region cache with $ref; the region fetches it from the registry" >&2
+  fi
+  echo "$ref"
+}
+
+# region_build -t <image>:<tag> -f <Dockerfile> <context>
+# region_push <image>:<tag>     # prints <image>@sha256:<digest>
+
 # Only the files the Dockerfile copies: the repository root holds node_modules.
 context="$(mktemp -d)"
 trap 'rm -rf "$context"' EXIT
 cp package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc "$context/"
 if [ -d patches ]; then cp -r patches "$context/"; fi
 
-# buildx so it works with any builder (CI's docker-container builder keeps no local
-# image); no provenance, so the pushed digest is a plain image manifest.
-build=(docker buildx build --pull --provenance=false -f .aidev/runtime/Dockerfile -t "$REPOSITORY:$TAG")
+# Loaded into dockerd either way, so region_push can push it from there. No
+# provenance, so the pushed digest is a plain image manifest.
+region_build --pull --provenance=false -f .aidev/runtime/Dockerfile -t "$REPOSITORY:$TAG" "$context" >&2
 if [ "${1:-}" != "--push" ]; then
-    "${build[@]}" --load "$context" >&2
     echo "$REPOSITORY:$TAG"
     exit 0
 fi
 
-"${build[@]}" --push --metadata-file "$context/metadata.json" "$context" >&2
-digest="$(grep -o '"containerimage.digest": *"sha256:[0-9a-f]*"' "$context/metadata.json" | grep -o 'sha256:[0-9a-f]*')"
-echo "$REPOSITORY@${digest:?no digest in buildx metadata}"
+# Only through region_push: GitLab's registry deletes a new blob no
+# manifest names yet minutes after its upload, and a multi-GB push loses that race.
+region_push "$REPOSITORY:$TAG"
