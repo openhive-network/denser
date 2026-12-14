@@ -33,7 +33,10 @@ export const parseAsset = (sval: string | NaiAsset): Asset => {
   }
 };
 
-export const prepareVotes = (entry: Entry, votes: IVote[]) => {
+export const prepareVotes = (
+  entry: Pick<Entry, 'pending_payout_value' | 'author_payout_value' | 'curator_payout_value' | 'payout'>,
+  votes: IVote[]
+) => {
   let totalPayout = 0;
 
   const { pending_payout_value, author_payout_value, curator_payout_value, payout } = entry;

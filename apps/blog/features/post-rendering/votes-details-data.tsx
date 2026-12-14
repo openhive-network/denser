@@ -8,7 +8,18 @@ import { countVotesAfterPayout } from './lib/votes-after-payout';
 import { useLocale } from '@ui/components/locale-context';
 import { formatDollars } from '@ui/lib/locale-format';
 
-const VotersDetailsData = ({ post }: { post: Entry }) => {
+type VotersEntry = Pick<
+  Entry,
+  | 'author'
+  | 'permlink'
+  | 'payout_at'
+  | 'pending_payout_value'
+  | 'author_payout_value'
+  | 'curator_payout_value'
+  | 'payout'
+>;
+
+const VotersDetailsData = ({ post }: { post: VotersEntry }) => {
   const { t } = useTranslation('common_blog');
   const { locale } = useLocale();
   const { data } = useActiveVotesQuery(post.author, post.permlink);
