@@ -5,7 +5,7 @@ decision-makers: []
 consulted: []
 informed: []
 
-id: DR-PENDING
+id: DR-014
 proposed_by: claude
 area: transaction/broadcast
 related_issues: [1948]
