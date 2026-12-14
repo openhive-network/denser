@@ -141,7 +141,7 @@ const CommentListItem = memo(function CommentListItem({
                                   </span>
                                 )}
                                 <UserAvatarImg
-                                  className=" h-[20px] w-[20px] rounded-3xl sm:hidden"
+                                  className="me-2 h-[20px] w-[20px] shrink-0 rounded-3xl sm:hidden"
                                   height="20"
                                   width="20"
                                   src={getUserAvatarUrl(comment.author, 'small')}
