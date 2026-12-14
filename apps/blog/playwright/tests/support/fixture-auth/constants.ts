@@ -24,10 +24,16 @@ export const FIXTURE_COOKIE_PASSWORD =
  * Posting key the seeder stores for the logged-in user when
  * CI_TEST_USER_WIF_POSTING is not set, so a signing flow completes instead of
  * stopping at the password dialog. Randomly generated and belonging to no
- * account: fixture tests intercept every broadcast and stub verify_authority,
- * so the key never has to match the account's recorded authority.
+ * account on chain: the replay proxy answers the seeded account's recorded
+ * authorities with its public key (FIXTURE_POSTING_PUBLIC_KEY) among the
+ * posting keys (`servePostingKeyOf`), so the signers' key check takes it as
+ * the account's own.
+ * Fixture tests intercept every broadcast.
  */
 export const FIXTURE_POSTING_WIF = '5Jp5Ei5K5Yg8BpALHRsS1bnfsWu7oLUAUk77CinpCbHDsCTeJrR';
+
+/** The public key of FIXTURE_POSTING_WIF */
+export const FIXTURE_POSTING_PUBLIC_KEY = 'STM8HD6C422sXmTgR7DsR8XFufQEYesNHYLGAZ2co6s1WtUSnafcM';
 
 /**
  * Client secret of the `denser` OAuth client (openhive.chat), which the app

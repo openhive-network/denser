@@ -7,11 +7,14 @@ import { TIMEOUTS } from '../support/constants';
 import type { User } from '@smart-signer/types/common';
 import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
 import { WALLET_EXTENSION_ANSWER_TIMEOUT_MS } from '@smart-signer/lib/auth/wallet-extension-answer';
+import { exposeFixtureKeySigner, SIGN_WITH_FIXTURE_KEY } from '../support/fixtureKeySigner';
+import { giveKeyRole } from '../support/safeStorageContext';
 
 /**
  * With a signing extension in the page the login dialog's first page offers it above the safe
  * storage form: Keychain signs the login with the posting key from the username alone. Keychain
- * is a stub of `window.hive_keychain` that records the transactions it signs; the fixture app
+ * is a stub of `window.hive_keychain` that records the transactions it signs, signing them with
+ * FIXTURE_POSTING_WIF, answered as `gtg`'s posting key (`giveKeyRole`); the fixture app
  * signs in on the client only, so the sign-in replays (see the client-only sign-in recipe in
  * CLAUDE.md).
  *
@@ -34,8 +37,8 @@ const EN_KEYCHAIN_NO_ANSWER = enSmartSigner.login_form.wallet_extension_no_answe
   'Hive Keychain'
 );
 
-/** A well-formed (65-byte, hex) signature; verify_authority is stubbed, so it need not be valid. */
-const KEYCHAIN_SIGNATURE = `1f${'ab'.repeat(64)}`;
+/** A well-formed (65-byte, hex) signature of a message; no sign-in here signs one. */
+const KEYCHAIN_BUFFER_SIGNATURE = `1f${'ab'.repeat(64)}`;
 
 interface IKeychainSignTxCall {
   account: string;
@@ -50,26 +53,30 @@ const HELD_ANSWERS_GLOBAL = '__loginKeychainHeldAnswers';
  * until the test does with `answerHeldSignTx`
  */
 async function installKeychainStub(page: Page, answers = true): Promise<void> {
+  await exposeFixtureKeySigner(page);
   await page.addInitScript(
-    ({ signature, callsGlobal, heldAnswersGlobal, answers }) => {
+    ({ bufferSignature, signerGlobal, callsGlobal, heldAnswersGlobal, answers }) => {
       type Callback = (response: { success: boolean; result: unknown }) => void;
       const calls: IKeychainSignTxCall[] = [];
       const heldAnswers: (() => void)[] = [];
+      const sign: (tx: object) => Promise<string> = (tx) => Reflect.get(window, signerGlobal)(tx);
       Reflect.set(window, callsGlobal, calls);
       Reflect.set(window, heldAnswersGlobal, heldAnswers);
       Reflect.set(window, 'hive_keychain', {
         requestSignBuffer: (_account: string, _message: string, _role: string, callback: Callback) =>
-          callback({ success: true, result: signature }),
+          callback({ success: true, result: bufferSignature }),
         requestSignTx: (account: string, tx: object, role: string, callback: Callback) => {
           calls.push({ account, role });
-          const answer = () => callback({ success: true, result: { ...tx, signatures: [signature] } });
+          const answer = () =>
+            void sign(tx).then((signature) => callback({ success: true, result: { ...tx, signatures: [signature] } }));
           if (answers) answer();
           else heldAnswers.push(answer);
         }
       });
     },
     {
-      signature: KEYCHAIN_SIGNATURE,
+      bufferSignature: KEYCHAIN_BUFFER_SIGNATURE,
+      signerGlobal: SIGN_WITH_FIXTURE_KEY,
       callsGlobal: SIGN_TX_CALLS_GLOBAL,
       heldAnswersGlobal: HELD_ANSWERS_GLOBAL,
       answers
@@ -117,8 +124,9 @@ async function readStoredUser(page: Page): Promise<Partial<User>> {
 test.describe('Login dialog — extension sign-in on the first page', () => {
   test('LOGIN-EXT-01 — Keychain signs in from the username alone with the posting key', async ({ page }) => {
     await installKeychainStub(page);
-    // The stub's signature is no key of the account: verify_authority is stubbed
     await installBroadcastInterceptor(page);
+    // After the interceptor, which passes reads on to the network: asked first
+    await giveKeyRole(page, () => 'posting');
     const loginForm = await openLoginDialog(page);
     const keychainButton = page.getByRole('button', { name: EN_EXTENSION_SIGN_IN.keychain });
 
@@ -261,6 +269,7 @@ test.describe('Login dialog — extension sign-in on the first page', () => {
   }) => {
     await installKeychainStub(page, false);
     await installBroadcastInterceptor(page);
+    await giveKeyRole(page, () => 'posting');
     const signInSubmits = recordSignInSubmits(page);
     const homePage = new HomePage(page);
     const loginForm = await openLoginDialog(page);

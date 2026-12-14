@@ -9,6 +9,8 @@ import { LoginForm } from '../support/pages/loginForm';
 import { PostEditorPage } from '../support/pages/postEditorPage';
 import { PostPage } from '../support/pages/postPage';
 import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
+import { withFixturePostingKey } from '../support/fixture-auth/fixture-posting-key';
+import { exposeFixtureKeySigner, SIGN_WITH_FIXTURE_KEY } from '../support/fixtureKeySigner';
 
 /**
  * A guest who started writing as a lite account signs in with their Hive account instead, and
@@ -24,8 +26,9 @@ import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
  * (see loginExtension.spec.ts). The sign-in's own reads of `gtg` (accounts, RC, global properties,
  * profile, lists) are not in that recording: the browser's calls that `accountSwitchLogout` (which
  * signs `gtg` in) recorded are answered from it, and the signed-in page's reads of gtg's subscriptions
- * and reblogs, recorded nowhere, as empty. The signer's key check also reads the accounts gtg's roles
- * are granted to, recorded nowhere: answered as unknown, which leaves the stub's key to the broadcast.
+ * and reblogs, recorded nowhere, as empty. The stub signs with FIXTURE_POSTING_WIF, answered among gtg's
+ * recorded posting keys. The signer's key check also reads the accounts gtg's roles are granted to,
+ * recorded nowhere: answered as unknown.
  */
 
 test.use({ fixtureTestName: 'litePost' });
@@ -36,7 +39,8 @@ const POST_PERMLINK = 're-lite-test-478380rd5v';
 const USERNAME = 'gtg';
 // The sign-in loads the signing stack (wax, the hb-auth worker) first
 const SIGN_IN_TIMEOUT_MS = 30_000;
-const KEYCHAIN_SIGNATURE = `1f${'ab'.repeat(64)}`;
+/** A well-formed (65-byte, hex) signature of a message; no sign-in here signs one. */
+const KEYCHAIN_BUFFER_SIGNATURE = `1f${'ab'.repeat(64)}`;
 const LITE_REPLY_DRAFT_KEY = `lite-replyTo-/${POST_AUTHOR}/${POST_PERMLINK}`;
 const LITE_POST_DRAFT_KEY = 'lite-postData-new';
 
@@ -88,7 +92,10 @@ async function answerSignInReads(page: Page): Promise<void> {
     const params = 'params' in body ? body.params : undefined;
     const call = recorded.find((entry) => entry.method === body.method && isDeepStrictEqual(entry.params, params));
     const id = 'id' in body ? body.id : 0;
-    if (call) return route.fulfill({ json: { ...call.response, id } });
+    if (call) {
+      const response = call.method === 'database_api.find_accounts' ? withFixturePostingKey(call.response, new Set([USERNAME])) : call.response;
+      return route.fulfill({ json: { ...(response as object), id } });
+    }
     if (typeof body.method === 'string' && EMPTY_SIGNED_IN_READS.has(body.method)) {
       return route.fulfill({ json: { jsonrpc: '2.0', result: [], id } });
     }
@@ -124,15 +131,17 @@ async function mockGateway(page: Page) {
 }
 
 async function installKeychainStub(page: Page): Promise<void> {
-  await page.addInitScript((signature) => {
+  await exposeFixtureKeySigner(page);
+  await page.addInitScript(({ bufferSignature, signerGlobal }) => {
     type Callback = (response: { success: boolean; result: unknown }) => void;
+    const sign: (tx: object) => Promise<string> = (tx) => Reflect.get(window, signerGlobal)(tx);
     Reflect.set(window, 'hive_keychain', {
       requestSignBuffer: (_account: string, _message: string, _role: string, callback: Callback) =>
-        callback({ success: true, result: signature }),
+        callback({ success: true, result: bufferSignature }),
       requestSignTx: (_account: string, tx: object, _role: string, callback: Callback) =>
-        callback({ success: true, result: { ...tx, signatures: [signature] } })
+        void sign(tx).then((signature) => callback({ success: true, result: { ...tx, signatures: [signature] } }))
     });
-  }, KEYCHAIN_SIGNATURE);
+  }, { bufferSignature: KEYCHAIN_BUFFER_SIGNATURE, signerGlobal: SIGN_WITH_FIXTURE_KEY });
 }
 
 async function signInWithKeychain(page: Page): Promise<void> {
@@ -158,7 +167,6 @@ test.describe('A guest signs in instead and keeps the draft (mocked gateway, Key
   test.beforeEach(async ({ page }) => {
     await mockGateway(page);
     await installKeychainStub(page);
-    // The stub's signature is no key of the account: the key check leaves gtg's granted posting role to the broadcast
     await installBroadcastInterceptor(page);
     // After the interceptor, so it is asked first (the interceptor passes reads on to the network)
     await answerSignInReads(page);

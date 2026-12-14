@@ -9,6 +9,9 @@ import {
 
 const DEFAULT_USERNAME = process.env.CI_TEST_USER || 'guest4test';
 
+/** The posting key the seeder stores for the signed-in user */
+export const SEEDED_POSTING_WIF = process.env.CI_TEST_USER_WIF_POSTING || FIXTURE_POSTING_WIF;
+
 export const DEFAULT_USER: User = {
   isLoggedIn: true,
   username: DEFAULT_USERNAME,
@@ -114,11 +117,10 @@ export async function seedAuthCookie(
   // Posting WIF, as earlier versions stored it in plaintext — lets broadcast-style operations
   // (e.g. upvote) sign without popping the password dialog. Storage key must match
   // `credential-storage.ts#wifCredentialKey`: `wif.{username}@{keyType}`. The test account's
-  // real key comes from env when set; otherwise a throwaway key, which is
-  // enough because broadcasts are intercepted (see FIXTURE_POSTING_WIF).
-  const postingWif = process.env.CI_TEST_USER_WIF_POSTING || FIXTURE_POSTING_WIF;
+  // real key comes from env when set; otherwise a throwaway key the replay
+  // proxy answers as one of the account's posting keys (see FIXTURE_POSTING_WIF).
   const wifKey = `wif.${user.username}@${KeyType.posting}`;
-  const wifValue = postingWif ? JSON.stringify(postingWif) : '';
+  const wifValue = SEEDED_POSTING_WIF ? JSON.stringify(SEEDED_POSTING_WIF) : '';
 
   // Shape must match `ui/lib/storage-with-ttl.ts`. Seeded only when absent: a list change in
   // the test updates it, and later navigations must not undo that.
