@@ -100,9 +100,10 @@ Instead, `seedAuthCookie(context)` (in `fixture-auth/seeder.ts`):
    without popping a password dialog: `CI_TEST_USER_WIF_POSTING` when set,
    else `FIXTURE_POSTING_WIF`. The signers check a signature's key against
    the account's authorities read from the node before anything is sent, so
-   the key has to be one the account holds: the replay proxy serves every
-   recorded `find_accounts` answer with `FIXTURE_POSTING_PUBLIC_KEY` among
-   `FIXTURE_ACCOUNT`'s (`guest4test`) posting keys (`withFixturePostingKey`).
+   the key has to be one the account holds: for the test's length, the replay
+   proxy serves every recorded `find_accounts` answer with
+   `FIXTURE_POSTING_PUBLIC_KEY` among the signed-in account's posting keys
+   (`fixtureProxy.servePostingKeyOf`, registered by `fixture-proxy-test.ts`).
    A click on Logout removes that
    entry first, so the sign-out does not ask about a saved key;
    `test.use({ authenticatedUserAsksAboutSavedKey: true })` keeps it for specs
@@ -621,8 +622,8 @@ signature of a key the account holds, or the signer's key check refuses it.
 `exposeFixtureKeySigner(page)` (`support/fixtureKeySigner.ts`) adds a page function,
 `window[SIGN_WITH_FIXTURE_KEY](tx)`, that signs the legacy transaction the stub is
 handed with `FIXTURE_POSTING_WIF` in the test process (wax for the digest, the app's
-`signDigestWithWif`). For `guest4test` the proxy already serves the key as the
-account's; for another account answer its read with the key: `giveKeyRole`
+`signDigestWithWif`). For the `authenticatedUser` the proxy already serves the key
+as the account's; for another account answer its read with the key: `giveKeyRole`
 (`loginExtension.spec.ts`, registered after the broadcast interceptor, which passes
 reads on with `route.continue()`), or `withFixturePostingKey` on a recorded answer a
 spec serves itself (`liteSignIn.spec.ts`). `loggedInVoteSigningStack.spec.ts` checks

@@ -2,13 +2,15 @@ import { sealData, unsealData } from 'iron-session';
 import type { BrowserContext } from '@playwright/test';
 import { LoginType, KeyType, type IronSessionData, type User } from '@smart-signer/types/common';
 import {
-  FIXTURE_ACCOUNT,
   FIXTURE_COOKIE_NAME,
   FIXTURE_COOKIE_PASSWORD,
   FIXTURE_POSTING_WIF
 } from './constants';
 
-const DEFAULT_USERNAME = process.env.CI_TEST_USER || FIXTURE_ACCOUNT;
+const DEFAULT_USERNAME = process.env.CI_TEST_USER || 'guest4test';
+
+/** The posting key the seeder stores for the signed-in user */
+export const SEEDED_POSTING_WIF = process.env.CI_TEST_USER_WIF_POSTING || FIXTURE_POSTING_WIF;
 
 export const DEFAULT_USER: User = {
   isLoggedIn: true,
@@ -117,9 +119,8 @@ export async function seedAuthCookie(
   // `credential-storage.ts#wifCredentialKey`: `wif.{username}@{keyType}`. The test account's
   // real key comes from env when set; otherwise a throwaway key the replay
   // proxy answers as one of the account's posting keys (see FIXTURE_POSTING_WIF).
-  const postingWif = process.env.CI_TEST_USER_WIF_POSTING || FIXTURE_POSTING_WIF;
   const wifKey = `wif.${user.username}@${KeyType.posting}`;
-  const wifValue = postingWif ? JSON.stringify(postingWif) : '';
+  const wifValue = SEEDED_POSTING_WIF ? JSON.stringify(SEEDED_POSTING_WIF) : '';
 
   // Shape must match `ui/lib/storage-with-ttl.ts`. Seeded only when absent: a list change in
   // the test updates it, and later navigations must not undo that.

@@ -4,7 +4,6 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import type { Server } from 'http';
-import { FIXTURE_ACCOUNT } from '../fixture-auth/constants';
 import { withFixturePostingKey } from '../fixture-auth/fixture-posting-key';
 
 /**
@@ -73,6 +72,12 @@ export interface IFixtureProxyHandle {
    * `failRequests` drops. `count()` reads the tally, `stop()` ends it. Always 0 in record mode.
    */
   countRequests: (filter: (call: IJsonRpcCall) => boolean) => { count: () => number; stop: () => void };
+  /**
+   * Serves FIXTURE_POSTING_PUBLIC_KEY among `account`'s posting keys in every replayed `find_accounts`
+   * answer, so the signers' key check takes a signature of FIXTURE_POSTING_WIF as the account's own.
+   * Returns `restore`, which stops it. No-op in record mode.
+   */
+  servePostingKeyOf: (account: string) => () => void;
   port: number;
   url: string;
   fixtureDir: string;
@@ -223,13 +228,6 @@ const isGrantedAccountsRead = (call: IJsonRpcCall, granted: ReadonlySet<string>)
     accounts.every((name) => typeof name === 'string' && granted.has(name))
   );
 };
-
-/**
- * A recorded answer as the replay serves it: `find_accounts` with FIXTURE_ACCOUNT holding the key the
- * seeded session signs with (FIXTURE_POSTING_WIF) among its posting keys.
- */
-const servedResponse = (call: IJsonRpcCall | null, response: unknown): unknown =>
-  call?.method === 'database_api.find_accounts' ? withFixturePostingKey(response, FIXTURE_ACCOUNT) : response;
 
 /** What such a hivemind answers a method it lacks, the namespace mangled as it mangles it. */
 const unknownMethodError = (method: string) => ({
@@ -470,6 +468,7 @@ export async function createFixtureProxy(
     holdResponses: () => () => {},
     failRequests: () => () => {},
     countRequests: () => ({ count: () => 0, stop: () => {} }),
+    servePostingKeyOf: () => () => {},
     port,
     url: `http://localhost:${port}`,
     fixtureDir,
@@ -654,6 +653,7 @@ export async function createReplayProxy(
   const holds = new Set<{ filter: (call: IJsonRpcCall) => boolean; released: Promise<void> }>();
   const failures = new Set<{ filter: (call: IJsonRpcCall) => boolean; remaining: number }>();
   const counters = new Set<{ filter: (call: IJsonRpcCall) => boolean; count: number }>();
+  const postingKeyHolders = new Set<string>();
 
   const app = express();
   app.use(cors());
@@ -780,7 +780,11 @@ export async function createReplayProxy(
     if (typeof entry.response === 'string') {
       res.status(status).send(entry.response);
     } else {
-      res.status(status).json(servedResponse(jsonRpc, entry.response));
+      const served =
+        jsonRpc?.method === 'database_api.find_accounts'
+          ? withFixturePostingKey(entry.response, postingKeyHolders)
+          : entry.response;
+      res.status(status).json(served);
     }
   });
 
@@ -837,6 +841,12 @@ export async function createReplayProxy(
       const counter = { filter, count: 0 };
       counters.add(counter);
       return { count: () => counter.count, stop: () => counters.delete(counter) };
+    },
+    servePostingKeyOf: (account) => {
+      postingKeyHolders.add(account);
+      return () => {
+        postingKeyHolders.delete(account);
+      };
     },
     port,
     url: `http://localhost:${port}`,

@@ -93,7 +93,7 @@ async function answerSignInReads(page: Page): Promise<void> {
     const call = recorded.find((entry) => entry.method === body.method && isDeepStrictEqual(entry.params, params));
     const id = 'id' in body ? body.id : 0;
     if (call) {
-      const response = call.method === 'database_api.find_accounts' ? withFixturePostingKey(call.response, USERNAME) : call.response;
+      const response = call.method === 'database_api.find_accounts' ? withFixturePostingKey(call.response, new Set([USERNAME])) : call.response;
       return route.fulfill({ json: { ...(response as object), id } });
     }
     if (typeof body.method === 'string' && EMPTY_SIGNED_IN_READS.has(body.method)) {
