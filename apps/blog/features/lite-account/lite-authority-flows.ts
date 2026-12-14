@@ -30,7 +30,7 @@ import { liteGatewayEndpoint } from './lite-endpoints';
 import { liteKeyStoreKind, securedIdentity, signedInIdentity, type StoredLiteIdentity } from './lite-identity-record';
 import { openLiteKeyStore } from './open-lite-key-store';
 import { authenticatorMeta } from './lite-passkey-label';
-import { chainL2Expiration, confirmIncludedOnL1, nodeL1Reads, type L1Reads } from './lite-l1-inclusion';
+import { chainL2Expiration, confirmIncludedOnL1, appL1Reads, type L1Reads } from './lite-l1-inclusion';
 import { SIGNER_ROLES, SignerError, type SignerAuthenticator, type SignerPopup } from '@smart-signer/lib/passkey/signer-client';
 
 // The passkey flows of a lite account: each edits one role with `lite_account.update_authority`,
@@ -240,7 +240,7 @@ export type SecureParams = {
   /** The other devices the user saw and approved keeping, with the expiry they were shown. */
   approvedDevices?: readonly ApprovedDevice[];
   relay: AuthorityRelay;
-  /** Where the head block time and the enrolment are looked up on L1: the browser's API nodes unless given. */
+  /** Where the head block time (the browser's API nodes) and the enrolment (the app's server) are looked up on L1 unless given. */
   l1Reads?: L1Reads;
   nowMs?: number;
   /** How the gateway's read after the enrolment waits between reads. */
@@ -282,7 +282,7 @@ export async function secureLiteAccount({
   const keys = await openLiteKeyStore(identity, relay.chainId);
   if (!keys.publicKeys.owner)
     throw new LiteAuthorityError('not_owner', `this browser does not hold the owner key of ${name}`);
-  const reads = l1Reads ?? (await nodeL1Reads());
+  const reads = l1Reads ?? (await appL1Reads());
   const rootKey = root.key;
   const signer = recordSigner ? root.signer : undefined;
   const expires = chainTimeAfterDays(DEVICE_LIFETIME_DAYS, nowMs);

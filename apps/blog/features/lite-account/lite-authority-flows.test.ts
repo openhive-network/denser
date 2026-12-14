@@ -135,20 +135,13 @@ function acceptingGateway(answer: LiteAuthorityView | ((relays: number) => LiteA
 const HEAD_TIME = '2026-12-08T12:00:00';
 
 /**
- * L1 reads finding every transaction irreversible in block 7, the block holding what `block` makes
- * of the id, with the head block at `headTime`.
+ * L1 reads finding every transaction irreversible in the block `block` makes of its id, with the head
+ * block at `headTime`.
  */
-const l1Reads = (block: (trxId: string) => L1Block, headTime: unknown = HEAD_TIME): L1Reads => {
-  let asked = '';
-  return {
-    getDynamicGlobalProperties: async () => ({ time: headTime as string }),
-    findTransaction: async ({ transaction_id }) => {
-      asked = transaction_id;
-      return { status: 'within_irreversible_block', block_num: 7 };
-    },
-    getBlock: async () => ({ block: block(asked) })
-  };
-};
+const l1Reads = (block: (trxId: string) => L1Block, headTime: unknown = HEAD_TIME): L1Reads => ({
+  getDynamicGlobalProperties: async () => ({ time: headTime as string }),
+  findIrreversibleBlock: async ({ transaction_id }) => block(transaction_id)
+});
 
 /** The custom_json's broadcaster: the gate's posting authority unless given. */
 type Broadcaster = { required_auths: string[]; required_posting_auths: string[] };
@@ -247,15 +240,28 @@ describe('confirmIncludedOnL1', () => {
     const foreign = tx('lite_account_x');
     let looked = 0;
     const reads: L1Reads = {
-      findTransaction: async () => {
+      findIrreversibleBlock: async () => {
         looked += 1;
-        return { status: 'within_irreversible_block', block_num: 7 };
+        return customJsonBlock('trx-1', 'lite_account_x', foreign);
       },
-      getBlock: async () => ({ block: customJsonBlock('trx-1', 'lite_account_x', foreign) }),
       getDynamicGlobalProperties: async () => ({ time: HEAD_TIME })
     };
     await assert.rejects(confirmIncludedOnL1(reads, 'trx-1', foreign, PINS.accountApp), notApplied);
     assert.equal(looked, 0);
+  });
+
+  it('asks for the relayed transaction with the edit\'s expiration', async () => {
+    const pinned = tx(PINS.accountApp);
+    const asked: unknown[] = [];
+    const reads: L1Reads = {
+      findIrreversibleBlock: async (params) => {
+        asked.push(params);
+        return customJsonBlock(params.transaction_id, PINS.accountApp, pinned);
+      },
+      getDynamicGlobalProperties: async () => ({ time: HEAD_TIME })
+    };
+    await confirmIncludedOnL1(reads, 'trx-1', pinned, PINS.accountApp);
+    assert.deepEqual(asked, [{ transaction_id: 'trx-1', expiration: pinned.expiration }]);
   });
 
   it('accepts the edit under the pinned app id whoever broadcast it, as lite_account applies it', async () => {
