@@ -16,6 +16,8 @@ type PostCardUpvotesTooltipProps = {
 /**
  * The count tooltip only repeats the number on the card, so it opens for a mouse or keyboard only:
  * a tap focuses the trigger and would flash it, and while the voter list is open it would cover it.
+ * Without votes the count is a plain tooltip trigger: there is no list to open, and a popover trigger
+ * would latch its open state on a click and then keep the tooltip from opening.
  */
 const PostCardUpvotesTooltip = ({ post, votes }: PostCardUpvotesTooltipProps) => {
   const { t } = useTranslation('common_blog');
@@ -44,25 +46,32 @@ const PostCardUpvotesTooltip = ({ post, votes }: PostCardUpvotesTooltipProps) =>
     setVotersOpen(next);
   };
 
+  const triggerProps = {
+    className: 'flex items-center',
+    'data-testid': 'post-total-votes',
+    'aria-label': hasVoters ? t('post_content.footer.show_voters', { label: countLabel }) : countLabel,
+    onPointerDown,
+    onPointerEnter
+  };
+  const triggerContent = (
+    <>
+      <Icons.chevronUp className="h-4 w-4 sm:me-1" />
+      {votes}
+    </>
+  );
+
   return (
     <div className="flex items-center">
       <Popover open={hasVoters && votersOpen} onOpenChange={onVotersOpenChange}>
         <TooltipProvider>
           <Tooltip open={tooltipOpen} onOpenChange={onTooltipOpenChange}>
-            <TooltipTrigger asChild>
-              <PopoverTrigger
-                className="flex items-center"
-                data-testid="post-total-votes"
-                aria-label={
-                  hasVoters ? t('post_content.footer.show_voters', { label: countLabel }) : countLabel
-                }
-                onPointerDown={onPointerDown}
-                onPointerEnter={onPointerEnter}
-              >
-                <Icons.chevronUp className="h-4 w-4 sm:me-1" />
-                {votes}
-              </PopoverTrigger>
-            </TooltipTrigger>
+            {hasVoters ? (
+              <TooltipTrigger asChild>
+                <PopoverTrigger {...triggerProps}>{triggerContent}</PopoverTrigger>
+              </TooltipTrigger>
+            ) : (
+              <TooltipTrigger {...triggerProps}>{triggerContent}</TooltipTrigger>
+            )}
             <TooltipContent data-testid="post-card-votes-tooltip">
               <p>{countLabel}</p>
             </TooltipContent>

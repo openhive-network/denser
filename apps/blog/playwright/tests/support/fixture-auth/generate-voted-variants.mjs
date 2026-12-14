@@ -34,6 +34,9 @@
  * Patched files per variant:
  *   - highHP (post scenarios only): database_api.find_accounts
  *     (vesting_shares inflated)
+ *   - noVotes (post scenarios only): bridge.get_ranked_posts (result[0]
+ *     without votes: empty active_votes, stats.total_votes 0, and a
+ *     far-future payout_at so a new vote still counts)
  *   - priorVote on a post: bridge.get_ranked_posts (voter added to
  *     result[0].active_votes) + database_api.list_votes
  *   - priorVote on a comment: bridge.get_discussion (voter added to
@@ -111,6 +114,10 @@ const SCENARIOS = [
       {
         name: 'postVoting_highHP',
         highHP: true
+      },
+      {
+        name: 'postVoting_noVotes',
+        noVotes: true
       },
       // Slider-based prior votes use non-100% vote_percent to signal the
       // vote came from the slider flow rather than a one-click default.
@@ -420,6 +427,21 @@ function runScenario(scenario) {
       }
     }
 
+    if (variant.noVotes) {
+      for (const f of findFiles(baseDir, 'bridge.get_ranked_posts')) {
+        const content = readBaseFixture(baseDir, f);
+        const firstPost = content.response?.result?.[0];
+        if (!firstPost?.stats) {
+          throw new Error(`Unexpected shape in ${f}: no first-post stats`);
+        }
+        firstPost.active_votes = [];
+        firstPost.stats.total_votes = 0;
+        firstPost.payout_at = '2099-01-01T00:00:00';
+        writeFixture(targetDir, f, content);
+        overlayFiles.push(f);
+      }
+    }
+
     if (variant.priorVote) {
       // Patch active_votes on the target (post or comment).
       const bridgeFiles = findFiles(baseDir, bridgeFileMatch);
@@ -520,7 +542,9 @@ function runScenario(scenario) {
         ? `inject=${variant.injectComment.author}/${variant.injectComment.permlink} (depth=${variant.injectComment.depth})`
         : variant.priorReblog
           ? 'priorReblog=true'
-          : '(no prior vote)';
+          : variant.noVotes
+            ? 'noVotes=true'
+            : '(no prior vote)';
     console.log(
       `✓ ${variant.name}: voter=${VOTER}, highHP=${!!variant.highHP}, ` +
         `${tag}, overlay=[${overlayFiles.join(', ')}]`

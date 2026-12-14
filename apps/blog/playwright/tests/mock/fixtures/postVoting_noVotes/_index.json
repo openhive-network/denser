@@ -1,0 +1,8 @@
+{
+  "testName": "postVoting_noVotes",
+  "base": "postVoting",
+  "generatedAt": "2026-12-14T18:22:22.486Z",
+  "overlayFiles": [
+    "0005-bridge.get_ranked_posts.json"
+  ]
+}
