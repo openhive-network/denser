@@ -97,6 +97,7 @@ const CommunityLayout = ({ children, community }: { children: ReactNode; communi
                     <span
                       className="text-md ml-10 font-medium text-destructive"
                       data-testid="community-name"
+                      dir="auto"
                     >
                       {isCommunity && isCommunityLoading ? (
                         <Skeleton className="inline-block h-6 w-48" />
@@ -107,7 +108,7 @@ const CommunityLayout = ({ children, community }: { children: ReactNode; communi
                   </BasePathLink>
                 ) : (
                   <>
-                    <span className="text-md hidden font-medium md:block" data-testid="community-name">
+                    <span className="text-md hidden font-medium md:block" data-testid="community-name" dir="auto">
                       {isCommunity && isCommunityLoading ? (
                         <Skeleton className="inline-block h-6 w-48" />
                       ) : (

@@ -619,6 +619,11 @@ html[data-lite='off'] .prose a[title^='did:lite:']::after {
   text-align: left;
 }
 
+.prose :not(pre) > code {
+  unicode-bidi: isolate;
+  direction: ltr;
+}
+
 .prose .text-rtl {
   direction: rtl;
   text-align: right;
