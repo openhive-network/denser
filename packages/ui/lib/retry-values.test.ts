@@ -9,14 +9,16 @@ const EARLIER_BROADCAST_ERROR = `export class EarlierBroadcastPendingError exten
   }
 }`;
 // Each test gives its own store: local storage is the browser's.
-const UNUSED_STORAGE = `export const StorageTTL = { SESSION: 7 * 24 * 60 * 60 * 1000 };
-export const getStorageItem = () => null, setStorageItem = () => {}, removeStorageItem = () => {};`;
+const UNUSED_STORAGE = `export const getStorageItem = () => null, setStorageItem = () => {}, removeStorageItem = () => {};
+export const getItemsByPrefix = () => [];`;
 const dataModule = (source: string) => `data:text/javascript,${encodeURIComponent(source)}`;
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@hive/transaction/lib/unconfirmed-broadcasts')
       return { url: dataModule(EARLIER_BROADCAST_ERROR), shortCircuit: true };
     if (specifier === '@ui/lib/storage-with-ttl') return { url: dataModule(UNUSED_STORAGE), shortCircuit: true };
+    if (specifier === '@smart-signer/lib/hiveauth/hiveauth-error')
+      return nextResolve(new URL('../../smart-signer/lib/hiveauth/hiveauth-error.ts', import.meta.url).href, context);
     if (specifier.startsWith('@hive/transaction/lib/'))
       return nextResolve(
         new URL(`../../transaction/lib/${specifier.slice('@hive/transaction/lib/'.length)}.ts`, import.meta.url).href,
@@ -26,7 +28,8 @@ registerHooks({
   }
 });
 
-const { RetryValues } = await import('./retry-values.ts');
+const { RetryValues, forgetRetryValuesOf } = await import('./retry-values.ts');
+const { HiveAuthError } = await import('@smart-signer/lib/hiveauth/hiveauth-error');
 const { EarlierBroadcastPendingError } = await import('@hive/transaction/lib/unconfirmed-broadcasts');
 const { notifyBroadcastSettled } = await import('../../transaction/lib/broadcast-settlement.ts');
 
@@ -64,7 +67,8 @@ function browser() {
   const store = {
     get: (key: string) => (items.has(key) ? JSON.parse(JSON.stringify(items.get(key))) : null),
     set: (key: string, value: unknown) => items.set(key, value),
-    remove: (key: string) => items.delete(key)
+    remove: (key: string) => items.delete(key),
+    keys: (prefix: string) => [...items.keys()].filter((key) => key.startsWith(prefix))
   };
   /** The values one page of the browser keeps: a new one is a reload or another tab. */
   const page = (name = 'request-ids') =>
@@ -74,7 +78,7 @@ function browser() {
       store,
       now: () => clock.now
     });
-  return { items, clock, page };
+  return { items, clock, store, page };
 }
 
 describe('RetryValues', () => {
@@ -207,5 +211,65 @@ describe('RetryValues', () => {
     assert.equal(values.take(SCOPE, draw), 1);
     notifyBroadcastSettled({ transactionId: 'ii', settlement: 'expired' });
     assert.equal(values.take(SCOPE, draw), 2);
+  });
+
+  it('releases a value no transaction is known to have been sent with once none built from it can apply', () => {
+    const { clock, page } = browser();
+    const values = page();
+    const draw = counter();
+    values.take(SCOPE, draw);
+    values.failed(SCOPE, new Error('The signer refused'));
+    clock.now = NOW + 64 * MINUTE;
+    assert.equal(page().take(SCOPE, draw), 1);
+    clock.now = NOW + 64 * MINUTE + 66 * MINUTE;
+    assert.equal(page().take(SCOPE, draw), 2);
+  });
+
+  it('renews a kept value until a transaction is sent with it, then keeps it as sent', () => {
+    const values = browser().page();
+    const draw = counter();
+    const renew = (kept: number) => kept + 100;
+    assert.equal(values.take(SCOPE, draw, renew), 1);
+    assert.equal(values.take(SCOPE, draw, renew), 101);
+    values.failed(SCOPE, new SentTransactionError('jj', new Date(NOW + MINUTE)));
+    assert.equal(values.take(SCOPE, draw, renew), 101);
+  });
+
+  it('keeps the value of a HiveAuth wallet that may have broadcast until its transaction can no longer apply', () => {
+    const { clock, page } = browser();
+    const values = page();
+    const draw = counter();
+    values.take(SCOPE, draw);
+    clock.now = NOW + 30 * MINUTE;
+    values.failed(SCOPE, new HiveAuthError('failed', 'the relay connection was lost'));
+    clock.now = NOW + 94 * MINUTE;
+    assert.equal(page().peek(SCOPE), 1);
+    clock.now = NOW + 96 * MINUTE;
+    assert.equal(page().peek(SCOPE), undefined);
+  });
+
+  for (const failure of ['cancelled', 'rejected'] as const) {
+    it(`keeps nothing longer for a HiveAuth request ${failure} before the wallet app signed`, () => {
+      const { clock, page } = browser();
+      const values = page();
+      values.take(SCOPE, counter());
+      clock.now = NOW + 30 * MINUTE;
+      values.failed(SCOPE, new HiveAuthError(failure));
+      clock.now = NOW + 66 * MINUTE;
+      assert.equal(page().peek(SCOPE), undefined);
+    });
+  }
+
+  it("forgets every kind of value kept for a signed-out account's operations, and only those", () => {
+    const { items, store, clock, page } = browser();
+    const draw = counter();
+    page().take(SCOPE, draw);
+    page().take('bob/withdrawHive', draw);
+    page('order-terms').take('alice/buy', draw);
+    forgetRetryValuesOf('alice', { store, now: () => clock.now });
+    assert.equal(page().peek(SCOPE), undefined);
+    assert.equal(page().peek('bob/withdrawHive'), 2);
+    assert.equal(items.has('retry-values-order-terms'), false);
+    assert.deepEqual([...items.keys()], ['retry-values-request-ids']);
   });
 });

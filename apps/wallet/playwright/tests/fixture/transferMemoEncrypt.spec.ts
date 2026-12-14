@@ -212,4 +212,32 @@ test.describe('Transfer memo encryption', () => {
     expect((await keychainCalls(page)).filter(({ method }) => method === 'requestEncodeMessage')).toEqual([]);
     await expectMemoKeptUnencrypted(page);
   });
+
+  test('WALLET-MEMO-ENC-07 — an encrypted memo closed unsent leaves no plaintext in localStorage, and signing out no kept value', async ({
+    page
+  }) => {
+    const secretMemo = '#my exchange deposit secret';
+    await submitTransfer(page, secretMemo, ENCRYPTED_MEMO);
+    await encryptDialog(page).getByRole('button', { name: 'Encrypt with Keychain' }).click();
+    await expect(confirmDialog(page)).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(confirmDialog(page)).toBeHidden();
+    const transfer = page.getByRole('dialog', { name: 'Transfer To Account', exact: true });
+    if (await transfer.isVisible()) await page.keyboard.press('Escape');
+    await expect(transfer).toBeHidden();
+    expect(broadcastMemos).toEqual([]);
+
+    const storedValues = () => page.evaluate(() => Object.entries({ ...window.localStorage }));
+    expect(JSON.stringify(await storedValues())).not.toContain('deposit secret');
+
+    await page.getByTestId('profile-avatar-button').click();
+    await page.getByRole('menu').getByText('Logout', { exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible({ timeout: 30_000 });
+    const afterSignOut = await storedValues();
+    expect(JSON.stringify(afterSignOut)).not.toContain('deposit secret');
+    const keptForAccount = afterSignOut.filter(
+      ([key, value]) => key.startsWith('retry-values-') && value.includes(`"${STUB_ACCOUNT}/`)
+    );
+    expect(keptForAccount).toEqual([]);
+  });
 });

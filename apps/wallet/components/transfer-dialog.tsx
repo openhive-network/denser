@@ -50,10 +50,13 @@ import { detectSecretInMemo } from '@ui/lib/memo-secret-check';
 import { MemoSecretWarning } from './memo-secret-warning';
 import {
   type EncryptedMemo,
+  type KeptEncryptedMemo,
+  encryptedMemoScope,
   hasEncryptedMemoMarker,
-  isEncryptedMemo,
+  isKeptEncryptedMemo,
   isMarkerOnlyMemo,
-  memoToBroadcast
+  memoToBroadcast,
+  restoreEncryptedMemo
 } from '@/wallet/lib/encrypted-memo';
 import { rejectedMinDelegationVests } from '@/wallet/lib/min-delegation';
 import { parseDecimalInput, toDecimalInput, toMachineDecimal } from '@/wallet/lib/decimal-input';
@@ -83,8 +86,20 @@ const keptRequestIds = new RetryValues<number>({
   name: 'savings-request-ids',
   isValue: (value): value is number => Number.isSafeInteger(value)
 });
-// A new encryption gives a new ciphertext, so a retry encrypting again would be another transaction.
-const keptEncryptedMemos = new RetryValues<EncryptedMemo>({ name: 'encrypted-memos', isValue: isEncryptedMemo });
+// A new encryption gives a new ciphertext, so a retry encrypting again would be another transaction. Kept
+// once sent, per recipient and plaintext digest: an encryption never sent is held in the dialog only.
+const keptEncryptedMemos = new RetryValues<KeptEncryptedMemo>({
+  name: 'encrypted-memos',
+  isValue: isKeptEncryptedMemo
+});
+
+/** The ciphertext kept for a retry of `plaintext` sent from `fromAccount` to `toAccount`, if any. */
+const findKeptEncryptedMemo = async (fromAccount: string, toAccount: string, plaintext: string) =>
+  restoreEncryptedMemo(
+    plaintext,
+    toAccount,
+    keptEncryptedMemos.peek(await encryptedMemoScope(fromAccount, toAccount, plaintext))
+  );
 
 // wax is imported only once a broadcast has failed, so it stays out of the page's initial chunks.
 // A wax that cannot be imported now was never loaded, so it threw nothing: the failure is reported as it is.
@@ -197,9 +212,7 @@ export function TransferDialog({
   const vesting = useVestingConfirmation();
   const [encryptDialogOpen, setEncryptDialogOpen] = useState(false);
   // `data.memo` stays the plaintext, which the secret guard above checks; the ciphertext is kept apart.
-  const [encryptedMemo, setEncryptedMemo] = useState<EncryptedMemo | null>(
-    () => keptEncryptedMemos.peek(retryScope) ?? null
-  );
+  const [encryptedMemo, setEncryptedMemo] = useState<EncryptedMemo | null>(null);
   const queryClient = useQueryClient();
 
   const invalidateData = useCallback(() => {
@@ -220,11 +233,9 @@ export function TransferDialog({
         params = await buildParams();
         await transaction(params);
         keptRequestIds.release(retryScope);
-        keptEncryptedMemos.release(retryScope);
         invalidateData();
       } catch (error) {
         keptRequestIds.failed(retryScope, error);
-        keptEncryptedMemos.failed(retryScope, error);
         // Once the transaction was attempted the confirmation is spent: its OK could send again what the
         // node has received or rejected. The form keeps its input, so Next draws a fresh confirmation.
         if (params !== undefined) setNextOpen(false);
@@ -284,15 +295,29 @@ export function TransferDialog({
           setEncryptDialogOpen(true);
           return;
         }
+        let memoScope: string | undefined;
         await transfersTransaction(
           'transfer',
-          async () => ({
-            fromAccount: username,
-            toAccount: data.to,
-            memo,
-            amount: await getAsset(value, curr)
-          }),
-          transferMutation.mutateAsync
+          async () => {
+            memoScope = hasEncryptedMemoMarker(data.memo)
+              ? await encryptedMemoScope(username, data.to, data.memo)
+              : undefined;
+            // The ciphertext an earlier attempt sent, also from another tab, is sent again rather than this one
+            const ciphertext = memoScope
+              ? keptEncryptedMemos.take(memoScope, () => ({ toAccount: data.to, ciphertext: memo })).ciphertext
+              : memo;
+            return { fromAccount: username, toAccount: data.to, memo: ciphertext, amount: await getAsset(value, curr) };
+          },
+          async (params) => {
+            try {
+              const result = await transferMutation.mutateAsync(params);
+              if (memoScope) keptEncryptedMemos.release(memoScope);
+              return result;
+            } catch (error) {
+              if (memoScope) keptEncryptedMemos.failed(memoScope, error);
+              throw error;
+            }
+          }
         );
       };
       break;
@@ -492,8 +517,12 @@ export function TransferDialog({
   const onSubmit: SubmitHandler<TransferFormValues> = async () => {
     if (memoBlocked) return;
     if (type === 'transfers' && memoToBroadcast(data.memo, data.to, encryptedMemo) === null) {
-      setEncryptDialogOpen(true);
-      return;
+      const kept = await findKeptEncryptedMemo(username, data.to, data.memo);
+      if (!kept) {
+        setEncryptDialogOpen(true);
+        return;
+      }
+      setEncryptedMemo(kept);
     }
     if (signsVests && !(await vesting.prepare(value))) return;
     setRequestId(keptRequestIds.take(retryScope, newRequestId));
@@ -582,9 +611,7 @@ export function TransferDialog({
         toAccount={data.to}
         memo={data.memo}
         onEncrypted={(ciphertext) => {
-          const encrypted = { plaintext: data.memo, toAccount: data.to, ciphertext };
-          keptEncryptedMemos.keep(retryScope, encrypted);
-          setEncryptedMemo(encrypted);
+          setEncryptedMemo({ plaintext: data.memo, toAccount: data.to, ciphertext });
           setEncryptDialogOpen(false);
           setNextOpen(true);
         }}

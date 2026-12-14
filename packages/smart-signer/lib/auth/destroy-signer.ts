@@ -9,16 +9,19 @@ import { forgetAllTabCredentials, forgetTabCredentials } from '@smart-signer/lib
 import { subscribeLogout } from '@smart-signer/lib/auth/logout-notice';
 import { subscribeAccountsChanged } from '@smart-signer/lib/auth/account-sync';
 import { getLogger } from '@hive/ui/lib/logging';
+import { forgetRetryValuesOf } from '@hive/ui/lib/retry-values';
 
 const logger = getLogger('app');
 
 /**
- * Delete the credentials stored for `user` and the keys this tab keeps for it, then end the signer
- * session (unlocked keys, tokens) it signed in with. Failures to end the session are logged.
+ * Delete the credentials stored for `user`, the keys this tab keeps for it and the values kept for its
+ * operations' retries, then end the signer session (unlocked keys, tokens) it signed in with. Failures
+ * to end the session are logged.
  */
 export async function destroyAccountSigner(user: User): Promise<void> {
   const { username, loginType, keyType } = user;
   forgetTabCredentials(username);
+  forgetRetryValuesOf(username);
   if (isStorageAvailable('localStorage')) {
     clearAccountCredentials(window.localStorage, username);
   }

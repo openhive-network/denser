@@ -34,7 +34,8 @@ const isOrderTerms = (value: unknown): value is IOrderTerms =>
   'expiration' in value &&
   typeof value.expiration === 'string';
 
-// A retry after a failed order, also after a reload, keeps its id and expiration: the same transaction is sent again
+// A retry after a failed order, also after a reload, keeps its id and expiration: the same transaction is sent again.
+// Until one was sent, the expiration is drawn anew on each attempt, so the order is not cut short.
 const keptOrderTerms = new RetryValues<IOrderTerms>({ name: 'order-terms', isValue: isOrderTerms });
 
 /** A new order's id and expiration, drawn from the clock. */
@@ -45,6 +46,12 @@ function drawOrderTerms(): IOrderTerms {
     expiration: new Date((nowSeconds + ORDER_LIFETIME_SECONDS) * 1000).toISOString().split('.')[0]
   };
 }
+
+/** The kept order id with a new expiration. */
+const renewOrderExpiration = ({ orderId }: IOrderTerms): IOrderTerms => ({
+  orderId,
+  expiration: drawOrderTerms().expiration
+});
 
 export default function BuyOrSellForm({
   price,
@@ -88,7 +95,7 @@ export default function BuyOrSellForm({
     submittingRef.current = true;
     setSubmitting(true);
     const retryScope = `${user.username}/${transaction}`;
-    const { orderId, expiration } = keptOrderTerms.take(retryScope, drawOrderTerms);
+    const { orderId, expiration } = keptOrderTerms.take(retryScope, drawOrderTerms, renewOrderExpiration);
 
     try {
       const hbd = await getAsset(state.total, 'HBD');
