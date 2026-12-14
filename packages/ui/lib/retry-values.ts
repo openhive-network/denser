@@ -1,22 +1,26 @@
 import { subscribeToBroadcastSettlement } from '@hive/transaction/lib/broadcast-settlement';
 import { isDuplicateIdRefusal } from '@hive/transaction/lib/duplicate-id-refusal';
 import { EarlierBroadcastPendingError } from '@hive/transaction/lib/unconfirmed-broadcasts';
-import { getStorageItem, removeStorageItem, setStorageItem, StorageTTL } from '@ui/lib/storage-with-ttl';
+import { HiveAuthError } from '@smart-signer/lib/hiveauth/hiveauth-error';
+import { getItemsByPrefix, getStorageItem, removeStorageItem, setStorageItem } from '@ui/lib/storage-with-ttl';
 
 const KEY_PREFIX = 'retry-values-';
-
-/**
- * How long a value is kept while no transaction sent with it is known: a draw whose attempt has not failed
- * yet, a signer refusal, a wallet (HiveAuth) that broadcast and failed naming no transaction. As long as the
- * broadcast records are, so a value whose attempt was cut short by a reload does not stay forever.
- */
-const UNBOUND_RETENTION_MS = StorageTTL.SESSION;
 
 /** hived refuses an expiration further than this past its head block: no transaction outlives it. */
 const MAX_TRANSACTION_LIFETIME_MS = 60 * 60_000;
 
 /** Past its expiration, how long a transaction is still taken to apply: the browser's clock may run ahead of the chain's. */
 const EXPIRATION_MARGIN_MS = 5 * 60_000;
+
+/**
+ * How long, past its last use, a value is kept while no transaction sent with it is known: a draw whose
+ * attempt has not failed yet (a reload may cut it short), a signer refusal, a wallet (HiveAuth) that may have
+ * broadcast and failed naming no transaction. No transaction built from that use can apply past it.
+ */
+const UNBOUND_RETENTION_MS = MAX_TRANSACTION_LIFETIME_MS + EXPIRATION_MARGIN_MS;
+
+/** HiveAuth failures that tell the wallet app signed nothing: the request was cancelled here or rejected there. */
+const UNSIGNED_HIVEAUTH_FAILURES: ReadonlySet<string> = new Set(['cancelled', 'rejected']);
 
 /** A value as kept: its scope's attempt, and the transaction last sent with it that may still apply. */
 interface IKeptValue<T> {
@@ -33,12 +37,15 @@ export interface IRetryValueStore {
   get(key: string): unknown;
   set(key: string, value: unknown, ttl: number): void;
   remove(key: string): void;
+  /** The keys stored that start with `prefix`. */
+  keys(prefix: string): string[];
 }
 
 const localRetryValueStore: IRetryValueStore = {
   get: (key) => getStorageItem<unknown>(key),
   set: (key, value, ttl) => setStorageItem(key, value, ttl),
-  remove: (key) => removeStorageItem(key)
+  remove: (key) => removeStorageItem(key),
+  keys: (prefix) => getItemsByPrefix<unknown>(prefix).map(({ key }) => key)
 };
 
 /** The id of the transaction a failed attempt sent, or found sent earlier, when it names one. */
@@ -55,6 +62,44 @@ function sentExpiration(error: unknown): Date | undefined {
     return error.expiration;
   }
   return undefined;
+}
+
+/** True when a wallet that broadcasts itself (HiveAuth) failed after it may have broadcast, naming no transaction. */
+function mayHaveBroadcastUnnamed(error: unknown): boolean {
+  return error instanceof HiveAuthError && !UNSIGNED_HIVEAUTH_FAILURES.has(error.failure);
+}
+
+/** The release time of a stored entry, of any kind of value. */
+function storedReleaseAt(entry: unknown): number | undefined {
+  if (typeof entry !== 'object' || entry === null || !('releaseAt' in entry)) return undefined;
+  return typeof entry.releaseAt === 'number' ? entry.releaseAt : undefined;
+}
+
+/** Stores `entries` under `key` until the last of them is released, or removes the key when there are none. */
+function writeEntries(store: IRetryValueStore, key: string, entries: Record<string, unknown>, now: number): void {
+  const releases = Object.values(entries).flatMap((entry) => storedReleaseAt(entry) ?? []);
+  if (releases.length === 0) {
+    store.remove(key);
+    return;
+  }
+  store.set(key, entries, Math.max(...releases) - now);
+}
+
+/**
+ * Drops the values of every kind kept for `username`'s operations (scopes `${username}/...`): its sign-out,
+ * after which they must not stay in the browser for the next person.
+ */
+export function forgetRetryValuesOf(
+  username: string,
+  { store = localRetryValueStore, now = Date.now }: { store?: IRetryValueStore; now?: () => number } = {}
+): void {
+  const accountPrefix = `${username}/`;
+  for (const key of store.keys(KEY_PREFIX)) {
+    const stored = store.get(key);
+    if (typeof stored !== 'object' || stored === null) continue;
+    const remaining = Object.entries(stored).filter(([scope]) => !scope.startsWith(accountPrefix));
+    if (remaining.length !== Object.keys(stored).length) writeEntries(store, key, Object.fromEntries(remaining), now());
+  }
 }
 
 export interface IRetryValuesOptions<T> {
@@ -94,11 +139,15 @@ export class RetryValues<T> {
     });
   }
 
-  /** The value kept for `scope`, else one `draw` gives, kept until released. */
-  take(scope: string, draw: () => T): T {
+  /**
+   * The value kept for `scope`, else one `draw` gives, kept until released. A kept value no transaction is
+   * known to have been sent with is given through `renew` (a part that may be drawn anew, such as an order's
+   * expiration), and kept from now on as a new draw is.
+   */
+  take(scope: string, draw: () => T, renew: (kept: T) => T = (kept) => kept): T {
     const kept = this.read()[scope];
-    if (kept) return kept.value;
-    const value = draw();
+    if (kept?.transactionId !== undefined) return kept.value;
+    const value = kept ? renew(kept.value) : draw();
     this.keep(scope, value);
     return value;
   }
@@ -121,7 +170,8 @@ export class RetryValues<T> {
   /**
    * Tells how `scope`'s attempt failed: an earlier transaction found applied, or the chain refusing the id
    * as used, releases the value; one sent that may still apply keeps it until the chain tells how that
-   * transaction settled, or its expiration has passed.
+   * transaction settled, or its expiration has passed. A wallet (HiveAuth) that may have broadcast without
+   * naming its transaction keeps it until any transaction it built can no longer apply.
    */
   failed(scope: string, error: unknown): void {
     if ((error instanceof EarlierBroadcastPendingError && error.state === 'applied') || isDuplicateIdRefusal(error)) {
@@ -129,8 +179,15 @@ export class RetryValues<T> {
       return;
     }
     const kept = this.read()[scope];
+    if (!kept) return;
     const transactionId = sentTransactionId(error);
-    if (!kept || !transactionId) return;
+    if (!transactionId) {
+      if (mayHaveBroadcastUnnamed(error)) {
+        const releaseAt = Math.max(kept.releaseAt, this.now() + MAX_TRANSACTION_LIFETIME_MS + EXPIRATION_MARGIN_MS);
+        this.update(scope, { ...kept, releaseAt });
+      }
+      return;
+    }
     // A wallet that broadcast itself (HiveAuth) does not tell its transaction's expiration
     const expiresAt = sentExpiration(error)?.getTime() ?? this.now() + MAX_TRANSACTION_LIFETIME_MS;
     this.update(scope, { value: kept.value, transactionId, releaseAt: expiresAt + EXPIRATION_MARGIN_MS });
@@ -165,12 +222,6 @@ export class RetryValues<T> {
   }
 
   private write(kept: KeptValues<T>): void {
-    const entries = Object.values(kept);
-    if (entries.length === 0) {
-      this.store.remove(this.key);
-      return;
-    }
-    const lastRelease = Math.max(...entries.map(({ releaseAt }) => releaseAt));
-    this.store.set(this.key, kept, lastRelease - this.now());
+    writeEntries(this.store, this.key, kept, this.now());
   }
 }
