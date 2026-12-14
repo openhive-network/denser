@@ -84,7 +84,7 @@ const SiteHeader: FC = () => {
       <div className="container flex h-14 w-full items-center justify-between px-0 pl-1 md:px-8">
         <Link
           href="/"
-          className="keychainify-checked flex items-center space-x-2 md:mr-6"
+          className="keychainify-checked flex shrink-0 items-center space-x-2 md:mr-6"
           aria-label={t('navigation.main_nav_bar.home')}
         >
           <Icons.walletlogo className="w-24 md:w-32" aria-hidden="true" />
@@ -92,8 +92,8 @@ const SiteHeader: FC = () => {
             <span className="hidden text-xs uppercase text-background md:block">{siteConfig.chainEnv}</span>
           )}
         </Link>
-        <div className="flex items-center space-x-2 sm:space-x-4">
-          <nav className="flex items-center space-x-1">
+        <div className="flex min-w-0 items-center space-x-2 sm:space-x-4">
+          <nav className="flex min-w-0 items-center space-x-1">
             {isClient && user && !user?.isLoggedIn ? (
               <div className="mx-1 hidden gap-1 sm:flex">
                 <DialogLogin>
@@ -109,9 +109,13 @@ const SiteHeader: FC = () => {
               </div>
             ) : null}
             {isClient && user?.isLoggedIn && (
-              <div className="mr-2 flex items-center gap-x-3 text-sm md:mr-4 md:text-base">
-                <Link href="/proposals">{t('global.proposals')}</Link>
-                <Link href="/~witnesses">{t('global.witnesses')}</Link>
+              <div className="mr-2 flex min-w-0 items-center gap-x-3 text-sm md:mr-4 md:text-base">
+                <Link href="/proposals" className="min-w-0 truncate">
+                  {t('global.proposals')}
+                </Link>
+                <Link href="/~witnesses" className="min-w-0 truncate">
+                  {t('global.witnesses')}
+                </Link>
               </div>
             )}
             {isClient && !user?.isLoggedIn ? (
@@ -125,7 +129,7 @@ const SiteHeader: FC = () => {
             ) : null}
             {isClient && !user?.isLoggedIn ? <LangToggle /> : null}
             {isClient && user?.isLoggedIn ? (
-              <div className="relative inline-flex w-fit cursor-pointer items-center justify-center">
+              <div className="relative inline-flex w-fit shrink-0 cursor-pointer items-center justify-center">
                 <WitnessVoteExpiryWarning expirationTime={accountData?.governance_vote_expiration_ts} />
                 <UserMenu
                   user={user}
