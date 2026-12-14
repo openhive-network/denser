@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "Il nodo l'ha rifiutata: il tuo saldo è troppo basso per questo importo.",
     "node_refused_rewards_already_claimed": "Il nodo l'ha rifiutata: le tue ricompense sono già state riscosse o sono inferiori a quelle mostrate.",
     "node_refused_expiration": "Il nodo ha rifiutato l'ora di scadenza della transazione. Verifica che l'orologio del dispositivo sia corretto.",
+    "node_refused_unknown": "Il nodo ha rifiutato la transazione.",
     "generic_title": "Errore",
     "vote_identical": "Il tuo voto su questo post è già identico a questo.",
     "not_enough_downvote_mana": "Il tuo potere di voto negativo è troppo basso per votare negativamente.",

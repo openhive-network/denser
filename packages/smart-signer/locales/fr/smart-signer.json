@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "Le nœud l'a refusée : votre solde est insuffisant pour ce montant.",
     "node_refused_rewards_already_claimed": "Le nœud l'a refusée : vos gains ont déjà été réclamés ou sont inférieurs à ceux affichés.",
     "node_refused_expiration": "Le nœud a refusé l'heure d'expiration de votre transaction. Vérifiez que l'horloge de votre appareil est à l'heure.",
+    "node_refused_unknown": "Le nœud a refusé la transaction.",
     "generic_title": "Erreur",
     "vote_identical": "Votre vote sur cet article est déjà identique à celui-ci.",
     "not_enough_downvote_mana": "Votre puissance de vote négatif est trop faible pour voter négativement.",

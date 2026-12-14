@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "노드가 거부했습니다: 잔액이 이 금액보다 부족합니다.",
     "node_refused_rewards_already_claimed": "노드가 거부했습니다: 보상이 이미 수령되었거나 표시된 것보다 적습니다.",
     "node_refused_expiration": "노드가 트랜잭션의 만료 시간을 거부했습니다. 기기의 시계가 정확한지 확인하세요.",
+    "node_refused_unknown": "노드가 트랜잭션을 거부했습니다.",
     "generic_title": "오류",
     "vote_identical": "이 게시물에 대한 보팅이 이미 이 보팅과 같습니다.",
     "not_enough_downvote_mana": "다운보팅 파워가 부족하여 다운보팅할 수 없습니다.",

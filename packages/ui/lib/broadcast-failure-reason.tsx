@@ -2,7 +2,11 @@ import type { ReactNode } from 'react';
 import { findMissingAuthority } from '@hive/transaction/lib/missing-authority';
 import { findNotEnoughRc } from '@hive/transaction/lib/not-enough-rc';
 import { findTransactionExpirationRejection } from '@hive/transaction/lib/transaction-expired';
-import { type InsufficientBalance, transformError } from '@hive/transaction/lib/transform-error';
+import {
+  GENERIC_ERROR_TITLE_KEY,
+  type InsufficientBalance,
+  transformError
+} from '@hive/transaction/lib/transform-error';
 import { ErrorToastTitle } from '@smart-signer/components/error-toast-title';
 import { MissingAuthorityMessage } from '@smart-signer/components/missing-authority-message';
 import { NotEnoughRcMessage } from '@smart-signer/components/not-enough-rc-message';
@@ -14,11 +18,19 @@ const INSUFFICIENT_BALANCE_REASON_KEYS: Record<InsufficientBalance, string> = {
   balance_too_low: 'broadcast_error.node_refused_balance_too_low'
 };
 const EXPIRATION_REASON_KEY = 'broadcast_error.node_refused_expiration';
+// The node's own message of an unknown reason is wax's English stack text: it stays behind the toast's expand control
+const UNKNOWN_REASON_KEY = 'broadcast_error.node_refused_unknown';
+
+function reasonKey(insufficientBalance: InsufficientBalance | null, errorTitleKey: string | undefined) {
+  if (insufficientBalance) return INSUFFICIENT_BALANCE_REASON_KEYS[insufficientBalance];
+  if (errorTitleKey === GENERIC_ERROR_TITLE_KEY) return UNKNOWN_REASON_KEY;
+  return errorTitleKey;
+}
 
 /**
  * The reason a node gave in its error answer to a broadcast, as the user is told it: the missing key or
- * the RC short as their own messages, any other as the error toast titles it, with the node's answer to
- * expand when it is no well-known one (`isWellKnownError`, not worth reporting).
+ * the RC short as their own messages, a well-known one (`isWellKnownError`, not worth reporting) as the error
+ * toast titles it, an unknown one as a generic refusal with the node's answer to expand.
  */
 export function broadcastFailureReason<T>(
   cause: unknown,
@@ -32,7 +44,7 @@ export function broadcastFailureReason<T>(
     return { reason: <ErrorToastTitle titleKey={EXPIRATION_REASON_KEY} />, isWellKnownError: true };
   }
   const { fullError, insufficientBalance, errorTitleKey, errorTitle, isWellKnownError } = transformError(cause, ctx);
-  const titleKey = insufficientBalance ? INSUFFICIENT_BALANCE_REASON_KEYS[insufficientBalance] : errorTitleKey;
+  const titleKey = reasonKey(insufficientBalance, errorTitleKey);
   return {
     reason: (
       <ErrorToastContent

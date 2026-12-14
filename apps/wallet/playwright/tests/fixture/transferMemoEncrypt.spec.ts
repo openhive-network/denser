@@ -232,7 +232,8 @@ test.describe('Transfer memo encryption', () => {
 
     await page.getByTestId('profile-avatar-button').click();
     await page.getByRole('menu').getByText('Logout', { exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible({ timeout: 30_000 });
+    // Signed out, the header's Login button shows, and the transfers page may render its own beside it
+    await expect(page.getByRole('button', { name: 'Login', exact: true }).first()).toBeVisible({ timeout: 30_000 });
     const afterSignOut = await storedValues();
     expect(JSON.stringify(afterSignOut)).not.toContain('deposit secret');
     const keptForAccount = afterSignOut.filter(

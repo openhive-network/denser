@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "节点拒绝了它：您的余额不足以支付此金额。",
     "node_refused_rewards_already_claimed": "节点拒绝了它：您的奖励已被领取或少于显示的数额。",
     "node_refused_expiration": "节点拒绝了您交易的过期时间。请检查设备时钟是否准确。",
+    "node_refused_unknown": "节点拒绝了该交易。",
     "generic_title": "错误",
     "vote_identical": "你对这篇帖子的投票已与此次投票相同。",
     "not_enough_downvote_mana": "你的反对票能量不足，无法投反对票。",

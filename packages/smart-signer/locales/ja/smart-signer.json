@@ -290,6 +290,7 @@
     "node_refused_balance_too_low": "ノードが拒否しました：残高がこの金額に足りません。",
     "node_refused_rewards_already_claimed": "ノードが拒否しました：報酬はすでに受け取り済みか、表示より少なくなっています。",
     "node_refused_expiration": "ノードがトランザクションの有効期限を拒否しました。端末の時計が正しいことを確認してください。",
+    "node_refused_unknown": "ノードがトランザクションを拒否しました。",
     "generic_title": "エラー",
     "vote_identical": "この投稿へのあなたの投票は、すでにこの投票と同じです。",
     "not_enough_downvote_mana": "反対票パワーが不足しているため、反対票を投じられません。",
