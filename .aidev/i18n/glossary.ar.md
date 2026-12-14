@@ -18,7 +18,7 @@ Arabic string yet; add them here when the first one is written.
 | Hive Keychain / Keychain | Hive Keychain / Keychain | unreviewed | Product name: "استخدام Keychain". |
 | witness / witnesses | الشهود | unreviewed | Navigation link only. |
 | voters | المصوتون | unreviewed | |
-| vote count | صوت; "1 صوت", "2 صوتان", "5 أصوات", "11 صوتًا", "100 صوت" | unreviewed | Plural keys `cards.post_card.votes_count_*` and `post_content.footer.votes_count_*` (#1930). |
+| vote count | صوت; "صوت واحد", "صوتان", "5 أصوات", "11 صوتًا", "100 صوت" | unreviewed | Plural keys `cards.post_card.votes_count_*` and `post_content.footer.votes_count_*` (#1930); one and two carry no numeral, the word names the count (#1970). |
 | proposal / proposals | الاقتراحات | unreviewed | Navigation link only. |
 | delegation | تفويض | unreviewed | "جارٍ تفويض أرصدة الموارد". |
 | power up | زيادة الطاقة | unreviewed | "زيادة الطاقة بنسبة 100%". |
@@ -87,6 +87,11 @@ carries all six.
 | few | 3–10, 103–110, … | 5 ساعات |
 | many | 11–99, 111–199, … | 11 ساعة |
 | other | 100–102, fractions | 100 ساعة |
+
+The `one` and `two` forms may leave out `{{count}}` where the word names the
+number: vote counts read "صوت واحد" and "صوتان", not "1 صوت" and "2 صوتان"
+(#1970). The validator accepts that only for categories that cover a single
+number.
 
 ## Numbers, dates and times
 
