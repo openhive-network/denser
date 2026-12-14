@@ -74,6 +74,7 @@ most as of 2026-11-19.
 | weight (of a key or account in an authority) | peso | unreviewed | „Peso: 1” (#1862). |
 | app allowed to post for you (an account in the posting authority) | aplicaciones y cuentas autorizadas a publicar por ti | unreviewed | Password change (#1861). |
 | content | contenido | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
+| recipient suggestions (listbox name) | Sugerencias de destinatarios | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
 
 ## Register
 

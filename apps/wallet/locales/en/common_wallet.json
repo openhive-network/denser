@@ -681,6 +681,7 @@
     "cancel": "Cancel",
     "from": "From",
     "to": "To",
+    "recipient_suggestions": "Recipient suggestions",
     "amount": "Amount",
     "vests_amount": "Amount in VESTS",
     "currency": "Currency",

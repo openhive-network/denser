@@ -73,6 +73,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | app allowed to post for you (an account in the posting authority) | あなたの代わりに投稿できるアプリとアカウント | unreviewed | Password change (#1861). |
 | content | コンテンツ | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 | block explorer | ブロックエクスプローラー | unreviewed | "ブロックエクスプローラーで開く" (#1954). |
+| recipient suggestions (listbox name) | 受信者の候補 | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
 
 ## Register
 

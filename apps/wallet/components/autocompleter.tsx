@@ -1,5 +1,6 @@
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from '@ui/components/command';
 import { cn } from '@ui/lib/utils';
+import { useTranslation } from '@/wallet/i18n/client';
 import {
   type ComponentPropsWithoutRef,
   type FocusEvent,
@@ -39,6 +40,7 @@ export function Autocompleter({
   label?: string;
   inputProps?: InputProps;
 }) {
+  const { t } = useTranslation('common_wallet');
   const [isOpen, setIsOpen] = useState(true);
   const [highlighted, setHighlighted] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -127,7 +129,8 @@ export function Autocompleter({
         value={value}
         onValueChange={handleValueChange}
       />
-      <CommandList className="z-20 bg-primary">
+      {/* cmdk names the listbox "Suggestions" in English unless given a label. */}
+      <CommandList className="z-20 bg-primary" label={t('transfers_page.recipient_suggestions')}>
         {/* Hidden rather than unmounted: cmdk does not re-filter items that remount under a search. */}
         <CommandGroup
           data-state={isOpen ? 'open' : 'closed'}

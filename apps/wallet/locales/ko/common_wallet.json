@@ -668,6 +668,7 @@
     "cancel": "취소",
     "from": "보낸 사람",
     "to": "받는 사람",
+    "recipient_suggestions": "받는 사람 추천",
     "amount": "금액",
     "vests_amount": "금액 (VESTS)",
     "currency": "통화",

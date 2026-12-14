@@ -669,6 +669,7 @@
     "cancel": "キャンセル",
     "from": "送金元",
     "to": "送金先",
+    "recipient_suggestions": "受信者の候補",
     "amount": "金額",
     "vests_amount": "金額（VESTS）",
     "memo": "メモ",

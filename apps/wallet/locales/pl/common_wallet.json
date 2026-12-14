@@ -711,6 +711,7 @@
     "cancel": "Anuluj",
     "from": "Od",
     "to": "Do",
+    "recipient_suggestions": "Podpowiedzi odbiorców",
     "amount": "Kwota",
     "vests_amount": "Kwota w VESTS",
     "memo": "Notatka",

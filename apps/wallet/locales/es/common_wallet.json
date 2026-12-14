@@ -696,6 +696,7 @@
     "cancel": "Cancelar",
     "from": "De",
     "to": "Para",
+    "recipient_suggestions": "Sugerencias de destinatarios",
     "amount": "Cantidad",
     "vests_amount": "Cantidad en VESTS",
     "memo": "Memo",
