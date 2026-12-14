@@ -669,6 +669,7 @@
     "cancel": "取消",
     "from": "从",
     "to": "至",
+    "recipient_suggestions": "收款账户建议",
     "amount": "数量",
     "vests_amount": "数量（VESTS）",
     "memo": "备注",

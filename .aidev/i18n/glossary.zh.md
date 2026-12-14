@@ -75,6 +75,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | app allowed to post for you (an account in the posting authority) | 可以代你发帖的应用和账户 | unreviewed | Password change (#1861). |
 | content | 内容 | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 | block explorer | 区块浏览器 | unreviewed | "在区块浏览器中打开" (#1954). |
+| recipient suggestions (listbox name) | 收款账户建议 | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
 
 ## Register
 

@@ -711,6 +711,7 @@
     "cancel": "Отмена",
     "from": "От",
     "to": "Кому",
+    "recipient_suggestions": "Подсказки получателей",
     "amount": "Сумма",
     "vests_amount": "Сумма в VESTS",
     "memo": "Заметка",

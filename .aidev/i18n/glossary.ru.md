@@ -75,6 +75,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | app allowed to post for you (an account in the posting authority) | приложения и аккаунты, которым разрешено публиковать от вашего имени | unreviewed | Password change (#1861). |
 | content | контент | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 | block explorer | обозреватель блоков | unreviewed | "Открыть в обозревателе блоков" (#1954). |
+| recipient suggestions (listbox name) | Подсказки получателей | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
 
 ## Register
 

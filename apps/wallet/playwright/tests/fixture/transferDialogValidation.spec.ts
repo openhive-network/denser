@@ -167,6 +167,19 @@ test.describe('Transfer dialog validation', () => {
     await expect(confirmation.locator('input').nth(2)).toHaveValue('1,500 HIVE');
   });
 
+  test('WALLET-TX-VALIDATE-11 — in Polish the recipient suggestion listbox is named in Polish, not cmdk\'s "Suggestions"', async ({
+    page,
+    baseURL
+  }) => {
+    await page.context().addCookies([{ name: 'NEXT_LOCALE', value: 'pl', url: baseURL }]);
+    const dialog = await openTransferDialog(page, { item: 'Przelew', dialogName: 'Przelew na konto' });
+    await recipientInput(dialog).fill('stub-f');
+
+    const listbox = dialog.getByRole('listbox');
+    await expect(listbox).toHaveAccessibleName('Podpowiedzi odbiorców');
+    await expect(listbox.getByRole('option', { name: /^stub-followed / })).toBeVisible();
+  });
+
   test.describe('in Spanish, where "." groups thousands', () => {
     const SPANISH = { amountLabel: 'Cantidad', next: 'Siguiente' };
     const openSpanishDialog = async (page: Page, baseURL: string | undefined) => {
