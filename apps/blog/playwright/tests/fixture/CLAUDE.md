@@ -97,8 +97,9 @@ Instead, `seedAuthCookie(context)` (in `fixture-auth/seeder.ts`):
    `useQuery({initialData: () => getUser(), refetchOnMount: false})` locks the
    client into the anonymous state even with a valid cookie.
 3. Writes `localStorage['wif.{username}@posting']` so `signer-wif.ts` signs
-   without popping a password dialog: `CI_TEST_USER_WIF_POSTING` when set,
-   else `FIXTURE_POSTING_WIF`. The signers check a signature's key against
+   without popping a password dialog: always `FIXTURE_POSTING_WIF`, never
+   `CI_TEST_USER_WIF_POSTING`, which CI's jobs carry for the live e2e specs
+   and which no recording's authorities hold. The signers check a signature's key against
    the account's authorities read from the node before anything is sent, so
    the key has to be one the account holds: for the test's length, the replay
    proxy serves every recorded `find_accounts` answer with

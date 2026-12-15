@@ -9,9 +9,6 @@ import {
 
 const DEFAULT_USERNAME = process.env.CI_TEST_USER || 'guest4test';
 
-/** The posting key the seeder stores for the signed-in user */
-export const SEEDED_POSTING_WIF = process.env.CI_TEST_USER_WIF_POSTING || FIXTURE_POSTING_WIF;
-
 export const DEFAULT_USER: User = {
   isLoggedIn: true,
   username: DEFAULT_USERNAME,
@@ -116,11 +113,12 @@ export async function seedAuthCookie(
 
   // Posting WIF, as earlier versions stored it in plaintext — lets broadcast-style operations
   // (e.g. upvote) sign without popping the password dialog. Storage key must match
-  // `credential-storage.ts#wifCredentialKey`: `wif.{username}@{keyType}`. The test account's
-  // real key comes from env when set; otherwise a throwaway key the replay
-  // proxy answers as one of the account's posting keys (see FIXTURE_POSTING_WIF).
+  // `credential-storage.ts#wifCredentialKey`: `wif.{username}@{keyType}`. Always the throwaway
+  // key the replay proxy answers as one of the account's posting keys (see FIXTURE_POSTING_WIF),
+  // never CI_TEST_USER_WIF_POSTING: the signers' key check refuses any key the served
+  // authorities lack, before anything is sent.
   const wifKey = `wif.${user.username}@${KeyType.posting}`;
-  const wifValue = SEEDED_POSTING_WIF ? JSON.stringify(SEEDED_POSTING_WIF) : '';
+  const wifValue = JSON.stringify(FIXTURE_POSTING_WIF);
 
   // Shape must match `ui/lib/storage-with-ttl.ts`. Seeded only when absent: a list change in
   // the test updates it, and later navigations must not undo that.
@@ -142,11 +140,9 @@ export async function seedAuthCookie(
     ({ userJson, wifKey, wifValue, ownListsKey, ownListsValue, snoozeKey, snoozeValue, asksAboutSavedKey }) => {
       try {
         window.localStorage.setItem('user', userJson);
-        if (wifValue) {
-          window.localStorage.setItem(wifKey, wifValue);
-          window.localStorage.setItem(snoozeKey, snoozeValue);
-        }
-        if (wifValue && !asksAboutSavedKey) {
+        window.localStorage.setItem(wifKey, wifValue);
+        window.localStorage.setItem(snoozeKey, snoozeValue);
+        if (!asksAboutSavedKey) {
           // Capture phase on window: runs before the app's own click handler reads storage
           window.addEventListener(
             'click',
