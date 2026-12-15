@@ -886,6 +886,7 @@ describe('XSS Security Tests', () => {
                     <li>Item 2</li>
                 </ul>
                 <blockquote>A quote</blockquote>
+                <table><tr><td>A cell</td></tr></table>
                 <pre><code>const x = 1;</code></pre>
                 <a href="https://hive.blog">Visit Hive</a>
                 <img src="https://example.com/image.jpg" alt="An image">
@@ -898,6 +899,7 @@ describe('XSS Security Tests', () => {
             expect(output).to.include('<ul dir="auto">');
             expect(output).to.include('<li>');
             expect(output).to.include('<blockquote dir="auto">');
+            expect(output).to.include('<table dir="auto">');
             expect(output).to.include('<pre>');
             expect(output).to.include('<code>');
             expect(output).to.include('<a href=');

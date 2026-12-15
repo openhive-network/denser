@@ -190,7 +190,7 @@ At the command prompt, type \`nano\`.`;
     const preview = await postPage.articleBody.innerHTML();
 
     const previewContent: string = `<p class=\"my-0\">Table</p>
-<div style=\"overflow-x: auto; width: 100%; display: block;\"><table>
+<div style=\"overflow-x: auto; width: 100%; display: block;\"><table dir=\"auto\">
 <thead>
 <tr><th>One</th><th>Two</th><th>Three</th></tr>
 </thead>
@@ -461,7 +461,7 @@ Hello Mr. <a href=\"/@sketch.and.jam\">@sketch.and.jam</a>, how are you?</p>
 
     // await denserAutoTest0Page.page.waitForTimeout(3000)
 
-    const previewContent: string = `<div style=\"overflow-x: auto; width: 100%; display: block;\"><table>
+    const previewContent: string = `<div style=\"overflow-x: auto; width: 100%; display: block;\"><table dir=\"auto\">
 <thead>
 <tr><th>Kod HTML</th><th>Znak</th><th>Znaczenie</th></tr>
 </thead>
