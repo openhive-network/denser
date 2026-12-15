@@ -21,8 +21,8 @@ export const FIXTURE_COOKIE_PASSWORD =
   'fixture-tests-dummy-cookie-password-not-a-secret';
 
 /**
- * Posting key the seeder stores for the logged-in user when
- * CI_TEST_USER_WIF_POSTING is not set, so a signing flow completes instead of
+ * Posting key the seeder stores for the logged-in user, whatever
+ * CI_TEST_USER_WIF_POSTING holds, so a signing flow completes instead of
  * stopping at the password dialog. Randomly generated and belonging to no
  * account on chain: the replay proxy answers the seeded account's recorded
  * authorities with its public key (FIXTURE_POSTING_PUBLIC_KEY) among the

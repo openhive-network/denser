@@ -5,8 +5,7 @@ import {
   hasFixtures,
   type IFixtureProxyHandle
 } from './mock-server';
-import { SEEDED_POSTING_WIF, seedAuthCookie } from './fixture-auth/seeder';
-import { FIXTURE_POSTING_WIF } from './fixture-auth/constants';
+import { seedAuthCookie } from './fixture-auth/seeder';
 import { appendMissShard } from './fixture-misses/miss-log';
 import type { IBlogServerSpec } from './apiSetsNodes';
 import type { User } from '@smart-signer/types/common';
@@ -194,7 +193,7 @@ export const test = base.extend<FixtureAuthTestFixtures, FixtureProxyWorkerFixtu
         authenticatedUserAsksAboutSavedKey
       );
       // The seeded key belongs to no account: answered as one of the signed-in account's own
-      if (SEEDED_POSTING_WIF === FIXTURE_POSTING_WIF) restorePostingKey = fixtureProxy.servePostingKeyOf(username);
+      restorePostingKey = fixtureProxy.servePostingKeyOf(username);
     }
     await use(context);
     restorePostingKey();
