@@ -6,7 +6,7 @@ import { useTranslation } from '@/blog/i18n/client';
 import { keepCountedVotes } from './lib/counted-votes';
 import { countVotesAfterPayout } from './lib/votes-after-payout';
 import { useLocale } from '@ui/components/locale-context';
-import { formatDollars } from '@ui/lib/locale-format';
+import { formatVoteReward } from './lib/vote-reward';
 
 type VotersEntry = Pick<
   Entry,
@@ -50,9 +50,7 @@ const VotersDetailsData = ({ post }: { post: VotersEntry }) => {
                 <>
                   :{' '}
                   <bdi dir="ltr">
-                    {Math.abs(parseFloat(vote.reward.toString())) < 0.0001
-                      ? formatDollars(0, locale, 0)
-                      : formatDollars(Number(vote.reward), locale)}
+                    {formatVoteReward(Number(vote.reward), locale)}
                   </bdi>
                 </>
               ) : null}
