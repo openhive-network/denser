@@ -117,9 +117,10 @@ export interface IRetryValuesOptions<T> {
  * repeats the same operation however often the form that draws them is closed and remounted, the page
  * reloaded or the operation entered in another tab: a broadcast that may still apply is then sent again as
  * the same transaction, or held back, and cannot apply twice. A value is released once its attempt can no
- * longer apply: on success (`release`), when a retry finds the earlier transaction applied or the chain
- * refuses the id as used (`failed`), when the chain tells how that transaction settled, even when it cannot
- * tell (`unknown`), and at the latest past that transaction's expiration. The next attempt then draws anew.
+ * longer apply: on success (`release`), when a retry finds the earlier transaction applied or an id is
+ * refused as used with no transaction named (`failed`), when the chain tells how that transaction settled,
+ * even when it cannot tell (`unknown`), and at the latest past that transaction's expiration. The next
+ * attempt then draws anew.
  */
 export class RetryValues<T> {
   private readonly key: string;
@@ -168,19 +169,26 @@ export class RetryValues<T> {
   }
 
   /**
-   * Tells how `scope`'s attempt failed: an earlier transaction found applied, or the chain refusing the id
-   * as used, releases the value; one sent that may still apply keeps it until the chain tells how that
-   * transaction settled, or its expiration has passed. A wallet (HiveAuth) that may have broadcast without
-   * naming its transaction keeps it until any transaction it built can no longer apply.
+   * Tells how `scope`'s attempt failed: an earlier transaction found applied, or an id refused as used with
+   * no transaction named (a wallet app's own report), releases the value; one sent that may still apply keeps
+   * it until the chain tells how that transaction settled, or its expiration has passed. A refusal of the id
+   * that names a sent transaction is a node's answer, which may have forwarded it all the same: it keeps the
+   * value bound to the transaction it was first bound to, else to this one. A wallet (HiveAuth) that may have
+   * broadcast without naming its transaction keeps it until any transaction it built can no longer apply.
    */
   failed(scope: string, error: unknown): void {
-    if ((error instanceof EarlierBroadcastPendingError && error.state === 'applied') || isDuplicateIdRefusal(error)) {
+    const transactionId = sentTransactionId(error);
+    const duplicateIdRefusal = isDuplicateIdRefusal(error);
+    if (
+      (error instanceof EarlierBroadcastPendingError && error.state === 'applied') ||
+      (duplicateIdRefusal && !transactionId)
+    ) {
       this.release(scope);
       return;
     }
     const kept = this.read()[scope];
     if (!kept) return;
-    const transactionId = sentTransactionId(error);
+    if (duplicateIdRefusal && kept.transactionId !== undefined) return;
     if (!transactionId) {
       if (mayHaveBroadcastUnnamed(error)) {
         const releaseAt = Math.max(kept.releaseAt, this.now() + MAX_TRANSACTION_LIFETIME_MS + EXPIRATION_MARGIN_MS);

@@ -55,6 +55,39 @@ export const jsonRpcError =
       body: JSON.stringify({ jsonrpc: '2.0', id: rpcId ?? 1, error })
     });
 
+const UNIQUENESS_VIOLATION =
+  'could not insert object, most likely a uniqueness constraint was violated inside index holding types: ' +
+  'hive::chain::savings_withdraw_object';
+
+/**
+ * hived's answer to an object created with an id its owner already holds (chainbase's `std::logic_error`): a
+ * node may answer a broadcast it took and forwarded with it all the same.
+ */
+export const DUPLICATE_ID_REFUSAL = jsonRpcError({
+  code: -32000,
+  message: UNIQUENESS_VIOLATION,
+  data: {
+    code: 13,
+    name: 'std_exception',
+    message: UNIQUENESS_VIOLATION,
+    stack: [
+      {
+        context: {
+          level: 'error',
+          file: 'exception.cpp',
+          line: 210,
+          method: 'to_detail_string',
+          hostname: '',
+          thread_name: 'th_a',
+          timestamp: '2026-11-12T17:00:00'
+        },
+        format: UNIQUENESS_VIOLATION,
+        data: {}
+      }
+    ]
+  }
+});
+
 /** hived's insufficient-funds rejection */
 export const BALANCE_REJECTION = jsonRpcError(ADJUST_BALANCE_REJECTION);
 

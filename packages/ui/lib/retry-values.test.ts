@@ -49,11 +49,20 @@ class SentTransactionError extends Error {
   }
 }
 
-/** The chain refusing an order id or request id the account already used, as a broadcast reports it. */
-const duplicateIdRefusal = () =>
-  new Error('Broadcast of transaction hh failed', {
-    cause: new Error('could not insert object, most likely a uniqueness constraint was violated')
-  });
+const UNIQUENESS_VIOLATION =
+  'could not insert object, most likely a uniqueness constraint was violated inside index holding types';
+
+/** An order id or request id refused as already used, as a wallet app reports it: naming no transaction. */
+const duplicateIdRefusal = () => new Error('The wallet failed', { cause: new Error(UNIQUENESS_VIOLATION) });
+
+/** A node's answer to a sent transaction refusing its id as used, as `BroadcastFailedError` reports it. */
+class SentDuplicateIdRefusal extends SentTransactionError {
+  constructor(transactionId: string, expiration?: Date) {
+    super(transactionId, expiration);
+    this.message = `Broadcast of transaction ${transactionId} failed: ${UNIQUENESS_VIOLATION}`;
+    this.cause = new Error(UNIQUENESS_VIOLATION);
+  }
+}
 
 function counter() {
   let drawn = 0;
@@ -133,12 +142,36 @@ describe('RetryValues', () => {
     assert.equal(values.take(SCOPE, draw), 2);
   });
 
-  it('releases the value when the chain refuses its id as used', () => {
+  it('releases the value when its id is refused as used, naming no transaction', () => {
     const values = browser().page();
     const draw = counter();
     values.take(SCOPE, draw);
     values.failed(SCOPE, new SentTransactionError('aa', new Date(NOW + MINUTE)));
     values.failed(SCOPE, duplicateIdRefusal());
+    assert.equal(values.take(SCOPE, draw), 2);
+  });
+
+  it("keeps the value bound to a sent transaction a node answered with the chain's id refusal", () => {
+    const { page } = browser();
+    const values = page();
+    const draw = counter();
+    values.take(SCOPE, draw);
+    values.failed(SCOPE, new SentDuplicateIdRefusal('aa', new Date(NOW + MINUTE)));
+    assert.equal(page().take(SCOPE, draw), 1);
+    notifyBroadcastSettled({ transactionId: 'aa', settlement: 'applied' });
+    assert.equal(page().take(SCOPE, draw), 2);
+  });
+
+  it('keeps the value bound to the earlier transaction when a resend is refused its id as used', () => {
+    const { clock, page } = browser();
+    const values = page();
+    const draw = counter();
+    values.take(SCOPE, draw);
+    values.failed(SCOPE, new SentTransactionError('aa', new Date(NOW + MINUTE)));
+    values.failed(SCOPE, new SentDuplicateIdRefusal('bb', new Date(NOW + 30 * MINUTE)));
+    notifyBroadcastSettled({ transactionId: 'bb', settlement: 'expired' });
+    assert.equal(values.take(SCOPE, draw), 1);
+    clock.now = NOW + 7 * MINUTE;
     assert.equal(values.take(SCOPE, draw), 2);
   });
 
