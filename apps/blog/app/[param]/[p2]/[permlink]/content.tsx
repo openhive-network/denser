@@ -545,6 +545,7 @@ const PostContent = () => {
                       <h1
                         className="font-sanspro text-2xl font-extrabold leading-tight tracking-tight text-foreground sm:text-3xl sm:leading-9"
                         data-testid="article-title"
+                        dir="auto"
                       >
                         {postData.title}
                         {postData.percent_hbd === 0 && (
@@ -552,7 +553,7 @@ const PostContent = () => {
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <span
-                                  className="ml-2 inline-flex items-center align-middle"
+                                  className="ms-2 inline-flex items-center align-middle"
                                   data-testid="powered-up-100-trigger"
                                 >
                                   <Icons.hive className="h-5 w-5 text-red-500" />

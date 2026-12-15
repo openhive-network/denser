@@ -11,7 +11,7 @@ const ContentLinks = ({ data, noContext }: { data: Entry; noContext: boolean }) 
       <h4 className="text-sm">
         {t('post_content.if_comment.you_are_viewing_a_single_comments_thread_from')}:
       </h4>
-      <h1 data-testid="article-title" className="text-2xl">
+      <h1 data-testid="article-title" className="text-2xl" dir="auto">
         {data.title}
       </h1>
       <Link

@@ -6,7 +6,7 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 /**
  * An English post read in the Arabic (right-to-left) UI: its lists and quote take their direction
  * from their text, so markers and the quote border sit on the left; code blocks are left to right;
- * Latin tags read "#tag"; the amounts of the payout breakdown and of the voter list are kept left to
+ * Latin tags read "#tag"; the English title reads left to right; the amounts of the payout breakdown and of the voter list are kept left to
  * right ("148.90 US$", not "$US 148.90").
  *
  * Fixture set: `postDetail_footerPopovers`, as postFooterPopovers.spec.ts.
@@ -65,5 +65,10 @@ test.describe('An English post in the Arabic UI', () => {
     await postPage.postFooterVotes.focus();
     await page.keyboard.press('Enter');
     await expect(postPage.postVoterList.locator('li').first().locator('bdi[dir="ltr"]')).toContainText('US$');
+  });
+
+  test('POST-RTL-04: the English title reads left to right', async () => {
+    await expect(postPage.articleTitle).toHaveAttribute('dir', 'auto');
+    expect(await direction(postPage.articleTitle)).toBe('ltr');
   });
 });
