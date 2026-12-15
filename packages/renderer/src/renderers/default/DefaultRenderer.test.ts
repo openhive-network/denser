@@ -691,7 +691,7 @@ Right content.
         expect(rendered).to.include('pull-columns');
         expect(rendered).to.include('Left content');
         expect(rendered).to.include('Right content');
-        expect(rendered).to.include('<table>');
+        expect(rendered).to.include('<table dir="auto">');
     });
 
     it('should handle multiple pull-column pairs inside text-center wrappers with italic', () => {

@@ -104,6 +104,7 @@ export class TagTransformingSanitizer {
                 // dir is never the author's: always "auto" (below)
                 ul: ['dir'],
                 blockquote: ['dir'],
+                table: ['dir'],
 
                 // language of a fenced code block, restricted to ^language-X$ (below)
                 code: ['class']
@@ -194,7 +195,8 @@ export class TagTransformingSanitizer {
                     const retTag: sanitize.Tag = {tagName, attribs: atts};
                     return retTag;
                 },
-                // A list's marker side and a quote's border follow its own text, not the reader's UI
+                // A list's marker side, a quote's border and a table's column order follow its own text,
+                // not the reader's UI
                 // direction: CSS cannot take the direction of a box from its content, dir="auto" can.
                 ol: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {dir: 'auto'};
@@ -206,6 +208,7 @@ export class TagTransformingSanitizer {
                 },
                 ul: contentDirectedTag,
                 blockquote: contentDirectedTag,
+                table: contentDirectedTag,
                 code: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {};
                     const klass = attribs.class || '';
