@@ -372,12 +372,14 @@ with their flow runner (`use-passkey-flow.ts`) and the signer client.
   (`authenticatorMeta`, `lite-passkey-label.ts`; never the transports). The guest may keep the signer origin off chain (the
   dialog's checkbox), which leaves out `authenticator` too, not the label; the origin is remembered
   locally either way. The enrolment is relayed even when the read already shows the root, and the
-  owner key is given up only once the browser's Hive API nodes, not the gateway, show it on L1
-  (`confirmIncludedOnL1`, `lite-l1-inclusion.ts`): the transaction the gateway named, in an
-  irreversible block (`transaction_status_api.find_transaction`, then `block_api.get_block`), is the
+  owner key is given up only once the app's server, which reads only the operator's API nodes
+  (DR-009), shows it on L1 (`confirmIncludedOnL1`, `lite-l1-inclusion.ts`), never the gateway nor
+  the node the visitor picked: the transaction the gateway named, in an irreversible block
+  (`GET /api/irreversible-transaction`: `transaction_status_api.find_transaction`, then
+  `block_api.get_block`, on the server), is the
   custom_json of the pinned account app carrying exactly the signed edit, before its expiration and
   at most an hour before it (l2_framework's `check_expiration` records a later expiration `expired`).
-  Both edits expire 10 minutes after the head block time those nodes give
+  Both edits expire 10 minutes after the head block time the browser's API nodes give
   (`database_api.get_dynamic_global_properties`, `chainHeadTime`), not the local clock's, so a clock
   that is off does not get the enrolment recorded `expired`. Whoever broadcast it and in which auth form does not matter: lite_account (through l2_framework's
   `process_block_range`) applies every custom_json under its id. Otherwise the flow fails with

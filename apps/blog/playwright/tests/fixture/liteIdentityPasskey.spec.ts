@@ -49,8 +49,9 @@ import {
  *                is written, the edited passkey label is
  *   LITE-ID-21 – a forged authority read (an account member on the owner role) refuses the renewal
  *                with `unexpected_member` naming it: no signer is asked, nothing is relayed
- *   LITE-ID-25 – the gateway shows the enrolment applied but the API node never saw it on L1: the
- *                stored identity keeps its owner key and the change is reported as not on chain
+ *   LITE-ID-25 – the gateway shows the enrolment applied but the app's server never saw it on L1
+ *                (the API node, forged to show it, is not asked): the stored identity keeps its
+ *                owner key and the change is reported as not on chain
  *   LITE-ID-12 – no configured signer (`REACT_APP_PASSKEY_SIGNERS` empty): a gateway that relays
  *                update_authority still shows no passkey UI (only Secure in Safe Storage), and the
  *                Login dialog has no "Passkey signer" method
@@ -133,6 +134,8 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
       [ACCOUNT_APP, 'posting'],
       [ACCOUNT_APP, 'owner']
     ]);
+    // The enrolment is confirmed on L1 by the app's server, never by the API node
+    expect(gateway.nodeReads).toEqual([]);
     const [device] = gateway.relayed[0].operations[0].args.authority.key_auths;
     expect(device).toMatchObject({
       member: { value: TEST_KEYS.postingPublicKey },
@@ -174,7 +177,7 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     await expect(page.getByTestId('lite-device-label')).toContainText(['Chrome · Linux']);
   });
 
-  test('LITE-ID-25: an enrolment the API node does not show on L1 keeps the owner key', async ({
+  test("LITE-ID-25: an enrolment the app's server does not show on L1 keeps the owner key", async ({
     page,
     context
   }) => {
@@ -195,6 +198,8 @@ test.describe('Lite account passkey (fixture-based, mocked gateway and signer)',
     });
 
     expect(gateway.relayed.map((tx) => tx.operations[0].args.role)).toEqual(['posting', 'owner']);
+    // The API node, forged to show the enrolment included, is never asked: only the app's server is
+    expect(gateway.nodeReads).toEqual([]);
     // The forged "applied": the gateway's read shows the root enrolled
     expect(gateway.authority.owner.map((member) => member.value)).toEqual([ROOT_KEY]);
     expect(await storedIdentity(page)).toMatchObject({ ownerWif: TEST_KEYS.ownerWif });

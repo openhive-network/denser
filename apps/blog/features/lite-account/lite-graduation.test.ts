@@ -116,8 +116,7 @@ const HEAD_TIME = '2026-12-08T12:00:00';
 /** L1 reads naming only the head block time (the graduation looks up nothing else on L1). */
 const headReads = {
   getDynamicGlobalProperties: async () => ({ time: HEAD_TIME }),
-  findTransaction: () => Promise.reject(new Error('unexpected find_transaction')),
-  getBlock: () => Promise.reject(new Error('unexpected get_block'))
+  findIrreversibleBlock: () => Promise.reject(new Error('unexpected inclusion lookup'))
 };
 
 /** A signer popup whose passkey root signs with `root`'s key, recording what it was asked. */
