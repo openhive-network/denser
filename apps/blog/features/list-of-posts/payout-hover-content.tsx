@@ -26,6 +26,11 @@ const HBD_PRINT_RATE_MAX = 10000;
 // would still move the sign.
 const AMOUNT_COMPONENTS = { amount: <bdi dir="ltr" /> };
 
+// The breakdown is one interpolated string, so each amount is isolated with LRI…PDI, the text form of
+// <bdi dir="ltr">: after Arabic text an amount's number would otherwise land right of its unit. The
+// list's own separators, ar "و" among them, stay outside the isolates.
+const isolateLtr = (text: string): string => `\u2066${text}\u2069`;
+
 export default function PayoutHoverContent({ post }: { post: TrimmedEntry }) {
   const { t } = useTranslation('common_blog');
   const { locale } = useLocale();
@@ -111,7 +116,7 @@ export default function PayoutHoverContent({ post }: { post: TrimmedEntry }) {
         />
       </span>
       <span>
-        {t('amount_hover_card.breakdown', { items: formatList(breakdown, locale, 'unit') })}
+        {t('amount_hover_card.breakdown', { items: formatList(breakdown.map(isolateLtr), locale, 'unit') })}
       </span>
       <>
         {post.beneficiaries.map((beneficiary: IBeneficiary, index: number) => (
