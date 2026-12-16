@@ -52,6 +52,12 @@ const FIND_SIMILAR = 'search-api.find_similar';
 const RECORDED_FIND_SIMILAR_COUNT = 10;
 const SEMANTIC_TITLE = 'You Might Also Like';
 const TEXT_TITLE = 'Related Posts';
+// Viewports where the post page shows its suggestions in the sidebar (md and up)
+const SIDEBAR_VIEWPORTS = [
+  { width: 844, height: 390 },
+  { width: 1024, height: 768 },
+  { width: 1280, height: 900 }
+];
 
 // React Query's first retry of a failed query fires 1 s after the failure.
 const PAST_FIRST_RETRY_MS = 2_500;
@@ -71,6 +77,36 @@ const NO_EMBEDDING_RESPONSE = {
 type SimilarPost = Record<string, unknown>;
 
 const direction = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).direction);
+
+/** Card elements that stick out of their card; a truncated element ending in an ellipsis does not count */
+const overflowingCardParts = (list: Locator) =>
+  list.evaluate((listElement) =>
+    Array.from(listElement.children).flatMap((card) => {
+      const box = card.getBoundingClientRect();
+      return Array.from(card.querySelectorAll<HTMLElement>('*'))
+        .filter((element) => {
+          const rect = element.getBoundingClientRect();
+          const outside = rect.left < box.left - 0.5 || rect.right > box.right + 0.5;
+          const style = getComputedStyle(element);
+          const clipped =
+            element.scrollWidth > element.clientWidth &&
+            style.overflowX !== 'visible' &&
+            style.textOverflow !== 'ellipsis';
+          return outside || clipped;
+        })
+        .map((element) => `${element.tagName}: ${element.textContent?.trim().slice(0, 40)}`);
+    })
+  );
+
+/** How many lines the heading above the sidebar list wraps to */
+const sidebarHeadingLines = (list: Locator) =>
+  list.evaluate((listElement) => {
+    const heading = listElement.parentElement?.parentElement?.querySelector('h2');
+    if (!heading) return 0;
+    return Math.round(
+      heading.getBoundingClientRect().height / parseFloat(getComputedStyle(heading).lineHeight)
+    );
+  });
 
 const recordedSimilarPosts = (): SimilarPost[] =>
   JSON.parse(fs.readFileSync(SIMILAR_RECORDING, 'utf-8')).response;
@@ -247,6 +283,29 @@ test.describe('Post suggestions for a signed-in reader (fixture-based)', () => {
     await expect(firstAuthor).toHaveText(/^@/);
     expect(await direction(firstAuthor)).toBe('ltr');
   });
+
+  for (const locale of ['ar', 'pl']) {
+    for (const viewport of SIDEBAR_VIEWPORTS) {
+      test(`POST-SUGGEST-14: at ${viewport.width}x${viewport.height} in ${locale} the sidebar cards show "@author" whole or ellipsized and the heading wraps to at most two lines`, async ({
+        page,
+        context,
+        baseURL
+      }) => {
+        await page.setViewportSize(viewport);
+        await setUiLocale(context, locale, baseURL);
+        await serveSimilarPosts(page, recordedSimilarPosts());
+
+        const postPage = new PostPage(page);
+        await gotoLoggedIn(page, POST_URL);
+        await postPage.waitForPostHydration();
+        await expect(postPage.suggestionCardTitles).toHaveCount(RECORDED_SUGGESTION_COUNT);
+
+        expect(await overflowingCardParts(postPage.suggestionsList)).toEqual([]);
+        await expect(postPage.suggestionsList.locator('a[dir="ltr"]').first()).toHaveText(/^@/);
+        expect(await sidebarHeadingLines(postPage.suggestionsList)).toBeLessThanOrEqual(2);
+      });
+    }
+  }
 
   test('POST-SUGGEST-02: all low-rated suggestions show the hidden message and Show all toggle', async ({
     page

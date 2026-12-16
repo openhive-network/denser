@@ -78,12 +78,16 @@ const SuggestionsCard = ({ entry, horizontal }: SuggestionsCardProps) => {
           {truncateTitle(entry.title)}
         </h2>
       </Link>
-      <div className="text-muted-foreground flex items-center gap-1.5 px-1.5 pb-1.5 text-xs">
-        <Link href={`/${entry.category}/@${entry.author}/${entry.permlink}`} dir="ltr">
+      <div className="text-muted-foreground flex min-w-0 flex-wrap items-center gap-x-1.5 px-1.5 pb-1.5 text-xs">
+        <Link
+          href={`/${entry.category}/@${entry.author}/${entry.permlink}`}
+          dir="ltr"
+          className="min-w-0 max-w-full truncate"
+        >
           @{entry.author}
         </Link>
         <span>·</span>
-        <time dateTime={getTimeAgoDateTime(entry.created)}>
+        <time dateTime={getTimeAgoDateTime(entry.created)} className="min-w-0">
           {formatCalendarDate(entry.created, i18n.language)}
         </time>
       </div>

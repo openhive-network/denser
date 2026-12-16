@@ -502,11 +502,13 @@ const PostContent = () => {
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-12">
-        <div className="col-span-2 hidden md:block">
+      {/* The post keeps 8/12 of the width; the suggestions sidebar takes at least 15rem (narrower, its heading
+          wraps word by word) out of the right spacer, which centres the post once both sides get their 1/6 */}
+      <div className="grid grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_calc(100%*2/3)_minmax(0,1fr)]">
+        <div className="hidden md:block">
           {suggestionData ? <AnimatedList suggestions={suggestionData} title={suggestionsTitle} /> : null}
         </div>
-        <div className="w-full min-w-0 py-8 md:col-span-8 md:mx-auto md:flex md:flex-col">
+        <div className="w-full min-w-0 py-8 md:mx-auto md:flex md:flex-col">
           <div className={postContainerClasses}>
             {crossedPost ? (
               <div className="mb-4 flex items-center gap-2 bg-background-secondary p-5 text-sm">
@@ -1128,7 +1130,7 @@ const PostContent = () => {
             />
           ) : null}
         </div>
-        <div className="col-span-2" />
+        <div />
       </div>
       <PostingLoader isSubmitting={isSubmitting} />
     </>
