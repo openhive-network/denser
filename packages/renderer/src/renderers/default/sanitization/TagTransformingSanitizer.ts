@@ -96,7 +96,7 @@ export class TagTransformingSanitizer {
                 img: ['src', 'srcset', 'sizes', 'alt', 'loading', 'fetchpriority', 'decoding'],
 
                 // title is only set in the case of an external link warning
-                a: ['href', 'rel', 'title', 'class', 'target', 'id'],
+                a: ['href', 'rel', 'title', 'class', 'target', 'id', 'dir'],
 
                 // start attribute allows ordered lists to continue numbering after interruption
                 ol: ['start', 'dir'],
@@ -287,6 +287,11 @@ export class TagTransformingSanitizer {
                 },
                 a: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {...attribs};
+                    // Only "auto" (set on mentions and hashtags by HtmlDOMParser): a link may isolate
+                    // itself in its own text's direction, never take a direction the author picks.
+                    if (attys.dir !== 'auto') {
+                        delete attys.dir;
+                    }
                     let {href} = attribs;
                     if (href) {
                         href = href.trim();

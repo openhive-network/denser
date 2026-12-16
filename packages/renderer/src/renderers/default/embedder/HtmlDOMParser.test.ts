@@ -125,7 +125,7 @@ describe('HtmlDOMParser', () => {
     // TODO: Fix span wrapping inconsistency between environments - see #801
     it.skip('should link usernames', () => {
         const textwithmentions = '<xml xmlns="http://www.w3.org/1999/xhtml">@username (@a1b2, whatever</xml>';
-        const htmlified = '<xml xmlns="http://www.w3.org/1999/xhtml"><span><a href="/@username">@username</a> (<a href="/@a1b2">@a1b2</a>, whatever</span></xml>';
+        const htmlified = '<xml xmlns="http://www.w3.org/1999/xhtml"><span><a href="/@username" dir="auto">@username</a> (<a href="/@a1b2" dir="auto">@a1b2</a>, whatever</span></xml>';
         const res = new HtmlDOMParser(htmlParserOptions).parse(textwithmentions).getParsedDocumentAsString();
         expect(res).to.equal(htmlified);
     });

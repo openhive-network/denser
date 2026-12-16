@@ -37,14 +37,14 @@ describe('DefaultRender', () => {
         {
             name: 'Renders hive mentions correctly',
             raw: 'Content @noisy another content',
-            expected: '<p dir="auto">Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> another content</p>'
+            expected: '<p dir="auto">Content <a href="https://hive.blog/@noisy" dir="auto" class="hive-test">@noisy</a> another content</p>'
         },
         {
             name: 'Renders a lite mention by DID as a link to the lite profile, showing its name',
             raw: 'Thanks @did:lite:alice and @did:lite:Bob.Two-x!',
             expected:
-                '<p dir="auto">Thanks <a href="https://hive.blog/@did:lite:alice" title="did:lite:alice" class="hive-test">@alice</a> and ' +
-                '<a href="https://hive.blog/@did:lite:bob.two-x" title="did:lite:bob.two-x" class="hive-test">@bob.two-x</a>!</p>'
+                '<p dir="auto">Thanks <a href="https://hive.blog/@did:lite:alice" title="did:lite:alice" dir="auto" class="hive-test">@alice</a> and ' +
+                '<a href="https://hive.blog/@did:lite:bob.two-x" title="did:lite:bob.two-x" dir="auto" class="hive-test">@bob.two-x</a>!</p>'
         },
         {
             name: 'Keeps a lite mention with an invalid lite name as text, without linking @did',
@@ -54,7 +54,7 @@ describe('DefaultRender', () => {
         {
             name: 'Renders hive hashtags correctly',
             raw: 'Content #pl-nuda another content',
-            expected: '<p dir="auto">Content <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a> another content</p>'
+            expected: '<p dir="auto">Content <a href="/trending/pl-nuda" dir="auto" class="hive-test">#pl-nuda</a> another content</p>'
         },
         {
             name: 'Allows links embedded via <a> tags',
@@ -330,7 +330,15 @@ describe('DefaultRender', () => {
         const renderer = new DefaultRenderer({...defaultOptions, doNotShowLinks: true});
         const rendered = renderer.render('Content @noisy and #pl-nuda').trim();
         expect(rendered).to.equal(
-            '<p dir="auto">Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> and <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a></p>'
+            '<p dir="auto">Content <a href="https://hive.blog/@noisy" dir="auto" class="hive-test">@noisy</a> and <a href="/trending/pl-nuda" dir="auto" class="hive-test">#pl-nuda</a></p>'
+        );
+    });
+
+    it('Isolates mention and hashtag links in a right-to-left line, so they read "@name" and "#tag"', () => {
+        const rendered = new DefaultRenderer(defaultOptions).render('تمت المراجعة بواسطة @guest4test2 ضمن وسم #test.').trim();
+        expect(rendered).to.equal(
+            '<p dir="auto">تمت المراجعة بواسطة <a href="https://hive.blog/@guest4test2" dir="auto" class="hive-test">@guest4test2</a> ضمن وسم ' +
+                '<a href="/trending/test" dir="auto" class="hive-test">#test</a>.</p>'
         );
     });
 
