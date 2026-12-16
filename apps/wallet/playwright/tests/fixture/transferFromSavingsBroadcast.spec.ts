@@ -4,7 +4,7 @@ import { FIXTURE_API_PORT } from '../support/apiStub';
 import { openBalanceMenuDialog } from '../support/balanceMenu';
 import { WALLET_BASE_PATH } from '../support/basePath';
 import { installBroadcastInterceptor } from '../support/broadcastInterceptor';
-import { refuseBroadcasts } from '../support/balanceRejection';
+import { DUPLICATE_ID_REFUSAL, refuseBroadcasts } from '../support/balanceRejection';
 import { expectTransferFromSavingsOperation, naiAsset } from '../support/walletOperations';
 import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 import {
@@ -23,7 +23,8 @@ import {
  * broadcast is answered by the interceptor. A withdrawal whose broadcast may still apply keeps its
  * request id, so a retry from the dialog opened again is the same transaction, sent again unsigned; after a
  * reload, the request id is still kept, so the same withdrawal is held back while the stub node's
- * `transaction_status_api.find_transaction` answers `unknown`.
+ * `transaction_status_api.find_transaction` answers `unknown`. A node's refusal of the request id as used
+ * may come from a node that forwarded the withdrawal all the same: it keeps the request id too.
  */
 
 /** Randomly generated, of no account. */
@@ -77,6 +78,14 @@ const submitAmount = async (dialog: Locator, amount: string) => {
   await dialog.getByPlaceholder('Amount').fill(amount);
   await dialog.getByRole('button', { name: 'Next' }).click();
 };
+
+const reopenWithdrawDialog = (page: Page): Promise<Locator> =>
+  openBalanceMenuDialog(
+    page,
+    page.getByRole('button').filter({ hasText: /^4\.321 HIVE/ }),
+    'Withdraw HIVE',
+    'Savings Withdraw'
+  );
 
 const confirmDialog = (page: Page) => page.getByRole('dialog', { name: 'Confirm Savings Withdrawal' });
 
@@ -165,6 +174,63 @@ test.describe('Transfer from savings broadcast', () => {
       memo: '',
       request_id: REQUEST_ID
     });
+  });
+
+  test("WALLET-TX-SAVINGS-OUT-06 — a withdrawal a node answered with the chain's id refusal, retried, sends the same transaction", async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    const refused = await refuseBroadcasts(page, DUPLICATE_ID_REFUSAL);
+    const dialog = await openWithdrawDialog(page, /^4\.321 HIVE/, 'Withdraw HIVE');
+    await submitAmount(dialog, '4.3');
+    await expect(requestIdField(page)).toHaveValue(String(REQUEST_ID));
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+    await refused.waitForCount(1);
+    await expect(page.getByTestId('broadcast-failed-message')).toBeVisible({ timeout: 20_000 });
+    await expect(confirmDialog(page)).toBeHidden();
+
+    // A later second would draw a later request id
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 5000));
+    const retry = (await dialog.isVisible()) ? dialog : await reopenWithdrawDialog(page);
+    await submitAmount(retry, '4.3');
+    await expect(requestIdField(page)).toHaveValue(String(REQUEST_ID));
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+    await refused.waitForCount(2);
+
+    // The same signed transaction: nothing new signed
+    expect(refused.calls[1].params).toEqual(refused.calls[0].params);
+    expectTransferFromSavingsOperation(refused.calls[1], {
+      from: STUB_ACCOUNT,
+      to: STUB_ACCOUNT,
+      amount: naiAsset('4.300 HIVE'),
+      memo: '',
+      request_id: REQUEST_ID
+    });
+  });
+
+  test("WALLET-TX-SAVINGS-OUT-07 — after a reload, a withdrawal a node answered with the chain's id refusal keeps its request id and is held back", async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    const refused = await refuseBroadcasts(page, DUPLICATE_ID_REFUSAL);
+    const dialog = await openWithdrawDialog(page, /^4\.321 HIVE/, 'Withdraw HIVE');
+    await submitAmount(dialog, '4.3');
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+    await refused.waitForCount(1);
+    await expect(page.getByTestId('broadcast-failed-message')).toBeVisible({ timeout: 20_000 });
+
+    await page.reload();
+    await page.clock.setFixedTime(new Date(NOW.getTime() + 5000));
+    const reloaded = await reopenWithdrawDialog(page);
+    await submitAmount(reloaded, '4.3');
+    await expect(requestIdField(page)).toHaveValue(String(REQUEST_ID));
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+
+    const pending = enSmartSigner.request_error.earlier_may_still_apply.split('{{time}}')[0];
+    await expect(page.getByTestId('transaction-not-confirmed-message').filter({ hasText: pending })).toBeVisible({
+      timeout: 20_000
+    });
+    expect(refused.calls).toHaveLength(1);
   });
 
   test('WALLET-TX-SAVINGS-OUT-05 — after a reload, the same withdrawal keeps its request id and is held back while the first may still apply', async ({
