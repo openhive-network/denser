@@ -1466,6 +1466,14 @@ Three sibling specs extend the SSR coverage beyond "what renders":
   browser highlights deferred ones in its highlight worker, keeps the server's,
   leaves the dense block plain (output size bound) and the task that
   highlights them is no long task over 100 ms (PerformanceObserver).
+- **`syntaxHighlightStopped.spec.ts`** — a body whose server highlighting was
+  stopped is left to the browser: `syntaxHighlightStopped` overlays
+  `syntaxHighlightBudget` (0003/0004: the HF28 post as a Go block whose line
+  stalls the grammar, then a ts and a js block). The server stops its thread on
+  the Go block (and, after a second stop, caches it plain); the browser's worker
+  highlights the ts and js blocks and ends itself on the Go block, which stays
+  plain, with no long task over 100 ms. Each distinct stalling block costs the
+  server at most two stops, below the highlighter's stop limit per minute.
 - **`feedNavigation.spec.ts`** — JS **enabled**; replay-only on the
   `homeMainPage` recording. Holds the `/hot` feed call (see "observe a pending
   state" recipe), asserts the `feed-navigation-pending` skeleton, then the Hot

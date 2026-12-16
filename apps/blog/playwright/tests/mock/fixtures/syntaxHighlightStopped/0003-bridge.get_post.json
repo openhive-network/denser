@@ -1,0 +1,106 @@
+{
+  "httpMethod": "POST",
+  "requestPath": "/",
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "method": "bridge.get_post",
+    "params": {
+      "author": "gtg",
+      "permlink": "hive-hardfork-28-jump-starter-kit",
+      "observer": "guest4test"
+    },
+    "id": 1
+  },
+  "requestHash": "7b2838a9ff86042e",
+  "method": "bridge.get_post",
+  "params": {
+    "author": "gtg",
+    "permlink": "hive-hardfork-28-jump-starter-kit",
+    "observer": "guest4test"
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "url": "/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit",
+      "body": "A post whose first code block stalls the Go grammar, followed by ordinary TypeScript and JavaScript.\n\n```go\nstruct{a chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- chan <- !\n```\n\nThe signing call:\n\n```ts\nexport async function requestSignBuffer(account: string, message: string): Promise<string> {\n  const lines = message.split(/\\r?\\n/).map((line) => line.trimEnd());\n  return keychain.signBuffer(account, lines.join(\"\\n\"), \"Posting\");\n}\n```\n\nAnd its caller:\n\n```js\nconst signature = await requestSignBuffer(\"guest4test\", \"first line\\nsecond line\");\n```\n",
+      "depth": 0,
+      "stats": {
+        "gray": false,
+        "hide": false,
+        "flag_weight": 0,
+        "total_votes": 881
+      },
+      "title": "Hive HardFork 28 Jump Starter Kit",
+      "author": "gtg",
+      "payout": 97.224,
+      "created": "2025-11-18T14:55:24",
+      "reblogs": 35,
+      "replies": [],
+      "updated": "2025-11-18T18:31:48",
+      "category": "hive-160391",
+      "children": 34,
+      "permlink": "hive-hardfork-28-jump-starter-kit",
+      "community": "hive-160391",
+      "payout_at": "2025-11-25T14:55:24",
+      "blacklists": [],
+      "is_paidout": true,
+      "author_role": "mod",
+      "net_rshares": 623866785470150,
+      "percent_hbd": 10000,
+      "active_votes": [
+        {
+          "voter": "smooth",
+          "rshares": 31212402036251
+        },
+        {
+          "voter": "blocktrades",
+          "rshares": 67383026498110
+        },
+        {
+          "voter": "abit",
+          "rshares": 25111593756253
+        },
+        {
+          "voter": "adm",
+          "rshares": 21486549249334
+        },
+        {
+          "voter": "gandalf",
+          "rshares": 5149449887
+        },
+        {
+          "voter": "guest4test",
+          "rshares": 0
+        }
+      ],
+      "author_title": "Wizard",
+      "beneficiaries": [],
+      "json_metadata": {
+        "app": "hive.blog/0.9",
+        "tags": [
+          "hivepressure",
+          "dev",
+          "witness-category",
+          "hive",
+          "doc",
+          "faq"
+        ],
+        "image": [
+          "youtu-vlW9lDE3DuI"
+        ],
+        "author": "gandalf",
+        "format": "markdown+html",
+        "summary": ""
+      },
+      "community_title": "Blockchain Wizardry",
+      "author_reputation": 76.01,
+      "author_payout_value": "48.634 HBD",
+      "max_accepted_payout": "1000000.000 HBD",
+      "curator_payout_value": "48.590 HBD",
+      "pending_payout_value": "0.000 HBD"
+    },
+    "id": 1
+  },
+  "responseStatus": 200,
+  "responseContentType": "application/json"
+}

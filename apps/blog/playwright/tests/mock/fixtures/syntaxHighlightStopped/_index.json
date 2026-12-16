@@ -1,0 +1,9 @@
+{
+  "testName": "syntaxHighlightStopped",
+  "base": "syntaxHighlightBudget",
+  "overlayFiles": [
+    "0003-bridge.get_post.json",
+    "0004-bridge.get_discussion.json"
+  ],
+  "note": "syntaxHighlightBudget with gtg's HF28 post body replaced by a Go block whose one line stalls the grammar's regexes for minutes, then an ordinary ts and an ordinary js block: the server stops its highlight thread on the Go block and sends the body marked for the browser, which highlights the ts and js blocks and ends its worker on the Go block, leaving it plain."
+}

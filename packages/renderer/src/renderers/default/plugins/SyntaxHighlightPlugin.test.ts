@@ -308,7 +308,7 @@ describe('SyntaxHighlightPlugin', () => {
             expect(out).to.equal('<pre class="shiki" style="--shiki-light:#fff"><code><span class="line" style="--shiki-light:#000">a</span>b</code></pre>');
         });
 
-        it('leaves a block whose highlighting was stopped plain, cached so, and counts it timed out', () => {
+        it('leaves a block whose highlighting was stopped plain, cached so, counted timed out, then refused on later renders', () => {
             const {calls, highlighter} = countingHighlighter((_code, lang) => ({
                 done: false,
                 tokenizeNextLine: () => {
@@ -321,8 +321,51 @@ describe('SyntaxHighlightPlugin', () => {
             const budget = new HighlightBudget(40, 128 * 1024, 200);
             expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
             expect(budget.timedOutBlocks).to.equal(1);
-            expect(plugin.postProcess(html)).to.equal(html);
+            const later = new HighlightBudget(40, 128 * 1024, 200);
+            expect(plugin.withBudget(later, () => plugin.postProcess(html))).to.equal(html);
+            expect(later.refusedBlocks).to.equal(1);
+            expect(later.timedOutBlocks).to.equal(0);
+            expect(later.millisecondsLeft()).to.equal(200);
             expect(calls).to.deep.equal(['go:a\n']);
+        });
+
+        it('tells a stop thrown by another copy of the highlighter module (as the server instrumentation bundle does)', () => {
+            const foreignStopped: unique symbol = Symbol.for('@hive/renderer/highlight-stopped');
+            /** HighlightStoppedError as another copy of SyntaxHighlighterLoader defines it: a different class. */
+            class ForeignStoppedError extends Error {
+                public readonly [foreignStopped] = true;
+                public readonly cold = false;
+            }
+            const {calls, highlighter} = countingHighlighter(() => ({
+                done: false,
+                tokenizeNextLine: () => {
+                    throw new ForeignStoppedError('highlighting go outran its time and was stopped');
+                },
+                toHtml: () => ''
+            }));
+            const plugin = new SyntaxHighlightPlugin(() => highlighter);
+            const html = block('go', 'stall\n') + block('css', 'b\n');
+            const budget = new HighlightBudget(40, 128 * 1024, 200);
+            expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
+            expect(budget.timedOutBlocks).to.equal(1);
+            expect(budget.refusedBlocks).to.equal(1);
+            expect(calls).to.deep.equal(['go:stall\n']);
+        });
+
+        it('counts a block cached plain because its highlighting failed as neither refused nor timed out', () => {
+            const plugin = new SyntaxHighlightPlugin(() => ({
+                hasLanguage: () => true,
+                highlightBlock: () => {
+                    throw new Error('grammar exploded');
+                }
+            }));
+            const html = block('js', 'a;\n');
+            for (let render = 0; render < 2; render++) {
+                const budget = new HighlightBudget(40, 128 * 1024, 200);
+                expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
+                expect(budget.refusedBlocks).to.equal(0);
+                expect(budget.timedOutBlocks).to.equal(0);
+            }
         });
 
         it('refuses every block after one whose highlighting was stopped, within the same budget', () => {
@@ -362,7 +405,9 @@ describe('SyntaxHighlightPlugin', () => {
             );
             const plugin = new SyntaxHighlightPlugin(() => highlighter);
             const html = block('go', 'a\n');
-            expect(plugin.postProcess(html)).to.equal(html);
+            const coldStop = new HighlightBudget(40, 128 * 1024, 200);
+            expect(plugin.withBudget(coldStop, () => plugin.postProcess(html))).to.equal(html);
+            expect(coldStop.timedOutBlocks).to.equal(1);
             expect(plugin.hasUncachedCode(html)).to.equal(true);
             expect(countHighlighted(plugin.postProcess(html))).to.equal(1);
 

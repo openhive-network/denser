@@ -41,11 +41,18 @@ export interface AsyncCodeHighlighter {
     highlight(code: string, lang: string, timeLimitMs: number): Promise<string | null | undefined>;
 }
 
+/** Marks a HighlightStoppedError of any copy of this module (see REGISTRY_KEY). */
+const HIGHLIGHT_STOPPED: unique symbol = Symbol.for('@hive/renderer/highlight-stopped');
+
 /**
  * Thrown when highlighting outran its time inside a single regex search, which nothing in its
- * own thread can interrupt, and was stopped by ending the thread: the block stays plain.
+ * own thread can interrupt, and was stopped by ending the thread: the block stays plain. Tell it
+ * with isHighlightStoppedError, not instanceof: the highlighter that throws it may come from
+ * another copy of this module.
  */
 export class HighlightStoppedError extends Error {
+    public readonly [HIGHLIGHT_STOPPED] = true;
+
     /**
      * @param cold - whether the thread had not highlighted a block in `lang` before: its grammar's
      * nested rules, which are compiled by the searches that first need them, were still compiling,
@@ -58,6 +65,11 @@ export class HighlightStoppedError extends Error {
         super(`highlighting ${lang} outran its time and was stopped`);
         this.name = 'HighlightStoppedError';
     }
+}
+
+/** Whether `err` is a HighlightStoppedError, thrown by any copy of this module. */
+export function isHighlightStoppedError(err: unknown): err is HighlightStoppedError {
+    return err instanceof Error && HIGHLIGHT_STOPPED in err && err[HIGHLIGHT_STOPPED] === true;
 }
 
 interface HighlighterRegistry {
