@@ -118,6 +118,19 @@ describe('SyntaxHighlightPlugin', () => {
         expect(await loadSyntaxHighlighter()).to.equal(true);
     });
 
+    // A line that outran its time on a busy machine hands highlighting to a standby thread that may
+    // still be loading (or, past the stop limit, turns it off for a while): each test starts once
+    // the highlighter has every grammar again.
+    beforeEach(async function () {
+        this.timeout(90000);
+        const allLoaded = () => Object.values(HIGHLIGHT_LANGUAGES).every((lang) => getSyntaxHighlighter()?.hasLanguage(lang));
+        const deadline = Date.now() + 85000;
+        while (!allLoaded()) {
+            if (Date.now() > deadline) throw new Error('timed out waiting for the highlighter');
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+    });
+
     describe('postProcess (unit)', () => {
         const plugin = new SyntaxHighlightPlugin();
 
