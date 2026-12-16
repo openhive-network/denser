@@ -1,4 +1,12 @@
-import { DefaultRenderer, HighlightBudget, SyntaxHighlightPlugin } from '@hive/renderer';
+import {
+  DefaultRenderer,
+  HighlightBudget,
+  setCodeHighlightingEnabled,
+  SyntaxHighlightPlugin,
+  type AsyncCodeHighlighter,
+  type AsyncHighlightTime
+} from '@hive/renderer';
+import { isCodeHighlightingEnabled } from '@ui/config/code-highlighting';
 import { proxifyImageSrc } from '@ui/lib/proxify-images';
 import { BODY_IMAGE_SIZES, getBodyImageSrcSet } from './body-image-sources';
 import { RENDERER_PLUGINS } from './renderer-plugins';
@@ -11,6 +19,8 @@ import { configuredSiteDomain } from '@hive/ui/config/public-vars';
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
 
+setCodeHighlightingEnabled(isCodeHighlightingEnabled());
+
 // One instance for every renderer, so they share its cache of highlighted code blocks.
 const syntaxHighlightPlugin = new SyntaxHighlightPlugin();
 
@@ -19,17 +29,31 @@ export function withSyntaxHighlightBudget<T>(budget: HighlightBudget, render: ()
   return syntaxHighlightPlugin.withBudget(budget, render);
 }
 
-/** Rendered `html` with the code blocks it holds plain highlighted, within `budget`. */
-export function highlightPlainCodeBlocks(html: string, budget: HighlightBudget): string {
+/**
+ * Rendered `html` with the code blocks it holds plain that an earlier render highlighted, or
+ * cacheHighlightedCode did (served from the cache), highlighted, taking no time: the rest stay plain.
+ */
+export function highlightCachedCodeBlocks(html: string): string {
+  const budget = new HighlightBudget(Infinity, Infinity, 0);
   return syntaxHighlightPlugin.withBudget(budget, () => syntaxHighlightPlugin.postProcess(html));
 }
 
+/** Whether rendered `html` holds a code block to highlight that has been neither highlighted nor given up. */
+export function hasUncachedCode(html: string): boolean {
+  return syntaxHighlightPlugin.hasUncachedCode(html);
+}
+
 /**
- * Rendered `html` with the code blocks it holds plain that an earlier render highlighted (served
- * from the cache) highlighted, taking no time: the rest stay plain.
+ * Highlights the code blocks of rendered `html` not highlighted yet with `highlighter`, within
+ * `time`, for later renders to serve (see SyntaxHighlightPlugin.cacheHighlighted). Resolves true
+ * when it highlighted one.
  */
-export function highlightCachedCodeBlocks(html: string): string {
-  return highlightPlainCodeBlocks(html, new HighlightBudget(Infinity, Infinity, 0));
+export function cacheHighlightedCode(
+  html: string,
+  highlighter: AsyncCodeHighlighter,
+  time: AsyncHighlightTime
+): Promise<boolean> {
+  return syntaxHighlightPlugin.cacheHighlighted(html, highlighter, time);
 }
 
 const renderDefaultOptions = {

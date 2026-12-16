@@ -45,17 +45,20 @@ export const HIGHLIGHT_LANGUAGES: Readonly<Record<string, string>> = Object.free
     zsh: 'shellscript'
 });
 
-/** The Shiki grammar for a fence language, or undefined when it is not highlighted. */
+let highlightingEnabled = true;
+
+/**
+ * Turns code highlighting on or off (on by default) for this copy of the module: off, no fence
+ * language resolves to a grammar (resolveHighlightLanguage), so no block is highlighted and no
+ * grammar is loaded for a body.
+ */
+export function setCodeHighlightingEnabled(enabled: boolean): void {
+    highlightingEnabled = enabled;
+}
+
+/** The Shiki grammar for a fence language, or undefined when it is not highlighted (or highlighting is off). */
 export function resolveHighlightLanguage(fenceLanguage: string): string | undefined {
+    if (!highlightingEnabled) return undefined;
     const key = fenceLanguage.toLowerCase();
     return Object.prototype.hasOwnProperty.call(HIGHLIGHT_LANGUAGES, key) ? HIGHLIGHT_LANGUAGES[key] : undefined;
 }
-
-/**
- * Grammars (Shiki names) whose load or first compile is a single task of over 100 ms, which
- * cannot be split: C++'s first line, V8 compiling its regexes, takes about 200 ms in desktop
- * Chromium (every other grammar's load and compile stays under 100 ms there; Ruby's load, which
- * evaluates the C++ grammar among the ten it embeds, is the longest at 70 to 85 ms). A browser
- * leaves their blocks plain, so as not to block its main thread; the server highlights them.
- */
-export const MAIN_THREAD_COSTLY_LANGUAGES: ReadonlySet<string> = new Set(['cpp']);

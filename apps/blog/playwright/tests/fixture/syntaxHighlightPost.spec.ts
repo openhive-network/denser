@@ -4,6 +4,7 @@ import { PostPage } from '../support/pages/postPage';
 import { CHUNK_MARKERS, findMarkersInInitialChunks } from '../support/initialChunks';
 import {
   collectHydrationErrors,
+  collectHighlightWorkerStarts,
   collectScriptsContaining,
   expectHighlighted,
   expectThemeSwitchRecolours,
@@ -38,6 +39,7 @@ test.describe('Syntax highlighting of a post body', () => {
 
     const hydrationErrors = collectHydrationErrors(page);
     const shikiScripts = collectScriptsContaining(page, CHUNK_MARKERS.shiki);
+    const highlightWorkerStarts = collectHighlightWorkerStarts(page);
     await gotoLoggedIn(page, POST_PATH);
     const body = new PostPage(page).articleBody;
 
@@ -50,6 +52,7 @@ test.describe('Syntax highlighting of a post body', () => {
     expect(hydrationErrors).toEqual([]);
     await page.waitForLoadState('networkidle');
     expect(await shikiScripts()).toEqual([]);
+    expect(await highlightWorkerStarts()).toEqual([]);
   });
 
   test('HL-02 — client navigation to the post shows its blocks highlighted', async ({ page }) => {

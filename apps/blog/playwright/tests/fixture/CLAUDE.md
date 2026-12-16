@@ -1453,15 +1453,17 @@ Three sibling specs extend the SSR coverage beyond "what renders":
   navigation from the community feed, no Shiki script loaded, the theme switch
   recolouring in place. `Editor` (`postCreate`) and `Comment` (`commenting`)
   type js/python/html/cpp/untagged/unknown blocks and check the client render of
-  the preview and of the posted reply, where cpp stays plain (a grammar too
-  costly for the main thread, `MAIN_THREAD_COSTLY_LANGUAGES`). Every body on a post page carries
+  the preview and of the posted reply, cpp included (the browser highlights in a
+  Web Worker, `lib/browser-code-highlight.ts`). `Editor`'s HL-06 pastes lines that
+  stall their grammar's regexes for minutes: they stay plain, the main thread free.
+  Every body on a post page carries
   `id="articleBody"`: scope post-body checks with `PostPage.articleBody` (the
   first), or comments' blocks are counted too.
 - **`syntaxHighlightBudget.spec.ts`** — the highlight budget of a post page:
   `syntaxHighlightBudget` overlays `communityModeratePostFeed` (0003/0004:
   the HF28 post with 30 one-line python blocks and a dense 15 KiB js block
   appended). The server highlights 40 blocks and sends the rest plain; the
-  browser highlights deferred ones within its time budget, keeps the server's,
+  browser highlights deferred ones in its highlight worker, keeps the server's,
   leaves the dense block plain (output size bound) and the task that
   highlights them is no long task over 100 ms (PerformanceObserver).
 - **`feedNavigation.spec.ts`** — JS **enabled**; replay-only on the

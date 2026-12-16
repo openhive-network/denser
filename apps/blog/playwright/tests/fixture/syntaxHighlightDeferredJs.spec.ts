@@ -1,20 +1,19 @@
 import { test, expect } from '../support/fixture-proxy-test';
-import { CHUNK_MARKERS } from '../support/initialChunks';
 import { gotoLoggedIn } from '../support/postDisplayContext';
 import { PostPage } from '../support/pages/postPage';
 import {
-  collectScriptsContaining,
+  collectHighlightWorkerStarts,
   expectHighlighted,
   highlightedBlocks,
-  longTasksSinceScripts,
+  longTasksSince,
   observeLongTasks,
   plainBlocks
 } from '../support/syntaxHighlightContext';
 
 /**
- * The browser highlights every code block the server left plain once its grammar has loaded, in
- * as many tasks as that takes, none of them long: also the many blocks of a grammar whose first
- * use costs more than one task's highlighting time (js). C++ stays plain.
+ * The browser highlights every code block the server left plain in its highlight worker, with no
+ * long task on the main thread: also the many blocks of a grammar whose first use is costly (js),
+ * and C++, whose grammar's first compile is the costliest.
  *
  * Fixtures: `syntaxHighlightDeferredJs` overlays `syntaxHighlightBudget`: gtg's HF28 post with
  * 40 one-line bash blocks (the server's page budget), then 38 multi-line js blocks, 5 python
@@ -27,33 +26,32 @@ const POST_PATH = '/hive-160391/@gtg/hive-hardfork-28-jump-starter-kit';
 const SERVER_HIGHLIGHTED_BLOCKS = 40;
 const DEFERRED_JS_BLOCKS = 38;
 const DEFERRED_PYTHON_BLOCKS = 5;
+const DEFERRED_CPP_BLOCKS = 1;
+const ALL_HIGHLIGHTED = SERVER_HIGHLIGHTED_BLOCKS + DEFERRED_JS_BLOCKS + DEFERRED_PYTHON_BLOCKS + DEFERRED_CPP_BLOCKS;
 const MAX_LONG_TASK_MS = 100;
 
 test.use({ fixtureTestName: 'syntaxHighlightDeferredJs', authenticatedUser: {} });
 
-test('HL-BUDGET-02 — every deferred js and python block is highlighted in the browser without a long task', async ({
+test('HL-BUDGET-02 — every deferred js, python and C++ block is highlighted in the browser without a long task', async ({
   page
 }) => {
   const serverHtml = await (await page.request.get(POST_PATH)).text();
   expect(serverHtml.match(/<pre class=\\?"shiki /g) ?? []).toHaveLength(SERVER_HIGHLIGHTED_BLOCKS);
 
   await page.addInitScript(observeLongTasks);
-  const shikiScripts = collectScriptsContaining(page, CHUNK_MARKERS.shiki);
+  const highlightWorkerStarts = collectHighlightWorkerStarts(page);
   await gotoLoggedIn(page, POST_PATH);
   const body = new PostPage(page).articleBody;
 
-  await expect(highlightedBlocks(body)).toHaveCount(
-    SERVER_HIGHLIGHTED_BLOCKS + DEFERRED_JS_BLOCKS + DEFERRED_PYTHON_BLOCKS,
-    { timeout: 15_000 }
-  );
+  await expect(highlightedBlocks(body)).toHaveCount(ALL_HIGHLIGHTED, { timeout: 15_000 });
   await expectHighlighted(highlightedBlocks(body).filter({ hasText: 'class Service37 extends BaseService' }));
   await expectHighlighted(highlightedBlocks(body).filter({ hasText: 'class Loader4:' }));
-  await expect(plainBlocks(body)).toHaveCount(1);
-  await expect(plainBlocks(body)).toContainText('#include <iostream>');
+  await expectHighlighted(highlightedBlocks(body).filter({ hasText: '#include <iostream>' }));
+  await expect(plainBlocks(body)).toHaveCount(0);
 
-  const scriptUrls = await shikiScripts();
-  expect(scriptUrls, 'the page loaded Shiki').not.toEqual([]);
-  const longTasks = await longTasksSinceScripts(page, scriptUrls);
+  const starts = await highlightWorkerStarts();
+  expect(starts, 'the page started the highlight worker').not.toEqual([]);
+  const longTasks = await longTasksSince(page, Math.min(...starts));
   expect(longTasks.filter(({ duration }) => duration > MAX_LONG_TASK_MS)).toEqual([]);
 });
 
@@ -77,10 +75,7 @@ test('HL-BUDGET-03 — highlighting the deferred blocks keeps the rest of the bo
   await page.addInitScript(selectFirstParagraph);
   await gotoLoggedIn(page, POST_PATH);
   const body = new PostPage(page).articleBody;
-  await expect(highlightedBlocks(body)).toHaveCount(
-    SERVER_HIGHLIGHTED_BLOCKS + DEFERRED_JS_BLOCKS + DEFERRED_PYTHON_BLOCKS,
-    { timeout: 15_000 }
-  );
+  await expect(highlightedBlocks(body)).toHaveCount(ALL_HIGHLIGHTED, { timeout: 15_000 });
 
   const kept = await page.evaluate(() => {
     const { keptParagraph, selectedText } = window as KeptWindow;
@@ -110,7 +105,7 @@ function sampleHighlightedPerFrame(path: string): void {
 }
 
 test('HL-BUDGET-04 — going back to the post shows its blocks highlighted from its first frame', async ({ page }) => {
-  const allHighlighted = SERVER_HIGHLIGHTED_BLOCKS + DEFERRED_JS_BLOCKS + DEFERRED_PYTHON_BLOCKS;
+  const allHighlighted = ALL_HIGHLIGHTED;
   await gotoLoggedIn(page, POST_PATH);
   const body = new PostPage(page).articleBody;
   await expect(highlightedBlocks(body)).toHaveCount(allHighlighted, { timeout: 15_000 });

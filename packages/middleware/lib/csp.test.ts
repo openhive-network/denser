@@ -15,9 +15,15 @@ const { buildCsp, generateNonce, parseNonce, SECURITY_HEADERS } = await import('
 type HeaderEntry = { key: string; value: string };
 const {
   BASELINE_SECURITY_HEADERS,
+  BUNDLED_WORKER_CSP_HEADER,
+  BUNDLED_WORKER_REQUEST,
   HB_AUTH_WORKER_CSP_HEADER
-}: { BASELINE_SECURITY_HEADERS: HeaderEntry[]; HB_AUTH_WORKER_CSP_HEADER: HeaderEntry } =
-  createRequire(import.meta.url)('../baseline-headers.js');
+}: {
+  BASELINE_SECURITY_HEADERS: HeaderEntry[];
+  BUNDLED_WORKER_CSP_HEADER: HeaderEntry;
+  BUNDLED_WORKER_REQUEST: { type: string; key: string; value: string };
+  HB_AUTH_WORKER_CSP_HEADER: HeaderEntry;
+} = createRequire(import.meta.url)('../baseline-headers.js');
 
 const scriptSrcOf = (policy: string): string[] =>
   policy
@@ -378,4 +384,13 @@ test("hb-auth's worker scripts run their own modules and WebAssembly, and nothin
   assert.deepEqual(worker.get('default-src'), ["'self'"]);
   assert.deepEqual(worker.get('connect-src'), ["'self'", 'data:']);
   assert.deepEqual(worker.get('object-src'), ["'none'"]);
+});
+
+test('the bundled Web Workers run their own chunks and nothing else, given only to worker script requests', () => {
+  assert.equal(BUNDLED_WORKER_CSP_HEADER.key, 'Content-Security-Policy');
+  const worker = directivesOf(BUNDLED_WORKER_CSP_HEADER.value);
+  assert.deepEqual(worker.get('script-src'), ["'self'"]);
+  assert.deepEqual(worker.get('default-src'), ["'self'"]);
+  assert.deepEqual(worker.get('object-src'), ["'none'"]);
+  assert.deepEqual(BUNDLED_WORKER_REQUEST, { type: 'header', key: 'sec-fetch-dest', value: 'worker' });
 });
