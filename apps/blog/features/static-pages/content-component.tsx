@@ -14,7 +14,8 @@ const StaticContent = ({ filename }: { filename: string }) => {
   const content = renderer.render(data);
   return (
     <>
-      <div className="mx-auto my-12 max-w-3xl px-4">
+      {/* The pages are written in English only: they read left to right in every UI language */}
+      <div className="mx-auto my-12 max-w-3xl px-4" dir="ltr">
         <div
           id="articleBody"
           className="prose"

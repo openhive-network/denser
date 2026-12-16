@@ -111,7 +111,8 @@ export class TwitterPlugin implements RendererPlugin {
      * @returns Text with placeholder elements replaced with tweet embed containers
      */
     postProcess: (text: string) => string = (text: string) => {
-        return text.replace(/<div>twitter-id-(\d+)-author-(\w+)-count-([^<]*)<\/div>/g, (_match, id, author, indexSuffix) => {
+        // The sanitizer gives every div dir="auto"
+        return text.replace(/<div(?: dir="auto")?>twitter-id-(\d+)-author-(\w+)-count-([^<]*)<\/div>/g, (_match, id, author, indexSuffix) => {
             const containerId = `tweet-${id}-${indexSuffix}`;
             const url = `https://x.com/${author}/status/${id}`;
             if (typeof window !== 'undefined' && this.isValidTwitterApi() && window.twttr?.ready) {

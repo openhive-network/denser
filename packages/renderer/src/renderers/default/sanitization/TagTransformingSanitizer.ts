@@ -88,11 +88,11 @@ export class TagTransformingSanitizer {
 
                 // class attribute is strictly whitelisted (below)
                 // and title is only set in the case of a phishing warning
-                div: ['class', 'title'],
+                div: ['class', 'title', 'dir'],
 
                 // style is subject to attack, filtering more below
-                td: ['style'],
-                th: ['style'],
+                td: ['style', 'dir'],
+                th: ['style', 'dir'],
                 img: ['src', 'srcset', 'sizes', 'alt', 'loading', 'fetchpriority', 'decoding'],
 
                 // title is only set in the case of an external link warning
@@ -105,6 +105,15 @@ export class TagTransformingSanitizer {
                 ul: ['dir'],
                 blockquote: ['dir'],
                 table: ['dir'],
+                p: ['dir'],
+                h1: ['dir'],
+                h2: ['dir'],
+                h3: ['dir'],
+                h4: ['dir'],
+                h5: ['dir'],
+                h6: ['dir'],
+                li: ['dir'],
+                center: ['dir'],
 
                 // language of a fenced code block, restricted to ^language-X$ (below)
                 code: ['class']
@@ -195,9 +204,10 @@ export class TagTransformingSanitizer {
                     const retTag: sanitize.Tag = {tagName, attribs: atts};
                     return retTag;
                 },
-                // A list's marker side, a quote's border and a table's column order follow its own text,
-                // not the reader's UI
-                // direction: CSS cannot take the direction of a box from its content, dir="auto" can.
+                // A block's direction follows its own text, not the reader's UI direction: a list's marker
+                // side, a quote's border, a table's column order and the alignment of every line of a
+                // paragraph, line breaks included. CSS cannot take the direction of a box from its content
+                // (unicode-bidi: plaintext decides it per line), dir="auto" can.
                 ol: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {dir: 'auto'};
                     if (attribs.start) {
@@ -209,6 +219,15 @@ export class TagTransformingSanitizer {
                 ul: contentDirectedTag,
                 blockquote: contentDirectedTag,
                 table: contentDirectedTag,
+                p: contentDirectedTag,
+                h1: contentDirectedTag,
+                h2: contentDirectedTag,
+                h3: contentDirectedTag,
+                h4: contentDirectedTag,
+                h5: contentDirectedTag,
+                h6: contentDirectedTag,
+                li: contentDirectedTag,
+                center: contentDirectedTag,
                 code: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {};
                     const klass = attribs.class || '';
@@ -228,6 +247,10 @@ export class TagTransformingSanitizer {
                     if (validClass === 'phishy' && attribs.title === this.localization.phishingWarning) {
                         attys.title = attribs.title;
                     }
+                    // .text-rtl is the author's explicit direction (globals.css)
+                    if (validClass !== 'text-rtl') {
+                        attys.dir = 'auto';
+                    }
                     const retTag: sanitize.Tag = {
                         tagName,
                         attribs: attys
@@ -235,7 +258,7 @@ export class TagTransformingSanitizer {
                     return retTag;
                 },
                 td: (tagName, attribs) => {
-                    const attys: sanitize.Attributes = {};
+                    const attys: sanitize.Attributes = {dir: 'auto'};
                     if (attribs.style === 'text-align:right') {
                         attys.style = 'text-align:right';
                     }
@@ -249,7 +272,7 @@ export class TagTransformingSanitizer {
                     return retTag;
                 },
                 th: (tagName, attribs) => {
-                    const attys: sanitize.Attributes = {};
+                    const attys: sanitize.Attributes = {dir: 'auto'};
                     if (attribs.style === 'text-align:right') {
                         attys.style = 'text-align:right';
                     }

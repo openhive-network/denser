@@ -892,14 +892,15 @@ describe('XSS Security Tests', () => {
                 <img src="https://example.com/image.jpg" alt="An image">
             `;
             const output = sanitizer.sanitize(input);
-            expect(output).to.include('<h1>');
-            expect(output).to.include('<p>');
+            expect(output).to.include('<h1 dir="auto">');
+            expect(output).to.include('<p dir="auto">');
             expect(output).to.include('<strong>');
             expect(output).to.include('<em>');
             expect(output).to.include('<ul dir="auto">');
-            expect(output).to.include('<li>');
+            expect(output).to.include('<li dir="auto">');
             expect(output).to.include('<blockquote dir="auto">');
             expect(output).to.include('<table dir="auto">');
+            expect(output).to.include('<td dir="auto">');
             expect(output).to.include('<pre>');
             expect(output).to.include('<code>');
             expect(output).to.include('<a href=');
