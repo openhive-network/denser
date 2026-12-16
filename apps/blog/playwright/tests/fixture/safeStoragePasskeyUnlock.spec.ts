@@ -795,11 +795,27 @@ test.describe('Safe-storage passkey unlock', () => {
     await page.setViewportSize({ width: 360, height: 800 });
     await expectTroubleLink(next);
 
-    const link = troubleLinkOf(next);
-    const turnOff = await link.getByTestId('passkey-trouble-turn-off').boundingBox();
-    const setUp = await link.getByTestId('passkey-trouble-set-up').boundingBox();
-    const dialog = await next.loginDialog.boundingBox();
-    if (!turnOff || !setUp || !dialog) throw new Error('the trouble link or its dialog is not laid out');
+    // One frame after the dialog's open animation: boxes read one by one while it moves are from different layouts
+    const { turnOff, setUp, dialog, field, placed } = await next.loginDialog.evaluate(async (element) => {
+      const opening = element
+        .getAnimations({ subtree: true })
+        .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity);
+      await Promise.all(opening.map((animation) => animation.finished));
+      const box = (testId: string) => {
+        const target = element.querySelector(`[data-testid="${testId}"]`);
+        if (!target) throw new Error(`${testId} is not in the dialog`);
+        const { x, y, width, height } = target.getBoundingClientRect();
+        return { x, y, width, height };
+      };
+      const { x, y, width, height } = element.getBoundingClientRect();
+      return {
+        turnOff: box('passkey-trouble-turn-off'),
+        setUp: box('passkey-trouble-set-up'),
+        dialog: { x, y, width, height },
+        field: box('password-input'),
+        placed: box('passkey-trouble-link')
+      };
+    });
     for (const action of [turnOff, setUp]) {
       expect(action.width).toBeGreaterThanOrEqual(24);
       expect(action.height).toBeGreaterThanOrEqual(24);
@@ -807,9 +823,7 @@ test.describe('Safe-storage passkey unlock', () => {
     }
     // "Set it up again" under "Turn off", not beside it
     expect(setUp.y).toBeGreaterThanOrEqual(turnOff.y + turnOff.height);
-    const field = await next.passwordInput.boundingBox();
-    const placed = await link.boundingBox();
-    expect(field && placed && field.y >= placed.y + placed.height).toBe(true);
+    expect(field.y).toBeGreaterThanOrEqual(placed.y + placed.height);
   });
 
   test('BLOG-SAFE-STORAGE-PASSKEY-14 — the quiet link\'s turn off removes the record and signals nothing', async ({ page }) => {
