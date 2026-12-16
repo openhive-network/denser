@@ -74,6 +74,7 @@ function findUnexpectedMarkupInHighlightedBlocks(html: string): string[] {
 }
 
 const block = (lang: string, code: string) => `<pre><code class="language-${lang}">${code}</code></pre>`;
+const countHighlighted = (html: string) => (html.match(/<pre class="shiki/g) ?? []).length;
 
 /** A block highlighter with nothing to tokenize, its HTML `html`. */
 function doneBlock(html: string): BlockHighlighter {
@@ -115,6 +116,19 @@ describe('SyntaxHighlightPlugin', () => {
     before(async function () {
         this.timeout(60000);
         expect(await loadSyntaxHighlighter()).to.equal(true);
+    });
+
+    // A line that outran its time on a busy machine hands highlighting to a standby thread that may
+    // still be loading (or, past the stop limit, turns it off for a while): each test starts once
+    // the highlighter has every grammar again.
+    beforeEach(async function () {
+        this.timeout(90000);
+        const allLoaded = () => Object.values(HIGHLIGHT_LANGUAGES).every((lang) => getSyntaxHighlighter()?.hasLanguage(lang));
+        const deadline = Date.now() + 85000;
+        while (!allLoaded()) {
+            if (Date.now() > deadline) throw new Error('timed out waiting for the highlighter');
+            await new Promise((resolve) => setTimeout(resolve, 50));
+        }
     });
 
     describe('postProcess (unit)', () => {
@@ -236,7 +250,7 @@ describe('SyntaxHighlightPlugin', () => {
             expect(new SyntaxHighlightPlugin(() => undefined).postProcess(html)).to.equal(html);
         });
 
-        it('leaves a block whose grammar is not loaded plain, uncached and out of the budget', () => {
+        it('leaves a block whose grammar is not loaded plain, uncached, refused but taking nothing from the budget', () => {
             let pythonLoaded = false;
             const {calls, highlighter} = countingHighlighter(
                 (_code, lang) => doneBlock(`<pre class="shiki"><code>${lang}</code></pre>`),
@@ -246,7 +260,7 @@ describe('SyntaxHighlightPlugin', () => {
             const html = block('python', 'a\n') + block('js', 'a;\n');
             const budget = new HighlightBudget(1, 64 * 1024);
             expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(block('python', 'a\n') + '<pre class="shiki"><code>javascript</code></pre>');
-            expect(budget.refusedBlocks).to.equal(0);
+            expect(budget.refusedBlocks).to.equal(1);
             pythonLoaded = true;
             expect(plugin.postProcess(html)).to.equal('<pre class="shiki"><code>python</code></pre><pre class="shiki"><code>javascript</code></pre>');
             expect(calls).to.deep.equal(['javascript:a;\n', 'python:a\n']);
@@ -309,6 +323,56 @@ describe('SyntaxHighlightPlugin', () => {
             expect(budget.timedOutBlocks).to.equal(1);
             expect(plugin.postProcess(html)).to.equal(html);
             expect(calls).to.deep.equal(['go:a\n']);
+        });
+
+        it('refuses every block after one whose highlighting was stopped, within the same budget', () => {
+            const {calls, highlighter} = countingHighlighter((code, lang) =>
+                code === 'stall\n'
+                    ? {
+                          done: false,
+                          tokenizeNextLine: () => {
+                              throw new HighlightStoppedError(lang);
+                          },
+                          toHtml: () => ''
+                      }
+                    : doneBlock(`<pre class="shiki"><code>${code}</code></pre>`)
+            );
+            const plugin = new SyntaxHighlightPlugin(() => highlighter);
+            const html = block('go', 'stall\n') + block('go', 'a\n') + block('css', 'b\n');
+            const budget = new HighlightBudget(40, 128 * 1024, 200);
+            expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
+            expect(budget.timedOutBlocks).to.equal(1);
+            expect(budget.refusedBlocks).to.equal(2);
+            expect(countHighlighted(plugin.withBudget(new HighlightBudget(40, 128 * 1024, 200), () => plugin.postProcess(html)))).to.equal(2);
+            expect(calls).to.deep.equal(['go:stall\n', 'go:a\n', 'css:b\n']);
+        });
+
+        it('tries a block stopped on a cold thread again, caching it plain only once it is stopped again', () => {
+            let stops = 1;
+            const {calls, highlighter} = countingHighlighter((code, lang) =>
+                stops-- > 0
+                    ? {
+                          done: false,
+                          tokenizeNextLine: () => {
+                              throw new HighlightStoppedError(lang, true);
+                          },
+                          toHtml: () => ''
+                      }
+                    : doneBlock(`<pre class="shiki"><code>${code}</code></pre>`)
+            );
+            const plugin = new SyntaxHighlightPlugin(() => highlighter);
+            const html = block('go', 'a\n');
+            expect(plugin.postProcess(html)).to.equal(html);
+            expect(plugin.hasUncachedCode(html)).to.equal(true);
+            expect(countHighlighted(plugin.postProcess(html))).to.equal(1);
+
+            const stalling = block('go', 'stall\n');
+            stops = 2;
+            expect(plugin.postProcess(stalling)).to.equal(stalling);
+            expect(plugin.postProcess(stalling)).to.equal(stalling);
+            expect(plugin.hasUncachedCode(stalling)).to.equal(false);
+            expect(plugin.postProcess(stalling)).to.equal(stalling);
+            expect(calls).to.deep.equal(['go:a\n', 'go:a\n', 'go:stall\n', 'go:stall\n']);
         });
     });
 
@@ -373,7 +437,6 @@ describe('SyntaxHighlightPlugin', () => {
     });
 
     describe('withBudget', () => {
-        const countHighlighted = (html: string) => (html.match(/<pre class="shiki/g) ?? []).length;
         const countPlain = (html: string) => (html.match(/<pre><code class="language-/g) ?? []).length;
 
         it('highlights at most the budgeted number of blocks across every render it wraps', () => {
@@ -427,7 +490,6 @@ describe('SyntaxHighlightPlugin', () => {
 
     describe('withBudget, in time', () => {
         const BUDGET_MS = 200;
-        const countHighlighted = (html: string) => (html.match(/<pre class="shiki/g) ?? []).length;
         const countPlain = (html: string) => (html.match(/<pre><code class="language-/g) ?? []).length;
         const lines = (count: number, prefix: string) => Array.from({length: count}, (_, i) => `${prefix}${i};`).join('\n');
 

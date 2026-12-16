@@ -33,9 +33,10 @@ function orderedEntries(post: Entry | null, discussion: Record<string, Entry> | 
  * Renders the post and the given replies of its discussion on the server, as the post page displays
  * them: only a top-level post is rendered as the page's main post. A reply not in `replies`, or a
  * body that fails to render, is left out and rendered by the client instead. Code is highlighted
- * within one budget for the whole page; a body with blocks left plain by its number or size limit
- * is marked `highlightDeferred`, unless its time ran out on one of the body's blocks: those all
- * stay plain.
+ * within one budget for the whole page; a body with blocks the budget refused (for its number or
+ * size limit, after a block the highlighter had to stop, or while the highlighter could not take
+ * them) is marked `highlightDeferred`, unless its time ran out on one of the body's blocks: those
+ * all stay plain.
  */
 export function renderDiscussionBodies(post: Entry | null, replies: Record<string, Entry> | null): RenderedBodies {
   const budget = new HighlightBudget(
