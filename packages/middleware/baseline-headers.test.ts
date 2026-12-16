@@ -6,12 +6,18 @@ import { createRequire } from 'node:module';
 type HeaderEntry = { key: string; value: string };
 const {
   BASELINE_SECURITY_HEADERS,
+  BUNDLED_WORKER_CSP_HEADER,
+  BUNDLED_WORKER_REQUEST,
   HB_AUTH_WORKER_CSP_HEADER
-}: { BASELINE_SECURITY_HEADERS: HeaderEntry[]; HB_AUTH_WORKER_CSP_HEADER: HeaderEntry } =
-  createRequire(import.meta.url)('./baseline-headers.js');
+}: {
+  BASELINE_SECURITY_HEADERS: HeaderEntry[];
+  BUNDLED_WORKER_CSP_HEADER: HeaderEntry;
+  BUNDLED_WORKER_REQUEST: HeaderEntry & { type: string };
+  HB_AUTH_WORKER_CSP_HEADER: HeaderEntry;
+} = createRequire(import.meta.url)('./baseline-headers.js');
 
-// The integration stack's caddy serves public/auth and public/smart-signer without Next in
-// follow mode, with its own copies of these headers.
+// The integration stack's caddy serves public/auth, public/smart-signer and /_next/static
+// without Next in follow mode, with its own copies of these headers.
 const caddyfile = readFileSync(
   new URL('../../stack/integration/caddy/Caddyfile.static.releases', import.meta.url),
   'utf8'
@@ -62,4 +68,18 @@ test('caddy matches the worker scripts by the names next.config.js gives them th
   }
   assert.match(caddyfile, /@worker \{\s*file\s*path \/worker\.js \/releasable-worker\.js\s*\}/);
   assert.match(caddyfile, /@notWorker \{\s*file\s*not path \/worker\.js \/releasable-worker\.js\s*\}/);
+});
+
+test('caddy sends the bundled-worker CSP on a /_next/static file requested as a worker', () => {
+  const fields = headerBlocks(caddyfile).get('bundledWorker');
+  assert.ok(fields, 'no header @bundledWorker block');
+  assert.equal(fields.get(BUNDLED_WORKER_CSP_HEADER.key), BUNDLED_WORKER_CSP_HEADER.value);
+  assert.equal(fields.get('X-Frame-Options'), baseline['X-Frame-Options']);
+  assert.match(
+    caddyfile,
+    new RegExp(
+      `handle_path /\\{args\\[0\\]\\}/_next/static/\\* \\{(?:(?!handle_path)[^])*?@bundledWorker \\{\\s*file\\s*header ${BUNDLED_WORKER_REQUEST.key} ${BUNDLED_WORKER_REQUEST.value}\\s*\\}`,
+      'i'
+    )
+  );
 });
