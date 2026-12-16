@@ -46,7 +46,15 @@ export interface AsyncCodeHighlighter {
  * own thread can interrupt, and was stopped by ending the thread: the block stays plain.
  */
 export class HighlightStoppedError extends Error {
-    public constructor(lang: string) {
+    /**
+     * @param cold - whether the thread had not highlighted a block in `lang` before: its grammar's
+     * nested rules, which are compiled by the searches that first need them, were still compiling,
+     * so an ordinary block may have outrun its time
+     */
+    public constructor(
+        lang: string,
+        public readonly cold = false
+    ) {
         super(`highlighting ${lang} outran its time and was stopped`);
         this.name = 'HighlightStoppedError';
     }

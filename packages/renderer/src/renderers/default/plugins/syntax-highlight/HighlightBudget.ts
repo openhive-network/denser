@@ -16,6 +16,7 @@ export class HighlightBudget {
     private spendingSince: number | undefined;
     private refused = 0;
     private timedOut = 0;
+    private stopped = false;
 
     /**
      * @param maxMilliseconds - the time highlighting may take in total, counted only while spend runs
@@ -31,8 +32,15 @@ export class HighlightBudget {
         this.utf8BytesLeft = maxUtf8Bytes;
     }
 
-    /** Takes one block of `utf8Bytes` from the budget; false, taking nothing, when it does not fit. */
+    /**
+     * Takes one block of `utf8Bytes` from the budget; false, taking nothing, when it does not fit,
+     * or once a block was stopped (recordStopped).
+     */
     public take(utf8Bytes: number): boolean {
+        if (this.stopped) {
+            this.refused++;
+            return false;
+        }
         if (this.millisecondsLeft() <= 0) {
             this.timedOut++;
             return false;
@@ -81,7 +89,25 @@ export class HighlightBudget {
         this.timedOut++;
     }
 
-    /** How many blocks the budget has refused so far for their number or size, not for time. */
+    /**
+     * Records a block whose highlighting had to be stopped from outside (HighlightStoppedError): it
+     * counts as timed out, and every block take is asked for afterwards is refused, so that one
+     * budget stops at most one block.
+     */
+    public recordStopped(): void {
+        this.timedOut++;
+        this.stopped = true;
+    }
+
+    /** Records a block left plain, taking nothing, because the highlighter could not take it (its grammar is not loaded). */
+    public recordRefused(): void {
+        this.refused++;
+    }
+
+    /**
+     * How many blocks the budget has refused so far: for their number or size, after a stopped
+     * block, or recorded so (recordRefused); not for time.
+     */
     public get refusedBlocks(): number {
         return this.refused;
     }
