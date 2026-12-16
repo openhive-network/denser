@@ -612,7 +612,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.match(/onerror/i);
-            expect(output).to.include('<div class="pull-columns">');
+            expect(output).to.include('<div class="pull-columns" dir="auto">');
         });
 
         it('strips script tags from pull-column content', function () {
@@ -621,7 +621,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.include('alert');
-            expect(output).to.include('<div class="pull-columns">');
+            expect(output).to.include('<div class="pull-columns" dir="auto">');
         });
 
         it('strips script tags inside center rearrangement of inline wrappers', function () {
@@ -629,7 +629,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.include('alert');
-            expect(output).to.include('<center><strong>');
+            expect(output).to.include('<center dir="auto"><strong>');
         });
 
         it('strips script tags from markdown-bold center blocks', function () {
@@ -637,7 +637,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.include('alert');
-            expect(output).to.include('<center><strong>');
+            expect(output).to.include('<center dir="auto"><strong>');
         });
 
         it('strips event handlers from unquoted div class attributes', function () {
@@ -646,7 +646,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.match(/onclick/i);
-            expect(output).to.include('<div class="pull-left">content</div>');
+            expect(output).to.include('<div class="pull-left" dir="auto">content</div>');
         });
 
         it('neutralizes javascript: URLs in pull-column content', function () {
@@ -655,7 +655,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.match(/href="javascript:/i);
-            expect(output).to.include('<div class="pull-columns">');
+            expect(output).to.include('<div class="pull-columns" dir="auto">');
         });
 
         it('strips event handlers from inline tags wrapping center', function () {
@@ -663,7 +663,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.match(/onmouseover/i);
-            expect(output).to.include('<center>content</center>');
+            expect(output).to.include('<center dir="auto">content</center>');
         });
 
         it('strips SVG tags from pull-column content', function () {
@@ -673,7 +673,7 @@ describe('XSS End-to-End Integration Tests', function () {
             expectNoXSS(output);
             expect(output).to.not.include('<svg');
             expect(output).to.not.match(/onload/i);
-            expect(output).to.include('<div class="pull-columns">');
+            expect(output).to.include('<div class="pull-columns" dir="auto">');
         });
 
         it('neutralizes event handlers in inline tags straddling the pull-column boundary', function () {
@@ -682,7 +682,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.match(/onerror/i);
-            expect(output).to.include('<div class="pull-columns">');
+            expect(output).to.include('<div class="pull-columns" dir="auto">');
         });
 
         it('neutralizes event handlers moved out of details after pre', function () {
@@ -698,7 +698,7 @@ describe('XSS End-to-End Integration Tests', function () {
             const output = renderer.render(input);
             expectNoXSS(output);
             expect(output).to.not.match(/onerror/i);
-            expect(output).to.include('<p>text</p>');
+            expect(output).to.include('<p dir="auto">text</p>');
         });
     });
 });
@@ -759,7 +759,7 @@ describe('XSS Integration - Allowlist Verification', function () {
     it('allows legitimate HTML subset', function () {
         const input = '<p>Paragraph with <strong>bold</strong> and <em>italic</em></p>';
         const output = renderer.render(input);
-        expect(output).to.include('<p>');
+        expect(output).to.include('<p dir="auto">');
         expect(output).to.include('<strong>');
         expect(output).to.include('<em>');
     });

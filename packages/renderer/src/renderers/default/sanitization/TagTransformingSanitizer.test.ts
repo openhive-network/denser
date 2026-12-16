@@ -100,8 +100,27 @@ describe('TagTransformingSanitizer', () => {
                 '<ul dir="rtl"><li>a</li></ul><ol dir="ltr" start="3" reversed><li>b</li></ol><blockquote dir="rtl">c</blockquote><table dir="rtl"><tr><td>d</td></tr></table>'
             );
             expect(sanitized).to.equal(
-                '<ul dir="auto"><li>a</li></ul><ol dir="auto" start="3"><li>b</li></ol><blockquote dir="auto">c</blockquote><table dir="auto"><tr><td>d</td></tr></table>'
+                '<ul dir="auto"><li dir="auto">a</li></ul><ol dir="auto" start="3"><li dir="auto">b</li></ol><blockquote dir="auto">c</blockquote><table dir="auto"><tr><td dir="auto">d</td></tr></table>'
             );
+        });
+    });
+
+    describe('paragraphs, headings, cells, centered blocks and divs', () => {
+        it('take their direction from their own text, whatever direction the author wrote', () => {
+            const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
+            const sanitized = sanitizer.sanitize(
+                '<p dir="ltr">a<br>Denser b</p><h2 dir="rtl">c</h2><center dir="ltr">d</center><div class="text-center" dir="rtl">e</div>' +
+                    '<table><tr><th dir="ltr" style="text-align:center">f</th><td dir="rtl" style="text-align:right">g</td></tr></table>'
+            );
+            expect(sanitized).to.equal(
+                '<p dir="auto">a<br />Denser b</p><h2 dir="auto">c</h2><center dir="auto">d</center><div class="text-center" dir="auto">e</div>' +
+                    '<table dir="auto"><tr><th dir="auto" style="text-align:center">f</th><td dir="auto" style="text-align:right">g</td></tr></table>'
+            );
+        });
+
+        it('leave a text-rtl div the direction its class gives', () => {
+            const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
+            expect(sanitizer.sanitize('<div class="text-rtl" dir="ltr">a</div>')).to.equal('<div class="text-rtl">a</div>');
         });
     });
 

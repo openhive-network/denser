@@ -3,6 +3,7 @@ import {JSDOM} from 'jsdom';
 import 'mocha';
 import {Log} from '../../Log';
 import {DefaultRenderer, RendererOptions} from './DefaultRenderer';
+import {TwitterPlugin} from './plugins/TwitterPlugin';
 
 describe('DefaultRender', () => {
     const defaultOptions: RendererOptions = {
@@ -26,188 +27,188 @@ describe('DefaultRender', () => {
     };
 
     const tests = [
-        {name: 'Renders H1 headers correctly', raw: `# Header H1`, expected: '<h1>Header H1</h1>'},
-        {name: 'Renders H4 headers correctly', raw: `#### Header H4`, expected: '<h4>Header H4</h4>'},
+        {name: 'Renders H1 headers correctly', raw: `# Header H1`, expected: '<h1 dir="auto">Header H1</h1>'},
+        {name: 'Renders H4 headers correctly', raw: `#### Header H4`, expected: '<h4 dir="auto">Header H4</h4>'},
         {
             name: 'Renders headers and paragraphs correctly',
             raw: '# Header H1\n\nSome paragraph\n\n## Header H2\n\nAnother paragraph',
-            expected: '<h1>Header H1</h1>\n<p>Some paragraph</p>\n<h2>Header H2</h2>\n<p>Another paragraph</p>'
+            expected: '<h1 dir="auto">Header H1</h1>\n<p dir="auto">Some paragraph</p>\n<h2 dir="auto">Header H2</h2>\n<p dir="auto">Another paragraph</p>'
         },
         {
             name: 'Renders hive mentions correctly',
             raw: 'Content @noisy another content',
-            expected: '<p>Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> another content</p>'
+            expected: '<p dir="auto">Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> another content</p>'
         },
         {
             name: 'Renders a lite mention by DID as a link to the lite profile, showing its name',
             raw: 'Thanks @did:lite:alice and @did:lite:Bob.Two-x!',
             expected:
-                '<p>Thanks <a href="https://hive.blog/@did:lite:alice" title="did:lite:alice" class="hive-test">@alice</a> and ' +
+                '<p dir="auto">Thanks <a href="https://hive.blog/@did:lite:alice" title="did:lite:alice" class="hive-test">@alice</a> and ' +
                 '<a href="https://hive.blog/@did:lite:bob.two-x" title="did:lite:bob.two-x" class="hive-test">@bob.two-x</a>!</p>'
         },
         {
             name: 'Keeps a lite mention with an invalid lite name as text, without linking @did',
             raw: 'Hi @did:lite:ab there',
-            expected: '<p>Hi @did:lite:ab there</p>'
+            expected: '<p dir="auto">Hi @did:lite:ab there</p>'
         },
         {
             name: 'Renders hive hashtags correctly',
             raw: 'Content #pl-nuda another content',
-            expected: '<p>Content <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a> another content</p>'
+            expected: '<p dir="auto">Content <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a> another content</p>'
         },
         {
             name: 'Allows links embedded via <a> tags',
             raw: '<a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a>',
             expected:
-                '<p><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a></p>'
+                '<p dir="auto"><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a></p>'
         },
         {
             name: 'Allows links embedded via <a> tags inside of markdown headers',
             raw: "## <a href='https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis' class='hive-test'>Drugwars - revenue and transaction analysis</a>",
             expected:
-                '<h2><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a></h2>'
+                '<h2 dir="auto"><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a></h2>'
         },
         {
             name: 'Allow for anchor id tags',
             raw: "<a id='anchor'></a>",
-            expected: '<p><a id="anchor" class="hive-test"></a></p>'
+            expected: '<p dir="auto"><a id="anchor" class="hive-test"></a></p>'
         },
         {
             name: 'Allows links embedded via <a> tags with additional class added when condition is matching',
             raw: '<a href="https://www.google.com" class="hive-test">Google</a>',
-            expected: '<p><a href="https://www.google.com" class="hive-test external">Google</a></p>'
+            expected: '<p dir="auto"><a href="https://www.google.com" class="hive-test external">Google</a></p>'
         },
         {
             name: 'Should remove additional unsafe attributes from a tag',
             raw: "<a fake='test'></a>",
-            expected: '<p><a class="hive-test"></a></p>'
+            expected: '<p dir="auto"><a class="hive-test"></a></p>'
         },
         {
             name: 'Spotify playlist link should be embedded correctly',
             raw: 'https://open.spotify.com/playlist/1zLvUhumbFIEdfxYQcgUxk',
             expected:
-                '<p><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/playlist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/playlist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
         },
         {
             name: 'Spotify track link should be embedded correctly',
             raw: 'https://open.spotify.com/track/3Qm86XLflmIXVm1wcwkgDK',
             expected:
-                '<p><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/track/3Qm86XLflmIXVm1wcwkgDK" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/track/3Qm86XLflmIXVm1wcwkgDK" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
         },
         {
             name: 'Spotify album link should be embedded correctly',
             raw: 'https://open.spotify.com/album/1zLvUhumbFIEdfxYQcgUxk',
             expected:
-                '<p><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/album/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/album/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
         },
         {
             name: 'Spotify episode link should be embedded correctly',
             raw: 'https://open.spotify.com/episode/1zLvUhumbFIEdfxYQcgUxk',
             expected:
-                '<p><div class="videoWrapper"><iframe src="https://open.spotify.com/embed-podcast/episode/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><iframe src="https://open.spotify.com/embed-podcast/episode/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
         },
         {
             name: 'Spotify show link should be embedded correctly',
             raw: 'https://open.spotify.com/show/1zLvUhumbFIEdfxYQcgUxk',
             expected:
-                '<p><div class="videoWrapper"><iframe src="https://open.spotify.com/embed-podcast/show/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><iframe src="https://open.spotify.com/embed-podcast/show/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
         },
         {
             name: 'Spotify artist link should be embedded correctly',
             raw: 'https://open.spotify.com/artist/1zLvUhumbFIEdfxYQcgUxk',
             expected:
-                '<p><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/artist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><iframe src="https://open.spotify.com/embed/artist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen allow="encrypted-media" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div></p>'
         },
         {
             name: 'Spotify embed playlist via iframe should be embedded correctly',
             raw: '<iframe src="https://open.spotify.com/embed/playlist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://open.spotify.com/embed/playlist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://open.spotify.com/embed/playlist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Spotify embed track via iframe should be embedded correctly',
             raw: '<iframe src="https://open.spotify.com/embed/track/3Qm86XLflmIXVm1wcwkgDK" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://open.spotify.com/embed/track/3Qm86XLflmIXVm1wcwkgDK" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://open.spotify.com/embed/track/3Qm86XLflmIXVm1wcwkgDK" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Spotify embed album via iframe should be embedded correctly',
             raw: '<iframe src="https://open.spotify.com/embed/album/1zLvUhumbFIEdfxYQcgUxk" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://open.spotify.com/embed/album/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://open.spotify.com/embed/album/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Spotify embed episode via iframe should be embedded correctly',
             raw: '<iframe src="https://open.spotify.com/embed-podcast/episode/1zLvUhumbFIEdfxYQcgUxk" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://open.spotify.com/embed-podcast/episode/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://open.spotify.com/embed-podcast/episode/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Spotify embed show via iframe should be embedded correctly',
             raw: '<iframe src="https://open.spotify.com/embed-podcast/show/1zLvUhumbFIEdfxYQcgUxk" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://open.spotify.com/embed-podcast/show/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://open.spotify.com/embed-podcast/show/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Spotify embed artist via iframe should be embedded correctly',
             raw: '<iframe src="https://open.spotify.com/embed/artist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://open.spotify.com/embed/artist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://open.spotify.com/embed/artist/1zLvUhumbFIEdfxYQcgUxk" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Youtube link with www should be embedded correctly',
             raw: 'https://www.youtube.com/watch?v=0nFkmd-A7jA',
             expected:
-                '<p><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
         },
         {
             name: 'Youtube link without www should be embedded correctly',
             raw: 'https://youtube.com/watch?v=0nFkmd-A7jA',
             expected:
-                '<p><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
         },
         {
             name: 'Youtube link with embed should be embedded correctly',
             raw: 'https://www.youtube.com/embed/0nFkmd-A7jA',
             expected:
-                '<p><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
         },
         {
             name: 'Youtube shorted link with watch should be embedded correctly',
             raw: 'https://youtu.be/watch?v=0nFkmd-A7jA',
             expected:
-                '<p><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>',
+                '<p dir="auto"><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>',
             skip: true // TODO: Fix YouTube shortened link parsing - see #801
         },
         {
             name: 'Youtube shorted link should be embedded correctly',
             raw: 'https://youtu.be/0nFkmd-A7jA',
             expected:
-                '<p><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><div class="youtube-facade embed-facade" data-embed="youtube" data-youtube-id="0nFkmd-A7jA" data-width="640" data-height="480" data-thumb="https://img.youtube.com/vi/0nFkmd-A7jA/hqdefault.jpg"><button class="youtube-play-btn embed-play-btn" aria-label="Play video"></button></div></div></p>'
         },
         {
             name: 'Youtube embed via iframe should be embedded correctly',
             raw: '<iframe width="560" height="315" src="https://www.youtube.com/embed/0nFkmd-A7jA" frameborder="0" allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe src="https://www.youtube.com/embed/0nFkmd-A7jA" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe src="https://www.youtube.com/embed/0nFkmd-A7jA" width="640" height="480" frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Vimeo link via iframe should be embedded correctly',
             raw: '<iframe src="https://player.vimeo.com/video/174544848?byline=0" width="640" height="360" frameborder="0" webkitallowfullscreen mozallowfullscreen allowfullscreen></iframe>',
             expected:
-                '<div class="videoWrapper"><iframe frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" src="https://player.vimeo.com/video/174544848" width="640" height="480" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
+                '<div class="videoWrapper" dir="auto"><iframe frameborder="0" allowfullscreen="allowfullscreen" webkitallowfullscreen="webkitallowfullscreen" mozallowfullscreen="mozallowfullscreen" src="https://player.vimeo.com/video/174544848" width="640" height="480" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="origin" loading="lazy"></iframe></div>'
         },
         {
             name: 'Vimeo link should be embedded correctly',
             raw: 'https://vimeo.com/174544848',
             expected:
-                '<p><div class="videoWrapper"><div class="vimeo-facade embed-facade" data-embed="vimeo" data-vimeo-id="174544848" data-width="640" data-height="480" data-thumb="https://vumbnail.com/174544848.jpg"><button class="embed-play-btn" aria-label="Play video"></button></div></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><div class="vimeo-facade embed-facade" data-embed="vimeo" data-vimeo-id="174544848" data-width="640" data-height="480" data-thumb="https://vumbnail.com/174544848.jpg"><button class="embed-play-btn" aria-label="Play video"></button></div></div></p>'
         },
         {
             name: 'Vimeo link without player should be embedded correctly',
             raw: 'https://vimeo.com/174544848',
             expected:
-                '<p><div class="videoWrapper"><div class="vimeo-facade embed-facade" data-embed="vimeo" data-vimeo-id="174544848" data-width="640" data-height="480" data-thumb="https://vumbnail.com/174544848.jpg"><button class="embed-play-btn" aria-label="Play video"></button></div></div></p>'
+                '<p dir="auto"><div class="videoWrapper"><div class="vimeo-facade embed-facade" data-embed="vimeo" data-vimeo-id="174544848" data-width="640" data-height="480" data-thumb="https://vumbnail.com/174544848.jpg"><button class="embed-play-btn" aria-label="Play video"></button></div></div></p>'
         }
     ];
 
@@ -248,26 +249,41 @@ describe('DefaultRender', () => {
         const markup = `<img src="![img.jpg](https://img.jpg)"/>`;
         const rendered = renderer.render(markup);
 
-        const expected = `<p><img src="brokenimg.jpg" /></p>\n`;
+        const expected = `<p dir="auto"><img src="brokenimg.jpg" /></p>\n`;
         expect(rendered).to.be.equal(expected);
     });
 
     it('Should convert new lines to <br /> tags if breaks options is set to true for markdown input', () => {
         const renderer = new DefaultRenderer({...defaultOptions, breaks: true});
         const rendered = renderer.render(`test\ntest`).trim();
-        expect(rendered).to.be.equal('<p>test<br />\ntest</p>');
+        expect(rendered).to.be.equal('<p dir="auto">test<br />\ntest</p>');
     });
 
     it('Should not convert new lines to <br> tags if breaks options is set to false for markdown input', () => {
         const renderer = new DefaultRenderer({...defaultOptions, breaks: false});
         const rendered = renderer.render(`test\ntest`).trim();
-        expect(rendered).to.be.equal('<p>test\ntest</p>');
+        expect(rendered).to.be.equal('<p dir="auto">test\ntest</p>');
     });
 
     it('Should not convert new lines to <br> tags if breaks options is set to true for html input', () => {
         const renderer = new DefaultRenderer({...defaultOptions, breaks: true});
         const rendered = renderer.render(`<p>test\ntest</p>`).trim();
-        expect(rendered).to.be.equal('<p>test\ntest</p>');
+        expect(rendered).to.be.equal('<p dir="auto">test\ntest</p>');
+    });
+
+    it('Gives a paragraph one direction for all its lines, the line after a break included', () => {
+        const renderer = new DefaultRenderer({...defaultOptions, breaks: true});
+        const rendered = renderer.render('مرحبا بكم\nDenser هو واجهة.\n\nAn English paragraph.').trim();
+        expect(rendered).to.be.equal('<p dir="auto">مرحبا بكم<br />\nDenser هو واجهة.</p>\n<p dir="auto">An English paragraph.</p>');
+    });
+
+    it('Embeds a tweet the Twitter plugin found in a paragraph', () => {
+        const renderer = new DefaultRenderer({...defaultOptions, plugins: [new TwitterPlugin()]});
+        const rendered = renderer.render('https://x.com/hiveblocks/status/1234567890');
+        expect(rendered).to.include(
+            '<div id="tweet-1234567890-" class="twitter-tweet"><a href="https://x.com/hiveblocks/status/1234567890" target="_blank">https://x.com/hiveblocks/status/1234567890</a></div>'
+        );
+        expect(rendered).to.not.include('twitter-id-');
     });
 
     [
@@ -314,7 +330,7 @@ describe('DefaultRender', () => {
         const renderer = new DefaultRenderer({...defaultOptions, doNotShowLinks: true});
         const rendered = renderer.render('Content @noisy and #pl-nuda').trim();
         expect(rendered).to.equal(
-            '<p>Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> and <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a></p>'
+            '<p dir="auto">Content <a href="https://hive.blog/@noisy" class="hive-test">@noisy</a> and <a href="/trending/pl-nuda" class="hive-test">#pl-nuda</a></p>'
         );
     });
 
@@ -350,13 +366,13 @@ describe('DefaultRender', () => {
     it('Should add <pre> tag to hide images if doNotShowImages option is set to true', () => {
         const renderer = new DefaultRenderer({...defaultOptions, doNotShowImages: true});
         const rendered = renderer.render(`![img.jpg](https://img.jpg)`).trim();
-        expect(rendered).to.be.equal('<p></p><pre>https://img.jpg</pre><p></p>');
+        expect(rendered).to.be.equal('<p dir="auto"></p><pre>https://img.jpg</pre><p dir="auto"></p>');
     });
 
     it('Should add <pre> tag to hide images if doNotShowImages option is set to true for html input', () => {
         const renderer = new DefaultRenderer({...defaultOptions, doNotShowImages: true});
         const rendered = renderer.render(`<img src="https://img.jpg" />`).trim();
-        expect(rendered).to.be.equal('<p></p><pre>https://img.jpg</pre><p></p>');
+        expect(rendered).to.be.equal('<p dir="auto"></p><pre>https://img.jpg</pre><p dir="auto"></p>');
     });
 
     [
@@ -367,7 +383,7 @@ describe('DefaultRender', () => {
         it(`Should prefix ifps link (${ipfsLink}) with ipfsPrefix`, () => {
             const renderer = new DefaultRenderer({...defaultOptions, ipfsPrefix: 'https://gateway.io/ipfs'});
             const rendered = renderer.render(`![img.jpg](${ipfsLink})`).trim();
-            expect(rendered).to.be.equal('<p><img src="https://gateway.io/ipfs/QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE" alt="img.jpg" loading="lazy" decoding="async" /></p>');
+            expect(rendered).to.be.equal('<p dir="auto"><img src="https://gateway.io/ipfs/QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE" alt="img.jpg" loading="lazy" decoding="async" /></p>');
         });
     });
 
@@ -376,8 +392,8 @@ describe('DefaultRender', () => {
         const renderer2 = new DefaultRenderer({...defaultOptions, ipfsPrefix: 'https://gateway.io/ipfs/'});
         const rendered1 = renderer1.render(`![img.jpg](ipfs://QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE)`).trim();
         const rendered2 = renderer2.render(`![img.jpg](ipfs://QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE)`).trim();
-        expect(rendered1).to.be.equal('<p><img src="https://gateway.io/ipfs/QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE" alt="img.jpg" loading="lazy" decoding="async" /></p>');
-        expect(rendered2).to.be.equal('<p><img src="https://gateway.io/ipfs/QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE" alt="img.jpg" loading="lazy" decoding="async" /></p>');
+        expect(rendered1).to.be.equal('<p dir="auto"><img src="https://gateway.io/ipfs/QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE" alt="img.jpg" loading="lazy" decoding="async" /></p>');
+        expect(rendered2).to.be.equal('<p dir="auto"><img src="https://gateway.io/ipfs/QmQqzMTavQgT4f4T5v6PWBp7XNKtoPmC9jvn12WPT3gkSE" alt="img.jpg" loading="lazy" decoding="async" /></p>');
     });
 
     describe('responsive images', () => {
@@ -392,7 +408,7 @@ describe('DefaultRender', () => {
         it('adds the proxied srcset and sizes next to the full-size src', () => {
             const rendered = new DefaultRenderer(responsiveOptions).render('![a](https://example.com/a.jpg)').trim();
             expect(rendered).to.equal(
-                '<p><img src="https://proxy.test/0x0/https://example.com/a.jpg" ' +
+                '<p dir="auto"><img src="https://proxy.test/0x0/https://example.com/a.jpg" ' +
                     'srcset="https://proxy.test/480/https://example.com/a.jpg 480w, https://proxy.test/768/https://example.com/a.jpg 768w, https://proxy.test/1024/https://example.com/a.jpg 1024w" ' +
                     'sizes="calc(100vw - 42px)" alt="a" loading="lazy" decoding="async" /></p>'
             );
@@ -400,7 +416,7 @@ describe('DefaultRender', () => {
 
         it('serves src only when imageSrcSetFn returns no candidates', () => {
             const rendered = new DefaultRenderer(responsiveOptions).render('![a](https://example.com/a.gif)').trim();
-            expect(rendered).to.equal('<p><img src="https://proxy.test/0x0/https://example.com/a.gif" alt="a" loading="lazy" decoding="async" /></p>');
+            expect(rendered).to.equal('<p dir="auto"><img src="https://proxy.test/0x0/https://example.com/a.gif" alt="a" loading="lazy" decoding="async" /></p>');
         });
 
         it('drops an author-supplied srcset and sizes that would bypass the image proxy', () => {
@@ -544,11 +560,11 @@ describe('DefaultRender', () => {
 Text after the images.`;
         const rendered = renderer.render(raw).trim();
 
-        const wrappers = rendered.split('<div class="pull-columns">').slice(1);
+        const wrappers = rendered.split('<div class="pull-columns" dir="auto">').slice(1);
         expect(wrappers).to.have.length(2);
         for (const wrapper of wrappers) {
             // Each wrapper holds exactly one right + one left column and closes before the next wrapper
-            expect(wrapper).to.match(/^<div class="pull-right">.*?\.jpg.*?<\/div><div class="pull-left">.*?\.jpg.*?<\/div><\/div>/s);
+            expect(wrapper).to.match(/^<div class="pull-right" dir="auto">.*?\.jpg.*?<\/div><div class="pull-left" dir="auto">.*?\.jpg.*?<\/div><\/div>/s);
         }
 
         // Content after the images is at div depth 0
@@ -608,7 +624,7 @@ Mi día de hoy fue extraño porque fue como que quiso comenzar mal.
         expect(rendered).to.include('Mi día de hoy fue extraño');
 
         // The nested text-justify should be preserved inside pull-right
-        expect(rendered).to.include('<div class="text-justify">');
+        expect(rendered).to.include('<div class="text-justify" dir="auto">');
 
         // Verify proper structure: pull-left and pull-right should be siblings inside pull-columns
         const pullColumnsStart = rendered.indexOf('pull-columns');

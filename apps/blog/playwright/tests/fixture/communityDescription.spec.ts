@@ -24,19 +24,19 @@ const BANNER_SRCSET = [480, 640, 768, 1024, 1536]
 const LINK_CLASS = ' text-destructive break-words';
 
 const EXPECTED_HTML = [
-  `<p>Welcome to the <strong>Hive Fixture</strong> community. Read the <a href="/@hiveio/community-guide" class="${LINK_CLASS}">community guide</a> and the rules at <a href="https://example.com/rules" rel="nofollow noopener" target="_blank" class="${LINK_CLASS}">https://example.com/rules</a> before posting.</p>`,
-  `<p><img src="${BANNER}" srcset="${BANNER_SRCSET}" sizes="(min-width: 1344px) 854px, (min-width: 768px) calc(66.67vw - 42px), calc(100vw - 42px)" alt="Community banner" loading="lazy" decoding="async"></p>`,
-  `<p>Ask <a href="/@hiveio" class="${LINK_CLASS}">@hiveio</a> about <a href="/trending/hive" class="${LINK_CLASS}">#hive</a> governance, or run <code class="whitespace-normal">hive --help</code>.</p>`,
+  `<p dir="auto">Welcome to the <strong>Hive Fixture</strong> community. Read the <a href="/@hiveio/community-guide" class="${LINK_CLASS}">community guide</a> and the rules at <a href="https://example.com/rules" rel="nofollow noopener" target="_blank" class="${LINK_CLASS}">https://example.com/rules</a> before posting.</p>`,
+  `<p dir="auto"><img src="${BANNER}" srcset="${BANNER_SRCSET}" sizes="(min-width: 1344px) 854px, (min-width: 768px) calc(66.67vw - 42px), calc(100vw - 42px)" alt="Community banner" loading="lazy" decoding="async"></p>`,
+  `<p dir="auto">Ask <a href="/@hiveio" class="${LINK_CLASS}">@hiveio</a> about <a href="/trending/hive" class="${LINK_CLASS}">#hive</a> governance, or run <code class="whitespace-normal">hive --help</code>.</p>`,
   '<div style="overflow-x: auto; width: 100%; display: block;"><table dir="auto">',
   '<thead>',
-  '<tr><th>Day</th><th>Topic</th></tr>',
+  '<tr><th dir="auto">Day</th><th dir="auto">Topic</th></tr>',
   '</thead>',
   '<tbody>',
-  '<tr><td>Monday</td><td>Photography</td></tr>',
+  '<tr><td dir="auto">Monday</td><td dir="auto">Photography</td></tr>',
   '</tbody>',
   '</table></div>',
-  '<p></p><div>https://www.youtube.com/watch?v=dQw4w9WgXcQ</div><p></p>',
-  '<div>https://player.vimeo.com/video/76979871</div>'
+  '<p dir="auto"></p><div>https://www.youtube.com/watch?v=dQw4w9WgXcQ</div><p></p>',
+  '<div dir="auto">https://player.vimeo.com/video/76979871</div>'
 ].join('\n');
 
 test.use({ fixtureTestName: 'communityDescription' });

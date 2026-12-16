@@ -591,29 +591,12 @@ html[data-lite='off'] .prose a[title^='did:lite:']::after {
   overflow: hidden;
 }
 
-/* Auto-detect RTL text direction per paragraph/block element.
-   unicode-bidi: plaintext makes the browser determine paragraph direction
-   from the content (Unicode BiDi algorithm) instead of inheriting from
-   the document's dir attribute. This ensures Arabic/Urdu/Hebrew paragraphs
-   are right-aligned regardless of the reader's UI language. */
-.prose p,
-.prose h1,
-.prose h2,
-.prose h3,
-.prose h4,
-.prose h5,
-.prose h6,
-.prose li,
-.prose blockquote,
-.prose td,
-.prose th,
-.prose center,
-.prose div:not(.text-rtl) {
-  unicode-bidi: plaintext;
-}
-
-/* Lists and quotes get dir="auto" from @hive/renderer's sanitizer, so their markers and border
-   sit on the side their text starts; code reads left to right in every UI language. */
+/* Every block of a post or comment body (paragraph, heading, list, list item, quote, table, cell,
+   centered block, div) gets dir="auto" from @hive/renderer's sanitizer: the whole block takes its
+   direction from its first strong character, whatever the reader's UI language. Not
+   unicode-bidi: plaintext, which picks a direction per line, so a line break before an English
+   word would turn that line of an Arabic paragraph left to right. Code reads left to right in
+   every UI language. */
 .prose pre {
   direction: ltr;
   text-align: left;
