@@ -68,6 +68,16 @@ describe('TagTransformingSanitizer', () => {
                 expected: '<a id="anchor" class="internal">Example</a>'
             },
             {
+                description: 'should keep dir="auto" on a link',
+                input: '<a href="https://engrave.dev" dir="auto">@name</a>',
+                expected: '<a href="https://engrave.dev" dir="auto" class="internal">@name</a>'
+            },
+            {
+                description: 'should drop a direction the author picks for a link',
+                input: '<a href="https://engrave.dev" dir="rtl">@name</a> <a href="https://engrave.dev" dir="ltr">#tag</a>',
+                expected: '<a href="https://engrave.dev" class="internal">@name</a> <a href="https://engrave.dev" class="internal">#tag</a>'
+            },
+            {
                 description: 'should trim href',
                 input: '<a href=" https://engrave.dev ">Example</a>',
                 expected: '<a href="https://engrave.dev" class="internal">Example</a>'

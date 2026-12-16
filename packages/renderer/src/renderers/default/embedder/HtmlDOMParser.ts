@@ -519,7 +519,8 @@ export class HtmlDOMParser {
             return `<a href="${this.normalizeUrl(ln)}">${sanitizedLink}</a>`;
         });
 
-        // hashtag
+        // hashtag; a mention or hashtag link is isolated with dir="auto", so in a right-to-left line its
+        // leading "@" or "#" stays on the side of the Latin name it belongs to ("@user", not "user@")
         content = content.replace(/(^|\s)(#[-a-z\d]+)/gi, (tag) => {
             if (/#[\d]+$/.test(tag)) {
                 return tag;
@@ -532,7 +533,7 @@ export class HtmlDOMParser {
                 return tag;
             }
             const tagUrl = this.options.hashtagUrlFn(tagLower);
-            return space + `<a href="${tagUrl}">${tag.trim()}</a>`;
+            return space + `<a href="${tagUrl}" dir="auto">${tag.trim()}</a>`;
         });
 
         // usertag (mention), or a lite account's mention by its DID (@did:lite:<name>)
@@ -555,7 +556,7 @@ export class HtmlDOMParser {
             }
 
             const userTagUrl = this.options.usertagUrlFn(userLower);
-            return valid ? `${preceedings}<a href="${userTagUrl}">@${user}</a>` : `${preceedings}@${user}`;
+            return valid ? `${preceedings}<a href="${userTagUrl}" dir="auto">@${user}</a>` : `${preceedings}@${user}`;
         });
         return content;
     }
@@ -572,7 +573,7 @@ export class HtmlDOMParser {
             return `@${did}`;
         }
         const liteDid = `${LITE_DID_PREFIX}${name}`;
-        return `<a href="${this.options.usertagUrlFn(liteDid)}" title="${liteDid}">@${name}</a>`;
+        return `<a href="${this.options.usertagUrlFn(liteDid)}" title="${liteDid}" dir="auto">@${name}</a>`;
     }
 
     /**
