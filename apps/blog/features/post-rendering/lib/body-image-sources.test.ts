@@ -65,6 +65,20 @@ describe('body image sources', () => {
     assert.equal(encodings() - before, 0);
   });
 
+  it('asks for every width as WebP with the encoder profile, and serves a GIF or SVG as is', () => {
+    const candidates = getBodyImageSrcSet('https://files.peakd.com/a/screenshot.png').split(', ');
+    assert.deepEqual(
+      candidates.map((candidate) => candidate.split(' ')[1]),
+      ['480w', '640w', '768w', '1024w', '1536w']
+    );
+    for (const candidate of candidates) {
+      const { search } = new URL(candidate.split(' ')[0]);
+      assert.equal(search, `?format=webp&mode=fit&width=${parseInt(candidate.split(' ')[1], 10)}&enc=1`);
+    }
+    assert.equal(getBodyImageSrcSet('https://example.com/anim.gif'), '');
+    assert.equal(getBodyImageSrcSet('https://example.com/logo.svg'), '');
+  });
+
   it('encodes each other URL to a path of its own', () => {
     const before = encodings();
     const one = renderImage('https://example.com/one.jpg').src;

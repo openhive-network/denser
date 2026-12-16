@@ -55,6 +55,15 @@ function proxyPathOf(encodedUrl: string): string {
   return path;
 }
 
+/**
+ * Encoder profile of the image proxy's WebP output (imagehoster's `enc`): 1 keeps a single-frame
+ * PNG or GIF source lossless and encodes any other source lossy at q85 with smart subsampling.
+ * The profile is part of the proxy's cache key, so a URL with it never reuses a profile-0 copy.
+ * An IMAGES_ENDPOINT other than images.hive.blog must run an `enc`-aware imagehoster first: an
+ * older one ignores the parameter, and its default output would be cached under these URLs.
+ */
+const WEBP_ENCODER_PROFILE = 1;
+
 export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'match', token?: string) {
   if (!url || typeof url !== 'string') {
     return '';
@@ -105,6 +114,10 @@ export function proxifyImageSrc(url?: string, width = 0, height = 0, format = 'm
 
   if (!keepsAnimation && height > 0) {
     options.height = height;
+  }
+
+  if (format === 'webp') {
+    options.enc = WEBP_ENCODER_PROFILE;
   }
 
   const qs = querystring.stringify(options);

@@ -19,7 +19,7 @@ test.use({ fixtureTestName: 'postDetail' });
 const POST_URL = '/hive-160391/@gtg/hive-hardfork-25-jump-starter-kit/';
 // The post's only body image, hosted on the image host: its full size is the original URL.
 const FULL_SIZE_URL = 'https://images.hive.blog/DQmQbRRrtoTFPZA9QmDRjvswPtaGuXrWXje1WHp9CeeGbV2/star_fork.png';
-const RESIZED_PROXY_URL = /^https:\/\/images\.hive\.blog\/p\/[^?]+\?format=webp&mode=fit&width=\d+$/;
+const RESIZED_PROXY_URL = /^https:\/\/images\.hive\.blog\/p\/[^?]+\?format=webp&mode=fit&width=\d+&enc=1$/;
 // Tighter than the 0.1 CLS target: the recorded post has a single body image, which shifts
 // the phone viewport by ~0.07 when it loads without reserved space, and by ~0.01 with it.
 const MAX_LAYOUT_SHIFT = 0.05;
