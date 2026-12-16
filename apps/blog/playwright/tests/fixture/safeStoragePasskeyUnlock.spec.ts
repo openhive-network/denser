@@ -476,7 +476,8 @@ test.describe('Safe-storage passkey unlock', () => {
     await signOut(page);
     const next = await openSignIn(page);
     await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
-    expect(await hasPasskeyRecord(page, ACCOUNT)).toBe(false);
+    // The description shows while the passkey is still asked: the record goes once that ask fails
+    await expect.poll(() => hasPasskeyRecord(page, ACCOUNT), { timeout: SIGN_IN_TIMEOUT_MS }).toBe(false);
     await next.passwordInput.fill(SAFE_STORAGE_PASSWORD);
     await next.signInButton.click();
     const offer = next.loginDialog.getByTestId('passkey-prompt');
