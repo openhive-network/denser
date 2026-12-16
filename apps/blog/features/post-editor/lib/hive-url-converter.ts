@@ -26,6 +26,9 @@ const KNOWN_BLOG_PATH_PREFIXES = [
   '/faq.html', '/privacy.html', '/tos.html', '/submit.html'
 ];
 
+/** A relative path to a frontend's homepage: "/" alone or "/" followed by a hash */
+const HOMEPAGE_PATH_REGEX = /^\/(#|$)/;
+
 interface HiveUrlMatch {
   originalUrl: string;
   /** Agnostic relative path, e.g. "/@username/permlink", "/trending", "/" */
@@ -88,7 +91,8 @@ export function parseHiveBlogUrl(urlString: string): HiveUrlMatch | null {
  * Converts all Hive blog URLs in a text string to agnostic relative paths.
  *
  * - URLs inside markdown links `[text](url)` → only the URL is replaced
- * - Bare URLs → wrapped in markdown link syntax `[path](path)` to stay clickable
+ * - Bare URLs → wrapped in markdown link syntax `[path](path)` to stay clickable;
+ *   a homepage URL keeps itself as the link text (`[https://hive.blog](/)`), as "/" alone reads as nothing
  */
 export function convertHiveUrlsInText(text: string): ConversionResult {
   let conversionsCount = 0;
@@ -109,7 +113,8 @@ export function convertHiveUrlsInText(text: string): ConversionResult {
     const parsed = parseHiveBlogUrl(url);
     if (!parsed) return url;
     conversionsCount++;
-    return `[${parsed.relativePath}](${parsed.relativePath})`;
+    const linkText = HOMEPAGE_PATH_REGEX.test(parsed.relativePath) ? url : parsed.relativePath;
+    return `[${linkText}](${parsed.relativePath})`;
   });
 
   return {
