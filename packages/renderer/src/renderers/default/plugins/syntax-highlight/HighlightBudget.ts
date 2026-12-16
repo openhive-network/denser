@@ -99,14 +99,18 @@ export class HighlightBudget {
         this.stopped = true;
     }
 
-    /** Records a block left plain, taking nothing, because the highlighter could not take it (its grammar is not loaded). */
+    /**
+     * Records a block left plain, taking nothing, because the highlighter could not take it (its
+     * grammar is not loaded), or will not try it again (it had to be stopped on it before).
+     */
     public recordRefused(): void {
         this.refused++;
     }
 
     /**
      * How many blocks the budget has refused so far: for their number or size, after a stopped
-     * block, or recorded so (recordRefused); not for time.
+     * block, or recorded so (recordRefused); not for time. Like the timed out ones, they stayed
+     * plain for now, not for good: a highlighter elsewhere may still highlight them.
      */
     public get refusedBlocks(): number {
         return this.refused;

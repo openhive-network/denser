@@ -11,7 +11,7 @@ const logger = getLogger('app');
  * How much code one page render highlights on the server. Each block is at most 16 KiB (the
  * renderer's own limit), so a page highlights at most 40 blocks, or 128 KiB of code in total;
  * the rest is sent plain and highlighted by the browser. Highlighting takes 200 ms at most: the
- * blocks left once that is spent stay plain, in the browser too.
+ * blocks left once that is spent are sent plain and highlighted by the browser too.
  */
 const MAX_HIGHLIGHTED_BLOCKS_PER_PAGE = 40;
 const MAX_HIGHLIGHTED_UTF8_BYTES_PER_PAGE = 128 * 1024;
@@ -33,10 +33,12 @@ function orderedEntries(post: Entry | null, discussion: Record<string, Entry> | 
  * Renders the post and the given replies of its discussion on the server, as the post page displays
  * them: only a top-level post is rendered as the page's main post. A reply not in `replies`, or a
  * body that fails to render, is left out and rendered by the client instead. Code is highlighted
- * within one budget for the whole page; a body with blocks the budget refused (for its number or
- * size limit, after a block the highlighter had to stop, or while the highlighter could not take
- * them) is marked `highlightDeferred`, unless its time ran out on one of the body's blocks: those
- * all stay plain.
+ * within one budget for the whole page; a body with blocks it left plain for now is marked
+ * `highlightDeferred`, for the browser's highlight worker, which ends a block that outruns its time,
+ * to highlight them: blocks the budget refused (for its number or size limit, after a block the
+ * highlighter had to stop, while the highlighter could not take them, or as stopped on before), and
+ * blocks whose time ran out or that the highlighter had to stop. The blocks the server highlighted
+ * are not highlighted again.
  */
 export function renderDiscussionBodies(post: Entry | null, replies: Record<string, Entry> | null): RenderedBodies {
   const budget = new HighlightBudget(
@@ -52,7 +54,7 @@ export function renderDiscussionBodies(post: Entry | null, replies: Record<strin
     const timedOutBefore = budget.timedOutBlocks;
     try {
       const html = withSyntaxHighlightBudget(budget, () => renderBody(body, { author, permlink, mainPost }));
-      const highlightDeferred = budget.refusedBlocks > refusedBefore && budget.timedOutBlocks === timedOutBefore;
+      const highlightDeferred = budget.refusedBlocks > refusedBefore || budget.timedOutBlocks > timedOutBefore;
       rendered[key] = { body, mainPost, html, highlightDeferred };
     } catch (error) {
       logger.error(error, 'Failed to render the body of %s on the server', key);

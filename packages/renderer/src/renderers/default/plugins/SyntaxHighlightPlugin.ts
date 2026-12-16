@@ -3,7 +3,7 @@ import {Log} from '../../../Log';
 import type {RendererPlugin} from './RendererPlugin';
 import {HighlightBudget} from './syntax-highlight/HighlightBudget';
 import {HighlightCache} from './syntax-highlight/HighlightCache';
-import {type AsyncCodeHighlighter, type CodeHighlighter, getSyntaxHighlighter, HighlightStoppedError} from './syntax-highlight/SyntaxHighlighterLoader';
+import {type AsyncCodeHighlighter, type CodeHighlighter, getSyntaxHighlighter, isHighlightStoppedError} from './syntax-highlight/SyntaxHighlighterLoader';
 import {resolveHighlightLanguage} from './syntax-highlight/SyntaxHighlightLanguages';
 
 /** A block whose decoded source is larger than this many UTF-8 bytes stays plain. */
@@ -33,6 +33,10 @@ const MAX_CACHED_CODE_UNITS = 8 * 1024 * 1024;
 /** The blocks remembered as stopped once on a cold thread (HighlightStoppedError.cold), and their size. */
 const MAX_COLD_STOPPED_BLOCKS = 64;
 const MAX_COLD_STOPPED_CODE_UNITS = 1024 * 1024;
+
+/** The blocks remembered as cached plain after a stop, and their size. */
+const MAX_STOPPED_BLOCKS = 256;
+const MAX_STOPPED_CODE_UNITS = 2 * 1024 * 1024;
 
 const BLOCK_MARKER = '<pre><code class="language-';
 
@@ -198,7 +202,10 @@ export interface AsyncHighlightTime {
  * fit. A block the highlighter had to stop from outside (HighlightStoppedError: its time ran out
  * inside one regex search) stays plain and counts as timed out, and the budget refuses the blocks
  * after it. It is cached plain, unless it was stopped on a cold thread for the first time: an
- * ordinary block may outrun its time while its grammar compiles, so it is tried again.
+ * ordinary block may outrun its time while its grammar compiles, so it is tried again. A block
+ * cached plain after a stop is served plain taking nothing, counted as refused (recordRefused), so
+ * that the caller can leave it to a highlighter that can end a stalling block (a browser's worker);
+ * a block cached plain for good (its highlighting failed, or grew too large) counts as nothing.
  *
  * Without a highlighter in its thread (a browser), cacheHighlighted fills the cache with an
  * AsyncCodeHighlighter, and a render afterwards serves those blocks.
@@ -210,6 +217,9 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
 
     /** The blocks stopped once on a cold thread, null for each: stopped again, they are cached plain. */
     private readonly stoppedCold = new HighlightCache(MAX_COLD_STOPPED_BLOCKS, MAX_COLD_STOPPED_CODE_UNITS);
+
+    /** The blocks cached plain after a stop, null for each. */
+    private readonly stopped = new HighlightCache(MAX_STOPPED_BLOCKS, MAX_STOPPED_CODE_UNITS);
 
     private budget: HighlightBudget | undefined;
 
@@ -276,7 +286,11 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
     private serveOrHighlight(highlighter: CodeHighlighter | undefined, block: CodeBlock, budget: HighlightBudget): string | null {
         const {lang, code, utf8Bytes} = block;
         const cached = this.cache.get(lang, code);
-        if (cached !== undefined) return cached !== null && budget.takeHighlighted(utf8Bytes) ? cached : null;
+        if (cached === null) {
+            if (this.stopped.get(lang, code) !== undefined) budget.recordRefused();
+            return null;
+        }
+        if (cached !== undefined) return budget.takeHighlighted(utf8Bytes) ? cached : null;
         if (!highlighter?.hasLanguage(lang)) {
             budget.recordRefused();
             return null;
@@ -301,13 +315,14 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
             }
             highlighted = finished;
         } catch (err) {
-            if (!(err instanceof HighlightStoppedError)) Log.log().warn({err, lang}, 'syntax-highlight-plugin: highlighting failed, the block stays plain');
+            if (!isHighlightStoppedError(err)) Log.log().warn({err, lang}, 'syntax-highlight-plugin: highlighting failed, the block stays plain');
             else {
                 budget.recordStopped();
                 if (err.cold && this.stoppedCold.get(lang, code) === undefined) {
                     this.stoppedCold.set(lang, code, null);
                     return undefined;
                 }
+                this.stopped.set(lang, code, null);
             }
             highlighted = null;
         }

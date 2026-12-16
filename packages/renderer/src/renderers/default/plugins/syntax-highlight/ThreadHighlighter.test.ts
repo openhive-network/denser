@@ -134,7 +134,7 @@ describe('ThreadHighlighter', () => {
         expect(countHighlighted(renderPage(ORDINARY_CODE).html)).to.equal(3);
     });
 
-    it('leaves a block stalling the grammar plain on every later render once stopped, at most twice, taking no time', async function () {
+    it('leaves a block stalling the grammar plain on every later render once stopped, at most twice, taking no time, refused', async function () {
         this.timeout(60000);
         const body = fence('css', `${STALLING_LINES.css}x`);
         // Stopped on a thread that has highlighted no CSS yet (cold), the block is tried once more.
@@ -147,6 +147,7 @@ describe('ThreadHighlighter', () => {
         const {html, budget} = renderPage(body);
         expect(html).to.not.include('class="shiki');
         expect(budget.timedOutBlocks).to.equal(0);
+        expect(budget.refusedBlocks).to.equal(1);
         expect(budget.millisecondsLeft()).to.equal(PAGE_MILLISECONDS);
     });
 
