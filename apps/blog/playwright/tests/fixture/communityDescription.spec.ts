@@ -19,7 +19,7 @@ const BANNER = 'https://images.hive.blog/DQmZ1fixtureBannerImage/banner.png';
 const PROXIED_BANNER =
   'https://images.hive.blog/p/5CEvyaWxjaEsGxi26i8dgeu8wuF6Dgnx4x2VcVFp3SfRoFoxctApV6enbzgdpN7v22dVjHb1HTxcQFo8S';
 const BANNER_SRCSET = [480, 640, 768, 1024, 1536]
-  .map((width) => `${PROXIED_BANNER}?format=webp&amp;mode=fit&amp;width=${width} ${width}w`)
+  .map((width) => `${PROXIED_BANNER}?format=webp&amp;mode=fit&amp;width=${width}&amp;enc=1 ${width}w`)
   .join(', ');
 const LINK_CLASS = ' text-destructive break-words';
 

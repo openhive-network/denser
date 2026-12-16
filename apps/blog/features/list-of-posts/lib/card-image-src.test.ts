@@ -36,13 +36,13 @@ function parseProxied(url: string): { hash: string; query: string } {
 describe('proxifyCardImage', () => {
   it('asks for WebP at card size for a PNG or JPEG source', () => {
     for (const source of ['https://files.peakd.com/a/b.png', 'https://example.com/photo.JPG?x=1']) {
-      assert.equal(parseProxied(proxifyCardImage(source)).query, 'format=webp&mode=fit&width=256&height=512');
+      assert.equal(parseProxied(proxifyCardImage(source)).query, 'format=webp&mode=fit&width=256&height=512&enc=1');
     }
   });
 
   it('asks for a GIF as a WebP still at card size', () => {
     for (const source of ['https://example.com/anim.gif', 'https://example.com/anim.GIF?v=2']) {
-      assert.equal(parseProxied(proxifyCardImage(source)).query, 'format=webp&mode=fit&width=256&height=512');
+      assert.equal(parseProxied(proxifyCardImage(source)).query, 'format=webp&mode=fit&width=256&height=512&enc=1');
     }
   });
 
@@ -67,7 +67,7 @@ describe('proxifyCardImage', () => {
     const otherProxy = 'https://images.example.org/p';
     assert.equal(
       parseProxied(proxifyCardImage(`${otherProxy}/${gifHash}?format=match`)).query,
-      'format=webp&mode=fit&width=256&height=512'
+      'format=webp&mode=fit&width=256&height=512&enc=1'
     );
   });
 
@@ -77,6 +77,20 @@ describe('proxifyCardImage', () => {
     assert.equal(
       parseProxied(proxifyCardImage(`${otherProxy}/${svgHash}?format=match`)).query,
       'format=match&mode=fit&width=256&height=512'
+    );
+  });
+
+  it('asks for the WebP encoder profile only when it asks for WebP, and before a token', () => {
+    const source = 'https://files.peakd.com/a/b.png';
+    assert.equal(parseProxied(proxifyImageSrc(source, 768, 0, 'webp')).query, 'format=webp&mode=fit&width=768&enc=1');
+    assert.equal(
+      parseProxied(proxifyImageSrc(source, 768, 0, 'webp', 'a b')).query,
+      'format=webp&mode=fit&width=768&enc=1&token=a%20b'
+    );
+    assert.equal(parseProxied(proxifyImageSrc(source, 1536, 0)).query, 'format=match&mode=fit&width=1536');
+    assert.equal(
+      parseProxied(proxifyImageSrc(source, 1536, 0, 'match', 'a b')).query,
+      'format=match&mode=fit&width=1536&token=a%20b'
     );
   });
 

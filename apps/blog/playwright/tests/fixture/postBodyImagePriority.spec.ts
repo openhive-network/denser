@@ -81,7 +81,7 @@ test.describe('Post body image priority (fixture-based)', () => {
       await expect(first).toHaveAttribute('fetchpriority', 'high');
       await expect.poll(() => first.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
       const currentSrc = await first.evaluate((img: HTMLImageElement) => img.currentSrc);
-      expect(currentSrc).toMatch(/[?&]width=768$/);
+      expect(currentSrc).toMatch(/[?&]width=768&enc=1$/);
 
       // The preload and the eager image have both resolved by `load`.
       await page.waitForLoadState('load');
