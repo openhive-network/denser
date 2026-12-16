@@ -11,17 +11,15 @@ export {TwitterPlugin} from './renderers/default/plugins/TwitterPlugin';
 export {TwitterMessageResizePlugin} from './renderers/default/plugins/TwitterMessageResizePlugin';
 export {InstagramPlugin} from './renderers/default/plugins/InstagramPlugin';
 export {InstagramResizePlugin} from './renderers/default/plugins/InstagramResizePlugin';
-export {SyntaxHighlightPlugin, containsHighlightableCode, highlightableCodeIn} from './renderers/default/plugins/SyntaxHighlightPlugin';
-export {HighlightBudget} from './renderers/default/plugins/syntax-highlight/HighlightBudget';
-export {MAIN_THREAD_COSTLY_LANGUAGES} from './renderers/default/plugins/syntax-highlight/SyntaxHighlightLanguages';
 export {
-    getSyntaxHighlighter,
-    loadSyntaxHighlighter,
-    startGrammarWarmUp,
-    warmUpGrammar,
-    warmUpSyntaxHighlighter,
-    type GrammarWarmUp
-} from './renderers/default/plugins/syntax-highlight/SyntaxHighlighterLoader';
+    SyntaxHighlightPlugin,
+    containsHighlightableCode,
+    highlightableCodeIn,
+    type AsyncHighlightTime
+} from './renderers/default/plugins/SyntaxHighlightPlugin';
+export {HighlightBudget} from './renderers/default/plugins/syntax-highlight/HighlightBudget';
+export {setCodeHighlightingEnabled} from './renderers/default/plugins/syntax-highlight/SyntaxHighlightLanguages';
+export type {AsyncCodeHighlighter} from './renderers/default/plugins/syntax-highlight/SyntaxHighlighterLoader';
 export {TablePlugin} from './renderers/default/plugins/TablePlugin';
 export {extractContentMetadata} from './renderers/default/ContentMetadata';
 export type {ContentMetadata} from './renderers/default/ContentMetadata';

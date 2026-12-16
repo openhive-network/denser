@@ -4,17 +4,20 @@ import {expect} from 'chai';
 import 'mocha';
 import {DefaultRenderer, type RendererOptions} from '../DefaultRenderer';
 import {HighlightBudget} from './syntax-highlight/HighlightBudget';
+import {startTestHighlightThread} from './syntax-highlight/startTestHighlightThread';
 import {
+    type AsyncCodeHighlighter,
     type BlockHighlighter,
     type CodeHighlighter,
     getSyntaxHighlighter,
-    loadSyntaxHighlighter,
-    startGrammarWarmUp,
-    warmUpGrammar,
-    warmUpSyntaxHighlighter
+    HighlightStoppedError
 } from './syntax-highlight/SyntaxHighlighterLoader';
-import {HIGHLIGHT_LANGUAGES, MAIN_THREAD_COSTLY_LANGUAGES} from './syntax-highlight/SyntaxHighlightLanguages';
+import {HIGHLIGHT_LANGUAGES, setCodeHighlightingEnabled} from './syntax-highlight/SyntaxHighlightLanguages';
+import {loadThreadHighlighter} from './syntax-highlight/ThreadHighlighter';
 import {SyntaxHighlightPlugin, containsHighlightableCode, highlightableCodeIn} from './SyntaxHighlightPlugin';
+
+/** Loads `langs` (every grammar by default) in the test highlight thread, as the server does. */
+const loadSyntaxHighlighter = (langs: Iterable<string> = Object.values(HIGHLIGHT_LANGUAGES)) => loadThreadHighlighter(langs, startTestHighlightThread);
 
 const XSS_PAYLOAD_DIR = path.join(__dirname, '../../../../test-data/xss-payloads');
 
@@ -108,35 +111,9 @@ function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighligh
     };
 }
 
-/**
- * Like fixedCostHighlighter, but the first line it tokenizes also takes `compileMs` that its time
- * limit cannot cut short, as a cold grammar's first use compiles its regexes.
- */
-function coldGrammarHighlighter(clock: FakeClock, msPerLine: number, compileMs: number): CodeHighlighter {
-    const warm = fixedCostHighlighter(clock, msPerLine);
-    let compiled = false;
-    return {
-        hasLanguage: warm.hasLanguage,
-        highlightBlock: (code, lang) => {
-            const block = warm.highlightBlock(code, lang);
-            return {
-                get done() {
-                    return block.done;
-                },
-                tokenizeNextLine: (timeLimitMs) => {
-                    if (!compiled) clock.now += compileMs;
-                    compiled = true;
-                    return block.tokenizeNextLine(timeLimitMs);
-                },
-                toHtml: () => block.toHtml()
-            };
-        }
-    };
-}
-
 describe('SyntaxHighlightPlugin', () => {
     before(async function () {
-        this.timeout(20000);
+        this.timeout(60000);
         expect(await loadSyntaxHighlighter()).to.equal(true);
     });
 
@@ -316,6 +293,83 @@ describe('SyntaxHighlightPlugin', () => {
             const out = plugin.postProcess(block('js', 'a\n'));
             expect(out).to.equal('<pre class="shiki" style="--shiki-light:#fff"><code><span class="line" style="--shiki-light:#000">a</span>b</code></pre>');
         });
+
+        it('leaves a block whose highlighting was stopped plain, cached so, and counts it timed out', () => {
+            const {calls, highlighter} = countingHighlighter((_code, lang) => ({
+                done: false,
+                tokenizeNextLine: () => {
+                    throw new HighlightStoppedError(lang);
+                },
+                toHtml: () => ''
+            }));
+            const plugin = new SyntaxHighlightPlugin(() => highlighter);
+            const html = block('go', 'a\n');
+            const budget = new HighlightBudget(40, 128 * 1024, 200);
+            expect(plugin.withBudget(budget, () => plugin.postProcess(html))).to.equal(html);
+            expect(budget.timedOutBlocks).to.equal(1);
+            expect(plugin.postProcess(html)).to.equal(html);
+            expect(calls).to.deep.equal(['go:a\n']);
+        });
+    });
+
+    describe('cacheHighlighted', () => {
+        /** An AsyncCodeHighlighter answering `answer(code)`, its calls and their time limits recorded. */
+        const asyncHighlighter = (answer: (code: string) => string | null | undefined) => {
+            const calls: {code: string; lang: string; timeLimitMs: number}[] = [];
+            const highlighter: AsyncCodeHighlighter = {
+                highlight: (code, lang, timeLimitMs) => {
+                    calls.push({code, lang, timeLimitMs});
+                    return Promise.resolve(answer(code));
+                }
+            };
+            return {calls, highlighter};
+        };
+        const highlightedAs = (code: string) => `<pre class="shiki"><code>${code}</code></pre>`;
+
+        it('highlights the blocks a render leaves plain, which later renders serve with no highlighter', async () => {
+            const plugin = new SyntaxHighlightPlugin(() => undefined);
+            const html = block('js', 'a;') + block('python', 'b') + block('cobol', 'c') + block('js', 'a;');
+            const {calls, highlighter} = asyncHighlighter(highlightedAs);
+            expect(plugin.hasUncachedCode(html)).to.equal(true);
+            expect(plugin.postProcess(html)).to.equal(html);
+            expect(await plugin.cacheHighlighted(html, highlighter, {blockMilliseconds: 1000})).to.equal(true);
+            expect(calls.map(({code, lang}) => `${lang}:${code}`)).to.deep.equal(['javascript:a;', 'python:b']);
+            expect(plugin.postProcess(html)).to.equal(highlightedAs('a;') + highlightedAs('b') + block('cobol', 'c') + highlightedAs('a;'));
+            expect(plugin.hasUncachedCode(html)).to.equal(false);
+        });
+
+        it('gives each block its own time, at most the time left, and stops once none is left', async () => {
+            const plugin = new SyntaxHighlightPlugin(() => undefined);
+            const html = block('js', 'a') + block('js', 'b') + block('js', 'c');
+            const left = [1500, 300, 0];
+            const {calls, highlighter} = asyncHighlighter(highlightedAs);
+            await plugin.cacheHighlighted(html, highlighter, {blockMilliseconds: 1000, millisecondsLeft: () => left.shift() ?? 0});
+            expect(calls.map(({timeLimitMs}) => timeLimitMs)).to.deep.equal([1000, 300]);
+            expect(plugin.postProcess(html)).to.equal(highlightedAs('a') + highlightedAs('b') + block('js', 'c'));
+        });
+
+        it('gives up on a block that stays plain or runs out of its own time, not on one cut short by the time left', async () => {
+            const plugin = new SyntaxHighlightPlugin(() => undefined);
+            const answers: Record<string, string | null | undefined> = {plain: null, slow: undefined, cut: undefined};
+            const {highlighter} = asyncHighlighter((code) => answers[code]);
+            const html = block('js', 'plain') + block('js', 'slow');
+            expect(await plugin.cacheHighlighted(html, highlighter, {blockMilliseconds: 1000})).to.equal(false);
+            expect(plugin.hasUncachedCode(html)).to.equal(false);
+            const cut = block('js', 'cut');
+            await plugin.cacheHighlighted(cut, highlighter, {blockMilliseconds: 1000, millisecondsLeft: () => 10});
+            expect(plugin.hasUncachedCode(cut)).to.equal(true);
+        });
+
+        it('highlights no more blocks once its signal is aborted', async () => {
+            const plugin = new SyntaxHighlightPlugin(() => undefined);
+            const controller = new AbortController();
+            const {calls, highlighter} = asyncHighlighter((code) => {
+                controller.abort();
+                return highlightedAs(code);
+            });
+            await plugin.cacheHighlighted(block('js', 'a') + block('js', 'b'), highlighter, {blockMilliseconds: 1000, signal: controller.signal});
+            expect(calls).to.have.length(1);
+        });
     });
 
     describe('withBudget', () => {
@@ -454,57 +508,6 @@ describe('SyntaxHighlightPlugin', () => {
             expect(tooFewBytes.refusedBlocks).to.equal(1);
         });
 
-        /**
-         * Renders `html` as the browser's passes do (browser-highlight-budget): each pass in a task
-         * budget of its own, which does not limit cached blocks, again while the last one left
-         * blocks plain for time, blocks or bytes, at most 40 times. The time each pass spent.
-         */
-        const renderInTaskPasses = (plugin: SyntaxHighlightPlugin, clock: FakeClock, html: string) => {
-            const passMilliseconds: number[] = [];
-            let out = html;
-            for (let pass = 0; pass < 40; pass++) {
-                const budget = new HighlightBudget(100, 512 * 1024, 50, () => clock.now, {limitsCachedBlocks: false, skipsOutrunBlocks: true});
-                const startedAt = clock.now;
-                out = plugin.withBudget(budget, () => plugin.postProcess(out));
-                passMilliseconds.push(clock.now - startedAt);
-                if (budget.timedOutBlocks + budget.refusedBlocks === 0) break;
-            }
-            return {out, passMilliseconds};
-        };
-
-        it('moves on to the blocks after one that outran all of a task budget', () => {
-            const clock: FakeClock = {now: 0, lineTimeLimits: []};
-            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
-            const slow = block('js', lines(1000, 'slow'));
-            const ordinary = Array.from({length: 20}, (_, i) => block('js', lines(3, `b${i}x`))).join('');
-            const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, slow + ordinary);
-            expect(countHighlighted(out)).to.equal(20);
-            expect(out.startsWith(slow)).to.equal(true);
-            // The slow block twice, then 60 ms of ordinary blocks, the one cut off at 50 ms again.
-            expect(passMilliseconds).to.deep.equal([50, 50, 50, 12]);
-        });
-
-        it('skips a block that outran all of a budget twice only for skipping budgets with no more time', () => {
-            const clock: FakeClock = {now: 0, lineTimeLimits: []};
-            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
-            const slow = block('js', lines(80, 'slow'));
-            const skipping = (milliseconds: number) => new HighlightBudget(Infinity, Infinity, milliseconds, () => clock.now, {skipsOutrunBlocks: true});
-            for (let outrun = 0; outrun < 2; outrun++) {
-                const fresh = skipping(50);
-                expect(plugin.withBudget(fresh, () => plugin.postProcess(slow))).to.equal(slow);
-                expect(fresh.timedOutBlocks).to.equal(1);
-            }
-            const same = skipping(50);
-            const timeBefore = clock.now;
-            expect(plugin.withBudget(same, () => plugin.postProcess(slow))).to.equal(slow);
-            expect(clock.now).to.equal(timeBefore);
-            expect(same.timedOutBlocks + same.refusedBlocks).to.equal(0);
-            const notSkipping = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
-            expect(plugin.withBudget(notSkipping, () => plugin.postProcess(slow))).to.equal(slow);
-            expect(notSkipping.timedOutBlocks).to.equal(1);
-            expect(countHighlighted(plugin.withBudget(skipping(100), () => plugin.postProcess(slow)))).to.equal(1);
-        });
-
         it('highlights in the next server render a block that outran a whole render, however often', () => {
             const clock: FakeClock = {now: 0, lineTimeLimits: []};
             let msPerLine = 10;
@@ -520,17 +523,6 @@ describe('SyntaxHighlightPlugin', () => {
             expect(countHighlighted(plugin.withBudget(next, () => plugin.postProcess(html)))).to.equal(2);
         });
 
-        it('highlights the first block of a cold grammar in a later task, once the grammar is warm', () => {
-            const clock: FakeClock = {now: 0, lineTimeLimits: []};
-            const highlighter = coldGrammarHighlighter(clock, 1, 200);
-            const plugin = new SyntaxHighlightPlugin(() => highlighter);
-            const html = Array.from({length: 4}, (_, i) => block('cpp', lines(10, `c${i}x`))).join('');
-            const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, html);
-            expect(countHighlighted(out)).to.equal(4);
-            // The grammar compiles in the first block's first line, 201 ms; the next task has it warm.
-            expect(passMilliseconds).to.deep.equal([201, 40]);
-        });
-
         it('keeps trying a block that ran out of time after other blocks had spent the budget', () => {
             const clock: FakeClock = {now: 0, lineTimeLimits: []};
             const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 1));
@@ -539,16 +531,6 @@ describe('SyntaxHighlightPlugin', () => {
             expect(countHighlighted(plugin.withBudget(first, () => plugin.postProcess(html)))).to.equal(1);
             const later = new HighlightBudget(Infinity, Infinity, 50, () => clock.now);
             expect(countHighlighted(plugin.withBudget(later, () => plugin.postProcess(html)))).to.equal(2);
-        });
-
-        it('highlights 150 short blocks over several tasks and keeps them after a render again', () => {
-            const clock: FakeClock = {now: 0, lineTimeLimits: []};
-            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, 0.1));
-            const html = Array.from({length: 150}, (_, i) => block('js', `const x${i} = ${i};`)).join('');
-            expect(countHighlighted(renderInTaskPasses(plugin, clock, html).out)).to.equal(150);
-            const {out, passMilliseconds} = renderInTaskPasses(plugin, clock, html);
-            expect(countHighlighted(out)).to.equal(150);
-            expect(passMilliseconds).to.deep.equal([0]);
         });
 
         it('counts only the time spent highlighting, not the time between blocks or renders', () => {
@@ -605,42 +587,30 @@ describe('SyntaxHighlightPlugin', () => {
     });
 
     describe('loadSyntaxHighlighter', () => {
-        it('resolves false for a language with no grammar, which warming up skips', async () => {
+        it('resolves false for a language with no grammar', async () => {
             expect(await loadSyntaxHighlighter(['cobol'])).to.equal(false);
             expect(getSyntaxHighlighter()?.hasLanguage('cobol')).to.equal(false);
-            expect(() => warmUpSyntaxHighlighter(['cobol'])).to.not.throw();
-            expect(() => warmUpGrammar('cobol', ['x'], Infinity)).to.not.throw();
-            expect(startGrammarWarmUp('cobol', ['x'], 4).runSlice(Infinity)).to.equal(true);
         });
 
-        it('warms a grammar up on given code for about its time limit, at most', () => {
-            const startedAt = performance.now();
-            warmUpGrammar('python', ['x = 1\n'.repeat(5000)], 5);
-            expect(performance.now() - startedAt).to.be.below(100);
-        });
-
-        it('warms a grammar up a slice at a time, each within about its time limit', () => {
-            const warmUp = startGrammarWarmUp('python', ['x = 1\n'.repeat(5000)], 4);
-            const startedAt = performance.now();
-            expect(warmUp.runSlice(5)).to.equal(false);
-            expect(performance.now() - startedAt).to.be.below(100);
-        });
-
-        it('ends a warm-up once lines in a row find the grammar warm, before the rest of the code', () => {
-            warmUpGrammar('python', ['total_count = compute(values, 2)\n'], Infinity);
-            let taken = 0;
-            function* sources() {
-                for (; taken < 1000; taken++) yield 'total_count = compute(values, 2)\n';
-            }
-            expect(startGrammarWarmUp('python', sources(), 4).runSlice(Infinity)).to.equal(true);
-            expect(taken).to.be.within(1, 100);
-        });
-
-        it('loads a grammar for every highlighted language, the costly ones included', () => {
+        it('loads a grammar for every highlighted language', () => {
             const shiki = getSyntaxHighlighter();
-            for (const lang of new Set([...Object.values(HIGHLIGHT_LANGUAGES), ...MAIN_THREAD_COSTLY_LANGUAGES])) {
+            for (const lang of new Set(Object.values(HIGHLIGHT_LANGUAGES))) {
                 expect(shiki?.hasLanguage(lang), `lang=${lang}`).to.equal(true);
             }
+        });
+    });
+
+    describe('setCodeHighlightingEnabled', () => {
+        afterEach(() => setCodeHighlightingEnabled(true));
+
+        it('leaves every block plain, and finds none to highlight, while off', () => {
+            const html = block('js', 'const a = 1;\n') + block('python', 'x = 1\n');
+            setCodeHighlightingEnabled(false);
+            expect(new SyntaxHighlightPlugin().postProcess(html)).to.equal(html);
+            expect(containsHighlightableCode(html)).to.equal(false);
+            expect(highlightableCodeIn(html).size).to.equal(0);
+            setCodeHighlightingEnabled(true);
+            expect(new SyntaxHighlightPlugin().postProcess(html)).to.include('class="shiki');
         });
     });
 

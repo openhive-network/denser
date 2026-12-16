@@ -52,4 +52,26 @@ const HB_AUTH_WORKER_CSP_HEADER = {
   ].join('; ')
 };
 
-module.exports = { BASELINE_SECURITY_HEADERS, HB_AUTH_WORKER_CSP_HEADER };
+/**
+ * The CSP of the app's own Web Workers, bundled under /_next/static (the blog's code highlighter),
+ * in place of the baseline's: a worker runs under the policy its script is served with, and loads
+ * its chunks from the site with importScripts. Given only to a request the browser makes for a
+ * worker script (BUNDLED_WORKER_REQUEST, `Sec-Fetch-Dest: worker`), so the HTML not-found page
+ * that a missing name under /_next/static answers to a navigation keeps the no-script baseline.
+ */
+const BUNDLED_WORKER_CSP_HEADER = {
+  key: 'Content-Security-Policy',
+  value: ["default-src 'self'", "script-src 'self'", "object-src 'none'", "base-uri 'none'", "frame-ancestors 'self'"].join(
+    '; '
+  )
+};
+
+/** The headers() `has` condition of a browser's request for a worker script. */
+const BUNDLED_WORKER_REQUEST = { type: 'header', key: 'sec-fetch-dest', value: 'worker' };
+
+module.exports = {
+  BASELINE_SECURITY_HEADERS,
+  HB_AUTH_WORKER_CSP_HEADER,
+  BUNDLED_WORKER_CSP_HEADER,
+  BUNDLED_WORKER_REQUEST
+};

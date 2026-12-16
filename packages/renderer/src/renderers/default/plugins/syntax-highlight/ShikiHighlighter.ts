@@ -2,7 +2,6 @@ import {createHighlighterCoreSync, type GrammarState, type HighlighterCore, type
 import {createJavaScriptRawEngine} from 'shiki/engine/javascript';
 import githubDark from 'shiki/themes/github-dark.mjs';
 import githubLight from 'shiki/themes/github-light.mjs';
-import {grammarTopLevelPatterns} from './GrammarTopLevelPatterns';
 import {type ShikiBlockStyle, tokensToHtml} from './ShikiTokensHtml';
 import type {BlockHighlighter, GrammarLoadingHighlighter} from './SyntaxHighlighterLoader';
 
@@ -43,6 +42,9 @@ const GRAMMAR_LOADERS: Readonly<Record<string, () => Promise<{default: LanguageR
 /** A line this long or longer, in UTF-16 code units, is emitted untokenized, bounding regex work per line. */
 const MAX_TOKENIZED_LINE_LENGTH = 400;
 
+/** Compiles a grammar's top-level rules: a cold grammar's first line compiles them within one regex search. */
+const WARM_UP_SAMPLE = 'x = 1';
+
 const THEMES = {light: 'github-light', dark: 'github-dark'};
 
 const TOKENS_OPTIONS = {themes: THEMES, defaultColor: false, tokenizeMaxLineLength: MAX_TOKENIZED_LINE_LENGTH} as const;
@@ -54,26 +56,6 @@ const TOKENS_OPTIONS = {themes: THEMES, defaultColor: false, tokenizeMaxLineLeng
  */
 function timeLimitPerTheme(lineTimeLimitMs: number): number {
     return Math.max(1, Math.floor(lineTimeLimitMs / Object.keys(THEMES).length));
-}
-
-/**
- * Subjects a regex is compiled on: V8 compiles a regex apart for one-byte strings and for two-byte
- * ones, which a line is when its post holds any character beyond Latin-1 (a curly quote), even
- * outside the code.
- */
-const COMPILE_SUBJECTS = ['x', 'x\u2019'];
-
-/**
- * Compiles `regex` for each of COMPILE_SUBJECTS: V8 interprets a regex's first run on a subject
- * and compiles it to machine code on the second.
- */
-function compileRegex(regex: RegExp): void {
-    for (const subject of COMPILE_SUBJECTS) {
-        for (let run = 0; run < 2; run++) {
-            regex.lastIndex = 0;
-            regex.exec(subject);
-        }
-    }
 }
 
 class ShikiBlockHighlighter implements BlockHighlighter {
@@ -125,8 +107,8 @@ class ShikiBlockHighlighter implements BlockHighlighter {
  * Builds the highlighter, with no grammar loaded: the JavaScript raw regex engine (no WASM, and
  * no pattern conversion), both GitHub themes emitted as `--shiki-light`/`--shiki-dark` custom
  * properties (`defaultColor: false`), so one render serves either colour scheme. A block is
- * tokenized a line at a time, carrying the grammar state over. A grammar's top-level rules can be
- * compiled a regex at a time (see GrammarLoadingHighlighter.topLevelCompileSteps).
+ * tokenized a line at a time, carrying the grammar state over. A grammar is loaded with the
+ * grammars it embeds, then compiled on a short sample, so that its first block does not.
  */
 export function createShikiHighlighter(): GrammarLoadingHighlighter {
     const highlighter = createHighlighterCoreSync({
@@ -136,7 +118,6 @@ export function createShikiHighlighter(): GrammarLoadingHighlighter {
     });
     const {themeName = '', rootStyle, fg = ''} = highlighter.codeToTokens('', {...TOKENS_OPTIONS, lang: 'text'});
     const blockStyle: ShikiBlockStyle = {themeName, rootStyle: rootStyle || '', inheritedStyle: fg.toLowerCase()};
-    const topLevelPatterns = new Map<string, RegExp[]>();
     return {
         hasLanguage: (lang) => highlighter.getLoadedLanguages().includes(lang),
         highlightBlock: (code, lang) => {
@@ -149,8 +130,7 @@ export function createShikiHighlighter(): GrammarLoadingHighlighter {
             if (!loadGrammar) throw new Error(`no grammar for ${lang}`);
             const grammars = (await loadGrammar()).default;
             highlighter.loadLanguageSync(grammars);
-            for (const grammar of grammars) topLevelPatterns.set(grammar.name, grammarTopLevelPatterns(grammar));
-        },
-        topLevelCompileSteps: (lang) => (topLevelPatterns.get(lang) ?? []).map((regex) => () => compileRegex(regex))
+            highlighter.codeToTokens(WARM_UP_SAMPLE, {...TOKENS_OPTIONS, lang});
+        }
     };
 }
