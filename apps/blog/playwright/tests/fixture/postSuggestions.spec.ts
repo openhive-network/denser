@@ -1,11 +1,12 @@
 import fs from 'fs';
 import path from 'path';
-import type { Page, Request } from '@playwright/test';
+import type { Locator, Page, Request } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
 import { PostPage } from '../support/pages/postPage';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { gotoLoggedIn } from '../support/postDisplayContext';
+import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
  * "You Might Also Like" suggestions on the post detail page.
@@ -63,10 +64,13 @@ const NO_EMBEDDING_RESPONSE = {
   code: 'P0001',
   details: null,
   hint: null,
-  message: 'Post @gtg/hive-hardfork-25-jump-starter-kit has no stored embedding (too short or not yet processed)'
+  message:
+    'Post @gtg/hive-hardfork-25-jump-starter-kit has no stored embedding (too short or not yet processed)'
 };
 
 type SimilarPost = Record<string, unknown>;
+
+const direction = (locator: Locator) => locator.evaluate((element) => getComputedStyle(element).direction);
 
 const recordedSimilarPosts = (): SimilarPost[] =>
   JSON.parse(fs.readFileSync(SIMILAR_RECORDING, 'utf-8')).response;
@@ -125,7 +129,9 @@ function recordSimilarRequests(page: Page): string[] {
 }
 
 test.describe('Post suggestions for an anonymous reader (fixture-based)', () => {
-  test('POST-SUGGEST-07: an anonymous visit asks for no similar posts and shows no suggestions', async ({ page }) => {
+  test('POST-SUGGEST-07: an anonymous visit asks for no similar posts and shows no suggestions', async ({
+    page
+  }) => {
     await serveSimilarPosts(page, recordedSimilarPosts());
     const similarRequests = recordSimilarRequests(page);
 
@@ -219,6 +225,27 @@ test.describe('Post suggestions for a signed-in reader (fixture-based)', () => {
     const firstDate = page.getByTestId('suggestions-list').locator('time').first();
     await expect(firstDate).toHaveText(FIRST_SUGGESTION_DATE_PL);
     await expect(firstDate).toHaveAttribute('datetime', '2022-10-09T21:18:51.000Z');
+  });
+
+  test('POST-SUGGEST-13: in the Arabic UI an English suggestion title and its "@author" read left to right', async ({
+    page,
+    context,
+    baseURL
+  }) => {
+    await setUiLocale(context, 'ar', baseURL);
+    await serveSimilarPosts(page, recordedSimilarPosts());
+
+    const postPage = new PostPage(page);
+    await gotoLoggedIn(page, POST_URL);
+    await postPage.waitForPostHydration();
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+    const firstTitle = postPage.suggestionCardTitles.first();
+    await expect(firstTitle).toHaveAttribute('dir', 'auto');
+    expect(await direction(firstTitle)).toBe('ltr');
+    const firstAuthor = postPage.suggestionsList.locator('a[dir="ltr"]').first();
+    await expect(firstAuthor).toHaveText(/^@/);
+    expect(await direction(firstAuthor)).toBe('ltr');
   });
 
   test('POST-SUGGEST-02: all low-rated suggestions show the hidden message and Show all toggle', async ({
@@ -355,7 +382,9 @@ test.describe('Post suggestions for a signed-in reader without HiveSense (fixtur
       await postPage.waitForPostHydration();
 
       await expect(postPage.suggestionCardTitles).toHaveCount(RECORDED_FIND_SIMILAR_COUNT);
-      await expect(postPage.suggestionCardTitles.first()).toHaveText('DIY Eclipse Jump Starter Kit - Pure and Undiluted');
+      await expect(postPage.suggestionCardTitles.first()).toHaveText(
+        'DIY Eclipse Jump Starter Kit - Pure and Undiluted'
+      );
       await expect(page.getByRole('heading', { name: TEXT_TITLE })).toBeVisible();
       await expect(page.getByText(SEMANTIC_TITLE)).toHaveCount(0);
       await page.waitForTimeout(PAST_FIRST_RETRY_MS);
