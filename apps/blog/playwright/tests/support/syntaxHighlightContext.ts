@@ -42,6 +42,19 @@ export function collectScriptsContaining(page: Page, marker: string): () => Prom
   return async () => (await Promise.all(checks)).filter((url): url is string => url !== undefined);
 }
 
+/**
+ * Collects, from now on, the page time at which each Worker the page starts from the app's own
+ * bundle (under /_next/static: the code highlighter's) started, a little after it did. Await the
+ * returned function once the page has settled.
+ */
+export function collectHighlightWorkerStarts(page: Page): () => Promise<number[]> {
+  const starts: Promise<number>[] = [];
+  page.on('worker', (worker) => {
+    if (new URL(worker.url()).pathname.includes('/_next/static/')) starts.push(page.evaluate(() => performance.now()));
+  });
+  return () => Promise.all(starts);
+}
+
 /** React hydration-mismatch signatures: minified prod codes + dev text. */
 const HYDRATION_ERROR = /Minified React error #(418|423|425|421|422)\b|hydrat|did not match|Text content does not match/i;
 
@@ -100,8 +113,8 @@ export async function expectThemeSwitchRecolours(block: Locator): Promise<void> 
 
 /**
  * Markdown with code blocks of every kind, as the browser renders them: highlighted `js`,
- * `python` and `html` (the last carrying markup that must stay text), plain `cpp` (a costly
- * grammar, left plain in the browser), untagged and unknown-language blocks, inline code.
+ * `python`, `html` (carrying markup that must stay text) and `cpp` (the costliest grammar to
+ * compile), plain untagged and unknown-language blocks, inline code.
  */
 export const CODE_BLOCKS_MARKDOWN = [
   'Inline `answer = 42` code.',
@@ -131,17 +144,37 @@ export const CODE_BLOCKS_MARKDOWN = [
   '```'
 ].join('\n');
 
-/** Expects `body`, rendered in the browser, to show CODE_BLOCKS_MARKDOWN: three blocks highlighted, the rest plain. */
+/**
+ * Markdown with two blocks whose single lines take a grammar's regexes exponential time, minutes
+ * in all (Go: struct_variable_types_fields_multi, CSS: an attribute selector's escapes), then an
+ * ordinary js block, which the highlight worker reaches only once it has given up both.
+ */
+export const STALLING_CODE_MARKDOWN = [
+  '```go',
+  `struct{a ${'chan <- '.repeat(16)}!`,
+  '```',
+  '',
+  '```css',
+  `[ ${'\\a'.repeat(30)}!`,
+  '```',
+  '',
+  '```js',
+  'const answer = 42;',
+  '```'
+].join('\n');
+
+/** Expects `body`, rendered in the browser, to show CODE_BLOCKS_MARKDOWN: four blocks highlighted, the rest plain. */
 export async function expectCodeBlocksMarkdownRendered(body: Locator): Promise<void> {
   const highlighted = highlightedBlocks(body);
-  await expect(highlighted).toHaveCount(3);
-  for (const [index, text] of ['const answer = 42;', 'answer = 42', '<img src=x onerror=alert(1)>'].entries()) {
+  await expect(highlighted).toHaveCount(4);
+  const texts = ['const answer = 42;', 'answer = 42', '<img src=x onerror=alert(1)>', 'int answer = 42;'];
+  for (const [index, text] of texts.entries()) {
     await expectHighlighted(highlighted.nth(index));
     await expect(highlighted.nth(index)).toHaveText(text);
   }
   await expect(body.locator('img')).toHaveCount(0);
   // toContainText: the editor may indent the text typed after the last fence
-  await expect(plainBlocks(body)).toContainText(['int answer = 42;', 'untagged block', 'DISPLAY ANSWER']);
+  await expect(plainBlocks(body)).toContainText(['untagged block', 'DISPLAY ANSWER']);
   await expect(inlineCode(body)).toHaveText('answer = 42');
   await expect(inlineCode(body).locator('span')).toHaveCount(0);
 }
@@ -180,10 +213,8 @@ interface TaskTiming {
 
 type LongTaskWindow = Window & { longTasks?: TaskTiming[] };
 
-/** Init script: records the page's long tasks. Read with longTasksSinceScripts. */
+/** Init script: records the page's long tasks. Read with longTasksSince. */
 export function observeLongTasks(): void {
-  // Keeps the resource timing of every script, read by longTasksSinceScripts (250 by default).
-  performance.setResourceTimingBufferSize(10_000);
   const longTasks: TaskTiming[] = [];
   (window as LongTaskWindow).longTasks = longTasks;
   new PerformanceObserver((list) => {
@@ -191,18 +222,10 @@ export function observeLongTasks(): void {
   }).observe({ type: 'longtask', buffered: true });
 }
 
-/**
- * The long tasks observeLongTasks recorded that started once the page began loading the first of
- * `scriptUrls` (from collectScriptsContaining): those of the highlighter's load and its work.
- */
-export async function longTasksSinceScripts(page: Page, scriptUrls: string[]): Promise<TaskTiming[]> {
-  return page.evaluate((urls) => {
-    const starts = performance
-      .getEntriesByType('resource')
-      .filter(({ name }) => urls.includes(name))
-      .map(({ startTime }) => startTime);
-    if (starts.length === 0) return [];
-    const since = Math.min(...starts);
-    return ((window as LongTaskWindow).longTasks ?? []).filter(({ startTime }) => startTime >= since);
-  }, scriptUrls);
+/** The long tasks observeLongTasks recorded that started at page time `since` or later. */
+export async function longTasksSince(page: Page, since: number): Promise<TaskTiming[]> {
+  return page.evaluate(
+    (from) => ((window as LongTaskWindow).longTasks ?? []).filter(({ startTime }) => startTime >= from),
+    since
+  );
 }

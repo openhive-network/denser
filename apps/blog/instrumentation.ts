@@ -13,11 +13,13 @@ export async function register() {
     installPublicCacheGuard(ServerResponse);
 
     // Before the first request: the server renders bodies synchronously, so a code block rendered
-    // before the highlighter and its grammar are ready would be served plain. A grammar that fails
-    // to load (logged) leaves its blocks plain; the others are compiled.
-    const { loadSyntaxHighlighter, warmUpSyntaxHighlighter } = await import('@hive/renderer');
-    await loadSyntaxHighlighter();
-    warmUpSyntaxHighlighter();
+    // before the highlight thread and its grammars are ready would be served plain. A grammar that
+    // fails to load (logged) leaves its blocks plain; the others are compiled.
+    const { isCodeHighlightingEnabled } = await import('@ui/config/code-highlighting');
+    if (isCodeHighlightingEnabled()) {
+      const { loadSyntaxHighlighter } = await import('@hive/renderer/src/server');
+      await loadSyntaxHighlighter();
+    }
   }
 
   if (!!process.env.REACT_APP_SENTRY_DSN && process.env.NEXT_RUNTIME === 'nodejs') {
