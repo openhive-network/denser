@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { MarketPage } from '../support/pages/marketPage';
 import { ApiHelper } from '../support/apiHelper';
+import { MARKET_AMOUNT_FORMAT, MARKET_PRICE_FORMAT } from '../support/marketNumberFormat';
 
 /**
  * Market Page E2E Tests
@@ -62,7 +63,7 @@ test.describe('Market Page', () => {
     test('should display last price with correct format (6 decimal places)', async () => {
       const lastPrice = await marketPage.getLastPriceValue();
       expect(lastPrice).toBeTruthy();
-      expect(lastPrice).toMatch(/^\d+\.\d{6}$/);
+      expect(lastPrice).toMatch(MARKET_PRICE_FORMAT);
     });
 
     test('should display last price matching API data', async () => {
@@ -222,11 +223,11 @@ test.describe('Market Page', () => {
         // Total should have 3 decimal places
         const totalCell = firstRow.locator('[data-testid="buy-orders-row-0-total"]');
         const totalText = await totalCell.textContent();
-        expect(totalText).toMatch(/^\d+\.\d{3}$/);
+        expect(totalText).toMatch(MARKET_AMOUNT_FORMAT);
 
         // Price should have 6 decimal places
         const priceText = await marketPage.getBuyOrderPrice(0).textContent();
-        expect(priceText).toMatch(/^\d+\.\d{6}$/);
+        expect(priceText).toMatch(MARKET_PRICE_FORMAT);
       }
     });
 
@@ -280,12 +281,12 @@ test.describe('Market Page', () => {
 
         // Price should have 6 decimal places (first column for sell orders)
         const priceText = await marketPage.getSellOrderPrice(0).textContent();
-        expect(priceText).toMatch(/^\d+\.\d{6}$/);
+        expect(priceText).toMatch(MARKET_PRICE_FORMAT);
 
         // Total should have 3 decimal places
         const totalCell = firstRow.locator('[data-testid="sell-orders-row-0-total"]');
         const totalText = await totalCell.textContent();
-        expect(totalText).toMatch(/^\d+\.\d{3}$/);
+        expect(totalText).toMatch(MARKET_AMOUNT_FORMAT);
       }
     });
 
@@ -344,7 +345,7 @@ test.describe('Market Page', () => {
 
         // Price should have 6 decimal places
         const priceText = await marketPage.getTradeHistoryPrice(0).textContent();
-        expect(priceText).toMatch(/^\d+\.\d{6}$/);
+        expect(priceText).toMatch(MARKET_PRICE_FORMAT);
       }
     });
 
