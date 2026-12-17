@@ -1,6 +1,7 @@
 import { test, expect } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * Session-persistence fixture suite — §1 Authentication & Login (AUTH-10).
@@ -70,8 +71,7 @@ test.describe('§1 Authentication — AUTH-10 session persistence after reload',
 
   test('AUTH-10 client session (localStorage) survives a reload', async ({ page }) => {
     await page.goto('/');
-    // `login-btn` hides once `user.isLoggedIn` resolves — the hydration gate.
-    await expect(homePage.loginBtn).toBeHidden();
+    await expectLoggedInHydrated(page);
     await expectLoggedInNav();
 
     await page.reload();

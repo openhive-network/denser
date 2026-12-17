@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { TIMEOUTS } from './constants';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * §9 Follow / Mute / Blacklist — shared constants and helpers.
@@ -103,9 +103,7 @@ export async function gotoProfileLoggedIn(
   target: string = FOLLOW_TARGET_USER
 ): Promise<void> {
   await page.goto(`/@${target}`);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }
 
 /**
@@ -119,8 +117,6 @@ export async function gotoOwnList(
   list: OwnerListSlug
 ): Promise<void> {
   await page.goto(`/@${FOLLOWER}/lists/${list}`);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
   await expect(page.getByTestId('user-list-area')).toBeVisible();
 }
