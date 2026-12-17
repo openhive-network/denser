@@ -5,8 +5,16 @@ import * as AccordionPrimitive from '@radix-ui/react-accordion';
 import { ChevronDown } from 'lucide-react';
 
 import { cn } from '@ui/lib/utils';
+import { useLocaleDirection } from '@ui/components/locale-context';
 
-const Accordion = AccordionPrimitive.Root;
+const Accordion = React.forwardRef<
+  React.ElementRef<typeof AccordionPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof AccordionPrimitive.Root>
+>((props, ref) => {
+  const localeDirection = useLocaleDirection();
+  return <AccordionPrimitive.Root ref={ref} {...props} dir={props.dir ?? localeDirection} />;
+});
+Accordion.displayName = AccordionPrimitive.Root.displayName;
 
 const AccordionItem = React.forwardRef<
   React.ElementRef<typeof AccordionPrimitive.Item>,

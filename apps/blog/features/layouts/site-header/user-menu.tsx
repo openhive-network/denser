@@ -150,13 +150,13 @@ const UserMenu = ({
           <DropdownMenuGroup>
             <BasePathLink href={`/@${user.username}`} data-testid="user-profile-menu-profile-link">
               <DropdownMenuItem className="cursor-pointer">
-                <Icons.user className="mr-2" />
+                <Icons.user className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.profile')}</span>
               </DropdownMenuItem>
             </BasePathLink>
             <Link href={`/@${user.username}/notifications`} data-testid="user-profile-menu-notifications-link">
               <DropdownMenuItem className="cursor-pointer">
-                <Icons.clock className="mr-2" />
+                <Icons.clock className="me-2" />
                 <span className="w-full">
                   {notifications
                     ? t('navigation.user_menu.notifications_count', { value: formatNumber(notifications, locale) })
@@ -166,13 +166,13 @@ const UserMenu = ({
             </Link>
             <Link href={`/@${user.username}/comments`} data-testid="user-profile-menu-comments-link">
               <DropdownMenuItem className="cursor-pointer">
-                <Icons.comment className="mr-2" />
+                <Icons.comment className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.comments')}</span>
               </DropdownMenuItem>
             </Link>
             <Link href={`/@${user.username}/replies`} data-testid="user-profile-menu-replies-link">
               <DropdownMenuItem className="cursor-pointer">
-                <Icons.undo className="mr-2" />
+                <Icons.undo className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.replies')}</span>
               </DropdownMenuItem>
             </Link>
@@ -186,7 +186,7 @@ const UserMenu = ({
                 className="flex w-full items-center"
                 data-testid="user-profile-menu-wallet-link"
               >
-                <Icons.wallet className="mr-2" />
+                <Icons.wallet className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.wallet')}</span>
               </Link>
             </DropdownMenuItem>
@@ -200,7 +200,7 @@ const UserMenu = ({
                 className="flex w-full items-center"
                 data-testid="user-profile-menu-logout-link"
               >
-                <Icons.doorOpen className="mr-2" />
+                <Icons.doorOpen className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.logout')}</span>
               </Link>
             </DropdownMenuItem>
