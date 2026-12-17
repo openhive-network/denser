@@ -1012,12 +1012,18 @@ import { gotoTrendingLoggedIn } from '../support/postVotingContext';
 await gotoTrendingLoggedIn(page);
 ```
 
-which does `goto` + `expect(page.getByTestId('login-btn')).toBeHidden()`.
+which does `goto` + `expectLoggedInHydrated(page)` (`support/loggedInHeader.ts`).
+That waits for the header's `profile-avatar-button`, which renders only once
+the client reads `user.isLoggedIn`. Never gate a logged-in page on
+`login-btn` being hidden: `main-bar.tsx` renders a skeleton in its place until
+hydration, so that check passes against the server HTML (COM-02-pl, #2013).
+Every `goto*LoggedIn` helper goes through `expectLoggedInHydrated`; a new one
+must too.
 
-**The `login-btn` gate is NOT enough for the first click on a page.**
-Login state is known server-side (session cookie), so `login-btn` is
-already hidden in the SSR HTML — the gate passes before hydration has
-attached any onClick handlers, and a click dispatched into that window
+**The logged-in gate is NOT enough for the first click on a page.**
+The header hydrating does not mean every subtree of the page has: a
+streamed or suspended section can still be server markup without its
+onClick handlers, and a click dispatched into that window
 is silently lost (auto-actionability checks visibility/stability/hit-test,
 not handler attachment). This bit twice: job 3144190 (`force: true`) and
 job 3211459 (plain `click()` after the post route started holding the
@@ -1054,7 +1060,7 @@ pass doesn't prove the point is right; check with `fixture_e2e`.
 
 ### `list_votes` race on "undo" flows — wait for the filled icon
 
-`login-btn` hides as soon as `user.isLoggedIn` is true, which does *not*
+The logged-in header renders as soon as `user.isLoggedIn` is true, which does *not*
 wait for `database_api.list_votes` to resolve. In the undo specs, if you
 click before `list_votes` has come back, `userVote` is still undefined,
 `vote_upvoted` / `vote_downvoted` is still false, and the component

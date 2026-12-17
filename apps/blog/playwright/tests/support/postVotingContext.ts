@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { TIMEOUTS } from './constants';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * Shared context for §6.1 Post Voting fixture specs. Keeps seeded-user
@@ -47,9 +47,7 @@ export const SLIDER_DRAG_TOLERANCE = 3;
  */
 export async function gotoTrendingLoggedIn(page: Page): Promise<void> {
   await page.goto('/trending');
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }
 
 /**
@@ -64,9 +62,9 @@ const VOTED_ICON_CLASS = /(?:^|\s)bg-destructive-icon(?:\s|$)/;
  * visual state (the `bg-destructive-icon` class is applied when
  * `userVote.vote_percent > 0`). Until this class lands, the component
  * is still in its pre-fetch branch and clicks would submit a new vote
- * instead of opening the VoteRemovalDialog — a subtle race because
- * `login-btn` hides as soon as `user.isLoggedIn` is true, which doesn't
- * wait for `list_votes` to resolve.
+ * instead of opening the VoteRemovalDialog — a subtle race because the
+ * logged-in header renders as soon as `user.isLoggedIn` is true, which
+ * doesn't wait for `list_votes` to resolve.
  */
 export async function expectFirstPostUpvotedState(page: Page): Promise<void> {
   await expect(
@@ -91,7 +89,7 @@ export async function expectFirstPostDownvotedState(
  * marked as a popup trigger only once the voter's account (`net_vests`) has
  * loaded. Before that the button is the plain one-click vote, so a click
  * would broadcast a 100% vote instead of opening the slider — the same
- * `login-btn` race as above, on `find_accounts` instead of `list_votes`.
+ * race as above, on `find_accounts` instead of `list_votes`.
  */
 export async function expectFirstPostSliderEnabled(
   page: Page,

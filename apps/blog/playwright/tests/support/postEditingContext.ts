@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { TIMEOUTS } from './constants';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * §3 Post Editing — shared constants and navigation helpers.
@@ -77,9 +78,8 @@ export function ownPostUrl(): string {
 
 /**
  * Navigate to the seeded user's own post-detail page and wait for hydration
- * to settle. Mirrors `gotoTrendingLoggedIn` from postVotingContext.ts: the
- * `login-btn` test-id is the cheapest hydration signal because it hides as
- * soon as `useUserCore.isLoggedIn` flips true on the client.
+ * to settle on the logged-in branch (`expectLoggedInHydrated`), as
+ * `gotoTrendingLoggedIn` from postVotingContext.ts does.
  *
  * The post-detail page is SSR-rendered, so `page.route` cannot intercept
  * `bridge.get_post` / `bridge.get_discussion` — those flow through the
@@ -88,9 +88,7 @@ export function ownPostUrl(): string {
  */
 export async function gotoOwnPostLoggedIn(page: Page): Promise<void> {
   await page.goto(ownPostUrl(), { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
   // Wait for the post-detail footer to mount — it carries the `post-edit`
   // and `comment-card-footer-delete` triggers we click below.
   await expect(page.getByTestId('author-data-post-footer')).toBeVisible({

@@ -1,5 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { TIMEOUTS } from './constants';
+import { type Page } from '@playwright/test';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * §4 Post Display & Views — shared identifiers and navigation helpers.
@@ -111,7 +111,5 @@ export const FILTER_LABEL: Record<string, string> = {
  */
 export async function gotoLoggedIn(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }

@@ -2,8 +2,8 @@ import { test, expect } from '../support/fixture-proxy-test';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import { ProfilePage } from '../support/pages/profilePage';
 import { UserListPage } from '../support/pages/userListPage';
-import { TIMEOUTS } from '../support/constants';
 import { FOLLOW_TARGET_USER, gotoOwnList } from '../support/followMuteContext';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * §9.3 Blacklist cross-page propagation — BL-PROP-01.
@@ -61,9 +61,7 @@ test('BL-PROP-01 — Blacklist add propagates "(1)" mark to author post cards', 
   // bridge.get_follow_list(blacklisted) response (populated with
   // hiveio) on this call, simulating the post-broadcast chain state.
   await page.goto(`/@${FOLLOW_TARGET_USER}`);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 
   const profile = new ProfilePage(page);
   await expect(profile.profileBlogPostsList).toBeVisible();

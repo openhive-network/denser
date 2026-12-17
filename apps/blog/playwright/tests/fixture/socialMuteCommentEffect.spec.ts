@@ -1,6 +1,6 @@
 import { test, expect } from '../support/fixture-proxy-test';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
-import { TIMEOUTS } from '../support/constants';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * §9.2 Mute cross-page propagation — MUTE-PROP-01.
@@ -42,9 +42,7 @@ test('MUTE-PROP-01 — Muting a comment author collapses their comment in-place'
     confirmInBlock: true
   });
   await page.goto(MUTE_COMMENT_POST);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 
   // Locate steevc's comment — the comment-list-item whose
   // author-name-link button contains the target's username inside the

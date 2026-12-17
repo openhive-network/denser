@@ -9,6 +9,7 @@ import {
   postReplyTrigger,
   typeIntoReplyEditor
 } from '../support/commentingContext';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * Comment draft recovery (§5 CMT-07).
@@ -69,7 +70,7 @@ test.describe('Comment draft recovery (§5)', () => {
     // (DRAFT, 30-day TTL) is then read by useStorageWithTTL and
     // applied to the CodeMirror surface.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByTestId('login-btn')).toBeHidden();
+    await expectLoggedInHydrated(page);
 
     const cm = page.getByTestId('reply-editor').locator('.cm-content').first();
     await expect(cm).toContainText(draftBody, { timeout: 10000 });
