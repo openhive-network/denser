@@ -19,7 +19,8 @@ import { toast } from '@ui/components/hooks/use-toast';
 import { DEFAULT_PREFERENCES, Preferences } from '@/blog/lib/utils';
 import badActorList from '@ui/config/lists/bad-actor-list';
 import clsx from 'clsx';
-import { useTranslation } from '@/blog/i18n/client';
+import { Trans, useTranslation } from '@/blog/i18n/client';
+import { PAYOUT_SPLIT_TEXT, PAYOUT_VALUE_COMPONENTS, PayoutSplit } from '@/blog/components/payout-split';
 import { Beneficiary } from './beneficiary-item';
 import { useBeneficiaryShares } from './hooks/use-beneficiary-shares';
 import { maxAcceptedPayout } from './lib/utils';
@@ -45,6 +46,9 @@ type Template = AccountFormValues & {
 type MaxPayoutOption = 'no_max' | '0' | 'custom';
 
 const MAX_PAYOUT_OPTIONS: readonly string[] = ['no_max', '0', 'custom'];
+
+// Keeps "100%" whole and left to right inside the translated power-up option.
+const POWER_UP_COMPONENTS = { ltr: <bdi dir="ltr" /> };
 
 function isMaxPayoutOption(value: string): value is MaxPayoutOption {
   return MAX_PAYOUT_OPTIONS.includes(value);
@@ -80,8 +84,11 @@ export function AdvancedSettingsPostForm({
     { value: 'custom', label: t('submit_page.advanced_settings_dialog.custom_value') }
   ];
   const authorRewardsOptions = [
-    { value: '50%', label: '50% HBD / 50% HP' },
-    { value: '100%', label: t('submit_page.advanced_settings_dialog.power_up') }
+    { value: '50%', label: <PayoutSplit /> },
+    {
+      value: '100%',
+      label: <Trans i18nKey="submit_page.advanced_settings_dialog.power_up" components={POWER_UP_COMPONENTS} />
+    }
   ];
 
   const [rewards, setRewards] = useState(
@@ -286,7 +293,7 @@ export function AdvancedSettingsPostForm({
   }
 
   function authorRewardsText(author_rewards: string): string {
-    const def = '50% HBD / 50% HP';
+    const def = PAYOUT_SPLIT_TEXT;
     let text;
     switch (author_rewards) {
       case '0%':
@@ -366,7 +373,11 @@ export function AdvancedSettingsPostForm({
               testIdPrefix="autor-rewards"
             />
             <span>
-              {t('submit_page.advanced_settings_dialog.default', { rewards: authorRewardsText(preferences.blog_rewards) })}
+              <Trans
+                i18nKey="submit_page.advanced_settings_dialog.default"
+                values={{ rewards: authorRewardsText(preferences.blog_rewards) }}
+                components={PAYOUT_VALUE_COMPONENTS}
+              />
             </span>
             <Link href={`/@${username}/settings`} className="text-destructive">
               {t('submit_page.advanced_settings_dialog.update')}
@@ -385,6 +396,7 @@ export function AdvancedSettingsPostForm({
                 <div className="relative col-span-3">
                   <Input
                     disabled
+                    dir="ltr"
                     value={username}
                     className="block w-full px-3 py-2.5 pl-11"
                     aria-label={t('submit_page.advanced_settings_dialog.own_account_label')}

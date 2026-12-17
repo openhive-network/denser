@@ -15,7 +15,8 @@ import { FormControl, FormField, FormItem } from "@hive/ui/components/form";
 import { Progress } from "@ui/components/progress";
 import { DEFAULT_OBSERVER } from "@/blog/lib/utils";
 import { getSubscriptions } from "@transaction/lib/bridge-api";
-import { useTranslation } from "@/blog/i18n/client";
+import { Trans, useTranslation } from "@/blog/i18n/client";
+import { PAYOUT_SPLIT_TEXT, PAYOUT_VALUE_COMPONENTS, PayoutSplit } from "@/blog/components/payout-split";
 import { AdvancedSettingsPostForm } from "@/blog/features/post-editor/advanced-settings-post-form";
 import { PublishingBeneficiaries } from "@/blog/features/post-editor/publishing-beneficiaries";
 import { useLoggedUserManabars } from "@/blog/features/votes/hooks/use-logged-user";
@@ -85,14 +86,18 @@ export function PostPublishingSection({
           <PublishingBeneficiaries beneficiaries={watchedValues.beneficiaries} />
 
           <span className="text-xs text-muted-foreground" data-testid="author-rewards-description">
-            {t("submit_page.author_rewards_summary", {
-              rewards:
-                watchedValues.maxAcceptedPayout === 0
-                  ? t("submit_page.advanced_settings_dialog.decline_payout")
-                  : watchedValues.payoutType === "100%"
-                    ? t("submit_page.power_up")
-                    : "50% HBD / 50% HP",
-            })}
+            <Trans
+              i18nKey="submit_page.author_rewards_summary"
+              values={{
+                rewards:
+                  watchedValues.maxAcceptedPayout === 0
+                    ? t("submit_page.advanced_settings_dialog.decline_payout")
+                    : watchedValues.payoutType === "100%"
+                      ? t("submit_page.power_up")
+                      : PAYOUT_SPLIT_TEXT,
+              }}
+              components={PAYOUT_VALUE_COMPONENTS}
+            />
           </span>
           <AdvancedSettingsPostForm
             username={username}
@@ -140,7 +145,7 @@ export function PostPublishingSection({
                       >
                         <SelectTrigger className="w-[180px]" data-testid="edit-reward-type-select">
                           <SelectValue>
-                            {field.value === "50%" && "50% HBD / 50% HP"}
+                            {field.value === "50%" && <PayoutSplit />}
                             {field.value === "100%" && t("submit_page.power_up")}
                             {field.value === "0%" &&
                               t("submit_page.advanced_settings_dialog.decline_payout")}
@@ -148,7 +153,9 @@ export function PostPublishingSection({
                         </SelectTrigger>
                         <SelectContent>
                           {post_s && post_s.percent_hbd === 10000 && (
-                            <SelectItem value="50%">50% HBD / 50% HP</SelectItem>
+                            <SelectItem value="50%">
+                              <PayoutSplit />
+                            </SelectItem>
                           )}
                           {post_s && post_s.percent_hbd >= 0 && (
                             <SelectItem value="100%">{t("submit_page.power_up")}</SelectItem>

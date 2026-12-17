@@ -1,10 +1,11 @@
 import { Label } from '@ui/components/label';
 import { RadioGroup, RadioGroupItem } from '@ui/components/radio-group';
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 
 interface PostOption {
   value: string;
-  label: string;
+  label: ReactNode;
 }
 
 interface PostOptionRadioGroupProps {
