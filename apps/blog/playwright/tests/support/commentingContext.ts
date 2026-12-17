@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { TIMEOUTS } from './constants';
 import { testTimeout, timed } from '../../../../../playwright/support/timeouts';
 import { PostPage } from './pages/postPage';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * Shared context for §5 Comments & Replies fixture specs. Mirrors
@@ -29,9 +29,7 @@ export const OWN_COMMENT_NESTED_PERMLINK = 're-blocktrades-test-1';
 
 export async function gotoPostLoggedIn(page: Page): Promise<void> {
   await page.goto(POST_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }
 
 /**

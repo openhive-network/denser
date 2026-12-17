@@ -1,8 +1,8 @@
 import { test, expect } from '../support/fixture-proxy-test';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import { ProfilePage } from '../support/pages/profilePage';
-import { TIMEOUTS } from '../support/constants';
 import { FOLLOW_TARGET_USER, gotoProfileLoggedIn } from '../support/followMuteContext';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * §9.1 Follow cross-page propagation — FOL-PROP-01.
@@ -51,9 +51,7 @@ test('FOL-PROP-01 — Following a user makes their posts appear in /created/my',
   // Step 1: /created/my pre-state — feed has 20 unrelated posts;
   // hiveio is NOT the first author.
   await page.goto(FOLLOW_FEED_PATH);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
   const firstPostBaseline = page.getByTestId('post-list-item').first();
   await expect(firstPostBaseline).toBeVisible();
   await expect(firstPostBaseline.getByTestId('post-author')).not.toHaveText(
@@ -72,9 +70,7 @@ test('FOL-PROP-01 — Following a user makes their posts appear in /created/my',
   // entry (populated with hiveio posts). First post-list-item's
   // author should be hiveio.
   await page.goto(FOLLOW_FEED_PATH);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
   const firstPost = page.getByTestId('post-list-item').first();
   await expect(firstPost).toBeVisible();
   await expect(firstPost.getByTestId('post-author')).toHaveText(FOLLOW_TARGET_USER);

@@ -10,6 +10,7 @@ import {
   gotoTrendingLoggedIn,
   expectFirstPostSliderEnabled
 } from '../support/postVotingContext';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * Post voting — vote weight persistence (§6.1 VOTE-09).
@@ -84,7 +85,7 @@ test.describe('Post voting — weight persistence (§6.1)', () => {
     // The seeder's addInitScript re-seeds user+wif on every navigation;
     // it does not touch `votesValues`, so the stored percent survives.
     await page.reload();
-    await expect(page.getByTestId('login-btn')).toBeHidden();
+    await expectLoggedInHydrated(page);
     await expectFirstPostSliderEnabled(page, 'upvote');
 
     // Step 4 — open the slider again; it should hydrate from stored
