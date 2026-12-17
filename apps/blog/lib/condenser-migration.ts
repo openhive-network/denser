@@ -377,8 +377,8 @@ export const BLOG_CONDENSER_MIGRATION: CondenserMigrationProfile = {
   migratedFlagKey: 'condenser-migrated',
   logLabel: 'Condenser migration',
   migrateSettings: migrateLanguage,
-  // Templates, drafts and vote weights are migrated before the login attempt;
-  // these are synchronous and idempotent, so safe to run even if login retries later.
+  // Templates, drafts and vote weights are migrated before `cleanup` removes Condenser's copies;
+  // these are synchronous and idempotent, so safe to run again when a Condenser login reappears.
   migrateUserData: migrateCondenserData,
   // No autopost2 means no condenser login — only remove migration markers,
   // not user data (replyEditorData-*, voteWeight-* etc.) which may belong to

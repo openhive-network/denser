@@ -4,9 +4,12 @@ import { registerHooks } from 'node:module';
 
 const h = {
   methods: { keychain: true, wif: true } as Record<string, boolean>,
+  keychainInstalled: true,
+  fetchChallenge: async () => 'challenge',
+  signTransaction: async () => 'signature',
   signedWith: [] as string[],
-  tabWifs: [] as string[],
-  migrated: 0
+  tabWifs: new Map<string, string>(),
+  remembered: [] as string[]
 };
 Object.assign(globalThis, { condenserLoginHarness: h });
 
@@ -21,32 +24,37 @@ const STUBS: Record<string, string> = {
   '@smart-signer/types/common': harness(
     'export const LoginType = { keychain: "keychain", wif: "wif" }; export const KeyType = { posting: "posting" };'
   ),
+  '@smart-signer/lib/signer/signer-wif': harness(
+    'export class SignerWif { pack = ""; signTransaction() { return h.signTransaction(); }' +
+      ' async rememberKey(keyType, wif, rememberKey) { h.remembered.push(`${keyType}:${wif}:${rememberKey}`); } }'
+  ),
   '@smart-signer/lib/signer/get-signer': harness(
-    'export const getSigner = ({ loginType }) => { h.signedWith.push(loginType);' +
-      ' return { pack: "", signTransaction: async () => "signature" }; };'
+    'import { SignerWif } from "@smart-signer/lib/signer/signer-wif";' +
+      ' export const getSigner = ({ loginType }) => { h.signedWith.push(loginType);' +
+      ' return loginType === "wif" ? new SignerWif() : { pack: "", signTransaction: () => h.signTransaction() }; };'
   ),
   '@smart-signer/lib/login-operation': harness('export const getOperationForLogin = async () => ({});'),
-  '@smart-signer/lib/auth/login-challenge': harness('export const fetchLoginChallenge = async () => "challenge";'),
+  '@smart-signer/lib/auth/login-challenge': harness('export const fetchLoginChallenge = () => h.fetchChallenge();'),
   '@transaction/lib/chain': harness(
     'export const getChain = async () => ({ createTransaction: async () => ({ pushOperation() {}, validate() {},' +
       ' addSignature() {}, toApi: () => "{}", sigDigest: "", transaction: {} }) });'
   ),
-  '@smart-signer/lib/signer/signer-keychain': harness('export const hasCompatibleKeychain = () => true;'),
+  '@smart-signer/lib/signer/keychain-presence': harness('export const hasCompatibleKeychain = () => h.keychainInstalled;'),
   '@smart-signer/lib/signer/tab-credentials': harness(
-    'export const rememberTabWif = (username) => h.tabWifs.push(username); export const forgetTabCredentials = () => {};'
+    'export const rememberTabWif = (username, keyTypes, wif) => { for (const keyType of keyTypes) h.tabWifs.set(`${username}@${keyType}`, wif); };' +
+      ' export const forgetTabCredentials = (username) => { for (const entry of [...h.tabWifs.keys()])' +
+      ' if (entry.startsWith(`${username}@`)) h.tabWifs.delete(entry); };'
   ),
-  '@smart-signer/lib/fetch-json': harness('export class FetchError extends Error {}'),
   '@hive/ui/lib/logging': harness(
     'const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop });'
-  ),
-  './condenser-migration': harness('export const markMigrated = () => { h.migrated += 1; };')
+  )
 };
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const stub = STUBS[specifier];
     if (stub !== undefined) return { url: stub, shortCircuit: true };
     // Under node's type stripping the `@smart-signer/` alias does not resolve; each test loads its
-    // own instance under the query of the condenser-login module that imports it
+    // own instance under the query of the condenser-login-type module that imports it
     if (specifier === '@smart-signer/lib/auth/known-login-type') {
       const query = context.parentURL ? new URL(context.parentURL).search : '';
       return { url: `${new URL('./auth/known-login-type.ts', import.meta.url).href}${query}`, shortCircuit: true };
@@ -55,57 +63,127 @@ registerHooks({
   }
 });
 
+const { loginCondenserUser } = await import('./condenser-login.ts');
+
 let instance = 0;
 
-/** Signs in a Condenser user who has both Keychain and a stored posting key, on a deployment with `methods` */
-async function loginWith(methods: { keychain: boolean; wif: boolean }) {
+/** The method a Condenser user who has both Keychain and a stored posting key signs in with, on a deployment with `methods` */
+async function chooseWith(methods: { keychain: boolean; wif: boolean }, keychainInstalled = true) {
   h.methods = methods;
-  const { loginCondenserUser } = await import(`./condenser-login.ts?deployment=${++instance}`);
-  const signedIn: string[] = [];
-  const cleanedUp: string[] = [];
-  await loginCondenserUser(
-    { username: 'alice', postingWif: '5Jposting', loginWithKeychain: true },
-    async ({ loginType }: { loginType: string }) => signedIn.push(loginType),
-    { cleanup: (username: string) => cleanedUp.push(username), logLabel: 'Condenser', migratedFlagKey: 'migrated' }
-  );
-  return { signedIn, cleanedUp };
+  h.keychainInstalled = keychainInstalled;
+  const { chooseCondenserLoginType } = await import(`./condenser-login-type.ts?deployment=${++instance}`);
+  return chooseCondenserLoginType({ username: 'alice', postingWif: '5Jposting', loginWithKeychain: true });
 }
 
+const ALICE = { username: 'alice', postingWif: '5Jposting', loginWithKeychain: false };
+
+/** Signs alice in with her Condenser posting key, keeping it as `rememberKey` says; the sign-ins sent and the error */
+async function loginWithKey(rememberKey: '' | 'tab' | 'device', signIn = async () => {}) {
+  const signedIn: string[] = [];
+  let failure: unknown;
+  try {
+    await loginCondenserUser(ALICE, 'wif', rememberKey, async ({ loginType }: { loginType: string }) => {
+      await signIn();
+      signedIn.push(loginType);
+    });
+  } catch (error) {
+    failure = error;
+  }
+  return { signedIn, failure };
+}
+
+beforeEach(() => {
+  h.fetchChallenge = async () => 'challenge';
+  h.signTransaction = async () => 'signature';
+  h.signedWith = [];
+  h.tabWifs.clear();
+  h.remembered = [];
+});
+
+describe('chooseCondenserLoginType', () => {
+  it('picks Keychain when both methods are on', async () => {
+    assert.equal(await chooseWith({ keychain: true, wif: true }), 'keychain');
+  });
+
+  it('picks the posting key when Keychain is off or not installed', async () => {
+    assert.equal(await chooseWith({ keychain: false, wif: true }), 'wif');
+    assert.equal(await chooseWith({ keychain: true, wif: true }, false), 'wif');
+  });
+
+  it('picks Keychain when WIF is off', async () => {
+    assert.equal(await chooseWith({ keychain: true, wif: false }), 'keychain');
+  });
+
+  it('picks nothing when both are off', async () => {
+    assert.equal(await chooseWith({ keychain: false, wif: false }), null);
+  });
+});
+
 describe('loginCondenserUser', () => {
-  beforeEach(() => {
-    h.signedWith = [];
-    h.tabWifs = [];
-    h.migrated = 0;
-  });
+  it('signs in with the posting key and keeps it as chosen', async () => {
+    const { signedIn, failure } = await loginWithKey('device');
 
-  it('signs in with Keychain when both methods are on', async () => {
-    const { signedIn } = await loginWith({ keychain: true, wif: true });
-
-    assert.deepEqual(signedIn, ['keychain']);
-    assert.deepEqual(h.tabWifs, []);
-  });
-
-  it('signs in with the posting key when Keychain is off', async () => {
-    const { signedIn } = await loginWith({ keychain: false, wif: true });
-
-    assert.deepEqual(h.signedWith, ['wif']);
+    assert.equal(failure, undefined);
     assert.deepEqual(signedIn, ['wif']);
+    assert.deepEqual(h.remembered, ['posting:5Jposting:device']);
   });
 
-  it('signs in with Keychain, keeping no posting key, when WIF is off', async () => {
-    const { signedIn } = await loginWith({ keychain: true, wif: false });
+  it('keeps no posting key after the sign-in when none of the remember choices was taken', async () => {
+    const { signedIn } = await loginWithKey('');
+
+    assert.deepEqual(signedIn, ['wif']);
+    assert.deepEqual(h.remembered, []);
+    assert.equal(h.tabWifs.size, 0);
+  });
+
+  it('signs in by Keychain, keeping no key', async () => {
+    const signedIn: string[] = [];
+    await loginCondenserUser({ ...ALICE, loginWithKeychain: true }, 'keychain', '', async ({ loginType }: { loginType: string }) => {
+      signedIn.push(loginType);
+    });
 
     assert.deepEqual(signedIn, ['keychain']);
-    assert.deepEqual(h.tabWifs, []);
+    assert.deepEqual(h.signedWith, ['keychain']);
+    assert.equal(h.tabWifs.size, 0);
   });
 
-  it('signs nothing and ends the migration when both are off', async () => {
-    const { signedIn, cleanedUp } = await loginWith({ keychain: false, wif: false });
+  it('fails without signing when the login challenge cannot be fetched, keeping no key', async () => {
+    const unavailable = new Error('503 Service Unavailable');
+    h.fetchChallenge = async () => {
+      throw unavailable;
+    };
 
+    const { signedIn, failure } = await loginWithKey('tab');
+
+    assert.equal(failure, unavailable);
     assert.deepEqual(h.signedWith, []);
     assert.deepEqual(signedIn, []);
-    assert.deepEqual(h.tabWifs, []);
-    assert.deepEqual(cleanedUp, ['alice']);
-    assert.equal(h.migrated, 1);
+    assert.deepEqual(h.remembered, []);
+    assert.equal(h.tabWifs.size, 0);
+  });
+
+  it('fails on a network error of the sign-in, keeping no key', async () => {
+    const { signedIn, failure } = await loginWithKey('tab', async () => {
+      throw new TypeError('Failed to fetch');
+    });
+
+    assert.ok(failure instanceof TypeError);
+    assert.deepEqual(signedIn, []);
+    assert.deepEqual(h.remembered, []);
+    assert.equal(h.tabWifs.size, 0);
+  });
+
+  it('fails without signing in when the posting key is wrong, keeping no key', async () => {
+    const wrongKey = new Error('Missing authority');
+    h.signTransaction = async () => {
+      throw wrongKey;
+    };
+
+    const { signedIn, failure } = await loginWithKey('device');
+
+    assert.equal(failure, wrongKey);
+    assert.deepEqual(signedIn, []);
+    assert.deepEqual(h.remembered, []);
+    assert.equal(h.tabWifs.size, 0);
   });
 });

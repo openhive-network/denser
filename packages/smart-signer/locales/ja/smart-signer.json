@@ -388,5 +388,13 @@
     "continue_button": "続行",
     "turned_on": "このデバイスで生体認証によるロック解除をオンにしました。",
     "turn_on_failed": "生体認証によるロック解除をオンにできませんでした。もう一度お試しください。"
+  },
+  "condenser_login": {
+    "title": "<account>@{{username}}</account> として続行しますか？",
+    "description": "このサイトの以前のバージョンが、このデバイスにログイン情報を保存していました。続行するとその情報でログインします。この確認は再表示されません。",
+    "continue_button": "続行",
+    "dismiss_button": "今はしない",
+    "close_button": "閉じる",
+    "failed": "ログインに失敗しました。ログインボタンからログインしてください。"
   }
 }

@@ -388,5 +388,13 @@
     "continue_button": "계속",
     "turned_on": "이 기기에서 생체 인식 잠금 해제가 켜졌습니다.",
     "turn_on_failed": "생체 인식 잠금 해제를 켜지 못했습니다. 다시 시도하세요."
+  },
+  "condenser_login": {
+    "title": "<account>@{{username}}</account>(으)로 계속하시겠습니까?",
+    "description": "이 사이트의 이전 버전이 이 기기에 로그인 정보를 저장했습니다. 계속하면 이 정보로 로그인합니다. 다시 묻지 않습니다.",
+    "continue_button": "계속",
+    "dismiss_button": "나중에",
+    "close_button": "닫기",
+    "failed": "로그인에 실패했습니다. 로그인 버튼으로 로그인하세요."
   }
 }

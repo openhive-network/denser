@@ -1,54 +1,36 @@
 import { LoginType, KeyType } from '@smart-signer/types/common';
 import { getSigner } from '@smart-signer/lib/signer/get-signer';
-import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
+import { SignerWif } from '@smart-signer/lib/signer/signer-wif';
 import { getOperationForLogin } from '@smart-signer/lib/login-operation';
 import { fetchLoginChallenge } from '@smart-signer/lib/auth/login-challenge';
 import { getChain } from '@transaction/lib/chain';
-import { hasCompatibleKeychain } from '@smart-signer/lib/signer/signer-keychain';
 import { forgetTabCredentials, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
 import type { Signatures, PostLoginSchema } from '@smart-signer/lib/auth/utils';
-import { FetchError } from '@smart-signer/lib/fetch-json';
+import type { RememberKey } from '@smart-signer/components/password-form';
 import { getLogger } from '@hive/ui/lib/logging';
-import { markMigrated, type CondenserLoginData, type CondenserMigrationProfile } from './condenser-migration';
+import type { CondenserLoginData } from './condenser-migration';
+import type { CondenserLoginType } from './condenser-login-type';
 
 const logger = getLogger('app');
 
 /**
- * Logs a user migrating from Condenser into Denser, by Keychain or with the posting key Condenser
- * stored. Signs a login challenge with wax, so it is loaded only when there is Condenser login data.
- * Marks the migration done unless it should be retried on the next page load.
+ * Signs a user migrating from Condenser in, by Keychain or with the posting key Condenser stored,
+ * which is kept afterwards as the user chose (`rememberKey`), as the key sign-in keeps an entered
+ * key: not at all, in this tab's memory, or also in safe storage. Signs a login challenge with wax,
+ * so it is loaded only once the user accepted.
+ *
+ * @throws the failure of the challenge request, the signature or the sign-in; nothing is kept then
  */
 export async function loginCondenserUser(
-  { username, postingWif, loginWithKeychain }: CondenserLoginData,
-  signIn: (data: PostLoginSchema) => Promise<unknown>,
-  profile: CondenserMigrationProfile
+  { username, postingWif }: CondenserLoginData,
+  loginType: CondenserLoginType,
+  rememberKey: RememberKey,
+  signIn: (data: PostLoginSchema) => Promise<unknown>
 ): Promise<void> {
-  // Determine login type: Keychain takes priority (more secure); a method switched off is never used
-  let loginType: LoginType;
-  if (loginWithKeychain && isLoginTypeOffered(LoginType.keychain) && hasCompatibleKeychain()) {
-    loginType = LoginType.keychain;
-  } else if (postingWif && postingWif !== 'none' && isLoginTypeOffered(LoginType.wif)) {
-    loginType = LoginType.wif;
-    // Kept for this tab only, where SignerWif reads it: no key is stored in plaintext
-    rememberTabWif(username, [KeyType.posting], postingWif);
-  } else {
-    // No usable login method
-    profile.cleanup(username);
-    markMigrated(profile);
-    return;
-  }
-
-  let loginChallenge: string;
+  // SignerWif signs with the key remembered for the tab
+  if (loginType === LoginType.wif) rememberTabWif(username, [KeyType.posting], postingWif);
   try {
-    loginChallenge = await fetchLoginChallenge();
-  } catch (error) {
-    // Not marked migrated: the next page load tries again
-    logger.warn(error, '%s: could not get a login challenge', profile.logLabel);
-    removeStoredWif(username, loginType);
-    return;
-  }
-
-  try {
+    const loginChallenge = await fetchLoginChallenge();
     const hiveChain = await getChain();
     const operation = await getOperationForLogin(username, KeyType.posting, loginChallenge, loginType);
 
@@ -84,37 +66,13 @@ export async function loginCondenserUser(
       authenticateOnBackend: true
     });
 
-    logger.info('%s: user %s logged in via %s', profile.logLabel, username, loginType);
-    profile.cleanup(username);
-    markMigrated(profile);
-  } catch (error) {
-    logger.error(error, '%s failed for user %s', profile.logLabel, username);
-
-    // Network errors: don't mark migrated, retry on next page load
-    if (isNetworkError(error)) {
-      removeStoredWif(username, loginType);
-      return;
+    logger.info('Condenser login: user %s signed in via %s', username, loginType);
+    if (signer instanceof SignerWif) {
+      if (rememberKey) await signer.rememberKey(KeyType.posting, postingWif, rememberKey);
+      else forgetTabCredentials(username);
     }
-
-    // Signing/validation errors: clean up and give up
-    removeStoredWif(username, loginType);
-    profile.cleanup(username);
-    markMigrated(profile);
-  }
-}
-
-function isNetworkError(error: unknown): boolean {
-  // fetch() throws TypeError on network failure
-  if (error instanceof TypeError) return true;
-  // AbortError from fetch timeout
-  if (error instanceof DOMException && error.name === 'AbortError') return true;
-  // FetchError with 5xx status (server issues, not client errors)
-  if (error instanceof FetchError && error.response.status >= 500) return true;
-  return false;
-}
-
-function removeStoredWif(username: string, loginType: LoginType): void {
-  if (loginType === LoginType.wif) {
-    forgetTabCredentials(username);
+  } catch (error) {
+    if (loginType === LoginType.wif) forgetTabCredentials(username);
+    throw error;
   }
 }

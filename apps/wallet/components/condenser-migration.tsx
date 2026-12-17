@@ -1,10 +1,9 @@
 'use client';
 
-import { useCondenserMigration } from '@smart-signer/lib/use-condenser-migration';
+import { CondenserLoginNotice } from '@smart-signer/components/condenser-login-notice';
 import { WALLET_CONDENSER_MIGRATION } from '../lib/condenser-migration';
 
-/** Invisible component that migrates a Condenser wallet user's login and settings into Denser wallet. */
+/** Migrates a Condenser wallet user's settings into Denser wallet and offers to sign in with the Condenser login. */
 export default function CondenserMigration() {
-  useCondenserMigration(WALLET_CONDENSER_MIGRATION);
-  return null;
+  return <CondenserLoginNotice profile={WALLET_CONDENSER_MIGRATION} />;
 }

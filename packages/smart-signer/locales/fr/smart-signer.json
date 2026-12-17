@@ -388,5 +388,13 @@
     "continue_button": "Continuer",
     "turned_on": "Le déverrouillage biométrique est activé sur cet appareil.",
     "turn_on_failed": "Impossible d’activer le déverrouillage biométrique. Réessayez."
+  },
+  "condenser_login": {
+    "title": "Continuer en tant que <account>@{{username}}</account> ?",
+    "description": "La version précédente de ce site a enregistré votre connexion sur cet appareil. Continuez pour vous connecter avec. Cette question ne vous sera plus posée.",
+    "continue_button": "Continuer",
+    "dismiss_button": "Pas maintenant",
+    "close_button": "Fermer",
+    "failed": "La connexion a échoué. Utilisez le bouton de connexion pour vous connecter."
   }
 }

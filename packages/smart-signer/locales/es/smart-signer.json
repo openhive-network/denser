@@ -388,5 +388,13 @@
     "continue_button": "Continuar",
     "turned_on": "El desbloqueo biométrico está activado en este dispositivo.",
     "turn_on_failed": "No se pudo activar el desbloqueo biométrico. Inténtalo de nuevo."
+  },
+  "condenser_login": {
+    "title": "¿Continuar como <account>@{{username}}</account>?",
+    "description": "La versión anterior de este sitio guardó tu inicio de sesión en este dispositivo. Continúa para iniciar sesión con él. No se te volverá a preguntar.",
+    "continue_button": "Continuar",
+    "dismiss_button": "Ahora no",
+    "close_button": "Cerrar",
+    "failed": "No se pudo iniciar sesión. Usa el botón de inicio de sesión para iniciar sesión."
   }
 }

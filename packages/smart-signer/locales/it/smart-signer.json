@@ -388,5 +388,13 @@
     "continue_button": "Continua",
     "turned_on": "Lo sblocco biometrico è attivo su questo dispositivo.",
     "turn_on_failed": "Non è stato possibile attivare lo sblocco biometrico. Riprova."
+  },
+  "condenser_login": {
+    "title": "Continuare come <account>@{{username}}</account>?",
+    "description": "La versione precedente di questo sito ha salvato il tuo accesso su questo dispositivo. Continua per accedere con esso. Non ti verrà chiesto di nuovo.",
+    "continue_button": "Continua",
+    "dismiss_button": "Non ora",
+    "close_button": "Chiudi",
+    "failed": "Accesso non riuscito. Usa il pulsante di accesso per accedere."
   }
 }

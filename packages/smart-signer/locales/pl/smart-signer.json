@@ -388,5 +388,13 @@
     "continue_button": "Dalej",
     "turned_on": "Odblokowywanie biometryczne na tym urządzeniu jest włączone.",
     "turn_on_failed": "Nie udało się włączyć odblokowywania biometrycznego. Spróbuj ponownie."
+  },
+  "condenser_login": {
+    "title": "Kontynuować jako <account>@{{username}}</account>?",
+    "description": "Poprzednia wersja tej strony zapisała Twoje logowanie na tym urządzeniu. Kontynuuj, aby zalogować się za jego pomocą. To pytanie nie pojawi się ponownie.",
+    "continue_button": "Kontynuuj",
+    "dismiss_button": "Nie teraz",
+    "close_button": "Zamknij",
+    "failed": "Nie udało się zalogować. Użyj przycisku logowania, aby się zalogować."
   }
 }

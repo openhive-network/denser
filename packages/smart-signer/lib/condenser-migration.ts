@@ -32,11 +32,14 @@ export interface CondenserMigrationProfile {
   logLabel: string;
   /** Migrates the settings that need no login (language). */
   migrateSettings: () => void;
-  /** Migrates the user's data before the login attempt; must be idempotent, as a login may be retried. */
+  /**
+   * Migrates the user's data, before `cleanup` removes it; must be idempotent, as a Condenser login
+   * appearing again (after a rollback) is taken over again.
+   */
   migrateUserData?: (username: string) => void;
-  /** Cleans up when there is no Condenser login to migrate. */
+  /** Cleans up when there is no readable Condenser login; removes its login keys at least. */
   cleanupWithoutLogin: () => void;
-  /** Removes Condenser's leftovers once the login is migrated or abandoned. */
+  /** Removes Condenser's login keys and leftovers once the user's data is migrated. */
   cleanup: (username: string) => void;
 }
 
@@ -125,10 +128,35 @@ export function removeCondenserKeys(keys: readonly string[] = [], patterns: read
   }
 }
 
-export function isAlreadyMigrated({ migratedFlagKey }: CondenserMigrationProfile): boolean {
+function isAlreadyMigrated({ migratedFlagKey }: CondenserMigrationProfile): boolean {
   return localStorage.getItem(migratedFlagKey) === '1';
 }
 
-export function markMigrated({ migratedFlagKey }: CondenserMigrationProfile): void {
+function markMigrated({ migratedFlagKey }: CondenserMigrationProfile): void {
   localStorage.setItem(migratedFlagKey, '1');
+}
+
+const hasCondenserLogin = () => CONDENSER_LOGIN_KEYS.some((key) => localStorage.getItem(key) !== null);
+
+/**
+ * Migrates Condenser's settings and data as `profile` says and removes Condenser's saved login with
+ * them, its keys and tokens included, before anything else can happen: whatever becomes of the
+ * sign-in, the next page load finds nothing to take over. Runs on the first page load and whenever a
+ * Condenser login is found again (after a rollback), the migrated flag notwithstanding.
+ *
+ * Returns the login read from the entry, kept only by the caller, or null when there is none.
+ */
+export function takeOverCondenserLogin(profile: CondenserMigrationProfile): CondenserLoginData | null {
+  if (isAlreadyMigrated(profile) && !hasCondenserLogin()) return null;
+
+  profile.migrateSettings();
+  const login = parseAutopost2();
+  if (login) {
+    profile.migrateUserData?.(login.username);
+    profile.cleanup(login.username);
+  } else {
+    profile.cleanupWithoutLogin();
+  }
+  markMigrated(profile);
+  return login;
 }

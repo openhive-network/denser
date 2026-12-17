@@ -102,12 +102,12 @@ export class SignerWif extends SignerHbauth {
   }
 
   /**
-   * Keeps `wif`, the `keyType` key, as the user chose in the prompt: in this tab's memory, also as
+   * Keeps `wif`, the `keyType` key, as the user chose in a prompt: in this tab's memory, also as
    * the key of every other key type it is the key of, so operations needing those sign without
    * asking until a reload. On this device, it is then imported into safe storage too, in the
    * background, and the session asked to sign in through it.
    */
-  private async rememberKey(
+  async rememberKey(
     keyType: KeyAuthorityType,
     wif: string,
     rememberKey: Exclude<RememberKey, ''>,
