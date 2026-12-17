@@ -114,7 +114,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
           <DropdownMenuGroup>
             <Link href={`/@${user.username}/transfers`}>
               <DropdownMenuItem className="flex w-full cursor-pointer items-center">
-                <Icons.wallet className="mr-2" />
+                <Icons.wallet className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.wallet')}</span>
               </DropdownMenuItem>
             </Link>
@@ -126,7 +126,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
                 className="flex w-full items-center"
                 data-testid="user-menu-blog-link"
               >
-                <Icons.post className="mr-2" />
+                <Icons.post className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.blog')}</span>
               </Link>
             </DropdownMenuItem>
@@ -135,7 +135,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
 
             <Link href={`/@${user.username}/password`}>
               <DropdownMenuItem className="flex w-full cursor-pointer items-center">
-                <Icons.keyRound className="mr-2" />
+                <Icons.keyRound className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.change_password')}</span>
               </DropdownMenuItem>
             </Link>
@@ -148,7 +148,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
                 }}
                 className="flex w-full items-center"
               >
-                <Icons.doorOpen className="mr-2" />
+                <Icons.doorOpen className="me-2" />
                 <span className="w-full">{t('navigation.user_menu.logout')}</span>
               </Link>
             </DropdownMenuItem>

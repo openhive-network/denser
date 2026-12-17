@@ -144,14 +144,14 @@ export default function LiteIdentityMenu() {
           {liteKeyStoreKind(identity) === 'safe-storage' ? <LiteWalletMenuItems identity={identity} /> : null}
           <DropdownMenuItem className="cursor-pointer" asChild>
             <Link href={`/@${did}`} className="flex w-full items-center" data-testid="lite-identity-profile">
-              <Icons.user className="mr-2" />
+              <Icons.user className="me-2" />
               <span className="w-full">{t('lite_account.identity.view_profile')}</span>
             </Link>
           </DropdownMenuItem>
           {social ? (
             <DropdownMenuItem className="cursor-pointer" asChild>
               <Link href={`/@${did}/feed`} className="flex w-full items-center" data-testid="lite-identity-feed">
-                <Icons.list className="mr-2" />
+                <Icons.list className="me-2" />
                 <span className="w-full">{t('lite_account.identity.my_feed')}</span>
               </Link>
             </DropdownMenuItem>
@@ -166,7 +166,7 @@ export default function LiteIdentityMenu() {
           {notificationsAccount ? (
             <DropdownMenuItem className="cursor-pointer" asChild>
               <Link href={`/@${did}/notifications`} className="flex w-full items-center" data-testid="lite-identity-notifications">
-                <Icons.clock className="mr-2" />
+                <Icons.clock className="me-2" />
                 <span className="w-full">
                   {unread > 0
                     ? t('navigation.user_menu.notifications_count', { value: formatNumber(unread, locale) })
@@ -176,24 +176,24 @@ export default function LiteIdentityMenu() {
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem className="cursor-pointer" onSelect={() => openLogin()} data-testid="lite-identity-sign-in">
-            <Icons.doorOpen className="mr-2" />
+            <Icons.doorOpen className="me-2" />
             <span className="w-full">{t('lite_account.identity.sign_in')}</span>
           </DropdownMenuItem>
           {securesWithPasskey ? (
             <DropdownMenuItem className="cursor-pointer" onSelect={openSecure} data-testid="lite-identity-secure">
-              <Icons.keyRound className="mr-2" />
+              <Icons.keyRound className="me-2" />
               <span className="w-full">{t('lite_account.passkey.secure_action')}</span>
             </DropdownMenuItem>
           ) : null}
           {!securesWithPasskey && safeStorage ? (
             <DropdownMenuItem className="cursor-pointer" onSelect={openSecure} data-testid="lite-identity-secure-safe-storage">
-              <Icons.lock className="mr-2" />
+              <Icons.lock className="me-2" />
               <span className="w-full">{t('lite_account.safe_storage.secure_action')}</span>
             </DropdownMenuItem>
           ) : null}
           {passkey && secured ? (
             <DropdownMenuItem className="cursor-pointer" onSelect={() => setIsSignOutOpen(true)} data-testid="lite-identity-sign-out">
-              <Icons.doorOpen className="mr-2" />
+              <Icons.doorOpen className="me-2" />
               <span className="w-full">{t('lite_account.passkey.sign_out')}</span>
             </DropdownMenuItem>
           ) : null}
@@ -202,7 +202,7 @@ export default function LiteIdentityMenu() {
             onSelect={() => setIsForgetOpen(true)}
             data-testid="lite-identity-forget"
           >
-            <Icons.trash className="mr-2" />
+            <Icons.trash className="me-2" />
             <span className="w-full">{t('lite_account.identity.forget')}</span>
           </DropdownMenuItem>
         </DropdownMenuContent>

@@ -46,7 +46,7 @@ const PostSelectFilter = ({ param }: { param?: string }) => {
     <Select value={currentPath} onValueChange={onValueChange}>
       {/* A narrow phone row leaves the trigger little room: a longer translation wraps instead of being cut off */}
       <SelectTrigger
-        className="h-auto min-h-10 gap-2 bg-background text-left [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere] [&>svg]:shrink-0"
+        className="h-auto min-h-10 gap-2 bg-background text-start [&>span]:line-clamp-none [&>span]:[overflow-wrap:anywhere] [&>svg]:shrink-0"
         data-testid="posts-filter"
       >
         <SelectValue placeholder={t('select_sort.posts_sort.trending')} />
