@@ -23,6 +23,7 @@ export function Beneficiary({ onChangeBeneficiary, beneficiary, position }: Item
       />
       <div className="relative col-span-3">
         <Input
+          dir="ltr"
           value={beneficiary.account}
           className="block w-full px-3 py-2.5 pl-11"
           aria-label={t('submit_page.advanced_settings_dialog.beneficiary_account_label', { num: position })}

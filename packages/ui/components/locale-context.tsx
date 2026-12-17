@@ -38,3 +38,9 @@ export const LocaleProvider = ({
 };
 
 export const useLocale = () => useContext(LocaleContext);
+
+/**
+ * The reading direction of the active locale. Radix primitives default to ltr whatever the page's `dir`,
+ * so a wrapper hands them this one.
+ */
+export const useLocaleDirection = (): 'ltr' | 'rtl' => i18next.dir(useLocale().locale);

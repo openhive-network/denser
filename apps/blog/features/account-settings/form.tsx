@@ -33,6 +33,7 @@ import { useStorageWithTTL } from '@ui/hooks/useStorageWithTTL';
 import { StorageTTL } from '@ui/lib/storage-with-ttl';
 import { DEFAULT_PREFERENCES, Preferences } from '@/blog/lib/utils';
 import { CircleSpinner } from '@ui/components/circle-spinner';
+import { PayoutSplit } from '@/blog/components/payout-split';
 import { useImageUploadAvailability } from '@/blog/components/hooks/use-image-upload-availability';
 
 const SettingsForm = ({ username }: { username: string }) => {
@@ -288,7 +289,9 @@ const SettingsForm = ({ username }: { username: string }) => {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="0%">{t('settings_page.decline_payout')}</SelectItem>
-                  <SelectItem value="50%">{'50% HBD / 50% HP'}</SelectItem>
+                  <SelectItem value="50%">
+                    <PayoutSplit />
+                  </SelectItem>
                   <SelectItem value="100%">{t('settings_page.power_up')}</SelectItem>
                 </SelectGroup>
               </SelectContent>
@@ -310,7 +313,9 @@ const SettingsForm = ({ username }: { username: string }) => {
               <SelectContent>
                 <SelectGroup>
                   <SelectItem value="0%">{t('settings_page.decline_payout')}</SelectItem>
-                  <SelectItem value="50%">{'50% HBD / 50% HP'}</SelectItem>
+                  <SelectItem value="50%">
+                    <PayoutSplit />
+                  </SelectItem>
                   <SelectItem value="100%">{t('settings_page.power_up')}</SelectItem>
                 </SelectGroup>
               </SelectContent>
