@@ -13,6 +13,7 @@ import {
 import { Compartment, EditorState, Prec } from "@codemirror/state";
 import { markdown, markdownLanguage } from "@codemirror/lang-markdown";
 import { languages } from "@codemirror/language-data";
+import { Autolink } from "@lezer/markdown";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { searchKeymap, highlightSelectionMatches } from "@codemirror/search";
 import { oneDark } from "@codemirror/theme-one-dark";
@@ -30,6 +31,7 @@ import {
 import { wrapSelection } from "../lib/codemirror-commands";
 import { lightTheme, darkCompartment, isDarkMode } from "../lib/codemirror-theme";
 import { lineTextDirection } from "../lib/codemirror-line-direction";
+import { syntaxBidiIsolates } from "../lib/codemirror-bidi-isolates";
 
 const labelCompartment = new Compartment();
 const mentionCompartment = new Compartment();
@@ -251,7 +253,8 @@ export function useCodemirror(config: UseCodemirrorConfig) {
         ...searchKeymap,
       ]),
       history(),
-      markdown({ codeLanguages: languages }),
+      // Autolink: bare URLs get URL nodes, which syntaxBidiIsolates keeps LTR.
+      markdown({ codeLanguages: languages, extensions: [Autolink] }),
       markdownLanguage.data.of({
         closeBrackets: {
           brackets: ["(", "[", "{", "'", '"', "`", "```"],
@@ -273,6 +276,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       pasteExtension,
       EditorView.lineWrapping,
       lineTextDirection,
+      syntaxBidiIsolates,
       EditorView.theme({
         "&": { height: `${windowheight}px` },
         ".cm-scroller": { overflow: "auto", overscrollBehavior: "contain" },
