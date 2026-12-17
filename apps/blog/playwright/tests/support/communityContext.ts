@@ -172,16 +172,21 @@ export const TOAST_UNPINNED = 'Post has been unpinned successfully.';
  * briefly renders post cards in their anonymous (DialogLogin-wrapped)
  * branch — clicking lands on the login dialog instead of the real handler.
  *
- * Mirrors `gotoProfileLoggedIn` from `followMuteContext.ts`.
+ * `login-btn` being hidden alone does not prove that: the header renders a
+ * skeleton in its place until hydration, so the check passes on the server
+ * HTML, whose sidebar holds the anonymous `community-subscribe-button`. The
+ * header's `profile-avatar-button` renders only for the logged-in user, read
+ * from the same user query as the sidebar.
  */
 export async function gotoCommunityLoggedIn(
   page: Page,
   community: string = COMMUNITY_TAG
 ): Promise<void> {
   await page.goto(`/trending/${community}`);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
+  await expect(page.getByTestId('profile-avatar-button')).toBeVisible({
     timeout: TIMEOUTS.HYDRATION
   });
+  await expect(page.getByTestId('login-btn')).toBeHidden();
 }
 
 /**
