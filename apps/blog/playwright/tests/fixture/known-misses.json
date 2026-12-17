@@ -327,6 +327,18 @@
     "hash": "df9f4e1006b25bd5"
   },
   {
+    "spec": "postEditorBidiIsolates.spec.ts",
+    "method": "bridge.get_ranked_posts",
+    "hash": "b4724695413bd11f",
+    "intermittent": "The submit page may fetch the anonymous default feed's bridge.get_ranked_posts (router prefetch) before the spec ends; whether it does depends on timing"
+  },
+  {
+    "spec": "postEditorBidiIsolates.spec.ts",
+    "method": "bridge.list_communities",
+    "hash": "3c9b21db67ad172c",
+    "intermittent": "The submit page may fetch the anonymous default feed's bridge.list_communities (router prefetch) before the spec ends; whether it does depends on timing"
+  },
+  {
     "spec": "postOversizedBody.spec.ts",
     "method": "bridge.get_ranked_posts",
     "hash": "b4724695413bd11f",

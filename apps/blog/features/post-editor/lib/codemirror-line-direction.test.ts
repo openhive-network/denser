@@ -1,8 +1,9 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { Text } from '@codemirror/state';
+import { Direction } from '@codemirror/view';
 
-const { lineDirectionDecorations } = await import('./codemirror-line-direction.ts');
+const { autoLineDirection, lineDirectionDecorations } = await import('./codemirror-line-direction.ts');
 
 /** Line numbers that carry `dir="auto"`. */
 function autoLines(lines: string[], ranges?: { from: number; to: number }[]) {
@@ -40,5 +41,17 @@ describe('lineDirectionDecorations', () => {
       { from: doc.line(5).from, to: doc.line(5).to }
     ];
     assert.deepEqual(autoLines(lines, ranges), [2, 3, 5]);
+  });
+});
+
+describe('autoLineDirection', () => {
+  it('follows the first letter, past digits and markup', () => {
+    assert.equal(autoLineDirection('**نص** [link](https://example.com)'), Direction.RTL);
+    assert.equal(autoLineDirection('1. <b>x</b> نص'), Direction.LTR);
+    assert.equal(autoLineDirection('> שלום'), Direction.RTL);
+  });
+
+  it('is null for a line without a letter', () => {
+    assert.equal(autoLineDirection('--- 12 **'), null);
   });
 });
