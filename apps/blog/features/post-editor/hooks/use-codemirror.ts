@@ -29,6 +29,7 @@ import {
 } from "@codemirror/language";
 import { wrapSelection } from "../lib/codemirror-commands";
 import { lightTheme, darkCompartment, isDarkMode } from "../lib/codemirror-theme";
+import { lineTextDirection } from "../lib/codemirror-line-direction";
 
 const labelCompartment = new Compartment();
 const mentionCompartment = new Compartment();
@@ -271,6 +272,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       updateListener,
       pasteExtension,
       EditorView.lineWrapping,
+      lineTextDirection,
       EditorView.theme({
         "&": { height: `${windowheight}px` },
         ".cm-scroller": { overflow: "auto", overscrollBehavior: "contain" },
