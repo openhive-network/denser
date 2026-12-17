@@ -228,6 +228,16 @@ describe('DefaultRender', () => {
         });
     });
 
+    it('Gives a details block and its summary the direction of their own text', () => {
+        const renderer = new DefaultRenderer(defaultOptions);
+        const rendered = renderer.render('<details>\n<summary>Click to expand.</summary>\n\nHidden text\n\n</details>');
+        const summary = JSDOM.fragment(rendered).querySelector('details > summary');
+
+        expect(summary?.textContent).to.equal('Click to expand.');
+        expect(summary?.getAttribute('dir')).to.equal('auto');
+        expect(summary?.parentElement?.getAttribute('dir')).to.equal('auto');
+    });
+
     it('Allows insecure script tags when allowInsecureScriptTags = true', () => {
         const renderer = new DefaultRenderer({...defaultOptions, allowInsecureScriptTags: true});
         const insecureContent = '<script src="">';

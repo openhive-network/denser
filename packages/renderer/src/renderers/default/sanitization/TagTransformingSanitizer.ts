@@ -114,6 +114,8 @@ export class TagTransformingSanitizer {
                 h6: ['dir'],
                 li: ['dir'],
                 center: ['dir'],
+                details: ['dir'],
+                summary: ['dir'],
 
                 // language of a fenced code block, restricted to ^language-X$ (below)
                 code: ['class']
@@ -228,6 +230,8 @@ export class TagTransformingSanitizer {
                 h6: contentDirectedTag,
                 li: contentDirectedTag,
                 center: contentDirectedTag,
+                details: contentDirectedTag,
+                summary: contentDirectedTag,
                 code: (tagName, attribs) => {
                     const attys: sanitize.Attributes = {};
                     const klass = attribs.class || '';
