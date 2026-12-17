@@ -128,6 +128,13 @@ describe('TagTransformingSanitizer', () => {
             );
         });
 
+        it('give a details block and its summary each the direction of its own text', () => {
+            const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
+            expect(sanitizer.sanitize('<details dir="rtl"><summary dir="rtl">Click to expand.</summary>a</details>')).to.equal(
+                '<details dir="auto"><summary dir="auto">Click to expand.</summary>a</details>'
+            );
+        });
+
         it('leave a text-rtl div the direction its class gives', () => {
             const sanitizer = new TagTransformingSanitizer(options, Localization.DEFAULT);
             expect(sanitizer.sanitize('<div class="text-rtl" dir="ltr">a</div>')).to.equal('<div class="text-rtl">a</div>');

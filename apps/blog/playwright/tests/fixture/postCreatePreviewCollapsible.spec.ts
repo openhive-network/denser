@@ -72,6 +72,7 @@ test.describe('Post creation — preview links and collapsibles (§2.1)', () => 
     const content = details.getByText('These details remain hidden until expanded.');
 
     await expect(summary).toHaveText('Click to expand');
+    await expect(summary).toHaveAttribute('dir', 'auto');
     await expect(content).toBeHidden();
 
     await summary.click();

@@ -178,7 +178,7 @@ export class PostEditorPage {
         await expect(this.getFormContainer).toBeVisible();
         await expect(this.getPreviewContainer).toBeVisible();
         await expect(this.getEditorContent).toBeVisible();
-        await expect(this.getPostSummaryInput).toHaveAttribute('placeholder', 'Post summary(for posts & SEO, max 140 chars)');
+        await expect(this.getPostSummaryInput).toHaveAttribute('placeholder', 'Post summary (for posts & SEO, max 140 chars)');
         await expect(this.getEnterYourTagsInput).toHaveAttribute('placeholder', 'Enter your tags separated by a space');
         await expect(this.getAdvancedSettingsButton).toBeVisible();
         await expect(this.getPostingToListTrigger).toBeVisible();
@@ -190,7 +190,7 @@ export class PostEditorPage {
         await expect(this.getFormContainer).toBeVisible();
         await expect(this.getPreviewContainer).toBeVisible();
         await expect(this.getEditorContent).toBeVisible();
-        await expect(this.getPostSummaryInput).toHaveAttribute('placeholder', 'Post summary(for posts & SEO, max 140 chars)');
+        await expect(this.getPostSummaryInput).toHaveAttribute('placeholder', 'Post summary (for posts & SEO, max 140 chars)');
         await expect(this.getEnterYourTagsInput).toHaveAttribute('placeholder', 'Enter your tags separated by a space');
         await expect(this.getAdvancedSettingsButton).toBeVisible();
         await expect(this.getPostingToListTrigger).toContainText(communityName);
