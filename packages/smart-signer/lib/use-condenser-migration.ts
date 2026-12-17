@@ -1,55 +1,42 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { useSignIn } from '@smart-signer/lib/auth/use-sign-in';
+import { useCallback, useEffect, useState } from 'react';
 import { getLogger } from '@hive/ui/lib/logging';
-import {
-  isAlreadyMigrated,
-  markMigrated,
-  parseAutopost2,
-  type CondenserMigrationProfile
-} from './condenser-migration';
+import { chooseCondenserLoginType, type CondenserLoginType } from './condenser-login-type';
+import { takeOverCondenserLogin, type CondenserLoginData, type CondenserMigrationProfile } from './condenser-migration';
 
 const logger = getLogger('app');
 
+/** A Condenser login taken over, which the user is asked to sign in with. */
+export interface CondenserLoginOffer {
+  login: CondenserLoginData;
+  loginType: CondenserLoginType;
+}
+
 /**
- * Detects Condenser login data in localStorage and logs the user into Denser.
+ * Takes over Condenser's settings, data and saved login on mount (`takeOverCondenserLogin`), as
+ * `profile` says, and offers the user to sign in with that login, as `chooseCondenserLoginType`
+ * picks. Nothing is signed here.
  *
- * Handles two login methods from Condenser:
- * - WIF key (stored in autopost2 as posting private key)
- * - Keychain (detected via autopost2 flag + extension presence)
- *
- * Runs once on mount; `profile` supplies the app's flag key, settings and data migrations and cleanup.
+ * @returns the offer, null when there is none or once `closeOffer` was called
  */
-export function useCondenserMigration(profile: CondenserMigrationProfile): void {
-  const signIn = useSignIn();
-  const hasRun = useRef(false);
+export function useCondenserMigration(profile: CondenserMigrationProfile): {
+  offer: CondenserLoginOffer | null;
+  closeOffer: () => void;
+} {
+  const [offer, setOffer] = useState<CondenserLoginOffer | null>(null);
+  const closeOffer = useCallback(() => setOffer(null), []);
 
   useEffect(() => {
-    if (hasRun.current) return;
-    hasRun.current = true;
-
-    migrate().catch((error) => logger.error(error, '%s failed', profile.logLabel));
-
-    async function migrate() {
-      if (isAlreadyMigrated(profile)) return;
-
-      // Settings migrations run regardless of login data
-      profile.migrateSettings();
-
-      const data = parseAutopost2();
-      if (!data) {
-        profile.cleanupWithoutLogin();
-        markMigrated(profile);
-        return;
-      }
-
-      profile.migrateUserData?.(data.username);
-
-      // Signing the login needs wax and the signers: load them only for a Condenser user.
-      const { loginCondenserUser } = await import('./condenser-login');
-      await loginCondenserUser(data, (loginData) => signIn.mutateAsync({ data: loginData }), profile);
+    try {
+      const login = takeOverCondenserLogin(profile);
+      const loginType = login && chooseCondenserLoginType(login);
+      if (login && loginType) setOffer({ login, loginType });
+    } catch (error) {
+      logger.error(error, '%s failed', profile.logLabel);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  return { offer, closeOffer };
 }

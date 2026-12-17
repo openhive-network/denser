@@ -1208,6 +1208,16 @@ no-store). `staticAssetCookies.spec.ts`, `anonymousPageCache.spec.ts` and
 `playwright.request.newContext({ baseURL })`. The page's `Cache-Control` can only
 be checked on the production build: `next dev` sends its own.
 
+### A sign-in checked on the server cannot replay: answer `/api/auth/login`
+
+A sign-in with `authenticateOnBackend: true` makes the server send
+`database_api.verify_authority` for a transaction holding the random login
+challenge: no recording answers it, and the login answers 401. A spec of such a
+sign-in (`condenserLoginMigration.spec.ts`) answers `/api/auth/login` in the
+browser with the `User` the server makes of the request body. A key imported
+into safe storage on the way also needs `answerKeyReferences(page)`
+(`support/safeStorageContext.ts`): hb-auth looks up the key's accounts.
+
 ### Dev-stack runs: stray feed misses can be the stack's, not the spec's
 
 `.aidev/dev-stack-spec.sh` points the shared dev stack's proxy at the test's

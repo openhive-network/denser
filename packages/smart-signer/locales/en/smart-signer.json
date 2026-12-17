@@ -388,5 +388,13 @@
     "continue_button": "Continue",
     "turned_on": "Biometric unlock is now on for this device.",
     "turn_on_failed": "Couldn't turn on biometric unlock. Try again."
+  },
+  "condenser_login": {
+    "title": "Continue as <account>@{{username}}</account>?",
+    "description": "The previous version of this site saved your login on this device. Continue to sign in with it. You will not be asked again.",
+    "continue_button": "Continue",
+    "dismiss_button": "Not now",
+    "close_button": "Close",
+    "failed": "The sign-in failed. Use the login button to sign in."
   }
 }

@@ -1,10 +1,9 @@
 'use client';
 
-import { useCondenserMigration } from '@smart-signer/lib/use-condenser-migration';
+import { CondenserLoginNotice } from '@smart-signer/components/condenser-login-notice';
 import { BLOG_CONDENSER_MIGRATION } from '../lib/condenser-migration';
 
-/** Invisible component that migrates a Condenser user's login, settings and data into Denser. */
+/** Migrates a Condenser user's settings and data into Denser and offers to sign in with the Condenser login. */
 export default function CondenserMigration() {
-  useCondenserMigration(BLOG_CONDENSER_MIGRATION);
-  return null;
+  return <CondenserLoginNotice profile={BLOG_CONDENSER_MIGRATION} />;
 }

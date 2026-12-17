@@ -13,6 +13,7 @@ import { Icons } from '@ui/components/icons';
 import type { OperationSummary } from '@smart-signer/lib/signer/operation-summary';
 import { KeyType } from '@smart-signer/types/common';
 import { useSafeStorageKeyCheck } from '@smart-signer/components/auth/methods/use-safe-storage-key-check';
+import { RememberKeyChoices } from '@smart-signer/components/remember-key-choices';
 
 const logger = getLogger('app');
 
@@ -68,11 +69,6 @@ export const passwordFormDefaultValuesWif: PasswordFormSchemaWif = {
   password: '',
   rememberKey: ''
 };
-
-const REMEMBER_KEY_CHOICES: { value: Exclude<RememberKey, ''>; label: string; testId: string }[] = [
-  { value: 'tab', label: 'password_form.remember_key_tab_label', testId: 'remember-key-tab' },
-  { value: 'device', label: 'password_form.remember_key_device_label', testId: 'remember-key-device' }
-];
 
 // smart-signer translation keys of the captions for inputs, buttons, form title etc.
 export interface PasswordFormI18nKeysForCaptions {
@@ -147,7 +143,6 @@ export function PasswordForm({
 }: PasswordFormOptions) {
   // Also rendered for transaction signing, where the namespace may not be loaded yet: don't suspend.
   const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
-  const randomValue = crypto.randomUUID();
 
   const defaultI18nKeysForCaptions = {
     title: 'password_form.password_form_title',
@@ -207,7 +202,6 @@ export function PasswordForm({
     }
   };
 
-  // Two boxes for one choice: ticking one unticks the other
   const rememberKey = watch('rememberKey');
 
   const keyCheckFields = {
@@ -272,27 +266,7 @@ export function PasswordForm({
           </div>
 
           {showRememberKey && mode === PasswordFormMode.WIF && (
-            <fieldset className="mb-5 flex flex-col gap-2 py-1">
-              {REMEMBER_KEY_CHOICES.map(({ value, label, testId }) => (
-                <div key={value} className="flex items-center">
-                  <input
-                    id={`remember-key-${value}-${randomValue}`}
-                    type="checkbox"
-                    className="h-4 w-4 rounded-lg border border-gray-300 focus:outline-hidden"
-                    checked={rememberKey === value}
-                    onChange={(event) => setValue('rememberKey', event.target.checked ? value : '')}
-                    data-testid={testId}
-                  />
-                  <label
-                    htmlFor={`remember-key-${value}-${randomValue}`}
-                    className="ml-2 flex items-center text-sm font-medium text-gray-900 dark:text-slate-300"
-                  >
-                    {t(label)}
-                  </label>
-                </div>
-              ))}
-              <p className="text-xs text-muted-foreground">{t('password_form.remember_key_hint')}</p>
-            </fieldset>
+            <RememberKeyChoices value={rememberKey} onChange={(value) => setValue('rememberKey', value)} />
           )}
 
           {checkPasskey && (

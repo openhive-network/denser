@@ -388,5 +388,13 @@
     "continue_button": "继续",
     "turned_on": "已在此设备上开启生物识别解锁。",
     "turn_on_failed": "无法开启生物识别解锁。请重试。"
+  },
+  "condenser_login": {
+    "title": "以 <account>@{{username}}</account> 身份继续？",
+    "description": "本网站的旧版本在此设备上保存了你的登录信息。继续即可使用它登录。此提示不会再次出现。",
+    "continue_button": "继续",
+    "dismiss_button": "暂不",
+    "close_button": "关闭",
+    "failed": "登录失败。请使用登录按钮登录。"
   }
 }
