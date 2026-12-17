@@ -60,28 +60,28 @@ describe('DefaultRender', () => {
             name: 'Allows links embedded via <a> tags',
             raw: '<a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a>',
             expected:
-                '<p dir="auto"><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a></p>'
+                '<p dir="auto"><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" dir="auto" class="hive-test">Drugwars - revenue and transaction analysis</a></p>'
         },
         {
             name: 'Allows links embedded via <a> tags inside of markdown headers',
             raw: "## <a href='https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis' class='hive-test'>Drugwars - revenue and transaction analysis</a>",
             expected:
-                '<h2 dir="auto"><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" class="hive-test">Drugwars - revenue and transaction analysis</a></h2>'
+                '<h2 dir="auto"><a href="https://hive.blog/utopian-io/@blockchainstudio/drugswars-revenue-and-transaction-analysis" dir="auto" class="hive-test">Drugwars - revenue and transaction analysis</a></h2>'
         },
         {
             name: 'Allow for anchor id tags',
             raw: "<a id='anchor'></a>",
-            expected: '<p dir="auto"><a id="anchor" class="hive-test"></a></p>'
+            expected: '<p dir="auto"><a id="anchor" dir="auto" class="hive-test"></a></p>'
         },
         {
             name: 'Allows links embedded via <a> tags with additional class added when condition is matching',
             raw: '<a href="https://www.google.com" class="hive-test">Google</a>',
-            expected: '<p dir="auto"><a href="https://www.google.com" class="hive-test external">Google</a></p>'
+            expected: '<p dir="auto"><a href="https://www.google.com" dir="auto" class="hive-test external">Google</a></p>'
         },
         {
             name: 'Should remove additional unsafe attributes from a tag',
             raw: "<a fake='test'></a>",
-            expected: '<p dir="auto"><a class="hive-test"></a></p>'
+            expected: '<p dir="auto"><a dir="auto" class="hive-test"></a></p>'
         },
         {
             name: 'Spotify playlist link should be embedded correctly',
@@ -339,6 +339,14 @@ describe('DefaultRender', () => {
         expect(rendered).to.equal(
             '<p dir="auto">تمت المراجعة بواسطة <a href="https://hive.blog/@guest4test2" dir="auto" class="hive-test">@guest4test2</a> ضمن وسم ' +
                 '<a href="/trending/test" dir="auto" class="hive-test">#test</a>.</p>'
+        );
+    });
+
+    it('Isolates a link whose text is a URL in a right-to-left line, so its trailing "/" stays at its end', () => {
+        const rendered = new DefaultRenderer(defaultOptions).render('- الموقع الرسمي: https://sbaq.app/\n- [https://sbaq.app/](https://sbaq.app/)').trim();
+        expect(rendered).to.equal(
+            '<ul dir="auto">\n<li dir="auto">الموقع الرسمي: <a href="https://sbaq.app/" dir="auto" class="hive-test external">https://sbaq.app/</a></li>\n' +
+                '<li dir="auto"><a href="https://sbaq.app/" dir="auto" class="hive-test external">https://sbaq.app/</a></li>\n</ul>'
         );
     });
 

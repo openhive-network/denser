@@ -21,12 +21,12 @@ describe('TagTransformingSanitizer', () => {
         it('keeps its text and loses its attributes', () => {
             const sanitizer = new TagTransformingSanitizer(refusing, Localization.DEFAULT);
             const sanitized = sanitizer.sanitize('<a href=" https://refused.example/x " title="t" id="i">text</a> <a href="https://example.com">ok</a>');
-            expect(sanitized).to.equal('<a>text</a> <a href="https://example.com" class="external">ok</a>');
+            expect(sanitized).to.equal('<a dir="auto">text</a> <a href="https://example.com" dir="auto" class="external">ok</a>');
         });
 
         it('is not asked about an anchor without a target', () => {
             const sanitizer = new TagTransformingSanitizer({...options, isLinkAllowedFn: () => false}, Localization.DEFAULT);
-            expect(sanitizer.sanitize('<a id="anchor">Example</a>')).to.equal('<a id="anchor" class="internal">Example</a>');
+            expect(sanitizer.sanitize('<a id="anchor">Example</a>')).to.equal('<a id="anchor" dir="auto" class="internal">Example</a>');
         });
     });
 
@@ -35,37 +35,37 @@ describe('TagTransformingSanitizer', () => {
             {
                 description: 'should add internal class to internal links',
                 input: '<a href="https://engrave.dev">Example</a>',
-                expected: '<a href="https://engrave.dev" class="internal">Example</a>'
+                expected: '<a href="https://engrave.dev" dir="auto" class="internal">Example</a>'
             },
             {
                 description: 'should add external class to external links',
                 input: '<a href="https://example.com">Example</a>',
-                expected: '<a href="https://example.com" class="external">Example</a>'
+                expected: '<a href="https://example.com" dir="auto" class="external">Example</a>'
             },
             {
                 description: 'should remove unwanted attributes',
                 input: '<a href="https://engrave.dev" media="all">engrave.dev</a>',
-                expected: '<a href="https://engrave.dev" class="internal">engrave.dev</a>'
+                expected: '<a href="https://engrave.dev" dir="auto" class="internal">engrave.dev</a>'
             },
             {
                 description: 'should allow anchor links with no href',
                 input: '<a id="anchor">Example</a>',
-                expected: '<a id="anchor" class="internal">Example</a>'
+                expected: '<a id="anchor" dir="auto" class="internal">Example</a>'
             },
             {
                 description: 'should drop an author-written rel and a named target on an internal link',
                 input: '<a href="https://engrave.dev" rel="opener" target="hivewallet">Example</a>',
-                expected: '<a href="https://engrave.dev" class="internal">Example</a>'
+                expected: '<a href="https://engrave.dev" dir="auto" class="internal">Example</a>'
             },
             {
                 description: 'should keep target _blank on an internal link, with rel noopener only',
                 input: '<a href="https://engrave.dev" target="_blank" rel="opener">Example</a>',
-                expected: '<a href="https://engrave.dev" target="_blank" rel="noopener" class="internal">Example</a>'
+                expected: '<a href="https://engrave.dev" target="_blank" dir="auto" rel="noopener" class="internal">Example</a>'
             },
             {
                 description: 'should drop rel and target on a link with no href',
                 input: '<a id="anchor" rel="opener" target="_top">Example</a>',
-                expected: '<a id="anchor" class="internal">Example</a>'
+                expected: '<a id="anchor" dir="auto" class="internal">Example</a>'
             },
             {
                 description: 'should keep dir="auto" on a link',
@@ -73,14 +73,14 @@ describe('TagTransformingSanitizer', () => {
                 expected: '<a href="https://engrave.dev" dir="auto" class="internal">@name</a>'
             },
             {
-                description: 'should drop a direction the author picks for a link',
+                description: 'should replace a direction the author picks for a link with dir="auto"',
                 input: '<a href="https://engrave.dev" dir="rtl">@name</a> <a href="https://engrave.dev" dir="ltr">#tag</a>',
-                expected: '<a href="https://engrave.dev" class="internal">@name</a> <a href="https://engrave.dev" class="internal">#tag</a>'
+                expected: '<a href="https://engrave.dev" dir="auto" class="internal">@name</a> <a href="https://engrave.dev" dir="auto" class="internal">#tag</a>'
             },
             {
                 description: 'should trim href',
                 input: '<a href=" https://engrave.dev ">Example</a>',
-                expected: '<a href="https://engrave.dev" class="internal">Example</a>'
+                expected: '<a href="https://engrave.dev" dir="auto" class="internal">Example</a>'
             },
             // TODO: Fix phishing link title attribute - see #801
             // {
@@ -92,7 +92,7 @@ describe('TagTransformingSanitizer', () => {
             {
                 description: 'should not allow invalid schemes',
                 input: '<a href="ptth://engrave.dev">Example</a>',
-                expected: '<a class="external">Example</a>'
+                expected: '<a dir="auto" class="external">Example</a>'
             }
         ].forEach(({description, expected, input}) => {
             it(description, () => {

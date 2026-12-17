@@ -286,12 +286,10 @@ export class TagTransformingSanitizer {
                     return retTag;
                 },
                 a: (tagName, attribs) => {
-                    const attys: sanitize.Attributes = {...attribs};
-                    // Only "auto" (set on mentions and hashtags by HtmlDOMParser): a link may isolate
-                    // itself in its own text's direction, never take a direction the author picks.
-                    if (attys.dir !== 'auto') {
-                        delete attys.dir;
-                    }
+                    // Every link is isolated in its own text's direction, never one the author picks: a
+                    // URL as link text starts with a Latin letter, so its trailing "/", "?" or ")" stays
+                    // at its end in a right-to-left block, and an Arabic link text keeps reading RTL.
+                    const attys: sanitize.Attributes = {...attribs, dir: 'auto'};
                     let {href} = attribs;
                     if (href) {
                         href = href.trim();
@@ -299,9 +297,9 @@ export class TagTransformingSanitizer {
                     }
                     // The last check of every link that is written. A link the link rules refuse is
                     // turned into text before the sanitizer runs; one that reaches this point some
-                    // other way keeps its text and loses everything else.
+                    // other way keeps its text and its isolation, and loses everything else.
                     if (href && this.options.isLinkAllowedFn && !this.options.isLinkAllowedFn(href)) {
-                        const retTagOnRefusedLink: sanitize.Tag = {tagName, attribs: {}};
+                        const retTagOnRefusedLink: sanitize.Tag = {tagName, attribs: {dir: 'auto'}};
                         return retTagOnRefusedLink;
                     }
                     if (href && !this.options.isLinkSafeFn(href)) {

@@ -62,3 +62,41 @@ test('POST-RTL-05: a line of an Arabic paragraph that starts with an English wor
 
   expect(await english.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
 });
+
+/** The left edge of each character of a link's text, in reading order of the text. */
+const characterLeftEdges = (link: Locator) =>
+  link.evaluate((element) => {
+    const text = element.firstChild;
+    if (!text || text.nodeType !== Node.TEXT_NODE) return [];
+    const range = document.createRange();
+    return Array.from(text.textContent ?? '', (_character, index) => {
+      range.setStart(text, index);
+      range.setEnd(text, index + 1);
+      return range.getBoundingClientRect().left;
+    });
+  });
+
+test('POST-RTL-06: a URL as link text in an Arabic line keeps its trailing "/" at its end', async ({
+  page,
+  context,
+  baseURL
+}) => {
+  await setUiLocale(context, 'ar', baseURL);
+  await gotoSubmitLoggedIn(page);
+  const editor = new PostEditorPage(page);
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+
+  await fillPostBody(page, '- الموقع الرسمي: https://sbaq.app/\n- [https://sbaq.app/](https://sbaq.app/)');
+
+  const links = editor.getPreviewContainer.locator('li a', { hasText: 'https://sbaq.app/' });
+  await expect(links).toHaveCount(2);
+  for (const link of await links.all()) {
+    await expect(link).toHaveAttribute('dir', 'auto');
+    expect(await link.evaluate((element) => getComputedStyle(element).direction)).toBe('ltr');
+    const edges = await characterLeftEdges(link);
+    expect(edges).toHaveLength('https://sbaq.app/'.length);
+    const [slash, p] = [edges[edges.length - 1], edges[edges.length - 2]];
+    expect(slash, 'the "/" sits right of the final "p"').toBeGreaterThan(p);
+    expect(edges[0], 'the "h" starts the link on its left').toBeLessThan(p);
+  }
+});
