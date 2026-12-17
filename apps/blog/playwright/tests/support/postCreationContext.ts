@@ -3,6 +3,7 @@ import { TIMEOUTS } from './constants';
 import { timed } from '../../../../../playwright/support/timeouts';
 import { AdvancedSettingsModal } from './pages/advancedSettingsModal';
 import type { BroadcastInterceptor } from './fixture-auth/broadcast-interceptor';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * NaiAsset NAI for HBD. Wax encodes max_accepted_payout as
@@ -84,15 +85,13 @@ export const DEFAULT_TAG = 'test';
 
 /**
  * Navigate to /submit.html as the seeded user. Mirrors
- * gotoPostLoggedIn from commentingContext.ts: waits for hydration via
- * the login-btn-hidden signal so subsequent interactions don't race
+ * gotoPostLoggedIn from commentingContext.ts: waits for the logged-in
+ * header (`expectLoggedInHydrated`) so subsequent interactions don't race
  * the initial render.
  */
 export async function gotoSubmitLoggedIn(page: Page): Promise<void> {
   await page.goto(SUBMIT_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }
 
 /** A stored new-post draft as the editor keeps it under `postData-new-<user>`. */
@@ -172,9 +171,7 @@ export async function gotoCommunityNewPostLoggedIn(page: Page): Promise<void> {
   await page.goto(`${SUBMIT_PATH}?category=${POST_COMMUNITY}`, {
     waitUntil: 'domcontentloaded'
   });
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
   await expect(page.getByTestId('post-title-input')).toBeVisible({
     timeout: TIMEOUTS.HYDRATION
   });

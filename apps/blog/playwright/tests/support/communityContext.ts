@@ -1,5 +1,5 @@
-import { expect, type Page } from '@playwright/test';
-import { TIMEOUTS } from './constants';
+import { type Page } from '@playwright/test';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * §10 Communities — shared constants and helpers.
@@ -171,22 +171,16 @@ export const TOAST_UNPINNED = 'Post has been unpinned successfully.';
  * on the logged-in branch. Without this, `useUserCore`'s `isMounted` guard
  * briefly renders post cards in their anonymous (DialogLogin-wrapped)
  * branch — clicking lands on the login dialog instead of the real handler.
- *
- * `login-btn` being hidden alone does not prove that: the header renders a
- * skeleton in its place until hydration, so the check passes on the server
- * HTML, whose sidebar holds the anonymous `community-subscribe-button`. The
- * header's `profile-avatar-button` renders only for the logged-in user, read
- * from the same user query as the sidebar.
+ * The server HTML's sidebar holds the anonymous `community-subscribe-button`;
+ * `expectLoggedInHydrated` waits for the logged-in header, which reads the
+ * same user query as the sidebar.
  */
 export async function gotoCommunityLoggedIn(
   page: Page,
   community: string = COMMUNITY_TAG
 ): Promise<void> {
   await page.goto(`/trending/${community}`);
-  await expect(page.getByTestId('profile-avatar-button')).toBeVisible({
-    timeout: TIMEOUTS.HYDRATION
-  });
-  await expect(page.getByTestId('login-btn')).toBeHidden();
+  await expectLoggedInHydrated(page);
 }
 
 /**
@@ -199,9 +193,7 @@ export async function gotoCommunitiesExplorerLoggedIn(
   page: Page
 ): Promise<void> {
   await page.goto('/communities');
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }
 
 /**
@@ -216,7 +208,5 @@ export async function gotoRolesPageLoggedIn(
   community: string = MOD_COMMUNITY_TAG
 ): Promise<void> {
   await page.goto(`/roles/${community}`);
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }

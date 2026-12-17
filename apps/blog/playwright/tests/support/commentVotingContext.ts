@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { TIMEOUTS } from './constants';
 import { PostPage } from './pages/postPage';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * Shared context for §6.2 Comment Voting fixture specs. Mirrors
@@ -42,9 +42,7 @@ export const REMOVE_VOTE = 0;
  */
 export async function gotoPostLoggedIn(page: Page): Promise<void> {
   await page.goto(POST_PATH, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('login-btn')).toBeHidden({
-    timeout: TIMEOUTS.HYDRATION
-  });
+  await expectLoggedInHydrated(page);
 }
 
 /**

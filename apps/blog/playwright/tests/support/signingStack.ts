@@ -1,8 +1,8 @@
 import type { Page } from '@playwright/test';
 import { expect } from './fixture-proxy-test';
-import { TIMEOUTS } from './constants';
 import { SIGNING_STACK_MARKERS, findMarkersInInitialChunks, withoutChunkPaths } from './initialChunks';
 import { recordWasmRequests, settleAfterLoad } from './wasmRequests';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * Helpers for asserting when a logged-in page loads the signing stack: wax (its JavaScript and
@@ -41,7 +41,7 @@ export const expectNoSigningStackOnLoggedInLoad = async (page: Page, path: strin
   const signingStackScripts = recordSigningStackScripts(page);
 
   await page.goto(path);
-  await expect(page.getByTestId('login-btn')).toBeHidden({ timeout: TIMEOUTS.HYDRATION });
+  await expectLoggedInHydrated(page);
   await expect(page.getByTestId('nav-pencil')).toBeVisible();
   await settleAfterLoad(page);
 

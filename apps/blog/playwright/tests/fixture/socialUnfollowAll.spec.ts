@@ -5,7 +5,6 @@ import {
   expectFollowCustomJson
 } from '../support/fixture-auth/broadcast-interceptor';
 import { FollowedPage } from '../support/pages/followedPage';
-import { TIMEOUTS } from '../support/constants';
 import {
   FOLLOWER,
   FOLLOW_TARGET_USER,
@@ -13,6 +12,7 @@ import {
   TOAST_UNFOLLOWED_ALL,
   WHAT_RESET_FOLLOWING_LIST
 } from '../support/followMuteContext';
+import { expectLoggedInHydrated } from '../support/loggedInHeader';
 
 /**
  * §9.1 Follow — UNF-01..04: "Unfollow all" on the owner's Followed page.
@@ -35,7 +35,7 @@ const FOLLOWED_COUNT = 4;
 
 async function gotoOwnFollowed(page: FollowedPage): Promise<void> {
   await page.goto(FOLLOWER);
-  await expect(page.page.getByTestId('login-btn')).toBeHidden({ timeout: TIMEOUTS.HYDRATION });
+  await expectLoggedInHydrated(page.page);
   await expect(page.items).toHaveCount(FOLLOWED_COUNT);
 }
 

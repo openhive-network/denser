@@ -7,6 +7,7 @@ import {
   setUiLocale,
   type IKnownI18nIssue
 } from '../../../../../playwright/support/i18n-layout';
+import { expectLoggedInHydrated } from './loggedInHeader';
 
 /**
  * The blog's part of the i18n layout check (playwright/support/i18n-layout.ts): the subtrees that
@@ -86,7 +87,7 @@ export function testI18nRoutes(routes: II18nRoute[]): void {
         await setUiLocale(context, locale, baseURL);
         await page.goto(route.path);
         if (route.loggedIn) {
-          await expect(page.getByTestId('login-btn')).toBeHidden({ timeout: TIMEOUTS.HYDRATION });
+          await expectLoggedInHydrated(page);
         }
         await expect(page.locator(route.ready).first()).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
 
