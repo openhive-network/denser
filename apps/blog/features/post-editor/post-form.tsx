@@ -1,6 +1,6 @@
 "use client";
 
-import { Dispatch, SetStateAction, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Dispatch, SetStateAction, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import clsx from "clsx";
 import { Input } from "@hive/ui/components/input";
 import { Button } from "@hive/ui/components/button";
@@ -37,6 +37,7 @@ import { PostFormHeader } from "@/blog/features/post-editor/PostFormHeader";
 import { PostMetadataSection } from "@/blog/features/post-editor/PostMetadataSection";
 import { PostPublishingSection } from "@/blog/features/post-editor/PostPublishingSection";
 import { PostPreviewPanel } from "@/blog/features/post-editor/PostPreviewPanel";
+import { PostEditorPhoneTabs, type PhoneEditorTab } from "@/blog/features/post-editor/PostEditorPhoneTabs";
 
 const MdEditor = dynamic(() => import("@/blog/features/post-editor/md-editor"), {
   ssr: false,
@@ -73,6 +74,9 @@ export default function PostForm({
   const { reputation } = useLoggedUserContext();
 
   const [preview, setPreview] = useState(true);
+  const [phoneTab, setPhoneTab] = useState<PhoneEditorTab>("write");
+  const formId = useId();
+  const previewId = useId();
   const [selectedImg, setSelectedImg] = useState(
     editMode && post_s?.json_metadata?.image?.[0] ? post_s.json_metadata.image[0] : ""
   );
@@ -188,11 +192,14 @@ export default function PostForm({
         })}
         data-testid="form-and-preview-container"
       >
+        <PostEditorPhoneTabs tab={phoneTab} onTabChange={setPhoneTab} formId={formId} previewId={previewId} />
         <Form {...form}>
           <form
+            id={formId}
             onSubmit={form.handleSubmit(onSubmit)}
             className={clsx("flex flex-col gap-6 lg:w-1/2", {
               "lg:w-full": !preview || !sideBySide,
+              "max-md:hidden": phoneTab !== "write",
             })}
             data-testid="form-container"
           >
@@ -337,7 +344,9 @@ export default function PostForm({
         </Form>
 
         <PostPreviewPanel
+          id={previewId}
           preview={preview}
+          hiddenOnPhone={phoneTab !== "preview"}
           sideBySide={sideBySide}
           syncScroll={syncScroll}
           setSyncScroll={setSyncScroll}

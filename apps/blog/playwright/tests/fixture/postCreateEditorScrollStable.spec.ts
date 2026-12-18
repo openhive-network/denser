@@ -41,18 +41,21 @@ function longBodyWithImages(): string {
   return blocks.join('\n\n');
 }
 
-async function openEditorWithLongBody(page: Page): Promise<PostEditorPage> {
+async function openEditorWithLongBody(page: Page, { phone = false } = {}): Promise<PostEditorPage> {
   await serveImages(page, { resizedDelayMs: IMAGE_DELAY_MS, fullSizeDelayMs: IMAGE_DELAY_MS });
   await gotoSubmitLoggedIn(page);
   const editor = new PostEditorPage(page);
-  await editor.validateDefaultPostEditorIsLoaded();
+  if (!phone) await editor.validateDefaultPostEditorIsLoaded();
   await fillPostBody(page, longBodyWithImages());
   await expect(editor.getPreviewContainer).toContainText(LAST_LINE);
+  // On a phone the preview, and so its images, show only under the Preview tab.
+  if (phone) await page.getByTestId('editor-phone-tab-preview').click();
   const previewImages = editor.getPreviewContainer.locator('img[alt^="photo"]');
   await expect(previewImages).toHaveCount(IMAGE_POSITIONS.size);
   await expect
     .poll(() => previewImages.evaluateAll((imgs: HTMLImageElement[]) => imgs.every((img) => img.complete)))
     .toBe(true);
+  if (phone) await page.getByTestId('editor-phone-tab-write').click();
   return editor;
 }
 
@@ -72,17 +75,17 @@ async function wheelEditorToMiddle(page: Page, scroller: Locator) {
   await page.waitForTimeout(SETTLE_MS);
 }
 
-/** The text line under the vertical middle of the editor viewport. */
-async function lineInMiddle(page: Page, scroller: Locator): Promise<Locator> {
-  const index = await scroller.evaluate((el) => {
+/** The text line under the vertical middle of the editor viewport, or of the window when the page scrolls. */
+async function lineInMiddle(page: Page, scroller: Locator, { pageScrolls = false } = {}): Promise<Locator> {
+  const index = await scroller.evaluate((el, windowMiddle) => {
     const rect = el.getBoundingClientRect();
-    const middle = rect.top + rect.height / 2;
+    const middle = windowMiddle ? window.innerHeight / 2 : rect.top + rect.height / 2;
     const lines = Array.from(el.querySelectorAll('.cm-content > .cm-line'));
     return lines.findIndex((line) => {
       const box = line.getBoundingClientRect();
       return (line.textContent ?? '').startsWith('Paragraph') && box.bottom > middle - 40 && box.top < middle + 40;
     });
-  });
+  }, pageScrolls);
   if (index < 0) throw new Error('no paragraph line near the middle of the editor');
   return scroller.locator('.cm-content > .cm-line').nth(index);
 }
@@ -130,14 +133,40 @@ test.describe('Post creation — editor scroll stays put while typing mid-docume
     });
   });
 
-  // Below lg the preview stacks under the editor and sync scroll does not apply.
+  // Below md the editor grows with its text and only the page scrolls; the preview has its own tab.
   test.describe('on a phone viewport', () => {
     test.use({ viewport: MOBILE_VIEWPORT });
 
-    test('POST-SCROLL-STABLE-03: editor stacked above the preview', async ({ page }) => {
-      const editor = await openEditorWithLongBody(page);
-      await editor.getEditorScroller.scrollIntoViewIfNeeded();
-      await expectClickAndTypeKeepScroll(page, editor);
+    test('POST-SCROLL-STABLE-03: editor growing with the page', async ({ page }) => {
+      const editor = await openEditorWithLongBody(page, { phone: true });
+      const scroller = editor.getEditorScroller;
+      const box = await scroller.boundingBox();
+      if (!box) throw new Error('editor scroller has no bounding box');
+      await page.mouse.move(box.x + box.width / 2, MOBILE_VIEWPORT.height / 2);
+      await page.mouse.wheel(0, box.height / 2);
+      await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(box.height / 4);
+      await page.waitForTimeout(SETTLE_MS);
+
+      const line = await lineInMiddle(page, scroller, { pageScrolls: true });
+      const lineText = (await line.textContent()) ?? '';
+      const scrollBefore = await page.evaluate(() => window.scrollY);
+      const lineTopBefore = (await line.boundingBox())?.y;
+
+      await line.click();
+      await page.keyboard.press('End');
+      await page.keyboard.type(TYPED_TEXT);
+      await expect(editor.getPreviewContainer).toContainText(`${lineText}${TYPED_TEXT}`);
+      await page.waitForTimeout(SETTLE_MS);
+
+      const scrollAfter = await page.evaluate(() => window.scrollY);
+      expect(Math.abs(scrollAfter - scrollBefore), `window scrollY ${scrollBefore} -> ${scrollAfter}`).toBeLessThanOrEqual(
+        MAX_DRIFT_PX
+      );
+      const lineTopAfter = (await line.boundingBox())?.y;
+      if (lineTopBefore === undefined || lineTopAfter === undefined) throw new Error('clicked line is not rendered');
+      expect(Math.abs(lineTopAfter - lineTopBefore), `clicked line top ${lineTopBefore} -> ${lineTopAfter}`).toBeLessThanOrEqual(
+        MAX_DRIFT_PX
+      );
     });
   });
 });

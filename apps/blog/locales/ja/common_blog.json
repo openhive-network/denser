@@ -824,6 +824,8 @@
     "posting_to": "投稿先:",
     "my_blog": "マイブログ",
     "preview": "プレビュー",
+    "preview_tab": "プレビュー",
+    "write_tab": "編集",
     "submit": "送信",
     "enter_title": "送信するにはタイトルを入力してください",
     "enter_content": "送信するにはコンテンツを入力してください",

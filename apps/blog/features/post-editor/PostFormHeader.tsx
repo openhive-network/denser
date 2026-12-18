@@ -14,8 +14,9 @@ interface PostFormHeaderProps {
 export function PostFormHeader({ sideBySide, setSideBySide, preview, setPreview }: PostFormHeaderProps) {
   const { t } = useTranslation("common_blog");
 
+  // Below md the Write / Preview tabs replace both switches
   return (
-    <div className="flex items-center justify-between rounded-md bg-background-secondary px-3 py-2">
+    <div className="flex items-center justify-between rounded-md bg-background-secondary px-3 py-2 max-md:hidden">
       <Button
         type="button"
         variant="ghost"

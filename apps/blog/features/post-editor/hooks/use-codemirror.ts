@@ -35,6 +35,30 @@ import { syntaxBidiIsolates } from "../lib/codemirror-bidi-isolates";
 
 const labelCompartment = new Compartment();
 const mentionCompartment = new Compartment();
+const sizeCompartment = new Compartment();
+
+// Tailwind's `md` breakpoint: below it the editor grows with its text and the page scrolls.
+const PHONE_MEDIA_QUERY = "(max-width: 767.98px)";
+
+/** A fixed-height editor that scrolls its own text. */
+const fixedHeight = (height: number) =>
+  EditorView.theme({
+    "&": { height: `${height}px` },
+    ".cm-scroller": { overflow: "auto", overscrollBehavior: "contain" },
+  });
+
+/**
+ * An editor as tall as its text, at least `minHeight`, with no scrolling of its
+ * own: a swipe on it scrolls the page. Typing keeps the cursor below `stickyTop`.
+ */
+const growWithContent = (minHeight: number, stickyTop: () => number) => [
+  EditorView.theme({
+    "&": { height: "auto" },
+    ".cm-scroller": { overflow: "visible" },
+    ".cm-content": { minHeight: `${minHeight}px` },
+  }),
+  EditorView.scrollMargins.of(() => ({ top: stickyTop() })),
+];
 
 // No completion at all without a source: the editor's keys and behaviour stay as they were.
 const mentionCompletion = (source: CompletionSource | null) =>
@@ -48,7 +72,10 @@ interface UseCodemirrorConfig {
   ariaLabel: string;
   /** Completes `@` mentions; null for none. */
   mentionSource?: CompletionSource | null;
+  /** Fixed height from the `md` breakpoint up; the minimum height below it. */
   windowheight: number;
+  /** Chrome that stays stuck above the text while the page scrolls on a phone. */
+  stickyToolbarRef?: React.RefObject<HTMLElement | null>;
   persistedValue: string;
   onChangeRef: React.MutableRefObject<(value: string) => void>;
   pasteHandlerRef: React.MutableRefObject<
@@ -62,6 +89,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
     ariaLabel,
     mentionSource = null,
     windowheight,
+    stickyToolbarRef,
     persistedValue,
     onChangeRef,
     pasteHandlerRef,
@@ -69,6 +97,13 @@ export function useCodemirror(config: UseCodemirrorConfig) {
 
   const viewRef = useRef<EditorView | null>(null);
   const editorMountRef = useRef<HTMLDivElement>(null);
+
+  const editorSize = (phone: boolean) =>
+    phone
+      ? growWithContent(windowheight, () =>
+          Math.max(0, stickyToolbarRef?.current?.getBoundingClientRect().bottom ?? 0)
+        )
+      : fixedHeight(windowheight);
 
   // Initialize CodeMirror
   useEffect(() => {
@@ -277,10 +312,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       EditorView.lineWrapping,
       lineTextDirection,
       syntaxBidiIsolates,
-      EditorView.theme({
-        "&": { height: `${windowheight}px` },
-        ".cm-scroller": { overflow: "auto", overscrollBehavior: "contain" },
-      }),
+      sizeCompartment.of(editorSize(window.matchMedia(PHONE_MEDIA_QUERY).matches)),
     ];
 
     if (placeholder) {
@@ -304,6 +336,18 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       viewRef.current = null;
     };
     // Only run on mount -- all syncing via refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    const phoneQuery = window.matchMedia(PHONE_MEDIA_QUERY);
+    const applySize = () =>
+      viewRef.current?.dispatch({
+        effects: sizeCompartment.reconfigure(editorSize(phoneQuery.matches)),
+      });
+    phoneQuery.addEventListener("change", applySize);
+    return () => phoneQuery.removeEventListener("change", applySize);
+    // The query is read when it changes; windowheight is fixed per editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

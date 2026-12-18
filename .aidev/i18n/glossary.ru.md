@@ -77,6 +77,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | content | контент | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 | block explorer | обозреватель блоков | unreviewed | "Открыть в обозревателе блоков" (#1954). |
 | recipient suggestions (listbox name) | Подсказки получателей | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
+| Write / Preview (post editor tabs) | Редактор / Предпросмотр | unreviewed | Tabs of the post editor on a phone (#2029). |
 
 ## Register
 
