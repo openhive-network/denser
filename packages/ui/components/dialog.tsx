@@ -70,8 +70,10 @@ DialogHeader.displayName = 'DialogHeader';
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
   <div
     // Sticky so the actions stay on screen while the content of a dialog taller than the viewport scrolls under them.
+    // The negative offset and margins cover DialogContent's p-6, so no content shows beside or below the footer;
+    // on short viewports (phone landscape) it scrolls with the content instead of taking up the dialog.
     className={cn(
-      'sticky bottom-0 flex select-none flex-col-reverse gap-2 bg-background sm:flex-row sm:flex-wrap sm:justify-end',
+      'sticky -bottom-6 -mx-6 -mb-6 flex select-none flex-col-reverse gap-2 border-t bg-background px-6 pt-4 pb-6 sm:flex-row sm:flex-wrap sm:justify-end [@media(max-height:500px)]:static',
       className
     )}
     {...props}
