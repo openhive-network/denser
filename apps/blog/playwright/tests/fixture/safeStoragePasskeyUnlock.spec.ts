@@ -540,11 +540,13 @@ test.describe('Safe-storage passkey unlock', () => {
     const requests = await spyOnPasskeyRequests(page);
     const next = await openSignIn(page);
     await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    // The description shows before the passkey is asked: the hint shows once that ask failed
+    await expect(next.loginDialog.getByTestId('passkey-relink-hint')).toHaveText(
+      'Enter your password once to link this device to your existing passkey.',
+      { timeout: SIGN_IN_TIMEOUT_MS }
+    );
     // One request naming no credential: the replaced one is never named, so no "no passkeys" dialog
     expect(await requests.named()).toEqual([0]);
-    await expect(next.loginDialog.getByTestId('passkey-relink-hint')).toHaveText(
-      'Enter your password once to link this device to your existing passkey.'
-    );
     await next.passwordInput.fill(SAFE_STORAGE_PASSWORD);
     await next.signInButton.click();
     await expect(next.loginDialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
@@ -901,6 +903,8 @@ test.describe('Safe-storage passkey unlock', () => {
     await requests.cancel(true);
     const next = await openSignIn(page);
     await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    // The description shows before the passkey is asked: the link shows once that ask was cancelled
+    await expect(troubleLinkOf(next)).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     expect(await requests.named()).toEqual([0]);
 
     await next.loginDialog.getByTestId('safe-storage-key-update-link').click();
