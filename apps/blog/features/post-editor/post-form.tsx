@@ -28,6 +28,7 @@ import {
 import dynamic from "next/dynamic";
 import { imagePicker, validateTagInput, validateSummaryInput, validateAltUsernameInput } from "@/blog/features/post-editor/lib/utils";
 import { hasFailedUploadPlaceholder } from "@/blog/features/post-editor/lib/image-markdown";
+import { textInputDir } from "@/blog/features/post-editor/lib/text-input-direction";
 import { usePostFormState } from "@/blog/features/post-editor/hooks/use-post-form-state";
 import { usePostFormActions } from "@/blog/features/post-editor/hooks/use-post-form-actions";
 import { useScrollSync } from "@/blog/features/post-editor/hooks/use-scroll-sync";
@@ -213,6 +214,7 @@ export default function PostForm({
                       placeholder={t("submit_page.title")}
                       className="h-12 border-0 border-b border-border bg-transparent px-1 text-lg font-semibold placeholder:font-normal placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 focus-visible:border-destructive rounded-none"
                       {...field}
+                      dir={textInputDir(field.value)}
                       data-testid="post-title-input"
                     />
                   </FormControl>

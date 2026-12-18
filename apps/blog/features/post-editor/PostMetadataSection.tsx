@@ -16,6 +16,7 @@ import {
 } from "@/blog/features/post-editor/lib/utils";
 import SelectImageList from "@/blog/features/post-editor/select-image-list";
 import { AccountFormValues } from "@/blog/features/post-editor/types";
+import { textInputDir } from "@/blog/features/post-editor/lib/text-input-direction";
 
 interface PostMetadataSectionProps {
   form: UseFormReturn<AccountFormValues>;
@@ -62,6 +63,7 @@ export function PostMetadataSection({
                     "border-red-500 focus-visible:ring-red-500": summaryCheck,
                   })}
                   {...field}
+                  dir={textInputDir(field.value)}
                 />
                 <span
                   className={clsx(
@@ -92,6 +94,7 @@ export function PostMetadataSection({
                     "border-red-500 focus-visible:ring-red-500": tagsCheck,
                   })}
                   {...field}
+                  dir={textInputDir(field.value)}
                   onChange={(e) => {
                     const normalized = e.target.value.replace(/,/g, " ");
                     field.onChange(normalized);
