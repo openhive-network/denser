@@ -41,6 +41,12 @@ for (const app of ['blog', 'wallet']) {
       }
     });
 
+    test(`${app} middleware runs on the condenser URLs it redirects ${where}`, () => {
+      for (const path of ['/login.html', '/faq.html', '/~witnesses', '/@Gtg/blog', '/%40gtg/settings']) {
+        assert.equal(match(path), true, path);
+      }
+    });
+
     test(`${app} middleware skips build assets and public files ${where}`, () => {
       for (const path of ['/_next/static/chunks/a.js', '/_next/static/media/wax.common.x.wasm', '/_next/image', '/favicon.ico', '/smart-signer/images/metamask.svg']) {
         assert.equal(match(path), false, path);

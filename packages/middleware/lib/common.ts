@@ -4,6 +4,7 @@ import { logPageVisit } from './page-visit-logger';
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE_S } from '@hive/ui/lib/locale-cookie.ts';
 import { buildCsp, generateNonce, NONCE_HEADER, SECURITY_HEADERS, type CspConfig } from './csp';
 import { detectFirstVisitLocale, withRequestCookie } from './locale-detection';
+import { LEGACY_REDIRECT_STATUS, legacyRedirectLocation, type LegacyRedirect } from './legacy-redirects';
 import {
   isPageRoute,
   isPublicCacheableRequest,
@@ -46,6 +47,12 @@ export interface MiddlewareConfig {
    * cookie, so the browser renders what the server did and the other apps of the origin follow.
    */
   locales?: readonly string[];
+
+  /**
+   * If provided, a GET or HEAD of a path it gives a target for is answered with a permanent
+   * redirect there, before anything else; see `legacyRedirectLocation` for where it may point.
+   */
+  legacyRedirect?: LegacyRedirect;
 }
 
 /** The path of a request the middleware sees, without the base path. */
@@ -59,6 +66,31 @@ function firstVisitLocale(request: NextRequest, basePath: string, locales: reado
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   if (!isPageRoute(pathInApp(request, basePath))) return null;
   return detectFirstVisitLocale(request.cookies.getAll(), request.headers.get('accept-language'), locales);
+}
+
+/** The permanent redirect of a legacy URL, or null when `redirect` gives none or no safe Location. */
+function legacyRedirectResponse(request: NextRequest, basePath: string, redirect: LegacyRedirect): NextResponse | null {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const target = redirect(pathInApp(request, basePath));
+  if (!target) return null;
+  const location = legacyRedirectLocation(target, request.nextUrl.search, {
+    siteDomain: process.env.REACT_APP_SITE_DOMAIN,
+    basePath
+  });
+  const header = location && adapterLocation(request, location);
+  return header ? new NextResponse(null, { status: LEGACY_REDIRECT_STATUS, headers: { Location: header } }) : null;
+}
+
+/**
+ * A Location Next's proxy adapter accepts: it parses the header as an absolute URL (a relative one
+ * throws) and turns a URL on the request's host back into its path. So a relative Location reaches
+ * the client as a path still, never on the request's host; with that step turned off
+ * (`__NEXT_NO_MIDDLEWARE_URL_NORMALIZE`) it has no safe form and there is no redirect.
+ */
+function adapterLocation(request: NextRequest, location: string): string | null {
+  if (!location.startsWith('/')) return location;
+  if (process.env.__NEXT_NO_MIDDLEWARE_URL_NORMALIZE) return null;
+  return new URL(location, request.nextUrl.origin).toString();
 }
 
 /** `isPublicCacheableRequest` for a request the middleware sees, rendered with `cookies`. */
@@ -80,6 +112,9 @@ export function createMiddleware(config: MiddlewareConfig = {}) {
   return async function middleware(request: NextRequest): Promise<NextResponse> {
     const { pathname } = request.nextUrl;
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
+    const legacyRedirect = config.legacyRedirect && legacyRedirectResponse(request, basePath, config.legacyRedirect);
+    if (legacyRedirect) return legacyRedirect;
 
     // Serve a configured route at the root path without a client-visible redirect.
     // A rewrite (vs a 302) keeps the URL at / and returns the target route's SSR
