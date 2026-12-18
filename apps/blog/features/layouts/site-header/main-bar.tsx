@@ -6,7 +6,7 @@ import { TooltipContent } from '@ui/components/tooltip';
 import { siteConfig } from '@ui/config/site';
 import { isLiteEnabled } from '@ui/config/lite';
 import { Link } from '@hive/ui';
-import React, { useState, FC, useEffect, useCallback } from 'react';
+import React, { useState, FC, useEffect, useCallback, useLayoutEffect } from 'react';
 import clsx from 'clsx';
 import { cn } from '@ui/lib/utils';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
@@ -41,6 +41,11 @@ import { useEndSignOutLeaveOnNavigation } from '@/blog/features/tags-pages/sign-
 /** Clears the RC ring (48 px around the 36 px avatar) by 2 px, so the focus ring surrounds both */
 const AVATAR_FOCUS_RING =
   'ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-8';
+
+const SITE_HEADER_OFFSET_VAR = '--site-header-offset';
+/** The header's h-16, and what stays on screen of it after translate-y-[-56px] */
+const HEADER_HEIGHT = '64px';
+const HIDDEN_HEADER_VISIBLE_HEIGHT = '8px';
 
 const MainBar: FC = () => {
   const { t } = useTranslation('common_blog');
@@ -116,6 +121,15 @@ const MainBar: FC = () => {
       window.removeEventListener('scroll', handleScroll);
     };
   }, []);
+  // Lets sticky elements below the header (the post editor's toolbar) follow it; set before paint
+  // so their transition starts in the same frame as the header's
+  useLayoutEffect(() => {
+    const root = document.documentElement.style;
+    root.setProperty(SITE_HEADER_OFFSET_VAR, isNavHidden ? HIDDEN_HEADER_VISIBLE_HEIGHT : HEADER_HEIGHT);
+    return () => {
+      root.removeProperty(SITE_HEADER_OFFSET_VAR);
+    };
+  }, [isNavHidden]);
   return (
     <header
       className={clsx(

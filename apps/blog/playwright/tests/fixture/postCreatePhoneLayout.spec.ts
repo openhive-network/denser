@@ -26,6 +26,10 @@ const SWIPE_STEPS = 10;
 const SWIPE_STEP_PX = 30;
 const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const;
 const DESKTOP_EDITOR_HEIGHT_PX = 500;
+const SHOWN_HEADER_PX = 64;
+const HIDDEN_HEADER_VISIBLE_PX = 8;
+const SCROLL_DOWN_PX = 1500;
+const SCROLL_UP_PX = 200;
 
 function longBodyWithImages(): string {
   const blocks = ['# Phone layout'];
@@ -105,6 +109,34 @@ test.describe('Post creation — phone layout', () => {
     const toolbar = await editor.getEditorToolbar.boundingBox();
     if (!header || !toolbar) throw new Error('header or toolbar has no layout box');
     expect(toolbar.y, 'the toolbar sits below the site header').toBeGreaterThanOrEqual(header.y + header.height - 1);
+  });
+
+  test('POST-PHONE-07: the stuck toolbar follows the site header as it hides and returns', async ({ page }) => {
+    const editor = await openEditorWithLongBody(page);
+    const header = page.locator('header').first();
+    const toolbarTop = () => editor.getEditorToolbar.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const headerBottom = () => header.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.evaluate((y) => window.scrollTo(0, y), SCROLL_DOWN_PX);
+    await expect.poll(headerBottom, 'the header hides on scrolling down').toBe(HIDDEN_HEADER_VISIBLE_PX);
+    await expect.poll(toolbarTop, 'the toolbar sits under the hidden header').toBe(HIDDEN_HEADER_VISIBLE_PX);
+    const bandHits = await page.evaluate(
+      ({ from, to }) => {
+        const hits: string[] = [];
+        for (let y = from; y < to; y += 4) {
+          const hit = document.elementFromPoint(window.innerWidth / 2, y);
+          if (hit?.closest('.cm-content')) hits.push(`editor text at ${y}px`);
+        }
+        return hits;
+      },
+      { from: HIDDEN_HEADER_VISIBLE_PX, to: SHOWN_HEADER_PX }
+    );
+    expect(bandHits, 'no editor text between the hidden header and the toolbar').toEqual([]);
+
+    await page.evaluate((y) => window.scrollBy(0, -y), SCROLL_UP_PX);
+    await expect.poll(headerBottom, 'the header returns on scrolling up').toBe(SHOWN_HEADER_PX);
+    await expect.poll(toolbarTop, 'the toolbar sits under the full header').toBe(SHOWN_HEADER_PX);
   });
 
   test('POST-PHONE-03: Write and Preview tabs show the form or the preview', async ({ page }) => {
