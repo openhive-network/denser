@@ -11,7 +11,10 @@ import RendererContainer from "@/blog/features/post-rendering/rendererContainer"
 import { postClassName } from "@/blog/features/post-editor/lib/post-class-name";
 
 interface PostPreviewPanelProps {
+  id: string;
   preview: boolean;
+  /** Hidden below `md`, where the Write tab is selected. */
+  hiddenOnPhone: boolean;
   sideBySide: boolean;
   syncScroll: boolean;
   setSyncScroll: Dispatch<SetStateAction<boolean>>;
@@ -21,7 +24,9 @@ interface PostPreviewPanelProps {
 }
 
 export function PostPreviewPanel({
+  id,
   preview,
+  hiddenOnPhone,
   sideBySide,
   syncScroll,
   setSyncScroll,
@@ -33,10 +38,12 @@ export function PostPreviewPanel({
 
   return (
     <div
+      id={id}
       className={clsx("relative flex flex-col lg:w-1/2", {
-        hidden: !preview,
+        "md:hidden": !preview,
+        "max-md:hidden": hiddenOnPhone,
         "lg:w-full": !sideBySide,
-        "h-[80vh]": sideBySide,
+        "md:h-[80vh]": sideBySide,
       })}
       data-testid="preview-container"
     >
@@ -93,7 +100,8 @@ export function PostPreviewPanel({
       <div
         ref={previewContainerRef}
         data-testid="preview-scroller"
-        className="flex h-full overflow-y-auto overscroll-contain rounded-b-lg border border-border"
+        // Below md the preview grows with its content and the page scrolls: nested scrolling made it jitter
+        className="flex rounded-b-lg border border-border md:h-full md:overflow-y-auto md:overscroll-contain"
       >
         {previewContent ? (
           <RendererContainer

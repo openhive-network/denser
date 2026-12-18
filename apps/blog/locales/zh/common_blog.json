@@ -824,6 +824,8 @@
     "posting_to": "发布到：",
     "my_blog": "我的博客",
     "preview": "预览",
+    "preview_tab": "预览",
+    "write_tab": "编写",
     "submit": "提交",
     "enter_title": "请输入标题以提交",
     "enter_content": "请输入内容以提交",

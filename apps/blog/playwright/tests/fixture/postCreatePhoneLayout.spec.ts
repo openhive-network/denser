@@ -1,0 +1,179 @@
+import type { Locator, Page } from '@playwright/test';
+import { test, expect } from '../support/fixture-proxy-test';
+import { serveImages } from '../support/bodyImages';
+import { MOBILE_VIEWPORT } from '../support/layoutShift';
+import { PostEditorPage } from '../support/pages/postEditorPage';
+import { fillPostBody, gotoSubmitLoggedIn } from '../support/postCreationContext';
+import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
+
+/**
+ * Post creation on a phone (below 768 px): the editor and the preview grow with their content and
+ * only the page scrolls, the formatting toolbar sticks below the site header, and Write / Preview
+ * tabs show one of the two at a time. From 768 px up the fixed-height editor and the side-by-side
+ * preview stay as they were.
+ *
+ * Re-uses the `postCreate` fixture set; the proxied images are served locally.
+ *
+ * Replay:  pnpm --filter @hive/blog test:fixture -- postCreatePhoneLayout.spec
+ */
+
+test.use({ fixtureTestName: 'postCreate', authenticatedUser: {} });
+
+const PARAGRAPH_COUNT = 40;
+const IMAGE_POSITIONS = new Set([10, 25]);
+const LAST_LINE = `Paragraph ${PARAGRAPH_COUNT} closes the document.`;
+const SWIPE_STEPS = 10;
+const SWIPE_STEP_PX = 30;
+const DESKTOP_VIEWPORT = { width: 1280, height: 800 } as const;
+const DESKTOP_EDITOR_HEIGHT_PX = 500;
+
+function longBodyWithImages(): string {
+  const blocks = ['# Phone layout'];
+  for (let i = 1; i <= PARAGRAPH_COUNT; i++) {
+    blocks.push(
+      i === PARAGRAPH_COUNT ? LAST_LINE : `Paragraph ${i} of a long post body, long enough to wrap on a phone screen.`
+    );
+    if (IMAGE_POSITIONS.has(i)) blocks.push(`![photo ${i}](https://example.com/phone-layout-${i}.png)`);
+  }
+  return blocks.join('\n\n');
+}
+
+async function openEditorWithLongBody(page: Page): Promise<PostEditorPage> {
+  await serveImages(page);
+  await gotoSubmitLoggedIn(page);
+  const editor = new PostEditorPage(page);
+  await fillPostBody(page, longBodyWithImages());
+  await expect(editor.getPreviewContainer).toContainText(LAST_LINE);
+  return editor;
+}
+
+const scrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
+const scrollSize = (locator: Locator) =>
+  locator.evaluate((el) => ({ scrollHeight: el.scrollHeight, clientHeight: el.clientHeight }));
+
+/**
+ * Drags one finger upwards from the lower part of `element`, as a phone user scrolls down. Raw CDP
+ * touch events go through the browser's touch input pipeline, so a nested scroller or
+ * `overscroll-behavior: contain` would keep the page still, as on a phone.
+ */
+async function swipeUp(page: Page, element: Locator, steps = SWIPE_STEPS): Promise<void> {
+  const box = await element.boundingBox();
+  expect(box, 'the swiped element has a layout box').not.toBeNull();
+  if (!box) return;
+  const x = box.x + box.width / 2;
+  let y = Math.min(box.y + box.height, MOBILE_VIEWPORT.height) - SWIPE_STEP_PX;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+  for (let step = 0; step < steps; step++) {
+    y -= SWIPE_STEP_PX;
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test.describe('Post creation — phone layout', () => {
+  test.use({ viewport: MOBILE_VIEWPORT, hasTouch: true, isMobile: true });
+
+  test('POST-PHONE-01: a swipe on the text area scrolls the page; the editor has no scrolling of its own', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongBody(page);
+    const scroller = editor.getEditorScroller;
+    const size = await scrollSize(scroller);
+    expect(size.scrollHeight, 'editor text does not scroll inside the editor').toBe(size.clientHeight);
+    expect(size.clientHeight, 'the editor grows past the old fixed height').toBeGreaterThan(MOBILE_VIEWPORT.height);
+
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await editor.getEditorContent.scrollIntoViewIfNeeded();
+    const before = await scrollY(page);
+    await swipeUp(page, editor.getEditorContent.locator('.cm-content'));
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(before + SWIPE_STEP_PX);
+  });
+
+  test('POST-PHONE-02: the toolbar stays in the viewport, below the site header, while the page scrolls', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongBody(page);
+    const editorTop = await editor.getEditorContent.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((top) => window.scrollTo(0, top + 1000), editorTop);
+    await expect.poll(() => scrollY(page)).toBeGreaterThan(editorTop + 900);
+
+    await expect(editor.getEditorToolbar).toBeInViewport();
+    const header = await page.locator('header').first().boundingBox();
+    const toolbar = await editor.getEditorToolbar.boundingBox();
+    if (!header || !toolbar) throw new Error('header or toolbar has no layout box');
+    expect(toolbar.y, 'the toolbar sits below the site header').toBeGreaterThanOrEqual(header.y + header.height - 1);
+  });
+
+  test('POST-PHONE-03: Write and Preview tabs show the form or the preview', async ({ page }) => {
+    const editor = await openEditorWithLongBody(page);
+    const writeTab = page.getByTestId('editor-phone-tab-write');
+    const previewTab = page.getByTestId('editor-phone-tab-preview');
+    await expect(writeTab).toHaveAttribute('aria-selected', 'true');
+    await expect(editor.getEditorContent).toBeVisible();
+    await expect(editor.getPreviewContainer).toBeHidden();
+    await expect(editor.getHideShowPreviewButton).toBeHidden();
+
+    await previewTab.click();
+    await expect(previewTab).toHaveAttribute('aria-selected', 'true');
+    await expect(editor.getPreviewContainer).toBeVisible();
+    await expect(editor.getFormContainer).toBeHidden();
+    const preview = await scrollSize(page.getByTestId('preview-scroller'));
+    expect(preview.scrollHeight, 'the preview does not scroll inside itself').toBe(preview.clientHeight);
+
+    await writeTab.click();
+    await expect(editor.getEditorContent).toBeVisible();
+    await expect(editor.getPreviewContainer).toBeHidden();
+  });
+
+  test('POST-PHONE-04: a slow swipe through the preview with images moves the page one way only', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongBody(page);
+    await page.getByTestId('editor-phone-tab-preview').click();
+    const images = editor.getPreviewContainer.locator('img[alt^="photo"]');
+    await expect(images).toHaveCount(IMAGE_POSITIONS.size);
+
+    const positions: number[] = [];
+    for (let swipe = 0; swipe < 4; swipe++) {
+      await swipeUp(page, editor.getPreviewContainer, SWIPE_STEPS);
+      positions.push(await scrollY(page));
+    }
+    expect(positions.at(-1), 'the page scrolled').toBeGreaterThan(0);
+    positions.forEach((y, index) => {
+      if (index > 0) expect(y, `scrollY after swipe ${index + 1}: ${positions.join(', ')}`).toBeGreaterThanOrEqual(positions[index - 1]);
+    });
+  });
+
+  test('POST-PHONE-05: the tabs follow the Arabic UI direction', async ({ page, context, baseURL }) => {
+    await setUiLocale(context, 'ar', baseURL);
+    await gotoSubmitLoggedIn(page);
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    const write = await page.getByTestId('editor-phone-tab-write').boundingBox();
+    const preview = await page.getByTestId('editor-phone-tab-preview').boundingBox();
+    if (!write || !preview) throw new Error('the tabs have no layout box');
+    expect(write.x, 'Write, the first tab, is on the right').toBeGreaterThan(preview.x);
+    await expect(page.getByTestId('editor-phone-tab-write')).not.toHaveText('Write');
+  });
+});
+
+test.describe('Post creation — desktop layout is unchanged', () => {
+  test.use({ viewport: DESKTOP_VIEWPORT });
+
+  test('POST-PHONE-06: fixed-height editor beside the preview, no tabs', async ({ page }) => {
+    const editor = await openEditorWithLongBody(page);
+    await expect(page.getByTestId('editor-phone-tabs')).toBeHidden();
+    await expect(editor.getPreviewContainer).toBeVisible();
+
+    const editorBox = await editor.getEditorContent.boundingBox();
+    const previewBox = await editor.getPreviewContainer.boundingBox();
+    if (!editorBox || !previewBox) throw new Error('editor or preview has no layout box');
+    expect(Math.round(editorBox.height)).toBe(DESKTOP_EDITOR_HEIGHT_PX);
+    expect(previewBox.x, 'the preview is beside the form').toBeGreaterThan(editorBox.x + editorBox.width);
+
+    const size = await scrollSize(editor.getEditorScroller);
+    expect(size.scrollHeight, 'the long text scrolls inside the editor').toBeGreaterThan(size.clientHeight);
+  });
+});

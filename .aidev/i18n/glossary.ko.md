@@ -77,6 +77,7 @@ markup and plural keys, not their wording.
 | content | 콘텐츠 | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 | block explorer | 블록 탐색기 | unreviewed | "블록 탐색기에서 열기" (#1954). |
 | recipient suggestions (listbox name) | 받는 사람 추천 | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
+| Write / Preview (post editor tabs) | 작성 / 미리보기 | unreviewed | Tabs of the post editor on a phone (#2029). |
 
 ## Register
 

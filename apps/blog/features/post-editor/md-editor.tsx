@@ -52,6 +52,7 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
   const { user } = useUserClient();
   const { loadSigner } = useSignerContext();
   const containerRef = useRef<HTMLDivElement>(null);
+  const stickyToolbarRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [isDrag, setIsDrag] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -221,6 +222,7 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
     ariaLabel,
     mentionSource,
     windowheight,
+    stickyToolbarRef,
     persistedValue,
     onChangeRef,
     pasteHandlerRef
@@ -357,7 +359,8 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
   const editorBody = (
     <div
       className={cn(
-        'relative cursor-text overflow-hidden rounded-md border border-border',
+        // overflow-clip, unlike overflow-hidden, leaves the page as the toolbar's sticky container
+        'relative cursor-text overflow-hidden rounded-md border border-border max-md:overflow-clip',
         { 'bg-red-400/20!': isDrag }
       )}
       onClick={focusEditor}
@@ -366,18 +369,21 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
       onDragLeave={isBlockedUser ? undefined : dragHandler}
       onDrop={isBlockedUser ? undefined : dropHandler}
     >
-      <EditorToolbar
-        toolbarButtons={toolbarButtons}
-        isBlockedUser={isBlockedUser}
-        convertHiveLinks={convertHiveLinks}
-        setConvertHiveLinks={setConvertHiveLinks}
-        optimizeImages={optimizeImages}
-        setOptimizeImages={setOptimizeImages}
-        onToolbarClick={handleToolbarClick}
-        onSpoilerClick={handleSpoiler}
-        inputRef={inputRef}
-        t={t}
-      />
+      {/* On a phone the toolbar sticks below the site header (h-16) while the page scrolls */}
+      <div ref={stickyToolbarRef} className="max-md:sticky max-md:top-16 max-md:z-30 max-md:bg-background">
+        <EditorToolbar
+          toolbarButtons={toolbarButtons}
+          isBlockedUser={isBlockedUser}
+          convertHiveLinks={convertHiveLinks}
+          setConvertHiveLinks={setConvertHiveLinks}
+          optimizeImages={optimizeImages}
+          setOptimizeImages={setOptimizeImages}
+          onToolbarClick={handleToolbarClick}
+          onSpoilerClick={handleSpoiler}
+          inputRef={inputRef}
+          t={t}
+        />
+      </div>
       <div ref={editorMountRef} />
       {isUploading && uploadQueue.length === 0 && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/50">
