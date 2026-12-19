@@ -18,6 +18,7 @@ import {
   giveKeyRole
 } from '../support/safeStorageContext';
 import { TIMEOUTS } from '../support/constants';
+import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
  * A login Condenser saved on the device (its hex-encoded `autopost2` entry) is taken over once: the
@@ -39,6 +40,8 @@ import { TIMEOUTS } from '../support/constants';
  *   CONDENSER-LOGIN-07 – a Keychain login gets the notice though Keychain defines itself after the
  *                        page loaded; a cancel in Keychain, in another language, closes it quietly
  *   CONDENSER-LOGIN-08 – a Keychain login with no Keychain at Continue fails
+ *   CONDENSER-LOGIN-09 – the notice's text is translated from the first frame it is in the page,
+ *                        in English and Polish, never its translation keys
 
  * Fixtures: reuses `accountSwitchLogout`, whose page is anonymous until it signs in, and its WIF
  * sign-in of ACCOUNT, whose recorded posting authority is answered with FIXTURE_POSTING_WIF's key.
@@ -55,6 +58,9 @@ const FIXTURE_PROXY_PORT = 8200;
 const ANONYMOUS_OBSERVER = 'hive.blog';
 const KEYCHAIN_CALLS_GLOBAL = '__condenserKeychainCalls';
 const AUTH_REQUESTS = /\/api\/auth\/(challenge|login)$/;
+const FIRST_NOTICE_TEXT_GLOBAL = '__condenserNoticeFirstText';
+const NOTICE_TRANSLATION_KEYS = /condenser_login\.|password_form\./;
+const NOTICE_TITLES = { en: `Continue as @${ACCOUNT}?`, pl: `Kontynuować jako @${ACCOUNT}?` } as const;
 
 /** Condenser's `autopost2` entry: hex-encoded, tab-separated username, posting key, memo key, owner key, Keychain flag */
 const condenserEntry = (postingWif: string, loginWithKeychain: boolean) =>
@@ -78,6 +84,22 @@ function recordAuthRequests(page: Page): string[] {
     if (AUTH_REQUESTS.test(pathname)) requests.push(pathname);
   });
   return requests;
+}
+
+/**
+ * Records the notice's text as it is when the notice first enters the page: a mutation observer's
+ * callback runs before the next paint, so this is the text of its first visible frame.
+ */
+async function recordFirstNoticeText(page: Page): Promise<void> {
+  await page.addInitScript((textGlobal) => {
+    const observer = new MutationObserver(() => {
+      const element = document.querySelector('[data-testid="condenser-login-notice"]');
+      if (!element) return;
+      Reflect.set(window, textGlobal, element.textContent ?? '');
+      observer.disconnect();
+    });
+    observer.observe(document, { childList: true, subtree: true });
+  }, FIRST_NOTICE_TEXT_GLOBAL);
 }
 
 const condenserKeys = (page: Page) =>
@@ -338,4 +360,19 @@ test.describe('Condenser login migration', () => {
     await expect(notice(page).getByTestId('condenser-login-failed')).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     expect(authRequests).toEqual([]);
   });
+
+  for (const locale of ['en', 'pl'] as const) {
+    test(`CONDENSER-LOGIN-09-${locale} — the notice is translated from its first frame`, async ({ page, baseURL }) => {
+      await setUiLocale(page.context(), locale, baseURL);
+      await recordFirstNoticeText(page);
+      await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+      await openPage(page);
+
+      await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+      const firstText: unknown = await page.evaluate((textGlobal) => Reflect.get(window, textGlobal), FIRST_NOTICE_TEXT_GLOBAL);
+      expect(firstText).toContain(NOTICE_TITLES[locale]);
+      expect(firstText).not.toMatch(NOTICE_TRANSLATION_KEYS);
+      await expect(notice(page).getByRole('heading')).toHaveText(NOTICE_TITLES[locale]);
+    });
+  }
 });
