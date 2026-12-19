@@ -4,6 +4,7 @@ import { SignerWif } from '@smart-signer/lib/signer/signer-wif';
 import { getOperationForLogin } from '@smart-signer/lib/login-operation';
 import { fetchLoginChallenge } from '@smart-signer/lib/auth/login-challenge';
 import { getChain } from '@transaction/lib/chain';
+import { hasCompatibleKeychain } from '@smart-signer/lib/signer/keychain-presence';
 import { forgetTabCredentials, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
 import type { Signatures, PostLoginSchema } from '@smart-signer/lib/auth/utils';
 import type { RememberKey } from '@smart-signer/components/password-form';
@@ -19,7 +20,8 @@ const logger = getLogger('app');
  * key: not at all, in this tab's memory, or also in safe storage. Signs a login challenge with wax,
  * so it is loaded only once the user accepted.
  *
- * @throws the failure of the challenge request, the signature or the sign-in; nothing is kept then
+ * @throws Error when the login is by Keychain and Keychain is not here; the failure of the challenge
+ *   request, the signature or the sign-in; nothing is kept then
  */
 export async function loginCondenserUser(
   { username, postingWif }: CondenserLoginData,
@@ -27,6 +29,7 @@ export async function loginCondenserUser(
   rememberKey: RememberKey,
   signIn: (data: PostLoginSchema) => Promise<unknown>
 ): Promise<void> {
+  if (loginType === LoginType.keychain && !hasCompatibleKeychain()) throw new Error('Hive Keychain is not available');
   // SignerWif signs with the key remembered for the tab
   if (loginType === LoginType.wif) rememberTabWif(username, [KeyType.posting], postingWif);
   try {

@@ -37,6 +37,16 @@
     "hash": "27c21eb5844992c1"
   },
   {
+    "spec": "condenserLoginMigration.spec.ts",
+    "method": "bridge.list_all_subscriptions",
+    "hash": "3cf9e0478275943f"
+  },
+  {
+    "spec": "condenserLoginMigration.spec.ts",
+    "method": "bridge.list_communities",
+    "hash": "b5fc3f5a8965735f"
+  },
+  {
     "spec": "forYouFeedSignOut.spec.ts",
     "method": "database_api.list_votes",
     "hash": "e3831ed293053819"

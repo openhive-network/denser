@@ -8,11 +8,15 @@ export type CondenserLoginType = LoginType.keychain | LoginType.wif;
 
 /**
  * How a Condenser login signs in here: by Keychain when Condenser used it and it is here (more
- * secure), else with the posting key Condenser saved. A method switched off is never used; null
+ * secure), else with the posting key Condenser saved, else by Keychain when Condenser used it,
+ * though it is not here yet: Keychain defines itself once the page is idle, after this may run, so
+ * its presence is checked again when the user signs in. A method switched off is never used; null
  * when neither can be.
  */
 export function chooseCondenserLoginType({ postingWif, loginWithKeychain }: CondenserLoginData): CondenserLoginType | null {
-  if (loginWithKeychain && isLoginTypeOffered(LoginType.keychain) && hasCompatibleKeychain()) return LoginType.keychain;
-  if (postingWif && postingWif !== 'none' && isLoginTypeOffered(LoginType.wif)) return LoginType.wif;
+  const keychainOffered = loginWithKeychain && isLoginTypeOffered(LoginType.keychain);
+  const wifOffered = !!postingWif && postingWif !== 'none' && isLoginTypeOffered(LoginType.wif);
+  if (keychainOffered && (hasCompatibleKeychain() || !wifOffered)) return LoginType.keychain;
+  if (wifOffered) return LoginType.wif;
   return null;
 }
