@@ -67,12 +67,15 @@ const { loginCondenserUser } = await import('./condenser-login.ts');
 
 let instance = 0;
 
-/** The method a Condenser user who has both Keychain and a stored posting key signs in with, on a deployment with `methods` */
-async function chooseWith(methods: { keychain: boolean; wif: boolean }, keychainInstalled = true) {
+/**
+ * The method a Condenser user who has Keychain and, unless `postingWif` says 'none', a stored posting
+ * key signs in with, on a deployment with `methods`
+ */
+async function chooseWith(methods: { keychain: boolean; wif: boolean }, keychainInstalled = true, postingWif = '5Jposting') {
   h.methods = methods;
   h.keychainInstalled = keychainInstalled;
   const { chooseCondenserLoginType } = await import(`./condenser-login-type.ts?deployment=${++instance}`);
-  return chooseCondenserLoginType({ username: 'alice', postingWif: '5Jposting', loginWithKeychain: true });
+  return chooseCondenserLoginType({ username: 'alice', postingWif, loginWithKeychain: true });
 }
 
 const ALICE = { username: 'alice', postingWif: '5Jposting', loginWithKeychain: false };
@@ -95,6 +98,7 @@ async function loginWithKey(rememberKey: '' | 'tab' | 'device', signIn = async (
 beforeEach(() => {
   h.fetchChallenge = async () => 'challenge';
   h.signTransaction = async () => 'signature';
+  h.keychainInstalled = true;
   h.signedWith = [];
   h.tabWifs.clear();
   h.remembered = [];
@@ -117,6 +121,11 @@ describe('chooseCondenserLoginType', () => {
   it('picks nothing when both are off', async () => {
     assert.equal(await chooseWith({ keychain: false, wif: false }), null);
   });
+
+  it('picks Keychain for a login without a posting key before Keychain defined itself', async () => {
+    assert.equal(await chooseWith({ keychain: true, wif: true }, false, 'none'), 'keychain');
+    assert.equal(await chooseWith({ keychain: false, wif: true }, false, 'none'), null);
+  });
 });
 
 describe('loginCondenserUser', () => {
@@ -126,6 +135,15 @@ describe('loginCondenserUser', () => {
     assert.equal(failure, undefined);
     assert.deepEqual(signedIn, ['wif']);
     assert.deepEqual(h.remembered, ['posting:5Jposting:device']);
+  });
+
+  it('keeps the posting key in the tab when asked to', async () => {
+    const { signedIn, failure } = await loginWithKey('tab');
+
+    assert.equal(failure, undefined);
+    assert.deepEqual(signedIn, ['wif']);
+    assert.deepEqual(h.remembered, ['posting:5Jposting:tab']);
+    assert.deepEqual([...h.tabWifs], [['alice@posting', '5Jposting']]);
   });
 
   it('keeps no posting key after the sign-in when none of the remember choices was taken', async () => {
@@ -145,6 +163,19 @@ describe('loginCondenserUser', () => {
     assert.deepEqual(signedIn, ['keychain']);
     assert.deepEqual(h.signedWith, ['keychain']);
     assert.equal(h.tabWifs.size, 0);
+  });
+
+  it('fails without asking anything when Keychain is not here at the sign-in', async () => {
+    h.keychainInstalled = false;
+    const signedIn: string[] = [];
+
+    await assert.rejects(
+      loginCondenserUser({ ...ALICE, loginWithKeychain: true }, 'keychain', '', async ({ loginType }: { loginType: string }) => {
+        signedIn.push(loginType);
+      })
+    );
+    assert.deepEqual(h.signedWith, []);
+    assert.deepEqual(signedIn, []);
   });
 
   it('fails without signing when the login challenge cannot be fetched, keeping no key', async () => {
