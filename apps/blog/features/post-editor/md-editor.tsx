@@ -369,8 +369,12 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
       onDragLeave={isBlockedUser ? undefined : dragHandler}
       onDrop={isBlockedUser ? undefined : dropHandler}
     >
-      {/* On a phone the toolbar sticks below the site header (h-16) while the page scrolls */}
-      <div ref={stickyToolbarRef} className="max-md:sticky max-md:top-16 max-md:z-30 max-md:bg-background">
+      {/* On a phone the toolbar sticks below the site header's visible part (--site-header-offset, set by
+          main-bar: h-16 shown, 8 px hidden) while the page scrolls, moving with the header's transition */}
+      <div
+        ref={stickyToolbarRef}
+        className="max-md:sticky max-md:top-(--site-header-offset,4rem) max-md:z-30 max-md:bg-background max-md:transition-[top] max-md:duration-500 max-md:ease-in-out"
+      >
         <EditorToolbar
           toolbarButtons={toolbarButtons}
           isBlockedUser={isBlockedUser}
