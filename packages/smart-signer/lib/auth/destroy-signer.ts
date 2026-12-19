@@ -9,7 +9,7 @@ import { forgetAllTabCredentials, forgetTabCredentials } from '@smart-signer/lib
 import { subscribeLogout } from '@smart-signer/lib/auth/logout-notice';
 import { subscribeAccountsChanged } from '@smart-signer/lib/auth/account-sync';
 import { getLogger } from '@hive/ui/lib/logging';
-import { forgetRetryValuesOf } from '@hive/ui/lib/retry-values';
+import { forgetRetryValuesOf } from '@hive/ui/lib/retry-value-store';
 
 const logger = getLogger('app');
 

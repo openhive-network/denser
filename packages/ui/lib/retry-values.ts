@@ -2,9 +2,12 @@ import { subscribeToBroadcastSettlement } from '@hive/transaction/lib/broadcast-
 import { isDuplicateIdRefusal } from '@hive/transaction/lib/duplicate-id-refusal';
 import { EarlierBroadcastPendingError } from '@hive/transaction/lib/unconfirmed-broadcasts';
 import { HiveAuthError } from '@smart-signer/lib/hiveauth/hiveauth-error';
-import { getItemsByPrefix, getStorageItem, removeStorageItem, setStorageItem } from '@ui/lib/storage-with-ttl';
-
-const KEY_PREFIX = 'retry-values-';
+import {
+  RETRY_VALUES_KEY_PREFIX,
+  localRetryValueStore,
+  writeEntries,
+  type IRetryValueStore
+} from '@ui/lib/retry-value-store';
 
 /** hived refuses an expiration further than this past its head block: no transaction outlives it. */
 const MAX_TRANSACTION_LIFETIME_MS = 60 * 60_000;
@@ -32,22 +35,6 @@ interface IKeptValue<T> {
 
 type KeptValues<T> = Record<string, IKeptValue<T>>;
 
-/** Where kept values are stored, every tab of the app seeing them: `@ui/lib/storage-with-ttl`'s functions. */
-export interface IRetryValueStore {
-  get(key: string): unknown;
-  set(key: string, value: unknown, ttl: number): void;
-  remove(key: string): void;
-  /** The keys stored that start with `prefix`. */
-  keys(prefix: string): string[];
-}
-
-const localRetryValueStore: IRetryValueStore = {
-  get: (key) => getStorageItem<unknown>(key),
-  set: (key, value, ttl) => setStorageItem(key, value, ttl),
-  remove: (key) => removeStorageItem(key),
-  keys: (prefix) => getItemsByPrefix<unknown>(prefix).map(({ key }) => key)
-};
-
 /** The id of the transaction a failed attempt sent, or found sent earlier, when it names one. */
 function sentTransactionId(error: unknown): string | undefined {
   if (error instanceof Error && 'transactionId' in error && typeof error.transactionId === 'string') {
@@ -67,39 +54,6 @@ function sentExpiration(error: unknown): Date | undefined {
 /** True when a wallet that broadcasts itself (HiveAuth) failed after it may have broadcast, naming no transaction. */
 function mayHaveBroadcastUnnamed(error: unknown): boolean {
   return error instanceof HiveAuthError && !UNSIGNED_HIVEAUTH_FAILURES.has(error.failure);
-}
-
-/** The release time of a stored entry, of any kind of value. */
-function storedReleaseAt(entry: unknown): number | undefined {
-  if (typeof entry !== 'object' || entry === null || !('releaseAt' in entry)) return undefined;
-  return typeof entry.releaseAt === 'number' ? entry.releaseAt : undefined;
-}
-
-/** Stores `entries` under `key` until the last of them is released, or removes the key when there are none. */
-function writeEntries(store: IRetryValueStore, key: string, entries: Record<string, unknown>, now: number): void {
-  const releases = Object.values(entries).flatMap((entry) => storedReleaseAt(entry) ?? []);
-  if (releases.length === 0) {
-    store.remove(key);
-    return;
-  }
-  store.set(key, entries, Math.max(...releases) - now);
-}
-
-/**
- * Drops the values of every kind kept for `username`'s operations (scopes `${username}/...`): its sign-out,
- * after which they must not stay in the browser for the next person.
- */
-export function forgetRetryValuesOf(
-  username: string,
-  { store = localRetryValueStore, now = Date.now }: { store?: IRetryValueStore; now?: () => number } = {}
-): void {
-  const accountPrefix = `${username}/`;
-  for (const key of store.keys(KEY_PREFIX)) {
-    const stored = store.get(key);
-    if (typeof stored !== 'object' || stored === null) continue;
-    const remaining = Object.entries(stored).filter(([scope]) => !scope.startsWith(accountPrefix));
-    if (remaining.length !== Object.keys(stored).length) writeEntries(store, key, Object.fromEntries(remaining), now());
-  }
 }
 
 export interface IRetryValuesOptions<T> {
@@ -129,7 +83,7 @@ export class RetryValues<T> {
   private readonly now: () => number;
 
   constructor({ name, isValue, store = localRetryValueStore, now = Date.now }: IRetryValuesOptions<T>) {
-    this.key = `${KEY_PREFIX}${name}`;
+    this.key = `${RETRY_VALUES_KEY_PREFIX}${name}`;
     this.isValue = isValue;
     this.store = store;
     this.now = now;
