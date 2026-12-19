@@ -29,7 +29,7 @@ const DEFAULT_REMEMBER_KEY: RememberKey = 'device';
 const keepOpenOnOutsideInteraction = (event: Event) => event.preventDefault();
 
 function CondenserLoginDialog({ offer, onClose }: { offer: CondenserLoginOffer; onClose: () => void }) {
-  const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  const { t, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
   const signIn = useSignIn();
   const [rememberKey, setRememberKey] = useState<RememberKey>(DEFAULT_REMEMBER_KEY);
   const [state, setState] = useState<SignInState>('asking');
@@ -55,6 +55,8 @@ function CondenserLoginDialog({ offer, onClose }: { offer: CondenserLoginOffer; 
   const onOpenChange = (open: boolean) => {
     if (!open && state !== 'signing-in') onClose();
   };
+  // The notice can be the first thing on the page to need this namespace: render once it has loaded
+  if (!ready) return null;
 
   return (
     <Dialog open onOpenChange={onOpenChange}>
