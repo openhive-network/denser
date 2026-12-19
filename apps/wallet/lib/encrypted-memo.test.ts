@@ -19,6 +19,8 @@ const dataModule = (source: string) => `data:text/javascript,${encodeURIComponen
 registerHooks({
   resolve(specifier, context, nextResolve) {
     if (specifier === '@ui/lib/storage-with-ttl') return { url: dataModule(STORAGE_STUB), shortCircuit: true };
+    if (specifier.startsWith('@ui/lib/'))
+      return nextResolve(new URL(`ui/lib/${specifier.slice('@ui/lib/'.length)}.ts`, PACKAGES).href, context);
     if (specifier === '@hive/transaction/lib/unconfirmed-broadcasts')
       return { url: dataModule(EARLIER_BROADCAST_STUB), shortCircuit: true };
     if (specifier.startsWith('@hive/transaction/lib/'))

@@ -17,6 +17,8 @@ registerHooks({
     if (specifier === '@hive/transaction/lib/unconfirmed-broadcasts')
       return { url: dataModule(EARLIER_BROADCAST_ERROR), shortCircuit: true };
     if (specifier === '@ui/lib/storage-with-ttl') return { url: dataModule(UNUSED_STORAGE), shortCircuit: true };
+    if (specifier === '@ui/lib/retry-value-store')
+      return nextResolve(new URL('./retry-value-store.ts', import.meta.url).href, context);
     if (specifier === '@smart-signer/lib/hiveauth/hiveauth-error')
       return nextResolve(new URL('../../smart-signer/lib/hiveauth/hiveauth-error.ts', import.meta.url).href, context);
     if (specifier.startsWith('@hive/transaction/lib/'))
@@ -28,7 +30,8 @@ registerHooks({
   }
 });
 
-const { RetryValues, forgetRetryValuesOf } = await import('./retry-values.ts');
+const { RetryValues } = await import('./retry-values.ts');
+const { forgetRetryValuesOf } = await import('./retry-value-store.ts');
 const { HiveAuthError } = await import('@smart-signer/lib/hiveauth/hiveauth-error');
 const { EarlierBroadcastPendingError } = await import('@hive/transaction/lib/unconfirmed-broadcasts');
 const { notifyBroadcastSettled } = await import('../../transaction/lib/broadcast-settlement.ts');
