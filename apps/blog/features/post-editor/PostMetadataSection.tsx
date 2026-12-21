@@ -95,6 +95,9 @@ export function PostMetadataSection({
                   })}
                   {...field}
                   dir={textInputDir(field.value)}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   onChange={(e) => {
                     const normalized = e.target.value.replace(/,/g, " ");
                     field.onChange(normalized);
@@ -149,6 +152,9 @@ export function PostMetadataSection({
                   "border-red-500 focus-visible:ring-red-500": altUsernameCheck,
                 })}
                 {...field}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
               />
             </FormControl>
             <div className="text-xs text-red-500">{altUsernameCheck}</div>
