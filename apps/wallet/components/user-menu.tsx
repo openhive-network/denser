@@ -11,6 +11,7 @@ import { ReactNode, useCallback, useState } from 'react';
 import ThemeSubmenu from './theme-submenu';
 import { Link } from '@hive/ui';
 import { Icons } from '@ui/components/icons';
+import { Skeleton } from '@ui/components/skeleton';
 import LangSubmenu from './lang-submenu';
 import { useLogout } from '@smart-signer/lib/auth/use-logout';
 import env from '@beam-australia/react-env';
@@ -49,7 +50,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
   const { t } = useTranslation('common_wallet');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Opened, the menu reads the keys safe storage holds, as the header does once signing started it
-  const { authority, chip } = useLoginAuthorityLabels(user, { deferSafeStorage: !isMenuOpen });
+  const { authority, isPending: isAuthorityPending, chip } = useLoginAuthorityLabels(user, { deferSafeStorage: !isMenuOpen });
   const addKey = useAddSafeStorageKey(user);
   const router = useRouter();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
@@ -93,17 +94,24 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
           <DropdownMenuLabel className="flex w-full items-center justify-between">
             <div className="flex flex-col items-start gap-1">
               <span>{user.username}</span>
-              <span
-                className="rounded-full border px-2 py-0.5 text-xs font-normal text-muted-foreground"
-                data-testid="login-authority-chip"
-              >
-                {chip}
-              </span>
+              {/* Until the stored keys are read, the session's own key alone would tell the others missing */}
+              {isAuthorityPending ? (
+                <Skeleton className="h-5 w-24 rounded-full" aria-busy="true" data-testid="login-authority-chip-pending" />
+              ) : (
+                <span
+                  className="rounded-full border px-2 py-0.5 text-xs font-normal text-muted-foreground"
+                  data-testid="login-authority-chip"
+                >
+                  {chip}
+                </span>
+              )}
               <SafeStorageSessionNote user={user} className="text-xs font-normal text-muted-foreground" />
             </div>
             <Icons.walletlogo className=" w-20" />
           </DropdownMenuLabel>
-          <LoginKeyAction authority={authority} onSwitchKey={openKeyLogin} onAddKey={addKey} />
+          {!isAuthorityPending && (
+            <LoginKeyAction authority={authority} onSwitchKey={openKeyLogin} onAddKey={addKey} />
+          )}
           <KeyProtectionMenuItem keyProtection={keyProtection} />
           <ActiveCheckMenuItem user={user} />
           <PasskeyUnlockMenuItem user={user} />

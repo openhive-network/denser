@@ -6,6 +6,8 @@ import { useTranslation } from '@/blog/i18n/client';
 
 export interface LoginAuthorityLabels {
   authority: LoginAuthority;
+  /** True while the session's stored keys are being read: `authority` and the labels count only its own key */
+  isPending: boolean;
   /** The keys the session holds, or the signer's name */
   chip: string;
   /** The account menu button's accessible name */
@@ -16,7 +18,7 @@ export interface LoginAuthorityLabels {
 export function useLoginAuthorityLabels(user: User, options?: StoredKeyTypesOptions): LoginAuthorityLabels {
   const { t } = useTranslation('common_blog');
   const { username } = user;
-  const authority = useLoginAuthority(user, options);
+  const { authority, isPending } = useLoginAuthority(user, options);
   const locked = useSafeStorageLockState(user) === 'locked';
   if (authority.kind === 'key') {
     // One key's name, or `posting_and_active`
@@ -24,6 +26,7 @@ export function useLoginAuthorityLabels(user: User, options?: StoredKeyTypesOpti
     const accountMenuKey = locked ? 'account_menu_key_locked' : 'account_menu_key';
     return {
       authority,
+      isPending,
       chip: t(`navigation.user_menu.key_type.${keys}`),
       accountMenu: t(`navigation.user_menu.${accountMenuKey}.${keys}`, { username })
     };
@@ -31,6 +34,7 @@ export function useLoginAuthorityLabels(user: User, options?: StoredKeyTypesOpti
   const method = t(`navigation.user_menu.login_method.${authority.loginType}`);
   return {
     authority,
+    isPending,
     chip: method,
     accountMenu: t('navigation.user_menu.account_menu_signer', { username, method })
   };

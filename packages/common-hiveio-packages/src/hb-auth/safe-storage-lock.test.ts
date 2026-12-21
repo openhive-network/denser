@@ -64,6 +64,19 @@ describe('safe-storage lock state', () => {
     assert.equal(changes, 2);
   });
 
+  it('takes up the lock state of a worker started since, when asked, before the next poll', async () => {
+    workerUnlocked = undefined;
+    const lock = await loadSafeStorageLock();
+    lock.setSafeStorageLockProbe(probeWorker);
+    lock.subscribeSafeStorageLock(() => {});
+    await flush();
+
+    workerUnlocked = [];
+    lock.askSafeStorageLock();
+    await flush();
+    assert.deepEqual([...(lock.getUnlockedSafeStorageUsers() ?? ['not asked'])], []);
+  });
+
   it('does not tell its listeners of an answer that did not change', async () => {
     const lock = await loadSafeStorageLock();
     lock.setSafeStorageLockProbe(probeWorker);
