@@ -104,3 +104,38 @@ export function blockAnchorPairs(
   }
   return pairs;
 }
+
+/** Matching scroll positions of the two panes, increasing on both sides. */
+export interface ScrollAnchorMap {
+  editor: number[];
+  preview: number[];
+}
+
+/**
+ * Turns content anchor pairs into a map between the panes' scroll positions,
+ * running from both tops (`[0, 0]`) to both scroll ends (`[maxEditor,
+ * maxPreview]`). Content in the last screen of a pane sits past its scroll
+ * end, so anchors there are dropped and the final stretch is interpolated to
+ * the ends: the preview reaches its bottom exactly when the editor does.
+ * Pairs that would step back on either side are dropped as well.
+ */
+export function scrollAnchorMap(
+  pairs: Array<[number, number]>,
+  maxEditor: number,
+  maxPreview: number
+): ScrollAnchorMap {
+  const editor = [0];
+  const preview = [0];
+  for (const [editorOffset, previewOffset] of pairs) {
+    if (editorOffset >= maxEditor || previewOffset >= maxPreview) continue;
+    const lastEditor = editor[editor.length - 1];
+    const lastPreview = preview[preview.length - 1];
+    if (editorOffset < lastEditor || previewOffset < lastPreview) continue;
+    if (editorOffset === lastEditor && previewOffset === lastPreview) continue;
+    editor.push(editorOffset);
+    preview.push(previewOffset);
+  }
+  editor.push(maxEditor);
+  preview.push(maxPreview);
+  return { editor, preview };
+}

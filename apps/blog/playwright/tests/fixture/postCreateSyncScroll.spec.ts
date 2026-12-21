@@ -171,6 +171,48 @@ async function previewImageDrift(scroller: Locator, alt: string, fraction: numbe
   );
 }
 
+const LONG_TEXT_PARAGRAPH_COUNT = 45;
+const LONG_TEXT_HEADING_EVERY = 15;
+// Long enough that CodeMirror renders only the paragraphs near its viewport.
+const LONG_TEXT_FILLER = ' The quick brown fox jumps over the lazy dog while the editor keeps scrolling.'.repeat(5);
+const LONG_TEXT_LAST_PARAGRAPH = `Paragraph ${LONG_TEXT_PARAGRAPH_COUNT}.`;
+// "within 1-2 paragraphs" of the editor's first visible one
+const PARAGRAPH_TOLERANCE = 2;
+
+function longTextBody(): string {
+  const blocks = ['# Long read'];
+  for (let n = 1; n <= LONG_TEXT_PARAGRAPH_COUNT; n++) {
+    if (n % LONG_TEXT_HEADING_EVERY === 1 && n > 1) blocks.push(`## Part ${Math.ceil(n / LONG_TEXT_HEADING_EVERY)}`);
+    blocks.push(`Paragraph ${n}.${LONG_TEXT_FILLER}`);
+  }
+  return blocks.join('\n\n');
+}
+
+async function openEditorWithLongText(page: Page) {
+  await gotoSubmitLoggedIn(page);
+  const editor = new PostEditorPage(page);
+  await editor.validateDefaultPostEditorIsLoaded();
+  await page.locator('div.cm-editor').locator('.cm-content').first().click({ force: true });
+  await page.keyboard.insertText(longTextBody());
+  await expect(editor.getPreviewContainer).toContainText(LONG_TEXT_LAST_PARAGRAPH);
+  return editor;
+}
+
+/** Number of the first "Paragraph N." among `selector` that is visible at the top of the scroller. */
+async function firstVisibleParagraph(scroller: Locator, selector: string): Promise<number> {
+  return scroller.evaluate(
+    (el, blockSelector) => {
+      const top = el.getBoundingClientRect().top;
+      for (const block of Array.from(el.querySelectorAll(blockSelector))) {
+        const match = block.textContent?.trim().match(/^Paragraph (\d+)\./);
+        if (match && block.getBoundingClientRect().bottom > top + 1) return Number(match[1]);
+      }
+      return -1;
+    },
+    selector
+  );
+}
+
 async function clickSyncToggle(editor: PostEditorPage) {
   await editor.getSyncScrollContainer.hover();
   await editor.getSyncScrollToggle.click();
@@ -223,6 +265,36 @@ test.describe('Post creation — sync scroll (§2.1)', () => {
     await expect
       .poll(() => scrollTop(previewScroller), { message: 'preview should sync after re-enabling' })
       .toBeGreaterThan(50);
+  });
+
+  test('POST-SYNC-SCROLL-TEXT-01: preview shows the editor paragraphs of a long text without images and ends with it', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongText(page);
+    const editorScroller = editor.getEditorScroller;
+    const previewScroller = editor.getPreviewScroller;
+
+    for (const fraction of [0.25, 0.5, 0.75]) {
+      await scrollToFraction(editorScroller, fraction);
+      await expect
+        .poll(
+          async () => {
+            const editorParagraph = await firstVisibleParagraph(editorScroller, '.cm-content > .cm-line');
+            const previewParagraph = await firstVisibleParagraph(previewScroller, 'p');
+            return editorParagraph > 0 && previewParagraph > 0
+              ? Math.abs(editorParagraph - previewParagraph)
+              : Number.POSITIVE_INFINITY;
+          },
+          { message: `preview should show the editor's paragraph at ${fraction * 100}%` }
+        )
+        .toBeLessThanOrEqual(PARAGRAPH_TOLERANCE);
+    }
+
+    await scrollToFraction(editorScroller, 1);
+    const previewScrollable = await scrollableHeight(previewScroller);
+    await expect
+      .poll(() => scrollTop(previewScroller), { message: 'preview should reach its end with the editor' })
+      .toBeGreaterThanOrEqual(previewScrollable - 2);
   });
 });
 

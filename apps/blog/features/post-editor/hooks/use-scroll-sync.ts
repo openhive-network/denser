@@ -1,7 +1,15 @@
 "use client";
 
 import { MutableRefObject, RefObject, useEffect, useRef } from "react";
-import { alignBlockKinds, blockAnchorPairs, type BlockKind, type Span } from "../lib/scroll-sync-anchors";
+import { EditorView } from "@codemirror/view";
+import {
+  alignBlockKinds,
+  blockAnchorPairs,
+  scrollAnchorMap,
+  type BlockKind,
+  type Span,
+} from "../lib/scroll-sync-anchors";
+import { editorImageLines, groupEditorBlocks, type EditorLine } from "../lib/scroll-sync-editor-blocks";
 
 interface UseScrollSyncParams {
   editorContainerRef: RefObject<HTMLDivElement | null>;
@@ -66,19 +74,6 @@ function previewBlockKind(el: HTMLElement): BlockKind | null {
   return kind;
 }
 
-const IMAGE_LINE = /^!\[/;
-// Markdown image or raw <img>; a line holding more than one is left unanchored,
-// since its images may render side by side.
-const IMAGE_SOURCE = /!\[[^\]]*\]\(|<img[\s>]/gi;
-
-/** Kind of a single-line editor block that none of the multi-line rules took. */
-function singleLineKind(trimmed: string): BlockKind {
-  if (trimmed.startsWith("#")) return "heading";
-  if (/^(---|\*\*\*|___)$/.test(trimmed)) return "hr";
-  if (trimmed.startsWith("<")) return "html";
-  return "paragraph";
-}
-
 /**
  * Manages bidirectional scroll sync between CodeMirror editor and preview panel.
  * Uses block-level anchor mapping for proportional scroll: editor blocks
@@ -86,6 +81,8 @@ function singleLineKind(trimmed: string): BlockKind {
  * blocks (top-level HTML elements) of a compatible kind, then scroll positions
  * are interpolated between anchors. Matching by order rather than by relative
  * position keeps tall preview blocks such as images from skewing the map.
+ * The map runs from both tops to both scroll ends, so the panes reach their
+ * ends together.
  */
 export function useScrollSync({
   editorContainerRef,
@@ -162,200 +159,36 @@ export function useScrollSync({
       const getOffsetIn = (el: HTMLElement, container: HTMLElement): number =>
         el.getBoundingClientRect().top - container.getBoundingClientRect().top + container.scrollTop;
 
+      // Read from the document and CodeMirror's height map rather than the
+      // rendered .cm-line elements: CodeMirror renders only the lines near its
+      // viewport, and a map of that slice pairs it with the wrong preview blocks.
+      const readEditorLines = (view: EditorView): EditorLine[] => {
+        const documentTop =
+          view.documentTop - editorScrollArea.getBoundingClientRect().top + editorScrollArea.scrollTop;
+        const lines: EditorLine[] = [];
+        for (let n = 1; n <= view.state.doc.lines; n++) {
+          const line = view.state.doc.line(n);
+          const block = view.lineBlockAt(line.from);
+          lines.push({ text: line.text, top: documentTop + block.top, bottom: documentTop + block.bottom });
+        }
+        return lines;
+      };
+
       const buildMap = () => {
-        const cmContent = editorScrollArea.querySelector(".cm-content") as HTMLElement | null;
+        const view = EditorView.findFromDOM(editorScrollArea);
         const proseContainer = previewEl.querySelector(".prose") as HTMLElement | null;
-        if (!cmContent || !proseContainer) {
+        if (!view || !proseContainer) {
           editorAnchors = null;
           return;
         }
 
-        const cmLines = Array.from(cmContent.querySelectorAll(":scope > .cm-line")) as HTMLElement[];
-        if (!cmLines.length) {
+        const lines = readEditorLines(view);
+        const groups = groupEditorBlocks(lines);
+        if (!groups.length) {
           editorAnchors = null;
           return;
         }
 
-        interface LineGroup {
-          kind: BlockKind;
-          editorTop: number;
-          editorBottom: number;
-        }
-        const groups: LineGroup[] = [];
-
-        // Text and image lines; without a blank line between them they form one
-        // markdown paragraph, e.g. an image with its caption on the next line.
-        const isParagraphLine = (t: string) =>
-          !t.startsWith("#") &&
-          !/^(---|\*\*\*|___)$/.test(t) &&
-          !/^[-*+]\s|^\d+[.)]\s/.test(t) &&
-          !t.startsWith(">") &&
-          !(t.startsWith("|") && t.includes("|", 1)) &&
-          !t.startsWith("<") &&
-          !t.startsWith("```");
-
-        let idx = 0;
-        while (idx < cmLines.length) {
-          const line = cmLines[idx];
-          const text = line.textContent || "";
-          const trimmed = text.trim();
-
-          if (!trimmed) {
-            idx++;
-            continue;
-          }
-
-          // Code fence: ``` ... ```
-          if (trimmed.startsWith("```")) {
-            const startLine = cmLines[idx];
-            let endLine = cmLines[idx];
-            idx++;
-            while (idx < cmLines.length) {
-              endLine = cmLines[idx];
-              const closingCheck = (cmLines[idx].textContent || "").trim();
-              idx++;
-              if (closingCheck.startsWith("```")) break;
-            }
-            groups.push({
-              kind: "code",
-              editorTop: getOffsetIn(startLine, editorScrollArea),
-              editorBottom: getOffsetIn(endLine, editorScrollArea) + endLine.offsetHeight,
-            });
-            continue;
-          }
-
-          // List items
-          if (/^[-*+]\s|^\d+[.)]\s/.test(trimmed)) {
-            const startLine = cmLines[idx];
-            let endLine = cmLines[idx];
-            idx++;
-            while (idx < cmLines.length) {
-              const t = (cmLines[idx].textContent || "").trim();
-              if (/^[-*+]\s|^\d+[.)]\s/.test(t)) {
-                endLine = cmLines[idx];
-                idx++;
-              } else if (!t) {
-                if (
-                  idx + 1 < cmLines.length &&
-                  /^[-*+]\s|^\d+[.)]\s/.test((cmLines[idx + 1].textContent || "").trim())
-                ) {
-                  idx++;
-                } else {
-                  break;
-                }
-              } else if (t && /^\s/.test(cmLines[idx].textContent || "")) {
-                endLine = cmLines[idx];
-                idx++;
-              } else {
-                break;
-              }
-            }
-            groups.push({
-              kind: "list",
-              editorTop: getOffsetIn(startLine, editorScrollArea),
-              editorBottom: getOffsetIn(endLine, editorScrollArea) + endLine.offsetHeight,
-            });
-            continue;
-          }
-
-          // Blockquote
-          if (trimmed.startsWith(">")) {
-            const startLine = cmLines[idx];
-            let endLine = cmLines[idx];
-            idx++;
-            while (idx < cmLines.length) {
-              const t = (cmLines[idx].textContent || "").trim();
-              if (t.startsWith(">")) {
-                endLine = cmLines[idx];
-                idx++;
-              } else break;
-            }
-            groups.push({
-              kind: "quote",
-              editorTop: getOffsetIn(startLine, editorScrollArea),
-              editorBottom: getOffsetIn(endLine, editorScrollArea) + endLine.offsetHeight,
-            });
-            continue;
-          }
-
-          // Table
-          if (trimmed.startsWith("|") && trimmed.includes("|", 1)) {
-            const startLine = cmLines[idx];
-            let endLine = cmLines[idx];
-            idx++;
-            while (idx < cmLines.length) {
-              const t = (cmLines[idx].textContent || "").trim();
-              if (t.startsWith("|") && t.includes("|", 1)) {
-                endLine = cmLines[idx];
-                idx++;
-              } else break;
-            }
-            groups.push({
-              kind: "table",
-              editorTop: getOffsetIn(startLine, editorScrollArea),
-              editorBottom: getOffsetIn(endLine, editorScrollArea) + endLine.offsetHeight,
-            });
-            continue;
-          }
-
-          // HTML block: <center>, <div>
-          const htmlBlockMatch = trimmed.match(/^<(center|div)[\s>]/i);
-          if (htmlBlockMatch) {
-            const tag = htmlBlockMatch[1].toLowerCase();
-            const closingTag = `</${tag}>`;
-            const startLine = cmLines[idx];
-            let endLine = cmLines[idx];
-            if (!trimmed.toLowerCase().includes(closingTag)) {
-              idx++;
-              while (idx < cmLines.length) {
-                endLine = cmLines[idx];
-                const t = (cmLines[idx].textContent || "").toLowerCase();
-                idx++;
-                if (t.includes(closingTag)) break;
-              }
-            } else {
-              idx++;
-            }
-            groups.push({
-              kind: "html",
-              editorTop: getOffsetIn(startLine, editorScrollArea),
-              editorBottom: getOffsetIn(endLine, editorScrollArea) + endLine.offsetHeight,
-            });
-            continue;
-          }
-
-          // Paragraph continuation
-          if (isParagraphLine(trimmed)) {
-            const startLine = cmLines[idx];
-            let endLine = cmLines[idx];
-            let imagesOnly = IMAGE_LINE.test(trimmed);
-            idx++;
-            while (idx < cmLines.length) {
-              const nextTrimmed = (cmLines[idx].textContent || "").trim();
-              if (!nextTrimmed) break;
-              if (!isParagraphLine(nextTrimmed)) break;
-              imagesOnly &&= IMAGE_LINE.test(nextTrimmed);
-              endLine = cmLines[idx];
-              idx++;
-            }
-            groups.push({
-              kind: imagesOnly ? "image" : "paragraph",
-              editorTop: getOffsetIn(startLine, editorScrollArea),
-              editorBottom: getOffsetIn(endLine, editorScrollArea) + endLine.offsetHeight,
-            });
-            continue;
-          }
-
-          // Single line: heading, image, HR, etc.
-          groups.push({
-            kind: singleLineKind(trimmed),
-            editorTop: getOffsetIn(line, editorScrollArea),
-            editorBottom: getOffsetIn(line, editorScrollArea) + line.offsetHeight,
-          });
-          idx++;
-        }
-
-        // Phase 2: Align groups with preview block elements
         const previewBlocks: HTMLElement[] = [];
         const previewKinds: BlockKind[] = [];
         for (const child of Array.from(proseContainer.children) as HTMLElement[]) {
@@ -367,51 +200,39 @@ export function useScrollSync({
         }
 
         const pairs = alignBlockKinds(groups.map((g) => g.kind), previewKinds);
-
-        const editorImageLines = cmLines.flatMap((line) => {
-          const imageCount = (line.textContent || "").match(IMAGE_SOURCE)?.length ?? 0;
-          if (!imageCount) return [];
-          const top = getOffsetIn(line, editorScrollArea);
-          return [{ top, bottom: top + line.offsetHeight, imageCount }];
-        });
+        const imageLines = editorImageLines(lines);
         const measureImages = (block: HTMLElement): Span[] =>
           (Array.from(block.querySelectorAll("img")) as HTMLElement[]).map((img) => {
             const top = getOffsetIn(img, previewEl);
             return { top, bottom: top + img.getBoundingClientRect().height };
           });
 
-        // Phase 3: Build anchor arrays from each block's edges and its images' edges
-        const eAnchors: number[] = [0];
-        const pAnchors: number[] = [0];
-
+        // Anchors from each aligned block's edges and its images' edges
+        const contentPairs: Array<[number, number]> = [];
         for (const [groupIdx, blockIdx] of pairs) {
           const g = groups[groupIdx];
           const block = previewBlocks[blockIdx];
           const blockTop = getOffsetIn(block, previewEl);
-          const groupImages = editorImageLines.filter(
-            (line) => line.top >= g.editorTop && line.top < g.editorBottom
-          );
+          const groupImages = imageLines.filter((line) => line.top >= g.top && line.top < g.bottom);
           const editorImages = groupImages.every((line) => line.imageCount === 1) ? groupImages : [];
 
-          const anchorPairs = blockAnchorPairs(
-            { top: g.editorTop, bottom: g.editorBottom },
-            { top: blockTop, bottom: blockTop + block.offsetHeight },
-            editorImages,
-            editorImages.length ? measureImages(block) : []
+          contentPairs.push(
+            ...blockAnchorPairs(
+              g,
+              { top: blockTop, bottom: blockTop + block.offsetHeight },
+              editorImages,
+              editorImages.length ? measureImages(block) : []
+            )
           );
-          for (const [editorOffset, previewOffset] of anchorPairs) {
-            eAnchors.push(editorOffset);
-            pAnchors.push(previewOffset);
-          }
         }
 
-        const maxE = editorScrollArea.scrollHeight - editorScrollArea.clientHeight;
-        const maxP = previewEl.scrollHeight - previewEl.clientHeight;
-        if (maxE > 0) eAnchors.push(maxE);
-        if (maxP > 0) pAnchors.push(maxP);
-
-        editorAnchors = eAnchors;
-        previewAnchors = pAnchors;
+        const map = scrollAnchorMap(
+          contentPairs,
+          editorScrollArea.scrollHeight - editorScrollArea.clientHeight,
+          previewEl.scrollHeight - previewEl.clientHeight
+        );
+        editorAnchors = map.editor;
+        previewAnchors = map.preview;
         mapDirty = false;
       };
 
@@ -433,6 +254,10 @@ export function useScrollSync({
       };
       const previewMutObs = new MutationObserver(markDirty);
       previewMutObs.observe(previewEl, { childList: true, subtree: true });
+      // CodeMirror swaps lines in and out as the viewport moves and refines the
+      // estimated heights of lines it had not rendered yet.
+      const editorMutObs = new MutationObserver(markDirty);
+      editorMutObs.observe(editorScrollArea, { childList: true, subtree: true });
       previewEl.addEventListener("load", markDirty, { capture: true });
 
       const handleEditorScroll = () => {
@@ -483,6 +308,7 @@ export function useScrollSync({
         editorRafIdRef.current = null;
         previewRafIdRef.current = null;
         previewMutObs.disconnect();
+        editorMutObs.disconnect();
         previewEl.removeEventListener("load", markDirty, { capture: true });
         editorScrollArea.removeEventListener("scroll", handleEditorScroll);
         previewEl.removeEventListener("scroll", handlePreviewScroll);
