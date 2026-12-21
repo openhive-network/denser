@@ -38,7 +38,12 @@ import { PostFormHeader } from "@/blog/features/post-editor/PostFormHeader";
 import { PostMetadataSection } from "@/blog/features/post-editor/PostMetadataSection";
 import { PostPublishingSection } from "@/blog/features/post-editor/PostPublishingSection";
 import { PostPreviewPanel } from "@/blog/features/post-editor/PostPreviewPanel";
-import { PostEditorPhoneTabs, type PhoneEditorTab } from "@/blog/features/post-editor/PostEditorPhoneTabs";
+import {
+  PHONE_EDITOR_PANEL_CLASS,
+  PHONE_EDITOR_TABS_HEIGHT_CLASS,
+  PostEditorPhoneTabs,
+  type PhoneEditorTab,
+} from "@/blog/features/post-editor/PostEditorPhoneTabs";
 
 const MdEditor = dynamic(() => import("@/blog/features/post-editor/md-editor"), {
   ssr: false,
@@ -188,7 +193,7 @@ export default function PostForm({
   return (
     <div className={clsx({ container: !sideBySide || !preview })}>
       <div
-        className={clsx("relative flex flex-col gap-4 bg-background p-4 sm:p-6 lg:p-8", {
+        className={clsx("relative flex flex-col gap-4 bg-background p-4 sm:p-6 lg:p-8", PHONE_EDITOR_TABS_HEIGHT_CLASS, {
           "lg:flex-row": sideBySide,
         })}
         data-testid="form-and-preview-container"
@@ -198,7 +203,7 @@ export default function PostForm({
           <form
             id={formId}
             onSubmit={form.handleSubmit(onSubmit)}
-            className={clsx("flex flex-col gap-6 lg:w-1/2", {
+            className={clsx("flex flex-col gap-6 lg:w-1/2", PHONE_EDITOR_PANEL_CLASS, {
               "lg:w-full": !preview || !sideBySide,
               "max-md:hidden": phoneTab !== "write",
             })}

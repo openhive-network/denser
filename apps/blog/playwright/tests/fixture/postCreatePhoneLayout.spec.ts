@@ -12,7 +12,8 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
  * tabs show one of the two at a time. From 768 px up the fixed-height editor and the side-by-side
  * preview stay as they were. Under an Android user agent CodeMirror takes its input through an
  * EditContext, and a cursor on an empty line must report that line as its bounds: Chrome scrolls
- * the reported bounds into view while the on-screen keyboard is open.
+ * the reported bounds into view while the on-screen keyboard is open. The tabs stick below the
+ * site header, above the toolbar, and each tab returns to the page position it was left at.
  *
  * Re-uses the `postCreate` fixture set; the proxied images are served locally.
  *
@@ -39,6 +40,9 @@ const EDITOR_SCROLL_PX = 1500;
 /** The part of the screen, below the stuck toolbar, where the test taps an empty line */
 const TAP_BAND = { from: 300, to: 700 } as const;
 const CARET_TOLERANCE_PX = 2;
+/** The stuck Write / Preview tabs, between the site header and the toolbar */
+const PHONE_TABS_PX = 48;
+const SCROLL_RESTORE_TOLERANCE_PX = 3;
 
 function longBodyWithImages(): string {
   const blocks = ['# Phone layout'];
@@ -86,6 +90,13 @@ async function swipeUp(page: Page, element: Locator, steps = SWIPE_STEPS): Promi
   await cdp.detach();
 }
 
+/** Taps a tab where it is on screen: a click would first scroll the page to bring it into view. */
+async function tapTab(page: Page, tab: Locator): Promise<void> {
+  const box = await tab.boundingBox();
+  if (!box) throw new Error('the tab has no layout box');
+  await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+}
+
 test.describe('Post creation — phone layout', () => {
   test.use({ viewport: MOBILE_VIEWPORT, hasTouch: true, isMobile: true });
 
@@ -129,7 +140,9 @@ test.describe('Post creation — phone layout', () => {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate((y) => window.scrollTo(0, y), SCROLL_DOWN_PX);
     await expect.poll(headerBottom, 'the header hides on scrolling down').toBe(HIDDEN_HEADER_VISIBLE_PX);
-    await expect.poll(toolbarTop, 'the toolbar sits under the hidden header').toBe(HIDDEN_HEADER_VISIBLE_PX);
+    await expect
+      .poll(toolbarTop, 'the toolbar sits under the tabs under the hidden header')
+      .toBe(HIDDEN_HEADER_VISIBLE_PX + PHONE_TABS_PX);
     const bandHits = await page.evaluate(
       ({ from, to }) => {
         const hits: string[] = [];
@@ -139,13 +152,13 @@ test.describe('Post creation — phone layout', () => {
         }
         return hits;
       },
-      { from: HIDDEN_HEADER_VISIBLE_PX, to: SHOWN_HEADER_PX }
+      { from: HIDDEN_HEADER_VISIBLE_PX, to: SHOWN_HEADER_PX + PHONE_TABS_PX }
     );
     expect(bandHits, 'no editor text between the hidden header and the toolbar').toEqual([]);
 
     await page.evaluate((y) => window.scrollBy(0, -y), SCROLL_UP_PX);
     await expect.poll(headerBottom, 'the header returns on scrolling up').toBe(SHOWN_HEADER_PX);
-    await expect.poll(toolbarTop, 'the toolbar sits under the full header').toBe(SHOWN_HEADER_PX);
+    await expect.poll(toolbarTop, 'the toolbar sits under the tabs under the full header').toBe(SHOWN_HEADER_PX + PHONE_TABS_PX);
   });
 
   test('POST-PHONE-03: Write and Preview tabs show the form or the preview', async ({ page }) => {
@@ -164,7 +177,7 @@ test.describe('Post creation — phone layout', () => {
     const preview = await scrollSize(page.getByTestId('preview-scroller'));
     expect(preview.scrollHeight, 'the preview does not scroll inside itself').toBe(preview.clientHeight);
 
-    await writeTab.click();
+    await tapTab(page, writeTab);
     await expect(editor.getEditorContent).toBeVisible();
     await expect(editor.getPreviewContainer).toBeHidden();
   });
@@ -186,6 +199,54 @@ test.describe('Post creation — phone layout', () => {
     positions.forEach((y, index) => {
       if (index > 0) expect(y, `scrollY after swipe ${index + 1}: ${positions.join(', ')}`).toBeGreaterThanOrEqual(positions[index - 1]);
     });
+  });
+
+  test('POST-PHONE-09: the tabs stay in the viewport and each tab keeps its own scroll position', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongBody(page);
+    const tabs = page.getByTestId('editor-phone-tabs');
+    const writeTab = page.getByTestId('editor-phone-tab-write');
+    const previewTab = page.getByTestId('editor-phone-tab-preview');
+    const near = (expected: number) => async () => Math.abs((await scrollY(page)) - expected);
+
+    const writeHalfway = await page.evaluate(() => {
+      window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) / 2);
+      return window.scrollY;
+    });
+    expect(writeHalfway, 'the long post scrolls').toBeGreaterThan(MOBILE_VIEWPORT.height);
+    await expect(tabs, 'the tabs stay on screen in Write').toBeInViewport();
+    const tabsBox = await tabs.boundingBox();
+    const toolbarBox = await editor.getEditorToolbar.boundingBox();
+    if (!tabsBox || !toolbarBox) throw new Error('the tabs or the toolbar have no layout box');
+    expect(toolbarBox.y, 'the toolbar sits below the tabs').toBeGreaterThanOrEqual(tabsBox.y + tabsBox.height - 1);
+
+    await tapTab(page, previewTab);
+    await expect(editor.getPreviewContainer).toBeVisible();
+    const previewTop = () => editor.getPreviewContainer.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const tabsBottom = () => tabs.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+    expect(await scrollY(page), 'Preview opens at its top, above the Write position').toBeLessThan(writeHalfway);
+    await expect.poll(async () => (await previewTop()) >= (await tabsBottom()), 'the preview top shows below the tabs').toBe(true);
+
+    const previewPosition = await page.evaluate(() => {
+      window.scrollBy(0, 600);
+      return window.scrollY;
+    });
+    await expect(tabs, 'the tabs stay on screen in Preview').toBeInViewport();
+
+    await tapTab(page, writeTab);
+    await expect(editor.getEditorContent).toBeVisible();
+    await expect.poll(near(writeHalfway), 'Write returns to its position').toBeLessThanOrEqual(SCROLL_RESTORE_TOLERANCE_PX);
+
+    await tapTab(page, previewTab);
+    await expect.poll(near(previewPosition), 'Preview returns to its position').toBeLessThanOrEqual(SCROLL_RESTORE_TOLERANCE_PX);
+  });
+
+  test('POST-PHONE-10: the Polish tabs read Edycja and Podgląd', async ({ page, context, baseURL }) => {
+    await setUiLocale(context, 'pl', baseURL);
+    await gotoSubmitLoggedIn(page);
+    await expect(page.getByTestId('editor-phone-tab-write')).toHaveText('Edycja');
+    await expect(page.getByTestId('editor-phone-tab-preview')).toHaveText('Podgląd');
   });
 
   test('POST-PHONE-05: the tabs follow the Arabic UI direction', async ({ page, context, baseURL }) => {

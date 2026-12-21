@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@ui/co
 import { useTranslation } from "@/blog/i18n/client";
 import RendererContainer from "@/blog/features/post-rendering/rendererContainer";
 import { postClassName } from "@/blog/features/post-editor/lib/post-class-name";
+import { PHONE_EDITOR_PANEL_CLASS } from "@/blog/features/post-editor/PostEditorPhoneTabs";
 
 interface PostPreviewPanelProps {
   id: string;
@@ -39,7 +40,7 @@ export function PostPreviewPanel({
   return (
     <div
       id={id}
-      className={clsx("relative flex flex-col lg:w-1/2", {
+      className={clsx("relative flex flex-col lg:w-1/2", PHONE_EDITOR_PANEL_CLASS, {
         "md:hidden": !preview,
         "max-md:hidden": hiddenOnPhone,
         "lg:w-full": !sideBySide,
