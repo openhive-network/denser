@@ -91,6 +91,7 @@ export function parseHiveBlogUrl(urlString: string): HiveUrlMatch | null {
  * Converts all Hive blog URLs in a text string to agnostic relative paths.
  *
  * - URLs inside markdown links `[text](url)` → only the URL is replaced
+ * - URLs that are already the text of a markdown link → left unchanged
  * - Bare URLs → wrapped in markdown link syntax `[path](path)` to stay clickable;
  *   a homepage URL keeps itself as the link text (`[https://hive.blog](/)`), as "/" alone reads as nothing
  */
@@ -107,9 +108,12 @@ export function convertHiveUrlsInText(text: string): ConversionResult {
     return `[${linkText}](${parsed.relativePath})`;
   });
 
-  // Pass 2: Handle bare URLs (not already inside markdown link parentheses)
-  const BARE_URL_REGEX = /(?<!\]\()https?:\/\/[^\s\])"<>,]+/g;
-  result = result.replace(BARE_URL_REGEX, (url) => {
+  // Pass 2: Handle bare URLs. A whole markdown link is matched first and kept as it is, so a URL
+  // that is already a link's text (`[https://hive.blog](/)`) is not wrapped again
+  const LINK_OR_BARE_URL_REGEX = /\[[^\]]*\]\([^)\n]*\)|(?<!\]\()https?:\/\/[^\s\])"<>,]+/g;
+  result = result.replace(LINK_OR_BARE_URL_REGEX, (match) => {
+    if (match.startsWith('[')) return match;
+    const url = match;
     const parsed = parseHiveBlogUrl(url);
     if (!parsed) return url;
     conversionsCount++;

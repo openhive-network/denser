@@ -32,6 +32,35 @@ describe('convertHiveUrlsInText', () => {
     assert.equal(convertHiveUrlsInText('[Hive](https://hive.blog)').convertedText, '[Hive](/)');
   });
 
+  it('leaves a URL that is already the text of a markdown link unchanged', () => {
+    for (const text of ['[https://hive.blog](/)', '[https://hive.blog/@gtg](/@gtg)', '[https://hive.blog/#top](/#top)']) {
+      const result = convertHiveUrlsInText(text);
+      assert.equal(result.convertedText, text);
+      assert.equal(result.hadConversions, false);
+    }
+  });
+
+  it('does not wrap the link text again when the target is a Hive URL', () => {
+    assert.equal(convertHiveUrlsInText('[https://hive.blog](https://hive.blog)').convertedText, '[https://hive.blog](/)');
+    assert.equal(
+      convertHiveUrlsInText('[https://peakd.com/@gtg](https://peakd.com/@gtg)').convertedText,
+      '[https://peakd.com/@gtg](/@gtg)'
+    );
+  });
+
+  it('is unchanged by converting its own output again', () => {
+    const once = convertHiveUrlsInText('See https://hive.blog and https://hive.blog/@gtg').convertedText;
+    assert.equal(once, 'See [https://hive.blog](/) and [/@gtg](/@gtg)');
+    assert.equal(convertHiveUrlsInText(once).convertedText, once);
+  });
+
+  it('converts a bare URL next to an existing link', () => {
+    assert.equal(
+      convertHiveUrlsInText('[https://hive.blog](/) https://hive.blog/@gtg').convertedText,
+      '[https://hive.blog](/) [/@gtg](/@gtg)'
+    );
+  });
+
   it('leaves text without Hive URLs unchanged', () => {
     const result = convertHiveUrlsInText('see https://example.com/');
     assert.equal(result.convertedText, 'see https://example.com/');
