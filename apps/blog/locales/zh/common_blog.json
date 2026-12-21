@@ -76,7 +76,6 @@
       "hive_whitepaper": "Hive白皮书",
       "privacy_policy": "隐私政策",
       "terms_of_service": "服务条款",
-      "not_available_yet": "暂不可用",
       "login_required": "请登录以使用此选项",
       "healthchecker": "节点健康检查",
       "version": "版本：{{version}}"

@@ -978,18 +978,5 @@
       "safe_storage_replaced": "The new keys will replace the ones stored in Safe Storage in this browser.",
       "none": "A key this tab keeps is replaced with the new one; otherwise, enter the new key the next time you sign."
     }
-  },
-  "recovery_page": {
-    "title": "Stolen accounts recovery",
-    "description": "From time to time, a Hiver's owner key may be compromised. Stolen Account Recovery gives the rightful account owner 30 days to recover their account from the moment the thief changed their owner key. Stolen Account Recovery can only be used on hive.blog if the account owner had previously listed 'Hive' as their account trustee and complied with Hive's Terms of Service.",
-    "account_name": "Account name",
-    "recent_password": "Recent password",
-    "begin_recovery": "Begin recovery",
-    "verify_identity": "We need to verify your identity. Please enter your email address below to begin the verification.",
-    "email": "Email",
-    "continue_with_email": "Continue with email",
-    "account_not_found": "Account not found",
-    "owner_not_changed": "We are unable to recover this account, it has not changed ownership recently",
-    "password_not_used": "This password was not used on this account in the last 30 days."
   }
 }

@@ -994,18 +994,5 @@
       "safe_storage_replaced": "Las nuevas claves reemplazarán las guardadas en el almacenamiento seguro de este navegador.",
       "none": "Una clave que guarda esta pestaña se reemplaza por la nueva; si no, introduce la nueva clave la próxima vez que firmes."
     }
-  },
-  "recovery_page": {
-    "title": "Recuperación de cuentas robadas",
-    "description": "A veces, la clave de propietario de un usuario de Hive puede verse comprometida. La recuperación de cuentas robadas da al legítimo propietario 30 días para recuperar su cuenta desde el momento en que el ladrón cambió su clave de propietario. Solo puede usarse en hive.blog si el propietario había designado antes a 'Hive' como fiduciario de su cuenta y cumplió los Términos de servicio de Hive.",
-    "account_name": "Nombre de cuenta",
-    "recent_password": "Contraseña reciente",
-    "begin_recovery": "Iniciar recuperación",
-    "verify_identity": "Necesitamos verificar tu identidad. Introduce tu dirección de correo electrónico para comenzar la verificación.",
-    "email": "Correo electrónico",
-    "continue_with_email": "Continuar con el correo electrónico",
-    "account_not_found": "Cuenta no encontrada",
-    "owner_not_changed": "No podemos recuperar esta cuenta: su propietario no ha cambiado recientemente",
-    "password_not_used": "Esta contraseña no se usó en esta cuenta en los últimos 30 días."
   }
 }

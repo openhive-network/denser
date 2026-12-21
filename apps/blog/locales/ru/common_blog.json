@@ -82,7 +82,6 @@
       "hive_whitepaper": "Белая книга Hive",
       "privacy_policy": "Политика Конфиденциальности",
       "terms_of_service": "Условия пользования",
-      "not_available_yet": "Пока недоступно",
       "login_required": "Войдите, чтобы использовать эту опцию",
       "healthchecker": "Проверка узлов",
       "version": "Версия: {{version}}"

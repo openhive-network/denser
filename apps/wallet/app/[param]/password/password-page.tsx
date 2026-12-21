@@ -15,7 +15,6 @@ import {
 } from '@ui/components/form';
 import { useForm } from 'react-hook-form';
 import { Checkbox, Separator } from '@hive/ui';
-import { Link } from '@hive/ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from '@/wallet/i18n/client';
 import WalletMenu from '@/wallet/components/wallet-menu';
@@ -30,6 +29,8 @@ import { toast } from '@ui/components/hooks/use-toast';
 import { useLocale } from '@ui/components/locale-context';
 import { formatList } from '@ui/lib/locale-format';
 import { cn } from '@ui/lib/utils';
+import { accountRecoveryUrl } from '@ui/lib/account-recovery-url';
+import env from '@beam-australia/react-env';
 import Loading from '@ui/components/loading';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import ChangePasswordConfirmDialog from '@/wallet/components/change-password-confirm-dialog';
@@ -113,6 +114,7 @@ function ChangePasswordForm({ username }: { username: string }) {
   const [generatedPassword, setGeneratedPassword] = useState<string>('');
   const [derivedKeys, setDerivedKeys] = useState<DerivedKeys | null>(null);
   const [securityAccepted, setSecurityAccepted] = useState(false);
+  const recoveryUrl = accountRecoveryUrl(env('ACCOUNT_RECOVERY_URL'));
 
   const accountFormSchema = useMemo(
     () =>
@@ -419,12 +421,16 @@ IMPORTANT:
                 <FormItem>
                   <div className="flex justify-between">
                     <FormLabel>{t('change_password_page.current_credential')}</FormLabel>
-                    <Link
-                      className="pointer-events-none text-sm text-destructive opacity-70"
-                      href="/recover_account_step_1"
-                    >
-                      {t('change_password_page.recover_password')}
-                    </Link>
+                    {recoveryUrl && (
+                      <a
+                        className="text-sm text-destructive hover:underline"
+                        href={recoveryUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        {t('change_password_page.recover_password')}
+                      </a>
+                    )}
                   </div>
                   <FormControl>
                     <PasswordInput

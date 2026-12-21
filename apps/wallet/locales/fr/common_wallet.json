@@ -994,18 +994,5 @@
       "safe_storage_replaced": "Les nouvelles clés remplaceront celles enregistrées dans le stockage sécurisé de ce navigateur.",
       "none": "Une clé conservée par cet onglet est remplacée par la nouvelle ; sinon, saisissez la nouvelle clé la prochaine fois que vous signez."
     }
-  },
-  "recovery_page": {
-    "title": "Récupération de comptes volés",
-    "description": "Il arrive que la clé propriétaire d'un utilisateur de Hive soit compromise. La récupération de comptes volés laisse au propriétaire légitime 30 jours pour récupérer son compte à partir du moment où le voleur a changé sa clé propriétaire. Elle n'est possible sur hive.blog que si le propriétaire avait désigné 'Hive' comme fiduciaire de son compte et respecté les conditions d'utilisation de Hive.",
-    "account_name": "Nom du compte",
-    "recent_password": "Mot de passe récent",
-    "begin_recovery": "Commencer la récupération",
-    "verify_identity": "Nous devons vérifier votre identité. Saisissez votre adresse e-mail ci-dessous pour commencer la vérification.",
-    "email": "E-mail",
-    "continue_with_email": "Continuer avec l'e-mail",
-    "account_not_found": "Compte introuvable",
-    "owner_not_changed": "Impossible de récupérer ce compte : son propriétaire n'a pas changé récemment",
-    "password_not_used": "Ce mot de passe n'a pas été utilisé sur ce compte au cours des 30 derniers jours."
   }
 }

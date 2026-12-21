@@ -76,7 +76,6 @@
       "hive_whitepaper": "Hiveホワイトペーパー",
       "privacy_policy": "プライバシーポリシー",
       "terms_of_service": "利用規約",
-      "not_available_yet": "まだ利用できません",
       "login_required": "このオプションを使用するにはログインしてください",
       "healthchecker": "ヘルスチェッカー",
       "version": "バージョン: {{version}}"

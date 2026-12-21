@@ -994,18 +994,5 @@
       "safe_storage_replaced": "Le nuove chiavi sostituiranno quelle salvate nell'archivio sicuro di questo browser.",
       "none": "Una chiave conservata da questa scheda viene sostituita con quella nuova; altrimenti inserisci la nuova chiave la prossima volta che firmi."
     }
-  },
-  "recovery_page": {
-    "title": "Recupero di account rubati",
-    "description": "A volte la chiave Owner di un utente Hive può essere compromessa. Il recupero degli account rubati concede al legittimo proprietario 30 giorni per recuperare l'account dal momento in cui il ladro ha cambiato la chiave Owner. Si può usare su hive.blog solo se il proprietario aveva indicato 'Hive' come fiduciario dell'account e rispettato i Termini di servizio di Hive.",
-    "account_name": "Nome dell'account",
-    "recent_password": "Password recente",
-    "begin_recovery": "Avvia il recupero",
-    "verify_identity": "Dobbiamo verificare la tua identità. Inserisci il tuo indirizzo email qui sotto per iniziare la verifica.",
-    "email": "Indirizzo email",
-    "continue_with_email": "Continua con l'email",
-    "account_not_found": "Account non trovato",
-    "owner_not_changed": "Non possiamo recuperare questo account: il proprietario non è cambiato di recente",
-    "password_not_used": "Questa password non è stata usata su questo account negli ultimi 30 giorni."
   }
 }

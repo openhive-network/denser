@@ -7,6 +7,7 @@ import {
 } from '../../playwright/shared-config';
 import { FIXTURE_API_PORT } from './playwright/tests/support/apiStub';
 import { FIXTURE_BLOG_URL, WALLET_BASE_PATH } from './playwright/tests/support/basePath';
+import { FIXTURE_ACCOUNT_RECOVERY_URL } from './playwright/tests/support/accountRecovery';
 import { FIXTURE_COOKIE_PASSWORD } from '../blog/playwright/tests/support/fixture-auth/constants';
 import { localeStorageState, selectTests } from '../../playwright/support/i18n-layout';
 
@@ -94,6 +95,8 @@ export default defineConfig({
       REACT_APP_BASE_PATH: WALLET_BASE_PATH,
       // As the single-host deployments: the blog is served under a base path on the same host.
       REACT_APP_BLOG_DOMAIN: FIXTURE_BLOG_URL,
+      // The external recovery tool the recovery paths redirect to (accountRecovery.spec.ts)
+      REACT_APP_ACCOUNT_RECOVERY_URL: FIXTURE_ACCOUNT_RECOVERY_URL,
       // The session routes a sign-in calls need iron-session's password; no spec reads the cookie
       DENSER_SERVER_SECRET_COOKIE_PASSWORD: FIXTURE_COOKIE_PASSWORD,
       // The API set engine's probes are no recorded calls: it learns from real calls only.

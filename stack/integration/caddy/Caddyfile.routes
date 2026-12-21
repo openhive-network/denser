@@ -58,7 +58,7 @@ handle /status {
 # it has. /@user itself and the tabs both apps have (communities) stay the blog's.
 # The matcher compares the unescaped path, so /%7Ewitnesses and /%40user match too.
 @wallet {
-	path /market /proposals /recovery_step_1 /~witnesses
+	path /market /proposals /recovery_step_1 /recover_account_step_1 /recover_account_step_2 /~witnesses
 	path /@*/author-rewards /@*/authorities /@*/curation-rewards /@*/delegations
 	path /@*/password /@*/permissions /@*/transfers /@*/wallet
 }

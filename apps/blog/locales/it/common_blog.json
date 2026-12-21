@@ -80,7 +80,6 @@
       "hive_whitepaper": "Whitepaper di Hive",
       "privacy_policy": "Informativa sulla privacy",
       "terms_of_service": "Condizioni di servizio",
-      "not_available_yet": "Non ancora disponibile",
       "login_required": "Accedi per usare questa opzione",
       "healthchecker": "Controllo dei nodi",
       "version": "Versione: {{version}}"

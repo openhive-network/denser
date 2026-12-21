@@ -1011,18 +1011,5 @@
       "safe_storage_replaced": "Nowe klucze zastąpią te zapisane w bezpiecznym magazynie w tej przeglądarce.",
       "none": "Klucz przechowywany przez tę kartę zostanie zastąpiony nowym; w przeciwnym razie przy następnym podpisie wprowadź nowy klucz."
     }
-  },
-  "recovery_page": {
-    "title": "Odzyskiwanie skradzionych kont",
-    "description": "Czasem klucz Owner użytkownika Hive może zostać przejęty. Odzyskiwanie skradzionych kont daje prawowitemu właścicielowi 30 dni na odzyskanie konta od chwili, gdy złodziej zmienił klucz Owner. Na hive.blog można z niego skorzystać tylko wtedy, gdy właściciel wcześniej wskazał 'Hive' jako powiernika konta i przestrzegał Warunków korzystania z Hive.",
-    "account_name": "Nazwa konta",
-    "recent_password": "Niedawne hasło",
-    "begin_recovery": "Rozpocznij odzyskiwanie",
-    "verify_identity": "Musimy potwierdzić Twoją tożsamość. Wpisz poniżej swój adres e-mail, aby rozpocząć weryfikację.",
-    "email": "E-mail",
-    "continue_with_email": "Kontynuuj z adresem e-mail",
-    "account_not_found": "Nie znaleziono konta",
-    "owner_not_changed": "Nie możemy odzyskać tego konta: jego właściciel nie zmienił się ostatnio",
-    "password_not_used": "To hasło nie było używane na tym koncie w ciągu ostatnich 30 dni."
   }
 }
