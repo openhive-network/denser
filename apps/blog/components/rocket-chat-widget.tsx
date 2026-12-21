@@ -238,7 +238,7 @@ const RocketChatWidget = () => {
       <div className="relative z-40">
         <TooltipProvider>
           <Tooltip>
-            <div className="fixed bottom-10 right-10 block">
+            <div className="fixed bottom-10 end-10 block">
               <TooltipTrigger
                 type="button"
                 className={CHAT_BUTTON_FOCUS_RING}
