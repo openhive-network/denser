@@ -106,6 +106,14 @@ test.describe('Post editing — content / tags / payout (§3 EDIT-01..03a)', () 
       OWN_POST_ORIGINAL_TAGS.join(' ')
     );
 
+    // Tags and account names are lowercase: a phone keyboard must not
+    // capitalise the first letter.
+    for (const input of [editor.getEnterYourTagsInput, editor.getAuthorInput]) {
+      await expect(input).toHaveAttribute('autocapitalize', 'none');
+      await expect(input).toHaveAttribute('autocorrect', 'off');
+      await expect(input).toHaveAttribute('spellcheck', 'false');
+    }
+
     // Remove `bar` by clicking its chip (the chip onClick handler splices
     // the tag out of `field.value`). Then append `baz` to the input.
     await page.getByTestId('tag-chips').getByText('bar', { exact: true }).click();
