@@ -34,6 +34,7 @@ import type { BatchFileItem, ProcessingOptions } from './lib/image-processing-ty
 import { convertHiveUrlsInText, parseHiveBlogUrl } from './lib/hive-url-converter';
 import { getToolbarButtons } from './lib/toolbar-config';
 import { useCodemirror } from './hooks/use-codemirror';
+import { useVisualViewportTop } from './hooks/use-visual-viewport-top';
 import { createMentionSource } from './lib/mention-completion';
 import { lookupLiteAccounts } from '@transaction/lib/lite-notifications-api';
 import { useServesLiteNotifications } from '@/blog/features/lite-account/use-lite-notifications';
@@ -227,6 +228,7 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
     onChangeRef,
     pasteHandlerRef
   });
+  useVisualViewportTop(stickyToolbarRef);
 
   // Image upload handler -- supports single and multi-file selection
   const inputImageHandler = useCallback(
@@ -370,10 +372,12 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
       onDrop={isBlockedUser ? undefined : dropHandler}
     >
       {/* On a phone the toolbar sticks below the site header's visible part (--site-header-offset, set by
-          main-bar: h-16 shown, 8 px hidden) while the page scrolls, moving with the header's transition */}
+          main-bar: h-16 shown, 8 px hidden) while the page scrolls, moving with the header's transition.
+          With the keyboard open it sticks at the top of the visual viewport once that is panned below the
+          header (--visual-viewport-top), following the pan without a transition */}
       <div
         ref={stickyToolbarRef}
-        className="max-md:sticky max-md:top-(--site-header-offset,4rem) max-md:z-30 max-md:bg-background max-md:transition-[top] max-md:duration-500 max-md:ease-in-out"
+        className="max-md:sticky max-md:top-[max(var(--site-header-offset,4rem),var(--visual-viewport-top,0px))] max-md:z-30 max-md:bg-background max-md:transition-[top] max-md:duration-500 max-md:ease-in-out max-md:data-viewport-panned:transition-none"
       >
         <EditorToolbar
           toolbarButtons={toolbarButtons}
