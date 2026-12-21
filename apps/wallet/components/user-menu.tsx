@@ -22,6 +22,7 @@ import { useSafeStorageLockNotice } from '@smart-signer/lib/auth/use-safe-storag
 import { useTranslation } from '@/wallet/i18n/client';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import { useDismissOnPointerDownOutside } from '@ui/hooks/use-dismiss-on-pointer-down-outside';
+import { useTriggerTooltipSkippingFocusReturn } from '@ui/hooks/use-trigger-tooltip-skipping-focus-return';
 import DialogLogin from './dialog-login';
 import LoginKeyAction from './login-key-action';
 import { useLoginAuthorityLabels } from './use-login-authority-labels';
@@ -71,26 +72,27 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
     (switchedUser: User) => router.push(`/@${switchedUser.username}/transfers`),
     [router]
   );
-  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+  const { isTooltipOpen, onTooltipOpenChange, onMenuCloseAutoFocus } = useTriggerTooltipSkippingFocusReturn();
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const menuPress = useDismissOnPointerDownOutside(isMenuOpen, closeMenu);
 
   // One element is both triggers, so keyboard activation, aria-haspopup/aria-expanded and focus
   // return all belong to the menu. The menu content stays outside the TooltipTrigger (React would
   // bubble its focus events through the portal and open the tooltip above the menu, where it takes
-  // the first Esc), and the tooltip is held closed while the menu is open.
+  // the first Esc), and the tooltip is held closed while the menu is open and does not open on the
+  // focus the menu returns to the trigger as it closes (hover, and Tab back to it, still open it).
   return (
     <>
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <TooltipProvider>
-          <Tooltip open={isTooltipOpen && !isMenuOpen} onOpenChange={setIsTooltipOpen}>
+          <Tooltip open={isTooltipOpen && !isMenuOpen} onOpenChange={onTooltipOpenChange}>
             <DropdownMenuTrigger asChild {...menuPress}>
               <TooltipTrigger asChild>{children}</TooltipTrigger>
             </DropdownMenuTrigger>
             {tooltip}
           </Tooltip>
         </TooltipProvider>
-        <DropdownMenuContent className="w-56 " {...menuPress}>
+        <DropdownMenuContent className="w-56 " onCloseAutoFocus={onMenuCloseAutoFocus} {...menuPress}>
           <DropdownMenuLabel className="flex w-full items-center justify-between">
             <div className="flex flex-col items-start gap-1">
               <span>{user.username}</span>
