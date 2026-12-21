@@ -10,7 +10,9 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
  * Post creation on a phone (below 768 px): the editor and the preview grow with their content and
  * only the page scrolls, the formatting toolbar sticks below the site header, and Write / Preview
  * tabs show one of the two at a time. From 768 px up the fixed-height editor and the side-by-side
- * preview stay as they were.
+ * preview stay as they were. Under an Android user agent CodeMirror takes its input through an
+ * EditContext, and a cursor on an empty line must report that line as its bounds: Chrome scrolls
+ * the reported bounds into view while the on-screen keyboard is open.
  *
  * Re-uses the `postCreate` fixture set; the proxied images are served locally.
  *
@@ -30,6 +32,13 @@ const SHOWN_HEADER_PX = 64;
 const HIDDEN_HEADER_VISIBLE_PX = 8;
 const SCROLL_DOWN_PX = 1500;
 const SCROLL_UP_PX = 200;
+/** An Android UA makes CodeMirror take its input through an EditContext, as on a phone */
+const ANDROID_CHROME_USER_AGENT =
+  'Mozilla/5.0 (Linux; Android 12; SM-N975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
+const EDITOR_SCROLL_PX = 1500;
+/** The part of the screen, below the stuck toolbar, where the test taps an empty line */
+const TAP_BAND = { from: 300, to: 700 } as const;
+const CARET_TOLERANCE_PX = 2;
 
 function longBodyWithImages(): string {
   const blocks = ['# Phone layout'];
@@ -42,11 +51,11 @@ function longBodyWithImages(): string {
   return blocks.join('\n\n');
 }
 
-async function openEditorWithLongBody(page: Page): Promise<PostEditorPage> {
+async function openEditorWithLongBody(page: Page, fillBody = fillPostBody): Promise<PostEditorPage> {
   await serveImages(page);
   await gotoSubmitLoggedIn(page);
   const editor = new PostEditorPage(page);
-  await fillPostBody(page, longBodyWithImages());
+  await fillBody(page, longBodyWithImages());
   await expect(editor.getPreviewContainer).toContainText(LAST_LINE);
   return editor;
 }
@@ -188,6 +197,81 @@ test.describe('Post creation — phone layout', () => {
     if (!write || !preview) throw new Error('the tabs have no layout box');
     expect(write.x, 'Write, the first tab, is on the right').toBeGreaterThan(preview.x);
     await expect(page.getByTestId('editor-phone-tab-write')).not.toHaveText('Write');
+  });
+});
+
+/**
+ * Puts the body in as one text input: through an EditContext a typed Enter starts no new line,
+ * as an Android keyboard sends line breaks as text.
+ */
+async function insertPostBody(page: Page, body: string): Promise<void> {
+  await new PostEditorPage(page).getEditorContentTextarea.click({ force: true });
+  await page.keyboard.insertText(body);
+}
+
+/** Records every selection bounds the page reports to an EditContext, in `window.__caretBounds`. */
+async function recordEditContextCaretBounds(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const editContext: unknown = Reflect.get(window, 'EditContext');
+    if (typeof editContext !== 'function') return;
+    const proto = editContext.prototype;
+    const original = proto.updateSelectionBounds;
+    const reported: { top: number; bottom: number; height: number }[] = [];
+    Reflect.set(window, '__caretBounds', reported);
+    proto.updateSelectionBounds = function (this: unknown, bounds: DOMRect) {
+      reported.push({ top: bounds.top, bottom: bounds.bottom, height: bounds.height });
+      return original.call(this, bounds);
+    };
+  });
+}
+
+const lastCaretBounds = (page: Page) =>
+  page.evaluate(() => {
+    const reported: unknown = Reflect.get(window, '__caretBounds');
+    return Array.isArray(reported) ? (reported.at(-1) ?? null) : null;
+  });
+
+test.describe('Post creation — phone with an EditContext keyboard', () => {
+  test.use({ viewport: MOBILE_VIEWPORT, hasTouch: true, isMobile: true, userAgent: ANDROID_CHROME_USER_AGENT });
+
+  test('POST-PHONE-08: a tap on an empty line reports that line, not the viewport origin, as the caret bounds', async ({
+    page
+  }) => {
+    await recordEditContextCaretBounds(page);
+    const editor = await openEditorWithLongBody(page, insertPostBody);
+    const usesEditContext = await editor.getEditorContentTextarea.evaluate(
+      (el) => Reflect.get(el, 'editContext') != null
+    );
+    expect(usesEditContext, 'CodeMirror takes its input through an EditContext').toBe(true);
+
+    // CodeMirror draws only the lines near the viewport, so the line is found by its place on screen.
+    await page.evaluate((y) => window.scrollTo(0, y), EDITOR_SCROLL_PX);
+    const target = await editor.getEditorContentTextarea.evaluate((content, band) => {
+      const empty = [...content.querySelectorAll('.cm-line')]
+        .map((line) => ({ text: line.textContent, rect: line.getBoundingClientRect() }))
+        .find(({ text, rect }) => text === '' && rect.top > band.from && rect.bottom < band.to);
+      return empty ? { x: empty.rect.left + empty.rect.width / 2, y: empty.rect.top + empty.rect.height / 2 } : null;
+    }, TAP_BAND);
+    if (!target) throw new Error('no empty line in the middle of the screen');
+    await page.touchscreen.tap(target.x, target.y);
+
+    const cursorLine = () =>
+      page.evaluate(() => {
+        const node = getSelection()?.focusNode;
+        const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line');
+        if (!line) return null;
+        const rect = line.getBoundingClientRect();
+        return { text: line.textContent, top: rect.top, bottom: rect.bottom };
+      });
+    await expect.poll(async () => (await cursorLine())?.text, 'the cursor is on an empty line').toBe('');
+    const line = await cursorLine();
+    if (!line) throw new Error('the cursor is on no line');
+    await expect
+      .poll(async () => Math.abs(((await lastCaretBounds(page))?.top ?? 0) - line.top), 'the caret bounds start on the tapped line')
+      .toBeLessThanOrEqual(CARET_TOLERANCE_PX);
+    const bounds = await lastCaretBounds(page);
+    expect(bounds?.height, 'the caret bounds have a height').toBeGreaterThan(0);
+    expect(bounds?.bottom ?? 0, 'the caret bounds end on the tapped line').toBeLessThanOrEqual(line.bottom + CARET_TOLERANCE_PX);
   });
 });
 

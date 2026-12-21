@@ -32,6 +32,8 @@ import { wrapSelection } from "../lib/codemirror-commands";
 import { lightTheme, darkCompartment, isDarkMode } from "../lib/codemirror-theme";
 import { lineTextDirection } from "../lib/codemirror-line-direction";
 import { syntaxBidiIsolates } from "../lib/codemirror-bidi-isolates";
+import { editContextCaretBounds } from "../lib/codemirror-edit-context-caret";
+import { pageScrollIntoView } from "../lib/codemirror-page-scroll";
 
 const labelCompartment = new Compartment();
 const mentionCompartment = new Compartment();
@@ -49,7 +51,8 @@ const fixedHeight = (height: number) =>
 
 /**
  * An editor as tall as its text, at least `minHeight`, with no scrolling of its
- * own: a swipe on it scrolls the page. Typing keeps the cursor below `stickyTop`.
+ * own: a swipe on it scrolls the page. Typing keeps the cursor below `stickyTop` and above
+ * the on-screen keyboard.
  */
 const growWithContent = (minHeight: number, stickyTop: () => number) => [
   EditorView.theme({
@@ -58,6 +61,7 @@ const growWithContent = (minHeight: number, stickyTop: () => number) => [
     ".cm-content": { minHeight: `${minHeight}px` },
   }),
   EditorView.scrollMargins.of(() => ({ top: stickyTop() })),
+  pageScrollIntoView(stickyTop),
 ];
 
 // No completion at all without a source: the editor's keys and behaviour stay as they were.
@@ -312,6 +316,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       EditorView.lineWrapping,
       lineTextDirection,
       syntaxBidiIsolates,
+      editContextCaretBounds,
       sizeCompartment.of(editorSize(window.matchMedia(PHONE_MEDIA_QUERY).matches)),
     ];
 
