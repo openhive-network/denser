@@ -1,7 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
-const { alignBlockKinds, blockAnchorPairs } = await import('./scroll-sync-anchors.ts');
+const { alignBlockKinds, blockAnchorPairs, scrollAnchorMap } = await import('./scroll-sync-anchors.ts');
 
 describe('alignBlockKinds', () => {
   it('pairs blocks one to one when both sides have the same structure', () => {
@@ -103,5 +103,49 @@ describe('blockAnchorPairs', () => {
       [100, 500],
       [122, 912]
     ]);
+  });
+});
+
+describe('scrollAnchorMap', () => {
+  it('runs from both tops to both scroll ends', () => {
+    const map = scrollAnchorMap(
+      [
+        [10, 20],
+        [100, 300]
+      ],
+      1000,
+      2000
+    );
+    assert.deepEqual(map, { editor: [0, 10, 100, 1000], preview: [0, 20, 300, 2000] });
+  });
+
+  it('drops anchors in the last screen of either pane so both reach their end together', () => {
+    // the editor's last paragraphs sit below its scroll end, the preview's tail below its own
+    const map = scrollAnchorMap(
+      [
+        [400, 300],
+        [800, 900],
+        [1200, 1100],
+        [1600, 1500]
+      ],
+      1000,
+      1000
+    );
+    assert.deepEqual(map, { editor: [0, 400, 800, 1000], preview: [0, 300, 900, 1000] });
+  });
+
+  it('drops pairs that would step back or repeat on either side', () => {
+    const map = scrollAnchorMap(
+      [
+        [100, 200],
+        [100, 200],
+        [90, 250],
+        [150, 180],
+        [150, 200]
+      ],
+      500,
+      500
+    );
+    assert.deepEqual(map, { editor: [0, 100, 150, 500], preview: [0, 200, 200, 500] });
   });
 });
