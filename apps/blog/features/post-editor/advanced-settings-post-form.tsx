@@ -23,6 +23,7 @@ import { Trans, useTranslation } from '@/blog/i18n/client';
 import { PAYOUT_SPLIT_TEXT, PAYOUT_VALUE_COMPONENTS, PayoutSplit } from '@/blog/components/payout-split';
 import { Beneficiary } from './beneficiary-item';
 import { useBeneficiaryShares } from './hooks/use-beneficiary-shares';
+import { textInputDir } from './lib/text-input-direction';
 import { maxAcceptedPayout } from './lib/utils';
 import { PostOptionRadioGroup } from './post-option-radio-group';
 
@@ -476,6 +477,7 @@ export function AdvancedSettingsPostForm({
               <Input
                 placeholder={t('submit_page.advanced_settings_dialog.name_of_a_new_template')}
                 value={templateTitle}
+                dir={textInputDir(templateTitle)}
                 onChange={(e) => handleTemplateTitle(e.target.value)}
                 data-testid="name-of-a-new-template-input"
               />
