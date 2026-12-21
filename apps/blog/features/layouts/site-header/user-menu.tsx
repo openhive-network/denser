@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@ui/components/dropdown-menu';
-import { ReactNode, useCallback, useRef, useState } from 'react';
+import { ReactNode, useCallback, useState } from 'react';
 import ThemeSubmenu from '../theme-submenu';
 import { Link } from '@hive/ui';
 import BasePathLink from '../../../components/base-path-link';
@@ -22,6 +22,7 @@ import { useSafeStorageLockNotice } from '@smart-signer/lib/auth/use-safe-storag
 import { useTranslation } from '@/blog/i18n/client';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import { useDismissOnPointerDownOutside } from '@ui/hooks/use-dismiss-on-pointer-down-outside';
+import { useTriggerTooltipSkippingFocusReturn } from '@ui/hooks/use-trigger-tooltip-skipping-focus-return';
 import DialogLogin from '@/blog/components/dialog-login';
 import AccountSwitcher from '@smart-signer/components/account-switcher';
 import LoginMethodIcon from '@smart-signer/components/login-method-icon';
@@ -80,20 +81,7 @@ const UserMenu = ({
     },
     [user.username]
   );
-  const [isTooltipOpen, setIsTooltipOpen] = useState(false);
-  // Set while the closing menu hands focus back to the trigger, a focus that is not the user's
-  const isReturningFocusRef = useRef(false);
-  const markFocusReturn = useCallback(() => {
-    isReturningFocusRef.current = true;
-    // Radix focuses the trigger synchronously, after this handler, in the same event dispatch
-    queueMicrotask(() => {
-      isReturningFocusRef.current = false;
-    });
-  }, []);
-  const onTooltipOpenChange = useCallback((open: boolean) => {
-    if (open && isReturningFocusRef.current) return;
-    setIsTooltipOpen(open);
-  }, []);
+  const { isTooltipOpen, onTooltipOpenChange, onMenuCloseAutoFocus } = useTriggerTooltipSkippingFocusReturn();
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const menuPress = useDismissOnPointerDownOutside(isMenuOpen, closeMenu);
 
@@ -116,7 +104,7 @@ const UserMenu = ({
         <DropdownMenuContent
           className="w-56 bg-background-secondary"
           data-testid="user-profile-menu-content"
-          onCloseAutoFocus={markFocusReturn}
+          onCloseAutoFocus={onMenuCloseAutoFocus}
           {...menuPress}
         >
           <DropdownMenuLabel className="flex w-full items-center justify-between">
