@@ -198,7 +198,7 @@
     },
     "manabars": {
       "resource_credits": "رصيد الموارد",
-      "rc_level": "مستوى (RC): {{value}}%",
+      "rc_level": "مستوى (RC)\u061c: {{value}}%",
       "voting_power": "قوة التصويت: {{value}}%",
       "downvote_power": "قوة التصويت السلبي: {{value}}%",
       "full_in": "يمتلئ خلال: {{time}}"

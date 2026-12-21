@@ -24,7 +24,8 @@ const SubmitContent = () => {
 
   return (
     <>
-      <div className="px-4 py-8">
+      {/* pb-24 keeps the Submit button and its hint clear of the fixed chat button (bottom-10, h-12) */}
+      <div className="px-4 pb-24 pt-8">
         {user?.username ? (
           draftReady ? (
             <PostForm

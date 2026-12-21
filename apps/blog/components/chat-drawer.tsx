@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react';
 import { Icons } from '@ui/components/icons';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import { Drawer } from '@ui/components/drawer';
+import { useLocaleDirection } from '@ui/components/locale-context';
 import { Link } from '@hive/ui';
 import { Button } from '@ui/components/button';
 import clsx from 'clsx';
@@ -42,10 +43,11 @@ export function ChatDrawer({
   const { t } = useTranslation('common_blog');
   const chatLabel = t('chat_widget.chat');
   const badgeId = useId();
+  const direction = useLocaleDirection();
 
   return (
     <div>
-      <Drawer open={open} side="right" setOpen={setOpen}>
+      <Drawer open={open} side={direction === 'rtl' ? 'left' : 'right'} setOpen={setOpen}>
         {iframeSrc ? (
           <iframe
             id="chat-iframe"
@@ -103,7 +105,7 @@ export function ChatDrawer({
       <div className="relative z-40">
         <TooltipProvider>
           <Tooltip>
-            <div className="fixed bottom-10 right-10 block">
+            <div className="fixed bottom-10 end-10 block">
               <TooltipTrigger
                 type="button"
                 className={CHAT_BUTTON_FOCUS_RING}
@@ -123,7 +125,7 @@ export function ChatDrawer({
                 <div
                   id={badgeId}
                   data-testid="chat-unread-badge"
-                  className="absolute bottom-auto left-auto right-0 top-0.5 z-50 inline-block -translate-y-1/2 translate-x-2/4 rotate-0 skew-x-0 skew-y-0 scale-x-100 scale-y-100 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-1 text-center align-baseline text-xs font-bold leading-none text-white">
+                  className="absolute bottom-auto end-0 top-0.5 z-50 inline-block -translate-y-1/2 translate-x-2/4 rtl:-translate-x-2/4 rotate-0 skew-x-0 skew-y-0 scale-x-100 scale-y-100 whitespace-nowrap rounded-full bg-red-600 px-1.5 py-1 text-center align-baseline text-xs font-bold leading-none text-white">
                   <span aria-hidden>{badgeContent}</span>
                   <span className="sr-only">{t('chat_widget.unread_count', { number: badgeContent })}</span>
                 </div>
