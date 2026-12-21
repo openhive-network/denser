@@ -1,12 +1,15 @@
 import { createMiddleware } from '@hive/middleware/lib/common';
 import { cookieLanguages } from '@/wallet/i18n/settings';
 import { walletLegacyRedirect } from '@/wallet/lib/legacy-url-redirects';
+import { accountRecoveryRedirect } from '@/wallet/lib/account-recovery-redirect';
 
 // Wallet middleware: no root redirect (stays at /), applies a per-request nonce CSP at runtime and
 // renders a first visit in the browser's language. condenser wallet URLs denser serves elsewhere
-// are redirected first (lib/legacy-url-redirects.ts).
+// are redirected first (lib/legacy-url-redirects.ts), and the account recovery paths to the
+// configured external recovery tool (lib/account-recovery-redirect.ts).
 export const proxy = createMiddleware({
   legacyRedirect: (path) => walletLegacyRedirect(path, { blogDomain: process.env.REACT_APP_BLOG_DOMAIN }),
+  externalRedirect: (path) => accountRecoveryRedirect(path, process.env.REACT_APP_ACCOUNT_RECOVERY_URL),
   locales: cookieLanguages,
   csp: {
     // Allow Google accounts for OAuth popup/iframe

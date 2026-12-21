@@ -61,11 +61,11 @@ test.describe('Header and menu panel — accessible names, logged out', () => {
     await clickUntilOpen(homePage.getNavSidebarMenu, dialog);
     await expect(dialog).toHaveAttribute('aria-modal', 'true');
 
-    const recovery = dialog.getByRole('link', { name: 'Stolen Account Recovery' });
-    await expect(recovery).toHaveAttribute('aria-disabled', 'true');
-    await expect(recovery).toHaveAccessibleDescription('Not available yet');
-    await recovery.focus();
-    await expect(recovery).toBeFocused();
+    const changePassword = dialog.getByRole('link', { name: 'Change Account Password' });
+    await expect(changePassword).toHaveAttribute('aria-disabled', 'true');
+    await expect(changePassword).toHaveAccessibleDescription('Log in to use this option');
+    await changePassword.focus();
+    await expect(changePassword).toBeFocused();
 
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();

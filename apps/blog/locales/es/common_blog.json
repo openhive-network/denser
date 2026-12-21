@@ -80,7 +80,6 @@
       "hive_whitepaper": "Libro blanco de Hive",
       "privacy_policy": "Política de Privacidad",
       "terms_of_service": "Términos del Servicio",
-      "not_available_yet": "Aún no disponible",
       "login_required": "Inicia sesión para usar esta opción",
       "healthchecker": "Comprobador de estado",
       "version": "Versión: {{version}}"

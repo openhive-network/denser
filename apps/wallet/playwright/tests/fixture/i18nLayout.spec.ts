@@ -194,8 +194,7 @@ const ACCOUNT_PAGES = [
   { id: '09', path: `/@${STUB_ACCOUNT}/author-rewards`, ready: 'main' },
   { id: '10', path: `/@${STUB_ACCOUNT}/curation-rewards`, ready: 'main' },
   { id: '11', path: `/@${STUB_ACCOUNT}/communities`, ready: 'input[name="title"]' },
-  { id: '12', path: '/market', ready: '[data-testid="buy-form-amount-input"]' },
-  { id: '13', path: '/recovery_step_1', ready: 'input' }
+  { id: '12', path: '/market', ready: '[data-testid="buy-form-amount-input"]' }
 ];
 
 test.describe('account pages', () => {

@@ -53,7 +53,17 @@ export interface MiddlewareConfig {
    * redirect there, before anything else; see `legacyRedirectLocation` for where it may point.
    */
   legacyRedirect?: LegacyRedirect;
+
+  /**
+   * If provided, a GET or HEAD of a path it gives an address for is answered with a temporary
+   * redirect to exactly that address (no path or query string of the request added), before
+   * anything but `legacyRedirect`. The address must be an absolute URL the deployment configured,
+   * never one built from the request.
+   */
+  externalRedirect?: (pathInApp: string) => string | null;
 }
+
+export const EXTERNAL_REDIRECT_STATUS = 307;
 
 /** The path of a request the middleware sees, without the base path. */
 function pathInApp(request: NextRequest, basePath: string): string {
@@ -79,6 +89,17 @@ function legacyRedirectResponse(request: NextRequest, basePath: string, redirect
   });
   const header = location && adapterLocation(request, location);
   return header ? new NextResponse(null, { status: LEGACY_REDIRECT_STATUS, headers: { Location: header } }) : null;
+}
+
+/** The temporary redirect `redirect` gives the request, or null for none. */
+function externalRedirectResponse(
+  request: NextRequest,
+  basePath: string,
+  redirect: (pathInApp: string) => string | null
+): NextResponse | null {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const location = redirect(pathInApp(request, basePath));
+  return location ? new NextResponse(null, { status: EXTERNAL_REDIRECT_STATUS, headers: { Location: location } }) : null;
 }
 
 /**
@@ -115,6 +136,9 @@ export function createMiddleware(config: MiddlewareConfig = {}) {
 
     const legacyRedirect = config.legacyRedirect && legacyRedirectResponse(request, basePath, config.legacyRedirect);
     if (legacyRedirect) return legacyRedirect;
+    const externalRedirect =
+      config.externalRedirect && externalRedirectResponse(request, basePath, config.externalRedirect);
+    if (externalRedirect) return externalRedirect;
 
     // Serve a configured route at the root path without a client-visible redirect.
     // A rewrite (vs a 302) keeps the URL at / and returns the target route's SSR

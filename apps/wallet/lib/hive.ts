@@ -8,7 +8,6 @@ import {
   IProposalVote,
   IVestingDelegation,
   IVestingDelegationExpiration,
-  OwnerHistory,
   IRecentTradesData,
   IOpenOrdersData,
   IOrdersData,
@@ -478,10 +477,4 @@ export const getRecentTrades = async (limit: number = 1000): Promise<IRecentTrad
 export const getSavingsWithdrawals = async (account: string): Promise<SavingsWithdrawals> => {
   const chain = getReadChain();
   return chain.api.database_api.find_savings_withdrawals({ account: account });
-};
-
-export const getOwnerHistory = async (account: string): Promise<OwnerHistory> => {
-  const chain = getReadChain();
-  const result = await chain.api.database_api.find_owner_histories({ owner: account });
-  return result.owner_auths;
 };

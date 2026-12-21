@@ -13,6 +13,7 @@ import { siteConfig } from '@ui/config/site';
 import TooltipContainer from '@ui/components/tooltip-container';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import { explorerUrl } from './lib/explorer-url';
+import { accountRecoveryUrl } from '@ui/lib/account-recovery-url';
 
 const ITEM_CONTENT_CLASS = 'flex h-full w-full items-center gap-1 p-4 text-sm font-semibold';
 
@@ -70,6 +71,7 @@ const Sidebar = () => {
   const { user } = useUserClient();
   const { t } = useTranslation('common_blog');
   const walletHost = env('WALLET_ENDPOINT');
+  const recoveryUrl = accountRecoveryUrl(env('ACCOUNT_RECOVERY_URL'));
   return (
     <Sheet>
       <TooltipContainer title={t('navigation.main_nav_bar.menu_panel')}>
@@ -121,15 +123,12 @@ const Sidebar = () => {
               <Icons.forward className="w-4" />
             </Item>
             <Separator className="my-2" />
-            <Item
-              href={`${walletHost}/recover_account_step_1`}
-              target
-              disabled={true}
-              disabledReason={t('navigation.sidebar.not_available_yet')}
-            >
-              {t('navigation.sidebar.stolen_account_recovery')}
-              <Icons.forward className="w-4" />
-            </Item>
+            {recoveryUrl && (
+              <Item href={recoveryUrl} target>
+                {t('navigation.sidebar.stolen_account_recovery')}
+                <Icons.forward className="w-4" />
+              </Item>
+            )}
             <Item
               href={`${walletHost}/${user.username}/password`}
               target

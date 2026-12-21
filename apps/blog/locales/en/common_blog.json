@@ -78,7 +78,6 @@
       "hive_whitepaper": "Hive Whitepaper",
       "privacy_policy": "Privacy Policy",
       "terms_of_service": "Terms of Service",
-      "not_available_yet": "Not available yet",
       "login_required": "Log in to use this option",
       "healthchecker": "Healthchecker",
       "version": "Version: {{version}}"

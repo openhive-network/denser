@@ -76,7 +76,6 @@
       "hive_whitepaper": "Hive 백서",
       "privacy_policy": "개인정보 처리방침",
       "terms_of_service": "서비스 약관",
-      "not_available_yet": "아직 사용할 수 없음",
       "login_required": "이 옵션을 사용하려면 로그인하세요",
       "healthchecker": "상태 점검",
       "version": "버전: {{version}}"

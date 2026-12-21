@@ -27,6 +27,8 @@ x-app: &app
     REACT_APP_SSR_HOST: https://${SITE_HOST}
     REACT_APP_IMAGES_ENDPOINT: https://images.hive.blog/
     REACT_APP_EXPLORER_DOMAIN: https://explore.openhive.network
+    # The external account recovery tool's start page (optional, https:// only); see .env.example
+    REACT_APP_ACCOUNT_RECOVERY_URL: ${ACCOUNT_RECOVERY_URL:-}
     REACT_APP_LOGGING_BROWSER_ENABLED: "true"
     REACT_APP_LOGGING_LOG_LEVEL: info
     DENSER_SERVER_SECRET_COOKIE_PASSWORD: ${DENSER_SERVER_SECRET_COOKIE_PASSWORD:?set it in .env (32+ random characters)}
