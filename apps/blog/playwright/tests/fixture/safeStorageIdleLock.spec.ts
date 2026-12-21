@@ -95,4 +95,43 @@ test.describe('Safe-storage idle lock', () => {
     await clickUntilOpen(new HomePage(page).profileAvatarButton, profileMenu.profileMenuContent);
     await expect(profileMenu.profileMenuContent.getByTestId('session-time-note')).toContainText('Locks after 1 h idle');
   });
+
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-03 — after a reload the account menu shows the keys locked, never unlocked or as raw keys while it asks', async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    await answerKeyReferences(page);
+    await giveKeyRole(page, () => 'posting');
+    await page.goto(PAGE_WITH_HEADER);
+    const loginForm = await openAddAccountDialog(page);
+    await fillSignInForm(loginForm);
+    await loginForm.saveSignInButton.click();
+    await loginForm.dismissBiometricPromptIfPresent();
+    await expect(loginForm.loginDialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
+
+    // The seeded session is put back on every navigation: keep the safe-storage one across the reload
+    const safeStorageUser = await page.evaluate(() => window.localStorage.getItem('user'));
+    await page.addInitScript((user) => {
+      if (user) window.localStorage.setItem('user', user);
+    }, safeStorageUser);
+    // Another idle time chosen: the reloaded page starts a worker for it, with every key locked
+    await page.evaluate(() =>
+      window.localStorage.setItem(
+        'safe-storage-session-time',
+        JSON.stringify({ value: 3600, expiresAt: null, createdAt: Date.now() })
+      )
+    );
+    await page.reload();
+    const profileMenu = new ProfileUserMenu(page);
+    const menu = profileMenu.profileMenuContent;
+    await clickUntilOpen(new HomePage(page).profileAvatarButton, menu);
+    const samples: { text: string; idleNote: number }[] = [];
+    await expect(async () => {
+      samples.push({ text: await menu.innerText(), idleNote: await menu.getByTestId('session-time-note').count() });
+      expect(await menu.getByTestId('safe-storage-locked-note').count()).toBe(1);
+    }).toPass({ intervals: [100], timeout: SIGN_IN_TIMEOUT_MS });
+
+    expect(samples.filter((sample) => sample.idleNote > 0), 'the idle time tells the locked keys unlocked').toEqual([]);
+    expect(samples.filter((sample) => /session_time\.|navigation\./.test(sample.text))).toEqual([]);
+  });
 });

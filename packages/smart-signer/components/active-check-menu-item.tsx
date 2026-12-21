@@ -13,11 +13,11 @@ import { LoginType, type User } from '@smart-signer/types/common';
 const logger = getLogger('app');
 
 const ActiveCheckMenuItem: FC<{ user: User }> = ({ user }) => {
-  const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  const { t, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
   const isSafeStorage = user.loginType === LoginType.hbauth;
   const [requireActiveCheck, setRequireActiveCheck] = useActiveCheckSetting(isSafeStorage ? user.username : undefined);
 
-  if (!isSafeStorage || requireActiveCheck === undefined) return null;
+  if (!isSafeStorage || requireActiveCheck === undefined || !ready) return null;
 
   const toggle = async () => {
     const changed = !requireActiveCheck;

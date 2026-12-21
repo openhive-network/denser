@@ -67,8 +67,14 @@ export function useStoredKeyTypes(user: User, { deferSafeStorage = false }: Stor
   return { keyTypes: query.data, isPending: enabled && query.isPending };
 }
 
+export interface LoginAuthorityState {
+  authority: LoginAuthority;
+  /** True while the keys the session added to safe storage or stored are being read: `authority` counts only its own key */
+  isPending: boolean;
+}
+
 /** What the session of `user` can sign with, counting the keys it added to safe storage or stored. */
-export function useLoginAuthority(user: User, options?: StoredKeyTypesOptions): LoginAuthority {
-  const { keyTypes } = useStoredKeyTypes(user, options);
-  return getLoginAuthority(user, keyTypes);
+export function useLoginAuthority(user: User, options?: StoredKeyTypesOptions): LoginAuthorityState {
+  const { keyTypes, isPending } = useStoredKeyTypes(user, options);
+  return { authority: getLoginAuthority(user, keyTypes), isPending };
 }

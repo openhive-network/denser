@@ -43,11 +43,11 @@ function usePasskeyUnlockRecord(username: string | undefined): [boolean | undefi
  * account's passkey is picked (created only where none is), as the offer after a sign-in does.
  */
 const PasskeyUnlockMenuItem: FC<{ user: User }> = ({ user }) => {
-  const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  const { t, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
   const isSafeStorage = user.loginType === LoginType.hbauth;
   const [linked, setLinked] = usePasskeyUnlockRecord(isSafeStorage ? user.username : undefined);
 
-  if (linked === undefined) return null;
+  if (linked === undefined || !ready) return null;
 
   const turnOff = async () => {
     const { TurnOffPasskeyUnlockDialogPromise } = await import('@smart-signer/components/turn-off-passkey-unlock-dialog');

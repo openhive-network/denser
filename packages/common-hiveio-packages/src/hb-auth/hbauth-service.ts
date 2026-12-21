@@ -16,7 +16,7 @@ import { getWorkerGeneration, renewSafeStorageGeneration, whenSafeStorageSettles
 import { holdRunningWorker, holdWorker, otherRunningWorkers, startWithWorker } from './worker-release';
 import { runOperation, type OnlineClientOperationOptions, type OperationClient } from './online-client-operation';
 import { getSignOutEpoch, recordWorkerLoggedOut, signOutEpochToLogOut } from './sign-out-epoch';
-import { setSafeStorageLockProbe } from './safe-storage-lock';
+import { askSafeStorageLock, setSafeStorageLockProbe } from './safe-storage-lock';
 import { LiteWalletClient } from './lite-wallet-client';
 
 export { SupersededKeyWriteError, type OnlineClientOperationOptions } from './online-client-operation';
@@ -326,6 +326,8 @@ const startOnlineClient = (generation: string | null, basePath: string): Promise
     throw error;
   });
   onlineClientPromise = clientPromise;
+  // The lock state shows once the worker answers, not only at the next poll; a failed start is the caller's
+  clientPromise.then(askSafeStorageLock, () => undefined);
   return clientPromise;
 };
 

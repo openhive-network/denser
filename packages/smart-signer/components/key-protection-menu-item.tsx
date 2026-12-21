@@ -7,9 +7,9 @@ import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import type { KeyProtection } from '@smart-signer/lib/auth/use-key-protection';
 
 const KeyProtectionMenuItem: FC<{ keyProtection: KeyProtection }> = ({ keyProtection }) => {
-  const { t } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  const { t, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
 
-  if (!keyProtection.hasPlaintextKeys) return null;
+  if (!keyProtection.hasPlaintextKeys || !ready) return null;
   return (
     <>
       <DropdownMenuItem

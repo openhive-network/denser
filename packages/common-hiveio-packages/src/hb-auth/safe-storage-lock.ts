@@ -67,6 +67,11 @@ export function setSafeStorageLockProbe(next: SafeStorageLockProbe): void {
   void probeNow();
 }
 
+/** Asks the page's safe-storage worker now, as when it has just started, rather than at the next poll. */
+export function askSafeStorageLock(): void {
+  void probeNow();
+}
+
 /** Calls `listener` whenever the accounts held unlocked change; returns the unsubscribe. */
 export function subscribeSafeStorageLock(listener: LockListener): () => void {
   listeners.add(listener);

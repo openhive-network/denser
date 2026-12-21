@@ -13,12 +13,14 @@ interface SessionTimeNoteProps {
 
 const SessionTimeNote: FC<SessionTimeNoteProps> = ({ className, activeCheck }) => {
   // Also rendered in the account menu and for signing, where the namespace may not be loaded yet: don't suspend
-  const { t, i18n } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  const { t, i18n, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
   const sessionTime = useSessionTime();
 
   return (
     <span className={className} data-testid="session-time-note" data-seconds={sessionTime}>
-      {activeCheck === undefined
+      {!ready
+        ? null
+        : activeCheck === undefined
         ? t('session_time.locks_after', { duration: formatSessionTime(t, sessionTime) })
         : sessionTimeCaption(t, sessionTime, i18n.language, activeCheck)}
     </span>
