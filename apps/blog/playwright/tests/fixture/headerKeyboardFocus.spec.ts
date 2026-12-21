@@ -160,3 +160,26 @@ test('A11Y-HEADER-FOCUS-04 — the avatar focus ring surrounds its Resource Cred
   expect(rcRingRadius).toBeGreaterThan(0);
   expect(ringInnerRadius).toBeGreaterThan(rcRingRadius);
 });
+
+test('A11Y-HEADER-FOCUS-05 — closing the account menu does not open the avatar tooltip; Tab to the avatar still does', async ({
+  page
+}) => {
+  await openHeader(page, WIDE);
+  const avatar = page.getByTestId('profile-avatar-button');
+  const tooltip = page.getByRole('tooltip');
+
+  await avatar.click();
+  await expect(page.getByTestId('user-profile-menu-content')).toBeVisible();
+  await page.mouse.move(0, WIDE.height - 1);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('user-profile-menu-content')).toBeHidden();
+  // The menu hands focus back to the avatar, which must not count as the user focusing it
+  await expect(avatar).toBeFocused();
+  await page.waitForTimeout(1000);
+  await expect(tooltip).toHaveCount(0);
+
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(avatar).toBeFocused();
+  await expect(tooltip).toBeVisible();
+});

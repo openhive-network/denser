@@ -7,7 +7,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from '@ui/components/dropdown-menu';
-import { ReactNode, useCallback, useState } from 'react';
+import { ReactNode, useCallback, useRef, useState } from 'react';
 import ThemeSubmenu from '../theme-submenu';
 import { Link } from '@hive/ui';
 import BasePathLink from '../../../components/base-path-link';
@@ -80,18 +80,32 @@ const UserMenu = ({
     [user.username]
   );
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
+  // Set while the closing menu hands focus back to the trigger, a focus that is not the user's
+  const isReturningFocusRef = useRef(false);
+  const markFocusReturn = useCallback(() => {
+    isReturningFocusRef.current = true;
+    // Radix focuses the trigger synchronously, after this handler, in the same event dispatch
+    queueMicrotask(() => {
+      isReturningFocusRef.current = false;
+    });
+  }, []);
+  const onTooltipOpenChange = useCallback((open: boolean) => {
+    if (open && isReturningFocusRef.current) return;
+    setIsTooltipOpen(open);
+  }, []);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const menuPress = useDismissOnPointerDownOutside(isMenuOpen, closeMenu);
 
   // One element is both triggers, so keyboard activation, aria-haspopup/aria-expanded and focus
   // return all belong to the menu. The menu content stays outside the TooltipTrigger (React would
   // bubble its focus events through the portal and open the tooltip above the menu, where it takes
-  // the first Esc), and the tooltip is held closed while the menu is open.
+  // the first Esc), and the tooltip is held closed while the menu is open and does not open on the
+  // focus the menu returns to the trigger as it closes (hover, and Tab back to it, still open it).
   return (
     <>
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <TooltipProvider>
-          <Tooltip open={isTooltipOpen && !isMenuOpen} onOpenChange={setIsTooltipOpen}>
+          <Tooltip open={isTooltipOpen && !isMenuOpen} onOpenChange={onTooltipOpenChange}>
             <DropdownMenuTrigger asChild {...menuPress}>
               <TooltipTrigger asChild>{children}</TooltipTrigger>
             </DropdownMenuTrigger>
@@ -101,6 +115,7 @@ const UserMenu = ({
         <DropdownMenuContent
           className="w-56 bg-background-secondary"
           data-testid="user-profile-menu-content"
+          onCloseAutoFocus={markFocusReturn}
           {...menuPress}
         >
           <DropdownMenuLabel className="flex w-full items-center justify-between">
