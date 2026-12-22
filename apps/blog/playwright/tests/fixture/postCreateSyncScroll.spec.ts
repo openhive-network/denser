@@ -3,6 +3,7 @@ import { test, expect } from '../support/fixture-proxy-test';
 import { serveImages } from '../support/bodyImages';
 import { PostEditorPage } from '../support/pages/postEditorPage';
 import { fillPostBody, gotoSubmitLoggedIn } from '../support/postCreationContext';
+import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
  * Post creation — editor/preview sync scroll (use-scroll-sync.ts).
@@ -328,6 +329,39 @@ test.describe('Post creation — sync scroll with images (§2.1)', () => {
           message: "preview top should be at the image's midpoint"
         })
         .toBeLessThanOrEqual(ALIGN_TOLERANCE_PX);
+    });
+  }
+});
+
+test.describe('Post creation — sync scroll toggle position', () => {
+  test.use({ viewport: { width: 1209, height: 900 } });
+
+  for (const locale of ['en', 'ar'] as const) {
+    test(`POST-SYNC-SCROLL-POS-01: in ${locale}, the toggle sits between the editor and the preview`, async ({
+      page,
+      context,
+      baseURL
+    }) => {
+      await setUiLocale(context, locale, baseURL);
+      await gotoSubmitLoggedIn(page);
+      const editor = new PostEditorPage(page);
+      await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+      await expect(editor.getFormContainer).toBeVisible();
+      await expect(editor.getPreviewContainer).toBeVisible();
+      await expect(editor.getSyncScrollToggle).toBeVisible();
+
+      const form = await editor.getFormContainer.boundingBox();
+      const preview = await editor.getPreviewContainer.boundingBox();
+      const toggle = await editor.getSyncScrollToggle.boundingBox();
+      if (!form || !preview || !toggle) throw new Error('editor, preview or toggle has no bounding box');
+
+      const previewOnRight = preview.x > form.x;
+      expect(previewOnRight, 'the preview follows the editor in reading order').toBe(locale === 'en');
+      const gapStart = previewOnRight ? form.x + form.width : preview.x + preview.width;
+      const gapEnd = previewOnRight ? preview.x : form.x;
+      const toggleCentre = toggle.x + toggle.width / 2;
+      expect(toggleCentre).toBeGreaterThanOrEqual(gapStart);
+      expect(toggleCentre).toBeLessThanOrEqual(gapEnd);
     });
   }
 });
