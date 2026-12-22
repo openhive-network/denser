@@ -5,6 +5,7 @@ import { ApiHelper } from '../support/apiHelper';
 import { CommunitiesPage } from '../support/pages/communitiesPage';
 import { LoginForm } from '../support/pages/loginForm';
 import { locatorSelector } from '../support/locatorSelector';
+import { readAccountProfile } from '../../../../../packages/transaction/lib/profile-metadata';
 
 // Must match the truncation in the popover card component
 // (features/post-rendering/popover-card-data.tsx): the about is sliced to
@@ -12,31 +13,33 @@ import { locatorSelector } from '../support/locatorSelector';
 const POPOVER_ABOUT_MAX_LENGTH = 140;
 
 /**
- * Validates the "about" line of the user popover card against the API,
+ * The account the open popover card shows, read from its `@name` line. That
+ * line renders together with the card's stats and about, so once it is visible
+ * the card's data has loaded.
+ */
+async function getPopoverCardAuthor(postPage: PostPage): Promise<string> {
+  await expect(postPage.userPopoverCardNickName).toBeVisible();
+  return (await postPage.userPopoverCardNickName.innerText()).trim().replace('@', '');
+}
+
+/**
+ * Validates the "about" line of the open user popover card against the API,
  * covering both states the card can render:
- *   - the author has a non-empty `profile.about` -> a `[data-testid="user-about"]`
+ *   - the author has a non-empty about -> a `[data-testid="user-about"]`
  *     paragraph is shown with the about truncated to POPOVER_ABOUT_MAX_LENGTH
  *     (plus an ellipsis when the original is longer);
  *   - the author has no about -> the line is not rendered at all, so we assert
  *     the element is absent (count 0) rather than waiting for text that will
  *     never appear.
  *
- * The popover must already be open when this is called.
+ * The about is read with the app's own rule (`readAccountProfile`: the
+ * profile of `posting_json_metadata`, else of `json_metadata`). An API failure
+ * fails the test with its status rather than reading as "no about".
  */
-async function validateUserAboutInPopover(
-  postPage: PostPage,
-  apiHelper: ApiHelper,
-  authorName: string
-): Promise<void> {
-  let about: string | undefined;
-  try {
-    const postingJsonMetadata = (await apiHelper.getAccountInfoAPI(authorName))['result'][0]
-      .posting_json_metadata;
-    about = JSON.parse(postingJsonMetadata)?.profile?.about || undefined;
-  } catch {
-    // Missing/empty/malformed posting_json_metadata is treated as "no about".
-    about = undefined;
-  }
+async function validateUserAboutInPopover(postPage: PostPage, apiHelper: ApiHelper): Promise<void> {
+  const authorName = await getPopoverCardAuthor(postPage);
+  const account = (await apiHelper.getAccountInfoAPI(authorName))['result'][0];
+  const about = readAccountProfile(account.posting_json_metadata, account.json_metadata).about;
 
   if (about) {
     const expectedAbout =
@@ -118,38 +121,34 @@ test.describe('Post page tests', () => {
 
   test('validate followers and following in the popover card', async ({ page }) => {
     await postPage.gotoHomePage();
-    const firstPostAuthorName = (await homePage.getFirstPostAuthor.innerText()).trim().replace('@', '');
-    // console.log("First post's author name without @: ", await firstPostAuthorName);
-
     await postPage.moveToTheFirstPostInHomePageByImage();
     await postPage.articleAuthorName.click();
     await postPage.page.waitForSelector(locatorSelector(postPage.userPopoverCard));
+    const authorName = await getPopoverCardAuthor(postPage);
 
-    const userFollowersAPI = (await apiHelper.getFollowCountAPI(firstPostAuthorName))['result']
+    const userFollowersAPI = (await apiHelper.getFollowCountAPI(authorName))['result']
       .follower_count;
     const userFollowersAPIString = `${userFollowersAPI}Followers`;
     expect(await postPage.userFollowersPopoverCard.textContent()).toBe(userFollowersAPIString);
 
-    const userFollowingAPI = (await apiHelper.getFollowCountAPI(firstPostAuthorName))['result']
+    const userFollowingAPI = (await apiHelper.getFollowCountAPI(authorName))['result']
       .following_count;
     const userFollowingAPIString = `${userFollowingAPI}Following`;
     expect(await postPage.userFollowingPopoverCard.textContent()).toBe(userFollowingAPIString);
 
-    // console.log('API get_accounts: ', await apiHelper.getAccountInfoAPI(firstPostAuthorName));
-    // console.log('API get_follow_count: ', await apiHelper.getFollowCountAPI(firstPostAuthorName));
+    // console.log('API get_accounts: ', await apiHelper.getAccountInfoAPI(authorName));
+    // console.log('API get_follow_count: ', await apiHelper.getFollowCountAPI(authorName));
     // console.log('API get_ranked_posts: ', await apiHelper.getRankedPostsAPI());
     // console.log('API get_list_communities: ', await apiHelper.getListCommunitiesAPI());
   });
 
   test('validate user about in the popover card', async ({ page }) => {
     await postPage.gotoHomePage();
-    const firstPostAuthorName = (await homePage.getFirstPostAuthor.innerText()).trim().replace('@', '');
-
     await postPage.moveToTheFirstPostInHomePageByImage();
     await postPage.articleAuthorName.click();
     await postPage.page.waitForSelector(locatorSelector(postPage.userPopoverCard));
 
-    await validateUserAboutInPopover(postPage, apiHelper, firstPostAuthorName);
+    await validateUserAboutInPopover(postPage, apiHelper);
   });
 
   test('validate Follow button style in the popover card in light theme', async ({ page }) => {
@@ -504,9 +503,6 @@ test.describe('Post page tests', () => {
     page
   }) => {
     await postPage.gotoHomePage();
-    const firstPostAuthorName = (await homePage.getFirstPostAuthor.innerText()).trim().replace('@', '');
-    // console.log("First post's author name without @: ", await firstPostAuthorName);
-
     await postPage.moveToTheFirstPostInHomePageByImage();
 
     await homePage.changeThemeMode('Dark');
@@ -514,19 +510,20 @@ test.describe('Post page tests', () => {
 
     await postPage.footerAuthorNameLink.click();
     await postPage.page.waitForSelector(locatorSelector(postPage.userPopoverCard));
+    const authorName = await getPopoverCardAuthor(postPage);
 
-    const userFollowersAPI = (await apiHelper.getFollowCountAPI(firstPostAuthorName))['result']
+    const userFollowersAPI = (await apiHelper.getFollowCountAPI(authorName))['result']
       .follower_count;
     const userFollowersAPIString = `${userFollowersAPI}Followers`;
     expect(await postPage.userFollowersPopoverCard.textContent()).toBe(userFollowersAPIString);
 
-    const userFollowingAPI = (await apiHelper.getFollowCountAPI(firstPostAuthorName))['result']
+    const userFollowingAPI = (await apiHelper.getFollowCountAPI(authorName))['result']
       .following_count;
     const userFollowingAPIString = `${userFollowingAPI}Following`;
     expect(await postPage.userFollowingPopoverCard.textContent()).toBe(userFollowingAPIString);
 
-    // console.log('API get_accounts: ', await apiHelper.getAccountInfoAPI(firstPostAuthorName));
-    // console.log('API get_follow_count: ', await apiHelper.getFollowCountAPI(firstPostAuthorName));
+    // console.log('API get_accounts: ', await apiHelper.getAccountInfoAPI(authorName));
+    // console.log('API get_follow_count: ', await apiHelper.getFollowCountAPI(authorName));
     // console.log('API get_ranked_posts: ', await apiHelper.getRankedPostsAPI());
     // console.log('API get_list_communities: ', await apiHelper.getListCommunitiesAPI());
   });
@@ -535,8 +532,6 @@ test.describe('Post page tests', () => {
     page
   }) => {
     await postPage.gotoHomePage();
-    const firstPostAuthorName = (await homePage.getFirstPostAuthor.innerText()).trim().replace('@', '');
-
     await postPage.moveToTheFirstPostInHomePageByImage();
 
     await homePage.changeThemeMode('Dark');
@@ -545,6 +540,6 @@ test.describe('Post page tests', () => {
     await postPage.footerAuthorNameLink.click();
     await postPage.page.waitForSelector(locatorSelector(postPage.userPopoverCard));
 
-    await validateUserAboutInPopover(postPage, apiHelper, firstPostAuthorName);
+    await validateUserAboutInPopover(postPage, apiHelper);
   });
 });
