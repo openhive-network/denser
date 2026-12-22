@@ -80,6 +80,7 @@
       "label": "Кошелёк"
     },
     "user_menu": {
+      "account_menu": "Меню аккаунта {{username}}",
       "account_menu_key": {
         "posting": "Меню аккаунта {{username}}, ключ публикации",
         "active": "Меню аккаунта {{username}}, активный ключ",

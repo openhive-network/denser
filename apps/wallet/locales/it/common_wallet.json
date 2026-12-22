@@ -80,6 +80,7 @@
       "label": "Portafoglio"
     },
     "user_menu": {
+      "account_menu": "Menu dell'account {{username}}",
       "account_menu_key": {
         "posting": "Menu dell'account {{username}}, chiave di pubblicazione",
         "active": "Menu dell'account {{username}}, chiave attiva",

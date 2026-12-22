@@ -7,6 +7,7 @@ import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { gotoPostLoggedIn } from '../support/reblogShareContext';
 import { DEFAULT_USER } from '../support/fixture-auth/seeder';
 import { clickUntilOpen } from '../support/uiPrimitives';
+import { recordAvatarNames, recordedAvatarNames } from '../support/avatarNames';
 import enBlog from '../../../locales/en/common_blog.json';
 import plBlog from '../../../locales/pl/common_blog.json';
 
@@ -16,7 +17,9 @@ import plBlog from '../../../locales/pl/common_blog.json';
  * signer's name) in the account menu and in the avatar button's accessible name, and a menu item for
  * the key the session lacks: a safe-storage session adds it next to its key, a WIF session moves to
  * it by opening the login dialog for the same account. The seeded safe-storage sessions have no keys
- * in safe storage, so they hold only the key they signed in with.
+ * in safe storage, so they hold only the key they signed in with. Until the page has read the keys a
+ * session holds, the avatar names no key: a safe-storage session's are read once the account menu
+ * opens or the page starts safe storage (DR-005), so these specs open the menu before naming the key.
  *
  * Fixtures: reuses `reblogShare` (read-only on replay); the header is the same on every page.
  *
@@ -39,6 +42,17 @@ async function openAccountMenu(page: Page) {
   return menu;
 }
 
+/** Opens the account menu, which reads the keys safe storage holds, and closes it again */
+async function readKeysThroughMenu(page: Page) {
+  const menu = await openAccountMenu(page);
+  await expect(menu.getByTestId('login-authority-chip')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+}
+
+/** A name that starts with `name`: once the page has started safe storage, the avatar also tells a lock */
+const namePrefix = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
 async function expectKeyLoginDialog(page: Page, keyType: KeyType) {
   const loginForm = new LoginForm(page);
   await expect(loginForm.loginDialog).toBeVisible();
@@ -52,11 +66,17 @@ test.describe('Safe storage session with the active key', () => {
   test('LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and the menu adds the posting key', async ({
     page
   }) => {
+    await recordAvatarNames(page);
     await gotoPostLoggedIn(page);
     const avatar = new HomePage(page).profileAvatarButton;
     const badge = avatar.getByTestId('login-key-badge');
 
-    await expect(avatar).toHaveAccessibleName(`${USERNAME} account menu, active key`);
+    await readKeysThroughMenu(page);
+    await expect(avatar).toHaveAccessibleName(namePrefix(`${USERNAME} account menu, active key`));
+    // Before the keys are read, only the account: never the posting key the session does not hold
+    const names = await recordedAvatarNames(page);
+    expect(names[0]).toBe(`${USERNAME} account menu`);
+    expect(names.filter((name) => name.includes('posting'))).toEqual([]);
     await expect(badge).toBeVisible();
     await expect(badge).toHaveAttribute('title', EN_MENU.active_key_badge);
 
@@ -91,7 +111,8 @@ test.describe('Safe storage session with the active key', () => {
     await gotoPostLoggedIn(page);
     const avatar = new HomePage(page).profileAvatarButton;
 
-    await expect(avatar).toHaveAccessibleName(plMenu.account_menu_key.active.replace('{{username}}', USERNAME));
+    await readKeysThroughMenu(page);
+    await expect(avatar).toHaveAccessibleName(namePrefix(plMenu.account_menu_key.active.replace('{{username}}', USERNAME)));
     await expect(avatar.getByTestId('login-key-badge')).toHaveAttribute('title', plMenu.active_key_badge);
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(plMenu.key_type.active);
@@ -106,7 +127,8 @@ test.describe('Safe storage session with the posting key', () => {
     await gotoPostLoggedIn(page);
     const avatar = new HomePage(page).profileAvatarButton;
 
-    await expect(avatar).toHaveAccessibleName(`${USERNAME} account menu, posting key`);
+    await readKeysThroughMenu(page);
+    await expect(avatar).toHaveAccessibleName(namePrefix(`${USERNAME} account menu, posting key`));
     await expect(avatar.getByTestId('login-key-badge')).toHaveCount(0);
 
     const menu = await openAccountMenu(page);

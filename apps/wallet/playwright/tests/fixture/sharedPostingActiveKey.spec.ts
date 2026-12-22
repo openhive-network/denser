@@ -13,6 +13,7 @@ import {
   storeStubAccountKey,
   stubAccountWith
 } from '../support/walletApiStub';
+import { recordAvatarNames, recordedAvatarNames } from '../support/avatarNames';
 import enWallet from '../../../locales/en/common_wallet.json';
 
 /**
@@ -193,5 +194,19 @@ test.describe('An account whose posting and active keys are one key', () => {
     await expectBothKeysHeld(otherTab);
     await transferWithoutKeyPrompt(otherTab, broadcasts);
     await expect(new LoginForm(otherTab).enterYourPasswordForm).toHaveCount(0);
+  });
+
+  test('WALLET-SHARED-KEY-05 — after a reload the avatar names no key until it read safe storage, then both', async ({
+    page
+  }) => {
+    await signInWithSafeStorage(page);
+    await recordAvatarNames(page);
+    await page.reload();
+
+    await expectBothKeysHeld(page);
+    const accountMenu = `${STUB_ACCOUNT} account menu`;
+    const names = await recordedAvatarNames(page);
+    expect(names[0]).toBe(accountMenu);
+    expect(names.filter((name) => name !== accountMenu && !name.includes('posting and active keys'))).toEqual([]);
   });
 });

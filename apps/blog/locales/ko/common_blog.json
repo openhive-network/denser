@@ -140,6 +140,7 @@
       "retry": "다시 시도"
     },
     "user_menu": {
+      "account_menu": "{{username}} 계정 메뉴",
       "account_menu_key": {
         "posting": "{{username}} 계정 메뉴, 포스팅 키",
         "active": "{{username}} 계정 메뉴, 액티브 키",

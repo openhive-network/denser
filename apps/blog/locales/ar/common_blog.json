@@ -150,6 +150,7 @@
       "retry": "إعادة المحاولة"
     },
     "user_menu": {
+      "account_menu": "قائمة حساب {{username}}",
       "account_menu_key": {
         "posting": "قائمة حساب {{username}}، مفتاح النشر",
         "active": "قائمة حساب {{username}}، المفتاح النشط",

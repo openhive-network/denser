@@ -14,6 +14,8 @@ export interface StoredKeyTypes {
   keyTypes: readonly string[] | undefined;
   /** True while a safe-storage or WIF session's key types are being read */
   isPending: boolean;
+  /** False while a safe-storage or WIF session's key types are unknown: being read, or left unread (see `deferSafeStorage`) */
+  isKnown: boolean;
 }
 
 export interface StoredKeyTypesOptions {
@@ -45,6 +47,7 @@ export function useStoredKeyTypes(user: User, { deferSafeStorage = false }: Stor
   const safeStorageStarted =
     useSafeStorageLockState(user) !== 'unknown' || queryClient.getQueryData(queryKey) !== undefined;
   const readsSafeStorage = loginType === LoginType.hbauth && (!deferSafeStorage || safeStorageStarted);
+  const readsStoredKeys = isLoggedIn && (loginType === LoginType.hbauth || loginType === LoginType.wif);
   const enabled = isLoggedIn && (readsSafeStorage || loginType === LoginType.wif);
   const query = useQuery({
     queryKey,
@@ -64,17 +67,23 @@ export function useStoredKeyTypes(user: User, { deferSafeStorage = false }: Stor
     };
   }, [enabled, queryClient]);
 
-  return { keyTypes: query.data, isPending: enabled && query.isPending };
+  return {
+    keyTypes: query.data,
+    isPending: enabled && query.isPending,
+    isKnown: !readsStoredKeys || query.data !== undefined
+  };
 }
 
 export interface LoginAuthorityState {
   authority: LoginAuthority;
   /** True while the keys the session added to safe storage or stored are being read: `authority` counts only its own key */
   isPending: boolean;
+  /** False while those keys are unknown, read or not: `authority` counts only the session's own key */
+  isKnown: boolean;
 }
 
 /** What the session of `user` can sign with, counting the keys it added to safe storage or stored. */
 export function useLoginAuthority(user: User, options?: StoredKeyTypesOptions): LoginAuthorityState {
-  const { keyTypes, isPending } = useStoredKeyTypes(user, options);
-  return { authority: getLoginAuthority(user, keyTypes), isPending };
+  const { keyTypes, isPending, isKnown } = useStoredKeyTypes(user, options);
+  return { authority: getLoginAuthority(user, keyTypes), isPending, isKnown };
 }

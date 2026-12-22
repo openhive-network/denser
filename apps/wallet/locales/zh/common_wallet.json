@@ -80,6 +80,7 @@
       "label": "钱包"
     },
     "user_menu": {
+      "account_menu": "{{username}} 的账户菜单",
       "account_menu_key": {
         "posting": "{{username}} 的账户菜单，发帖密钥",
         "active": "{{username}} 的账户菜单，活动密钥",

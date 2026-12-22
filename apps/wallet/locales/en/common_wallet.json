@@ -80,6 +80,7 @@
       "label": "Wallet"
     },
     "user_menu": {
+      "account_menu": "{{username}} account menu",
       "account_menu_key": {
         "posting": "{{username}} account menu, posting key",
         "active": "{{username}} account menu, active key",

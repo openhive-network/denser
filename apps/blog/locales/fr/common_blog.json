@@ -144,6 +144,7 @@
       "retry": "Réessayer"
     },
     "user_menu": {
+      "account_menu": "Menu du compte {{username}}",
       "account_menu_key": {
         "posting": "Menu du compte {{username}}, clé de publication",
         "active": "Menu du compte {{username}}, clé active",
