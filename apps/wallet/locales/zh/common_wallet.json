@@ -421,6 +421,7 @@
     "your_vote": "你的投票"
   },
   "login_form": {
+    "completing_google_auth": "正在完成 Google 授权...",
     "cancel_button": "取消",
     "keep_me_logged_in": "保持登录状态",
     "login_button": "登录",

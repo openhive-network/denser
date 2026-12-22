@@ -433,6 +433,7 @@
     "your_vote": "your vote"
   },
   "login_form": {
+    "completing_google_auth": "Completing Google authorization...",
     "cancel_button": "Cancel",
     "keep_me_logged_in": "Keep me logged in",
     "login_button": "Submit",

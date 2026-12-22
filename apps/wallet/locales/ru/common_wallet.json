@@ -460,6 +460,7 @@
     "your_vote": "ваш голос"
   },
   "login_form": {
+    "completing_google_auth": "Завершение авторизации Google...",
     "cancel_button": "Отмена",
     "keep_me_logged_in": "Оставить меня залогиненным",
     "login_button": "Войти",

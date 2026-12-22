@@ -446,6 +446,7 @@
     "your_vote": "tu voto"
   },
   "login_form": {
+    "completing_google_auth": "Completando la autorización de Google...",
     "cancel_button": "Cancelar",
     "keep_me_logged_in": "Manténme logueado",
     "login_button": "Iniciar sesión",

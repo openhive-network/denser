@@ -460,6 +460,7 @@
     "your_vote": "Twój głos"
   },
   "login_form": {
+    "completing_google_auth": "Kończenie autoryzacji Google...",
     "cancel_button": "Anuluj",
     "keep_me_logged_in": "Nie wylogowuj mnie",
     "login_button": "Zaloguj się",
