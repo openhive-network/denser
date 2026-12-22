@@ -152,6 +152,7 @@ export function PostMetadataSection({
                   "border-red-500 focus-visible:ring-red-500": altUsernameCheck,
                 })}
                 {...field}
+                dir={field.value ? "ltr" : undefined}
                 autoCapitalize="none"
                 autoCorrect="off"
                 spellCheck={false}
