@@ -8,3 +8,8 @@ export function describeError(error: unknown): string {
     return String(error);
   }
 }
+
+/** The name and message of `error`, or its type when it is no Error: what a log line may show of it. */
+export function errorNameAndMessage(error: unknown): string {
+  return error instanceof Error ? `${error.name}: ${error.message}` : typeof error;
+}

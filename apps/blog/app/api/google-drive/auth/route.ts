@@ -13,7 +13,7 @@ const logger = getLogger('google-drive-auth');
  * Usage: POST /api/google-drive/auth
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
-  const refusal = googleDriveCodeExchangeRefusal(await googleDriveTokenRequest(req));
+  const refusal = await googleDriveCodeExchangeRefusal(await googleDriveTokenRequest(req));
   if (refusal) {
     logger.info('Refused Google Drive code exchange: %s', refusal);
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 });

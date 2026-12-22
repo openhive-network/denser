@@ -86,6 +86,13 @@ export const findClient = (clientId: string): OAuthClient | undefined => {
   return getOAuthClients().find((c) => c.clientId === clientId);
 };
 
+/**
+ * Whether the authorize endpoint serves `clientId` while `chatProvider` is the chat in use: the
+ * Matrix client only while it is `matrix`, the Rocket.Chat (`denser`) client only while it is not.
+ */
+export const isClientServed = (clientId: string, chatProvider: string): boolean =>
+  (clientId === MATRIX_CLIENT_ID) === (chatProvider === 'matrix');
+
 export const validateClientCredentials = (
   clientId: string,
   clientSecret: string

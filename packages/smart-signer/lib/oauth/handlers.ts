@@ -21,11 +21,14 @@ import { proxifyImageSrc } from '@hive/ui/lib/proxify-images';
 import { joinSiteUrl } from '@hive/ui/lib/site-url';
 import { buildOAuthReturnUrl } from '@smart-signer/lib/oauth/return-url';
 import { setSessionUser } from '@smart-signer/lib/auth/accounts';
+import { hasKnownLoginType } from '@smart-signer/lib/auth/known-login-type';
+import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
 import { oauthDisplayName, sanitizeProfileText } from './profile-text';
 
 import { configuredImagesEndpoint } from '@hive/ui/config/public-vars';
 import {
   findClient,
+  isClientServed,
   validateClientCredentials,
   validateRedirectUri,
 } from './config';
@@ -103,9 +106,9 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
     state = params.state;
   }
 
-  // Validate client
+  // Validate client: only the one for the chat in use
   const client = findClient(clientId);
-  if (!client) {
+  if (!client || !isClientServed(clientId, siteConfig.chatProvider)) {
     logger.error('OAuth authorize: unknown client_id %s', clientId);
     res.status(400).json({
       error: OAUTH_ERRORS.UNAUTHORIZED_CLIENT,
@@ -143,7 +146,7 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
     return;
   }
 
-  // Check if user authenticated with strict mode (required for OAuth)
+  // The chat signs in only a session the server opened, with a method the app offers, for a user who may chat
   if (!user.authenticateOnBackend) {
     logger.error('OAuth authorize: user %s not authenticated on backend', user.username);
     res.redirect(302, buildErrorRedirect(
@@ -152,6 +155,11 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
       'Backend authentication required for OAuth',
       state
     ));
+    return;
+  }
+  if (!hasKnownLoginType(user) || !isEligibleForChat(user, chatEligibilityRules(siteConfig))) {
+    logger.error('OAuth authorize: user %s may not chat', user.username);
+    res.redirect(302, buildErrorRedirect(redirectUri, OAUTH_ERRORS.ACCESS_DENIED, 'Not eligible for chat', state));
     return;
   }
 

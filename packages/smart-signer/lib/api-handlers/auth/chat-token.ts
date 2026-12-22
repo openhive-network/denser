@@ -9,6 +9,7 @@ import { getLogger } from '@hive/ui/lib/logging';
 import { siteConfig } from '@hive/ui/config/site';
 import { getChatAuthToken } from '@smart-signer/lib/rocket-chat';
 import { setSessionUser } from '@smart-signer/lib/auth/accounts';
+import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
 
 const logger = getLogger('app');
 
@@ -32,8 +33,8 @@ export const getChatToken: NextApiHandler<User> = async (req, res) => {
   }
 
   if (!(
-    user?.isLoggedIn
-    && (user.strict || siteConfig.openhiveChatAllowNonStrictLogin)
+    user
+    && isEligibleForChat(user, chatEligibilityRules(siteConfig))
     && user.oauthConsent?.[siteConfig.openhiveChatClientId]
   )) {
     throw new createHttpError.Unauthorized();

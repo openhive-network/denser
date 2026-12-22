@@ -13,11 +13,23 @@ const CALLBACK = 'https://matrix.example.org/_synapse/client/oidc/callback';
 const MATRIX_SECRET = 'matrix+secret/with=specials';
 
 interface TestSession {
-  user?: { isLoggedIn: boolean; username: string; authenticateOnBackend: boolean; oauthConsent?: Record<string, boolean> };
+  user?: {
+    isLoggedIn: boolean;
+    username: string;
+    authenticateOnBackend: boolean;
+    strict: boolean;
+    loginType: string;
+    oauthConsent?: Record<string, boolean>;
+  };
   oauthState?: unknown;
   save(): Promise<void>;
 }
-const harness: { session: TestSession } = { session: { save: async () => {} } };
+interface Harness {
+  session: TestSession;
+  chatProvider: string;
+  allowedUsers: string[];
+}
+const harness: Harness = { session: { save: async () => {} }, chatProvider: 'matrix', allowedUsers: [] };
 Object.assign(globalThis, { oauthHandlersTestHarness: harness });
 
 function stub(source: string): string {
@@ -29,7 +41,16 @@ const STUBS: Record<string, string> = {
   'iron-session': stub('export const getIronSession = async () => h.session;'),
   '@smart-signer/lib/session': stub('export const sessionOptions = {};'),
   '@smart-signer/types/common': stub('export const IronSessionData = undefined, OAuthState = undefined;'),
-  '@hive/ui/config/site': stub(`export const siteConfig = { url: '${SITE_URL}' };`),
+  '@hive/ui/config/site': stub(
+    `export const siteConfig = {
+      url: '${SITE_URL}', openhiveChatAllowNonStrictLogin: false,
+      get chatProvider() { return h.chatProvider; },
+      get openhiveChatAllowedUsers() { return h.allowedUsers; }
+    };`
+  ),
+  // 'removed' stands for a login type the app does not offer
+  '@smart-signer/lib/auth/known-login-type': stub('export const hasKnownLoginType = (user) => user.loginType !== "removed";'),
+  '@smart-signer/lib/auth/chat-eligibility': new URL('../auth/chat-eligibility.ts', import.meta.url).href,
   '@smart-signer/lib/get-hive-user-profile': stub(
     'export const getHiveUserProfile = async () => ({ name: "Alice <b>A.</b>", picture: "" });'
   ),
@@ -118,12 +139,19 @@ async function issuedCode(): Promise<string> {
   return code;
 }
 
+const ALICE = { isLoggedIn: true, username: 'alice', authenticateOnBackend: true, strict: true, loginType: 'keychain' };
+
 beforeEach(() => {
   harness.session = {
-    user: { isLoggedIn: true, username: 'alice', authenticateOnBackend: true },
+    user: { ...ALICE },
     save: async () => {}
   };
+  harness.chatProvider = 'matrix';
+  harness.allowedUsers = [];
 });
+
+/** The OAuth error the redirect of a refused authorize names */
+const refusal = (location: string | undefined) => new URL(location ?? '').searchParams.get('error');
 
 describe('the matrix client', () => {
   it("authorize redirects a signed-in user straight back to Synapse's callback with a code and the state", async () => {
@@ -175,5 +203,43 @@ describe('the matrix client', () => {
     assert.equal(body?.sub, 'alice');
     assert.equal(body?.preferred_username, 'alice');
     assert.equal(body?.name, 'Alice A.');
+  });
+});
+
+describe('who authorize issues a code to', () => {
+  it('refuses a session the server did not open', async () => {
+    harness.session.user = { ...ALICE, authenticateOnBackend: false };
+    const { status, location } = await synapseAuthorize();
+    assert.equal(status, 302);
+    assert.equal(refusal(location), 'access_denied');
+    assert.equal(harness.session.user?.oauthConsent, undefined);
+  });
+
+  it('refuses a session of a login type the app does not offer', async () => {
+    harness.session.user = { ...ALICE, loginType: 'removed' };
+    assert.equal(refusal((await synapseAuthorize()).location), 'access_denied');
+  });
+
+  it('refuses a sign-in that is not strict, and a user missing from the allowed users', async () => {
+    harness.session.user = { ...ALICE, strict: false };
+    assert.equal(refusal((await synapseAuthorize()).location), 'access_denied');
+
+    harness.session.user = { ...ALICE, strict: true };
+    harness.allowedUsers = ['bob'];
+    assert.equal(refusal((await synapseAuthorize()).location), 'access_denied');
+  });
+
+  it('serves the matrix client only while Matrix is the chat, and the denser client only while it is not', async () => {
+    const rocketChat = {
+      client_id: 'denser',
+      redirect_uri: 'https://openhive.chat/_oauth/denser'
+    };
+    assert.equal((await synapseAuthorize(rocketChat)).body?.error, 'unauthorized_client');
+
+    harness.chatProvider = 'rocketchat';
+    assert.equal((await synapseAuthorize()).body?.error, 'unauthorized_client');
+    const { status, location } = await synapseAuthorize(rocketChat);
+    assert.equal(status, 302);
+    assert.ok(new URL(location ?? '').searchParams.get('code'));
   });
 });

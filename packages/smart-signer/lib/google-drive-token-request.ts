@@ -3,7 +3,7 @@ import type { User } from '@smart-signer/types/common';
 import { getLogger } from '@ui/lib/logging';
 import { csrfHeaderName } from '@smart-signer/lib/csrf-protection';
 import { isSameOriginRequest } from '@smart-signer/lib/same-origin-request';
-import { LOGIN_CHALLENGE_COOKIE } from '@smart-signer/lib/api-handlers/auth/challenge';
+import { readIssuedLoginChallenge } from '@smart-signer/lib/api-handlers/auth/challenge';
 
 const logger = getLogger('google-drive-auth');
 
@@ -31,12 +31,13 @@ function crossSiteRefusal(headers: IncomingHttpHeaders): string | undefined {
  * Why the request may not exchange a Google authorization code with the app's Google OAuth client,
  * or undefined when it may: it must carry the CSRF header, come from a page of this site and have
  * a signed-in server session. A sign-in exchanges its code before its session exists, after
- * fetching the login challenge, so the login challenge cookie stands in for the session.
+ * fetching the login challenge, so a login challenge this deployment issued and that may still sign
+ * in (`readIssuedLoginChallenge`) stands in for the session.
  */
-export function googleDriveCodeExchangeRefusal(request: IGoogleDriveTokenRequest): string | undefined {
+export async function googleDriveCodeExchangeRefusal(request: IGoogleDriveTokenRequest): Promise<string | undefined> {
   const crossSite = crossSiteRefusal(request.headers);
   if (crossSite) return crossSite;
-  if (request.user?.isLoggedIn || request.cookies[LOGIN_CHALLENGE_COOKIE]) return undefined;
+  if (request.user?.isLoggedIn || (await readIssuedLoginChallenge(request.cookies))) return undefined;
   return 'No signed-in session';
 }
 

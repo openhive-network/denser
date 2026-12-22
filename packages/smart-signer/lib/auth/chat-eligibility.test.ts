@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { isEligibleForChat } from './chat-eligibility.ts';
+import { chatEligibilityRules, isEligibleForChat } from './chat-eligibility.ts';
 
 const STRICT_ALICE = { isLoggedIn: true, strict: true, username: 'alice' };
 const EVERYONE = { allowNonStrictLogin: false, allowedUsers: [] };
@@ -24,5 +24,14 @@ describe('isEligibleForChat', () => {
     const onlyBob = { ...EVERYONE, allowedUsers: ['bob'] };
     assert.equal(isEligibleForChat(STRICT_ALICE, onlyBob), false);
     assert.equal(isEligibleForChat({ ...STRICT_ALICE, username: 'bob' }, onlyBob), true);
+  });
+});
+
+describe('chatEligibilityRules', () => {
+  it('takes the non-strict switch and the allowed users of the site config', () => {
+    const rules = chatEligibilityRules({ openhiveChatAllowNonStrictLogin: true, openhiveChatAllowedUsers: ['bob'] });
+    assert.deepEqual(rules, { allowNonStrictLogin: true, allowedUsers: ['bob'] });
+    assert.equal(isEligibleForChat({ ...STRICT_ALICE, strict: false }, rules), false);
+    assert.equal(isEligibleForChat({ ...STRICT_ALICE, strict: false, username: 'bob' }, rules), true);
   });
 });

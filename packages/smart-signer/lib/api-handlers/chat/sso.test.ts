@@ -6,10 +6,11 @@ import type { User } from '@smart-signer/types/common';
 /** What the stand-in modules below read and record; they cannot import the test. */
 interface Harness {
   integrationEnabled: boolean;
+  allowedUsers: string[];
   user?: Partial<User>;
   tokenRequests: string[];
 }
-const harness: Harness = { integrationEnabled: true, tokenRequests: [] };
+const harness: Harness = { integrationEnabled: true, allowedUsers: [], tokenRequests: [] };
 Object.assign(globalThis, { chatSsoTestHarness: harness });
 
 function stub(source: string): string {
@@ -23,7 +24,8 @@ const STUBS: Record<string, string> = {
   '@hive/ui/config/site': stub(
     `export const siteConfig = {
       openhiveChatUri: 'https://chat.test', openhiveChatAllowNonStrictLogin: false,
-      get openhiveChatIframeIntegrationEnable() { return h.integrationEnabled; }
+      get openhiveChatIframeIntegrationEnable() { return h.integrationEnabled; },
+      get openhiveChatAllowedUsers() { return h.allowedUsers; }
     };`
   ),
   '@smart-signer/lib/rocket-chat': stub(
@@ -31,7 +33,8 @@ const STUBS: Record<string, string> = {
       h.tokenRequests.push(username);
       return { success: true, data: { authToken: 'rc-token' } };
     };`
-  )
+  ),
+  '@smart-signer/lib/auth/chat-eligibility': new URL('../../auth/chat-eligibility.ts', import.meta.url).href
 };
 
 // Under node's type stripping the `@smart-signer/` alias does not resolve
@@ -65,6 +68,7 @@ async function callSso(): Promise<{ status: number; body: unknown }> {
 describe('chatSso', () => {
   beforeEach(() => {
     harness.integrationEnabled = true;
+    harness.allowedUsers = [];
     harness.user = { isLoggedIn: true, username: 'alice', strict: true };
     harness.tokenRequests = [];
   });
@@ -91,5 +95,23 @@ describe('chatSso', () => {
     const { status } = await callSso();
 
     assert.equal(status, 401);
+  });
+
+  it('answers 401 and mints no token for a sign-in that is not strict', async () => {
+    harness.user = { isLoggedIn: true, username: 'alice', strict: false };
+
+    const { status } = await callSso();
+
+    assert.equal(status, 401);
+    assert.deepEqual(harness.tokenRequests, []);
+  });
+
+  it('answers 401 and mints no token for a user missing from the allowed users', async () => {
+    harness.allowedUsers = ['bob'];
+
+    const { status } = await callSso();
+
+    assert.equal(status, 401);
+    assert.deepEqual(harness.tokenRequests, []);
   });
 });

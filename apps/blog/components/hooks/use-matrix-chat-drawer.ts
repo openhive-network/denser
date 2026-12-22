@@ -3,7 +3,7 @@ import type { MatrixChatPreload } from '@ui/config/chat';
 import { siteConfig } from '@ui/config/site';
 import { inIframe } from '@smart-signer/lib/utils';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
-import { isEligibleForChat } from '@/blog/lib/chat-eligibility';
+import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
 import { useIdleAfterLoad } from '@/blog/components/hooks/use-idle-after-load';
 
 /** How long after the page's load an idle warm-up waits before it waits for idle */
@@ -25,10 +25,7 @@ export function useMatrixChatUser(configured: boolean): string {
   const eligible =
     configured &&
     user.authenticateOnBackend &&
-    isEligibleForChat(user, {
-      allowNonStrictLogin: siteConfig.openhiveChatAllowNonStrictLogin,
-      allowedUsers: siteConfig.openhiveChatAllowedUsers
-    }) &&
+    isEligibleForChat(user, chatEligibilityRules(siteConfig)) &&
     !inIframe();
   return eligible ? user.username : '';
 }
