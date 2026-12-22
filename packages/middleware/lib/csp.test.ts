@@ -5,7 +5,12 @@ import { SELECTABLE_API_NODES } from '../../ui/config/api-sets.ts';
 
 // csp.ts imports the API sets, chat and HiveAuth config the way the apps' bundler resolves it, without the extension
 // node's type stripping needs.
-const UI_CONFIG_MODULES = new Set(['@hive/ui/config/api-sets', '@hive/ui/config/chat', '@hive/ui/config/hiveauth']);
+const UI_CONFIG_MODULES = new Set([
+  '@hive/ui/config/api-sets',
+  '@hive/ui/config/chat',
+  '@hive/ui/config/hiveauth',
+  '@hive/ui/config/sign-in-methods'
+]);
 registerHooks({
   resolve(specifier, context, nextResolve) {
     return nextResolve(UI_CONFIG_MODULES.has(specifier) ? `${specifier}.ts` : specifier, context);
@@ -353,6 +358,50 @@ test('connect-src has no HiveAuth relay while HiveAuth is off', () => {
     const connectSrc = connectSrcOf(buildCsp({}, 'bm9uY2U='));
     assert.ok(!connectSrc.some((source) => source.startsWith('wss:')), connectSrc.join(' '));
   });
+});
+
+const withGoogleDriveEnv = (values: { clientId?: string; enabled?: string }, run: () => void) => {
+  const keys = { clientId: 'REACT_APP_GOOGLE_DRIVE_CLIENT_ID', enabled: 'REACT_APP_GOOGLE_DRIVE_ENABLED' } as const;
+  const saved = { clientId: process.env[keys.clientId], enabled: process.env[keys.enabled] };
+  const assign = (key: string, value: string | undefined) => {
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  };
+  assign(keys.clientId, values.clientId);
+  assign(keys.enabled, values.enabled);
+  try {
+    run();
+  } finally {
+    assign(keys.clientId, saved.clientId);
+    assign(keys.enabled, saved.enabled);
+  }
+};
+
+const GOOGLE_CLIENT_ID = 'client.apps.googleusercontent.com';
+const googleSourcesOf = (policy: string): string[] =>
+  [...directivesOf(policy).values()].flat().filter((source) => /google/.test(source));
+
+test("Google Drive sign-in on: connect-src and script-src admit Google, frame-src only for an app that asks", () => {
+  withGoogleDriveEnv({ clientId: GOOGLE_CLIENT_ID }, () => {
+    const framing = directivesOf(buildCsp({ frameSrc: ["'self'"], frameGoogleSignIn: true }, 'bm9uY2U='));
+    assert.ok(framing.get('connect-src')?.includes('https://www.googleapis.com'));
+    assert.ok(framing.get('connect-src')?.includes('https://accounts.google.com'));
+    assert.ok(framing.get('script-src')?.includes('https://accounts.google.com/gsi/'));
+    assert.deepEqual(framing.get('frame-src'), ["'self'", 'https://accounts.google.com']);
+
+    const notFraming = directivesOf(buildCsp({ frameSrc: ['https://www.youtube.com'] }, 'bm9uY2U='));
+    assert.ok(!notFraming.get('frame-src')?.some((source) => source.includes('google')));
+  });
+});
+
+test('Google Drive sign-in switched off or without a client id: the policy names no Google origin', () => {
+  for (const values of [{ clientId: GOOGLE_CLIENT_ID, enabled: 'no' }, { clientId: GOOGLE_CLIENT_ID, enabled: 'off' }, {}]) {
+    withGoogleDriveEnv(values, () => {
+      const policy = buildCsp({ frameSrc: ["'self'"], frameGoogleSignIn: true }, 'bm9uY2U=');
+      assert.deepEqual(googleSourcesOf(policy), [], JSON.stringify(values));
+      assert.deepEqual(directivesOf(policy).get('frame-src'), ["'self'"]);
+    });
+  }
 });
 
 test('the baseline headers of every path agree with what the middleware sets, but run no script', () => {

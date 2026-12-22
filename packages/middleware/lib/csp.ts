@@ -7,6 +7,7 @@
 
 import { apiSetsEnvFromProcess, resolveApiSetsConfig } from '@hive/ui/config/api-sets';
 import { hiveAuthConnectOrigins, resolveHiveAuthConfig } from '@hive/ui/config/hiveauth';
+import { resolveSignInMethods } from '@hive/ui/config/sign-in-methods';
 import {
   matrixClientOrigins,
   matrixFrameOrigins,
@@ -21,14 +22,28 @@ export interface CspConfig {
   /**
    * Additional frame-src sources beyond 'self'
    * Blog needs: twitter, instagram, vimeo, youtube, soundcloud, twitch, spotify, 3speak, odysee, openhive.chat
-   * Wallet needs: accounts.google.com (for OAuth)
    */
   frameSrc?: string[];
+
+  /**
+   * Add Google's accounts origin (its OAuth popup and iframe) to frame-src, while Google Drive sign-in is on
+   */
+  frameGoogleSignIn?: boolean;
 
   /**
    * CSP report URI endpoint
    */
   reportUri?: string;
+}
+
+const GOOGLE_ACCOUNTS_ORIGIN = 'https://accounts.google.com';
+
+/** Whether Google Drive sign-in is on: a client id is set and `GOOGLE_DRIVE_ENABLED` does not switch it off */
+function isGoogleDriveSignInOn(): boolean {
+  return (
+    !!process.env.REACT_APP_GOOGLE_DRIVE_CLIENT_ID &&
+    resolveSignInMethods((key) => process.env[`REACT_APP_${key}`]).googleDrive
+  );
 }
 
 /**
@@ -94,10 +109,10 @@ function buildConnectSrcHosts(): Set<string> {
     hosts.add(new URL(process.env.REACT_APP_AI_DOMAIN || 'https://api.hive.blog').origin);
   } catch { /* invalid URL, skip */ }
 
-  // Google APIs for Drive wallet backup and Sign-In
-  if (process.env.REACT_APP_GOOGLE_DRIVE_CLIENT_ID) {
+  // Google APIs for Drive wallet backup and Sign-In, only while Google Drive sign-in is on
+  if (isGoogleDriveSignInOn()) {
     hosts.add('https://www.googleapis.com');
-    hosts.add('https://accounts.google.com');
+    hosts.add(GOOGLE_ACCOUNTS_ORIGIN);
   }
 
   // Sentry error reporting
@@ -187,8 +202,8 @@ function buildScriptSrc(nonce: string): string {
   // CSP3 browsers run the injected tag only if it carries the page's nonce; the host covers the rest.
   scriptSrc += ' https://static.cloudflareinsights.com';
 
-  if (process.env.REACT_APP_GOOGLE_DRIVE_CLIENT_ID) {
-    scriptSrc += ' https://accounts.google.com/gsi/';
+  if (isGoogleDriveSignInOn()) {
+    scriptSrc += ` ${GOOGLE_ACCOUNTS_ORIGIN}/gsi/`;
   }
 
   return scriptSrc;
@@ -217,6 +232,9 @@ export function buildCsp(config: CspConfig, nonce: string): string {
   // at runtime so it is correct per deployment (blog.openhive.network, new.hive.blog, hive.blog) instead
   // of a hardcoded host; skip when 'self' is already listed, and fall back to 'self' if the var is unset.
   const frameSrcHosts = new Set(config.frameSrc ?? []);
+  if (config.frameGoogleSignIn && isGoogleDriveSignInOn()) {
+    frameSrcHosts.add(GOOGLE_ACCOUNTS_ORIGIN);
+  }
   // The Matrix chat widget embeds Element, and its sign-in navigates the frame through the homeserver
   matrixFrameOrigins(
     resolveChatProvider(process.env.REACT_APP_CHAT_PROVIDER),

@@ -4,7 +4,6 @@ import { ReactNode } from 'react';
 import { Metadata } from 'next';
 import { cookies, headers } from 'next/headers';
 import { NONCE_HEADER, parseNonce } from '@hive/middleware/lib/csp';
-import Script from 'next/script';
 import { Providers } from './providers';
 import ClientEffects from './client-effects';
 import CondenserMigration from '../components/condenser-migration';
@@ -80,15 +79,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <ApiSetsBootstrap nonce={nonce} />
       </head>
       <body className="bg-background-secondary" suppressHydrationWarning>
-        {/* Google Sign-In - loaded lazily, only when the Google Drive feature is
-            configured (CSP whitelists accounts.google.com under the same condition) */}
-        {process.env.REACT_APP_GOOGLE_DRIVE_CLIENT_ID && (
-          <Script
-            src="https://accounts.google.com/gsi/client"
-            strategy="lazyOnload"
-            nonce={nonce}
-          />
-        )}
         <LocaleProvider locale={locale}>
           <Providers nonce={nonce}>
             <CondenserMigration />
