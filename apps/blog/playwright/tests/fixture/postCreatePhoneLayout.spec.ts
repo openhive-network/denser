@@ -351,6 +351,21 @@ test.describe('Post creation — phone in landscape with the keyboard open', () 
     expect(cursorLine?.bottom ?? Infinity, 'the cursor line is above the keyboard').toBeLessThanOrEqual(
       LANDSCAPE_KEYBOARD_OPEN_VIEWPORT.height
     );
+    const cursorLineTop = () =>
+      page.evaluate(() => {
+        const node = getSelection()?.focusNode;
+        const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line');
+        return line?.getBoundingClientRect().top ?? -1;
+      });
+    await expect
+      .poll(async () => (await cursorLineTop()) - (await headerBottom()), 'the cursor line is not under the site header')
+      .toBeGreaterThanOrEqual(0);
+    await expect
+      .poll(async () => {
+        const top = await headerBottom();
+        return (await linesInView()).filter((line) => line.y > top).length;
+      }, 'lines of text still show below the site header while typing')
+      .toBeGreaterThanOrEqual(MIN_VISIBLE_TEXT_LINES);
 
     await page.setViewportSize(LANDSCAPE_VIEWPORT);
     await expect(tabsRoot, 'the tabs stick again once the keyboard closes').toHaveCSS('position', 'sticky');
