@@ -20,6 +20,9 @@ import { ErrorToastTitle } from '@smart-signer/components/error-toast-title';
 import { MissingAuthorityMessage } from '@smart-signer/components/missing-authority-message';
 import { SafeStorageMissingMessage } from '@smart-signer/components/safe-storage-missing-message';
 import { SignedOutMessage } from '@smart-signer/components/signed-out-message';
+import { GoogleDriveSessionEndedMessage } from '@smart-signer/components/google-drive-session-ended-message';
+import { SignInAgainToastAction } from '@smart-signer/components/sign-in-again-toast-action';
+import { findGoogleDriveSessionEnded } from '@smart-signer/lib/signer/google-drive-session-ended';
 import { SupersededKeyWriteMessage } from '@smart-signer/components/superseded-key-write-message';
 import { findSupersededKeyWrite } from '@smart-signer/lib/superseded-key-write';
 import { performDesyncLogout } from '@smart-signer/lib/auth/desync-logout';
@@ -102,6 +105,21 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
     logger.info('Signed out before signing in %s — asking to sign in', ctx?.method);
     toast({
       description: <SignedOutMessage />,
+      variant: 'destructive',
+      ...toastOptions
+    });
+    return;
+  }
+
+  // The Google Drive sign-in's server session ended and was not made again: nothing was signed or sent
+  const googleDriveSessionEnded = findGoogleDriveSessionEnded(error);
+  if (googleDriveSessionEnded) {
+    logger.warn('Google Drive session of %s ended in %s — asking to sign in again', googleDriveSessionEnded.username, ctx?.method);
+    toast({
+      description: <GoogleDriveSessionEndedMessage />,
+      action: (
+        <SignInAgainToastAction username={googleDriveSessionEnded.username} keyType={googleDriveSessionEnded.keyType} />
+      ),
       variant: 'destructive',
       ...toastOptions
     });

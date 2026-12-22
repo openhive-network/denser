@@ -278,6 +278,8 @@
     "keychain_no_message": "Hive Keychain non è riuscito a completare la richiesta e non ha indicato il motivo.",
     "superseded_key_write": "Un'altra scheda ha interrotto il salvataggio della chiave {{keyType}} di @{{username}} nell'archivio sicuro. Aggiungi di nuovo la chiave {{keyType}} all'archivio sicuro.",
     "signed_out": "Sei disconnesso. Accedi e riprova.",
+    "google_drive_session_ended": "Il tuo accesso con Google Drive su questo sito è scaduto e non è stato possibile rinnovarlo, quindi non è stato inviato nulla. Accedi di nuovo con Google Drive e riprova.",
+    "sign_in_again": "Accedi di nuovo",
     "transaction_expired": "La transazione è scaduta prima di essere approvata, quindi non è stato inviato nulla. Riprova e approvala entro 10 minuti.",
     "transaction_expiration_too_far_ahead": "Il nodo ha rifiutato l'ora di scadenza della transazione, quindi non è stato inviato nulla. Verifica che l'orologio del dispositivo sia corretto e riprova.",
     "wrong_safe_storage_password": "Password dell'archivio sicuro errata. Inserisci la password impostata per l'archivio sicuro e riprova.",

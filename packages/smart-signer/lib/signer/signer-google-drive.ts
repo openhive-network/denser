@@ -14,6 +14,12 @@ import { OperationSummary, summarizeOperations } from '@smart-signer/lib/signer/
 import type { GoogleDriveErrorDialogProps } from '@smart-signer/components/google-drive-error-dialog';
 import { missingKeyDialogProps } from '@smart-signer/lib/signer/google-drive-missing-key';
 import { GoogleDriveSignInCancelledError } from '@smart-signer/lib/signer/google-drive-sign-in-cancelled';
+import { GoogleDriveSessionEndedError } from '@smart-signer/lib/signer/google-drive-session-ended';
+import {
+  exchangeGoogleDriveCode,
+  refreshGoogleDriveAccessToken,
+  signInAgainWithGoogleDrive
+} from '@smart-signer/lib/signer/google-drive-session';
 import {
   isWalletDecryptionFailure,
   needsGoogleSignInAgain,
@@ -39,14 +45,8 @@ import {
   rememberDriveEncryptionKey
 } from '@smart-signer/lib/signer/tab-credentials';
 import * as userLocalStorage from '@smart-signer/lib/auth/user-localstore';
-import {
-  GOOGLE_DRIVE_AUTH_PATH,
-  GOOGLE_DRIVE_REFRESH_PATH,
-  googleDriveApiUrl,
-  googleDriveCallbackUri
-} from '@smart-signer/lib/google-drive-urls';
-import { csrfHeaderName } from '@smart-signer/lib/csrf-protection';
-import { LoginType } from '@smart-signer/types/common';
+import { googleDriveCallbackUri } from '@smart-signer/lib/google-drive-urls';
+import { KeyType, LoginType } from '@smart-signer/types/common';
 import { loadGoogleIdentityServices } from '@smart-signer/lib/google-identity-script';
 import { isUserCancelled } from '@ui/lib/user-cancelled';
 
@@ -61,6 +61,17 @@ export const hasCompatibleGoogleDriveProvider = () => !!siteConfig.googleDrive.c
 function ownsLegacyCredentials(username: string): boolean {
   const currentUser = userLocalStorage.getUser();
   return currentUser.isLoggedIn && currentUser.loginType === LoginType.google && currentUser.username === username;
+}
+
+/**
+ * The key the browser is signed in to `username` with Google Drive, whose server session the signer
+ * may then create again (`signInAgainWithGoogleDrive`); undefined when it is not, nor kept in one.
+ */
+function googleDriveSignInKeyType(username: string): KeyType | undefined {
+  const user = userLocalStorage.getUser();
+  const isSignedIn =
+    user.isLoggedIn && user.loginType === LoginType.google && user.username === username && user.authenticateOnBackend;
+  return isSignedIn ? user.keyType : undefined;
 }
 
 /**
@@ -116,19 +127,11 @@ export class SignerGoogleDrive extends Signer {
   private _accessToken?: Promise<string>;
   private passwordPromise?: Promise<{ password: string }>;
   private currentKeyType?: keyof THiveRoles;
+  /** The login challenge a code exchange fetched for want of a server session, until a signed login uses it */
+  private loginChallenge?: string;
 
   private getAccessTokenForRefreshToken = async (refreshToken: string): Promise<string> => {
-    const response = await fetch(googleDriveApiUrl(window.location.origin, GOOGLE_DRIVE_REFRESH_PATH), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', [csrfHeaderName]: '1' },
-      body: JSON.stringify({ refreshToken }),
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to refresh Google Drive access token');
-    }
-
-    const data = await response.json();
+    const data = await refreshGoogleDriveAccessToken(refreshToken);
 
     localStorage.setItem(googleRefreshTokenCredentialKey(this.username).key, refreshToken);
 
@@ -288,17 +291,11 @@ export class SignerGoogleDrive extends Signer {
       body.redirectUri = googleDriveCallbackUri(window.location.origin);
     }
 
-    const res = await fetch(googleDriveApiUrl(window.location.origin, GOOGLE_DRIVE_AUTH_PATH), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', [csrfHeaderName]: '1' },
-      body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-      throw new Error('Failed to exchange code for tokens');
+    const data = await exchangeGoogleDriveCode(body, this.username, googleDriveSignInKeyType(this.username));
+    if (data.loginChallenge) {
+      logger.info('No signed-in session for the Google Drive token of %s: signing in again', this.username);
+      this.loginChallenge = data.loginChallenge;
     }
-
-    const data = await res.json();
 
     if (data.refreshToken) {
       localStorage.setItem(googleRefreshTokenCredentialKey(this.username).key, data.refreshToken);
@@ -309,6 +306,7 @@ export class SignerGoogleDrive extends Signer {
 
   async destroy(): Promise<void> {
     this._accessToken = undefined;
+    this.loginChallenge = undefined;
     this.passwordPromise = undefined;
     this.rawWallet = undefined;
     localStorage.removeItem(googleRefreshTokenCredentialKey(this.username).key);
@@ -405,6 +403,7 @@ export class SignerGoogleDrive extends Signer {
     if (forceLogin || (this.currentKeyType && keyType !== this.currentKeyType)) {
       this.walletInstance = undefined;
       this._accessToken = undefined;
+      this.loginChallenge = undefined;
       this.passwordPromise = undefined;
       this.rawWallet = undefined;
       // Only clear the kept encryption key on forceLogin (explicit re-auth request)
@@ -429,6 +428,7 @@ export class SignerGoogleDrive extends Signer {
           async (missingStorageFile) => {
             if (missingStorageFile) {
               accessToken.throwIfFailed();
+              this.throwIfSigningInAgain();
               throw await waitForGoogleDriveErrorDialog({ errorType: 'wallet_not_found' });
             }
 
@@ -456,6 +456,7 @@ export class SignerGoogleDrive extends Signer {
         } catch (loadError) {
           const dialogProps = missingKeyDialogProps(loadError, username, keyType);
           if (!dialogProps) throw loadError;
+          if (dialogProps.errorType === 'account_not_found') this.throwIfSigningInAgain(loadError);
           logger.debug('Google Drive wallet lacks a key: %s', loadError instanceof Error ? loadError.message : String(loadError));
           // The password decrypted the wallet, so it is kept: adding the key in Hive Bridge needs no new one
           if (usedPassword) this.cacheEncryptionKeyWif(wallet);
@@ -478,7 +479,12 @@ export class SignerGoogleDrive extends Signer {
       } catch (error) {
         // If we used cached WIF and it failed, it might be from a different Google account
         // Clear WIF and retry with password prompt
-        if (usedCachedWif && !usedPassword && !(error instanceof GoogleDriveSignInCancelledError)) {
+        if (
+          usedCachedWif &&
+          !usedPassword &&
+          !(error instanceof GoogleDriveSignInCancelledError) &&
+          !(error instanceof GoogleDriveSessionEndedError)
+        ) {
           logger.info('Wallet load failed with cached WIF, clearing and retrying with password prompt');
           forgetDriveEncryptionKey(this.username);
           this.passwordPromise = undefined;
@@ -542,11 +548,54 @@ export class SignerGoogleDrive extends Signer {
     }
   }
 
+  /**
+   * Throws GoogleDriveSessionEndedError while signing in again: a Google account whose Drive lacks
+   * the wallet or the key of the signed-in account must not sign in another one in its place.
+   */
+  private throwIfSigningInAgain(cause?: unknown): void {
+    if (!this.loginChallenge) return;
+    this.loginChallenge = undefined;
+    throw new GoogleDriveSessionEndedError(this.username, googleDriveSignInKeyType(this.username) ?? this.keyType, { cause });
+  }
+
+  /**
+   * Creates the server session again, when a code exchange fetched a login challenge for want of
+   * it, by signing that challenge with the key the browser is signed in with, as a Google Drive
+   * sign-in does. `provider` holds the `keyType` key of the loaded wallet. Rejects with
+   * GoogleDriveSessionEndedError when the session is not made.
+   */
+  private async signInAgainIfNeeded(provider: IExternalWalletContent, keyType: keyof THiveRoles): Promise<void> {
+    const { loginChallenge, username } = this;
+    if (!loginChallenge) return;
+    this.loginChallenge = undefined;
+    const signInKeyType = googleDriveSignInKeyType(username) ?? this.keyType;
+    try {
+      const signer =
+        signInKeyType === keyType || !this.rawWallet ? provider : await this.rawWallet.loadForHiveKey(username, signInKeyType);
+      await signInAgainWithGoogleDrive({ username, keyType: signInKeyType, loginChallenge, pack: this.pack, signer });
+      logger.info('Signed %s in again with Google Drive', username);
+    } catch (error) {
+      logger.error('Signing %s in again with Google Drive failed: %s', username, error instanceof Error ? error.message : String(error));
+      throw new GoogleDriveSessionEndedError(username, signInKeyType, { cause: error });
+    }
+  }
+
+  /** The wallet holding the `keyType` key, with the server session made again when it had ended */
+  private async getSigningWallet(
+    username: string,
+    keyType: keyof THiveRoles,
+    operation?: OperationSummary
+  ): Promise<IExternalWalletContent> {
+    const provider = await this.getWalletOrSignInAgain(username, keyType, operation);
+    await this.signInAgainIfNeeded(provider, keyType);
+    return provider;
+  }
+
   async signChallenge({ message }: SignChallenge): Promise<string> {
     const { username, keyType } = this;
     logger.debug('in SignerGoogleDrive.signChallenge %o', { message, username, keyType });
     try {
-      const provider = await this.getWalletOrSignInAgain(username, keyType);
+      const provider = await this.getSigningWallet(username, keyType);
 
       let pk: string | null = null;
       for(const key of provider.enumStoredHiveKeys(username, keyType)) {
@@ -578,7 +627,7 @@ export class SignerGoogleDrive extends Signer {
       const keyType = requiredKeyType ?? this.keyType;
       const operation = summarizeOperations(authTx.transaction.operations);
 
-      const provider = await this.getWalletOrSignInAgain(this.username, keyType, operation);
+      const provider = await this.getSigningWallet(this.username, keyType, operation);
       await provider.signTransaction(authTx);
 
       await verifyAuthorityOrThrow(authTx, TTransactionPackType.HF_26, 'Google Drive');

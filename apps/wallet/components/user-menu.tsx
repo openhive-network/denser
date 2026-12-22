@@ -28,6 +28,7 @@ import LoginKeyAction from './login-key-action';
 import { useLoginAuthorityLabels } from './use-login-authority-labels';
 import { useAddSafeStorageKey } from '@smart-signer/lib/auth/use-add-safe-storage-key';
 import { useKeyProtection } from '@smart-signer/lib/auth/use-key-protection';
+import { useSignInAgainRequests } from '@smart-signer/lib/auth/sign-in-again';
 import KeyProtectionMenuItem from '@smart-signer/components/key-protection-menu-item';
 import ActiveCheckMenuItem from '@smart-signer/components/active-check-menu-item';
 import PasskeyUnlockMenuItem from '@smart-signer/components/passkey-unlock-menu-item';
@@ -68,6 +69,8 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
     },
     [user.username]
   );
+  // A message whose operation needs a new sign-in (the session ended) opens it here
+  useSignInAgainRequests(user.username, openKeyLogin);
   const showSwitchedWallet = useCallback(
     (switchedUser: User) => router.push(`/@${switchedUser.username}/transfers`),
     [router]

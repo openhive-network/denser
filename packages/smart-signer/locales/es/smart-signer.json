@@ -278,6 +278,8 @@
     "keychain_no_message": "Hive Keychain no pudo completar la solicitud y no indicó el motivo.",
     "superseded_key_write": "Otra pestaña interrumpió el guardado de la clave {{keyType}} de @{{username}} en el almacenamiento seguro. Vuelve a añadir la clave {{keyType}} al almacenamiento seguro.",
     "signed_out": "Has cerrado sesión. Inicia sesión e inténtalo de nuevo.",
+    "google_drive_session_ended": "Tu inicio de sesión con Google Drive en este sitio ha caducado y no se pudo renovar, así que no se envió nada. Inicia sesión de nuevo con Google Drive y vuelve a intentarlo.",
+    "sign_in_again": "Iniciar sesión de nuevo",
     "transaction_expired": "Tu transacción caducó antes de ser aprobada, así que no se envió nada. Inténtalo de nuevo y apruébala en menos de 10 minutos.",
     "transaction_expiration_too_far_ahead": "El nodo rechazó la hora de caducidad de tu transacción, así que no se envió nada. Comprueba que el reloj de tu dispositivo sea correcto e inténtalo de nuevo.",
     "wrong_safe_storage_password": "Contraseña del almacenamiento seguro incorrecta. Introduce la contraseña que configuraste para el almacenamiento seguro e inténtalo de nuevo.",

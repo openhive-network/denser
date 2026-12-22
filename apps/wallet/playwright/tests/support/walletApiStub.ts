@@ -297,8 +297,9 @@ const KEY_PROTECTION_SNOOZE_MS = 24 * 60 * 60 * 1000;
 /**
  * Logs a stub account in on the client, as the blog's fixture seeder does: the stored user is what
  * `useUser` starts from. Pass a key type (`'posting'`/`'active'`) or options
- * (`username`, `loginType`, `keyType`); defaults: STUB_ACCOUNT, `wif`, `active`. A `posting` one is
- * also the blog's session on a shared origin, which the wallet opens and asks for the active key.
+ * (`username`, `loginType`, `keyType`, `authenticateOnBackend`); defaults: STUB_ACCOUNT, `wif`,
+ * `active`, false. A `posting` one is also the blog's session on a shared origin, which the wallet
+ * opens and asks for the active key.
  */
 export const logInAsStubAccount = (
   page: Page,
@@ -307,14 +308,15 @@ export const logInAsStubAccount = (
     | 'active'
     | {
         username?: string;
-        loginType?: 'wif' | 'hbauth' | 'keychain' | 'peakvault';
+        loginType?: 'wif' | 'hbauth' | 'keychain' | 'peakvault' | 'google';
         keyType?: 'posting' | 'active';
+        authenticateOnBackend?: boolean;
       } = {}
 ) => {
-  const { username = STUB_ACCOUNT, loginType = 'wif', keyType = 'active' } =
+  const { username = STUB_ACCOUNT, loginType = 'wif', keyType = 'active', authenticateOnBackend = false } =
     typeof options === 'string' ? { keyType: options } : options;
   return page.context().addInitScript(
-    ({ username, loginType, keyType }) => {
+    ({ username, loginType, keyType, authenticateOnBackend }) => {
       window.localStorage.setItem(
         'user',
         JSON.stringify({
@@ -323,14 +325,14 @@ export const logInAsStubAccount = (
           avatarUrl: '',
           loginType,
           keyType,
-          authenticateOnBackend: false,
+          authenticateOnBackend,
           chatAuthToken: '',
           oauthConsent: {},
           strict: false
         })
       );
     },
-    { username, loginType, keyType }
+    { username, loginType, keyType, authenticateOnBackend }
   );
 };
 

@@ -1,5 +1,6 @@
 import { WaxExternalSignatureProviderError } from '@hiveio/wax-signers-external';
 import { isUserCancelled } from '@ui/lib/user-cancelled';
+import { GoogleDriveSessionEndedError } from '@smart-signer/lib/signer/google-drive-session-ended';
 
 const DECRYPTION_FAILED_CODE = 'DECRYPTION_FAILED';
 
@@ -14,10 +15,14 @@ export function isWalletDecryptionFailure(error: unknown): boolean {
 /**
  * Whether a failed Google Drive wallet load calls for signing in to Google again: not when the user
  * cancelled, nor when the wallet file itself answered (it did not decrypt, or lacks the key), since
- * a new Google sign-in reads the same file.
+ * a new Google sign-in reads the same file, nor when the site's sign-in ended and was not made again.
  */
 export function needsGoogleSignInAgain(error: unknown): boolean {
-  return !isUserCancelled(error) && !(error instanceof WaxExternalSignatureProviderError);
+  return (
+    !isUserCancelled(error) &&
+    !(error instanceof WaxExternalSignatureProviderError) &&
+    !(error instanceof GoogleDriveSessionEndedError)
+  );
 }
 
 /**
