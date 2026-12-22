@@ -4,7 +4,8 @@ import { Sheet, SheetContent, SheetTrigger, SheetClose, SheetTitle } from '@ui/c
 import { Link } from '@hive/ui';
 import BasePathLink from '../../components/base-path-link';
 import { Separator } from '@ui/components/separator';
-import { ReactNode, useId } from 'react';
+import { ReactNode, useState, useId } from 'react';
+import { useTriggerTooltipSkippingFocusReturn } from '@ui/hooks/use-trigger-tooltip-skipping-focus-return';
 import { useTranslation } from '@/blog/i18n/client';
 import env from '@beam-australia/react-env';
 import DialogLogin from '../../components/dialog-login';
@@ -72,9 +73,16 @@ const Sidebar = () => {
   const { t } = useTranslation('common_blog');
   const walletHost = env('WALLET_ENDPOINT');
   const recoveryUrl = accountRecoveryUrl(env('ACCOUNT_RECOVERY_URL'));
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  // The focus the closing sheet returns to its button would open the tooltip over the page below
+  const { isTooltipOpen, onTooltipOpenChange, onMenuCloseAutoFocus } = useTriggerTooltipSkippingFocusReturn(isMenuOpen);
   return (
-    <Sheet>
-      <TooltipContainer title={t('navigation.main_nav_bar.menu_panel')}>
+    <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+      <TooltipContainer
+        title={t('navigation.main_nav_bar.menu_panel')}
+        open={isTooltipOpen}
+        onOpenChange={onTooltipOpenChange}
+      >
         <SheetTrigger asChild>
           <Button
             variant="ghost"
@@ -92,6 +100,7 @@ const Sidebar = () => {
         size="sm"
         className="w-3/4 overflow-auto px-0 pt-12 md:w-1/4"
         data-testid="nav-sidebar-menu-content"
+        onCloseAutoFocus={onMenuCloseAutoFocus}
       >
         <SheetTitle className="sr-only">{t('navigation.main_nav_bar.menu_panel')}</SheetTitle>
         <div className="flex flex-col">
