@@ -70,6 +70,17 @@ const stuckBottom = (element: HTMLElement | null | undefined) =>
     ? Math.max(0, element.getBoundingClientRect().bottom)
     : 0;
 
+/**
+ * The bottom of the site header's visible part, which stays stuck while the tabs and toolbar
+ * scroll away on a short visual viewport; 0 on a page without it.
+ */
+const siteHeaderBottom = () =>
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-header-offset")) || 0;
+
+/** The bottom of the chrome stuck above the text: the toolbar while it sticks, else the site header. */
+const stickyChromeBottom = (toolbar: HTMLElement | null | undefined) =>
+  Math.max(stuckBottom(toolbar), siteHeaderBottom());
+
 // No completion at all without a source: the editor's keys and behaviour stay as they were.
 const mentionCompletion = (source: CompletionSource | null) =>
   source ? autocompletion({ override: [source], icons: false }) : [];
@@ -109,7 +120,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
   const editorMountRef = useRef<HTMLDivElement>(null);
 
   const editorSize = (phone: boolean) =>
-    phone ? growWithContent(windowheight, () => stuckBottom(stickyToolbarRef?.current)) : fixedHeight(windowheight);
+    phone ? growWithContent(windowheight, () => stickyChromeBottom(stickyToolbarRef?.current)) : fixedHeight(windowheight);
 
   // Initialize CodeMirror
   useEffect(() => {
