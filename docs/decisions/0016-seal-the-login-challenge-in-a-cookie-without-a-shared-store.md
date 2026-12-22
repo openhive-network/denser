@@ -5,7 +5,7 @@ decision-makers: []
 consulted: []
 informed: []
 
-id: DR-PENDING
+id: DR-016
 proposed_by: claude
 area: smart-signer/server-sign-in
 related_issues: [2064]
