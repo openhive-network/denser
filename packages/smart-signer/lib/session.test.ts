@@ -8,8 +8,12 @@ const MODULES: Record<string, string> = {
   '@smart-signer/lib/session': './session.ts',
   '@smart-signer/lib/set-cookie': './set-cookie.ts'
 };
+const STUBS: Record<string, string> = {
+  '@ui/config/public-vars': `data:text/javascript,${encodeURIComponent('export const configuredSiteDomain = "https://denser.example.org/";')}`
+};
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true };
     const path = MODULES[specifier];
     if (!path) return nextResolve(specifier, context);
     const app = context.parentURL ? new URL(context.parentURL).search : '';

@@ -3,6 +3,7 @@ import type { NodeHealth, TNodeAdmission } from './node-health';
 import { InvalidAnswerError, isApiNotServedError } from './read-client';
 import { isConnectionFailure, isEndpointMissing } from './read-transport';
 import { ReadDeadlineError, settleWithin } from './render-deadline';
+import { errorNameAndMessage } from './describe-error';
 
 const logger = getLogger('app');
 
@@ -604,12 +605,13 @@ function wrapWithPolicy<T extends IFailoverChain<T>>(
       logger.warn("%s stopped at the render's read deadline after trying %s", label, tried.join(', '));
       throw new ReadDeadlineError(label);
     }
+    // Name and message only: a transport error carries the request, which can hold a signed login proof
     logger.error(
-      lastError,
-      '%s failed on every node tried (%s) within %d ms',
+      '%s failed on every node tried (%s) within %d ms: %s',
       label,
       tried.join(', '),
-      now() - startedAt
+      now() - startedAt,
+      errorNameAndMessage(lastError)
     );
     throw lastError;
   };

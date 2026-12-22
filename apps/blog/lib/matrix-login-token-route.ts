@@ -3,7 +3,7 @@ import type { ChatProvider } from '@hive/ui/config/chat';
 import type { MatrixLoginTokenResult } from '@smart-signer/lib/auth/matrix-login-token';
 import type { User } from '@smart-signer/types/common';
 import { isSameOriginRequest } from '@smart-signer/lib/same-origin-request';
-import { isEligibleForChat, type ChatEligibilityRules } from './chat-eligibility.ts';
+import { isEligibleForChat, type ChatEligibilityRules } from '@smart-signer/lib/auth/chat-eligibility';
 
 export interface MatrixLoginTokenRouteSettings {
   provider: ChatProvider;

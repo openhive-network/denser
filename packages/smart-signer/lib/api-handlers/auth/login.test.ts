@@ -1,0 +1,416 @@
+import { afterEach, beforeEach, describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { sealData } from 'iron-session';
+import type { NextApiHandler, NextApiRequest, NextApiResponse } from 'next';
+import type { User } from '@smart-signer/types/common';
+
+/**
+ * `POST /api/auth/login` with the real challenge route, iron-session and proof checks. The chain
+ * (account lookup, `verify_authority`), the key checks, the chat server and the logger are stood in.
+ */
+
+const SITE = 'https://denser.example.org';
+const PASSWORD = 'login-test-cookie-password-not-a-secret-0000';
+const HOUR_MS = 60 * 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+
+interface Harness {
+  /** Every API call the route made: `getAccount <name>` and `verify_authority` */
+  apiCalls: string[];
+  /** Every argument of every log line, at any level */
+  logged: unknown[];
+  /** What `verify_authority` throws, if anything */
+  verifyError?: Error;
+  hiveAuth: boolean;
+  chatProvider: string;
+  allowedUsers: string[];
+}
+const harness: Harness = { apiCalls: [], logged: [], hiveAuth: true, chatProvider: 'matrix', allowedUsers: [] };
+Object.assign(globalThis, { loginTestHarness: harness });
+
+function stub(source: string): string {
+  return `data:text/javascript,${encodeURIComponent(`const h = globalThis.loginTestHarness;\n${source}`)}`;
+}
+
+const LOGGER = `const log = (...args) => { h.logged.push(...args); };
+export const getLogger = () => ({ trace: log, debug: log, info: log, warn: log, error: log, fatal: log });`;
+const STUBS: Record<string, string> = {
+  next: stub('export const NextApiHandler = undefined;'),
+  '@smart-signer/types/common': stub(
+    'export const User = undefined, IronSessionData = undefined, LoginType = { hiveauth: "hiveauth" };'
+  ),
+  '@smart-signer/lib/auth/utils': stub(
+    'export const postLoginSchema = { parseAsync: async (body) => body }, PostLoginSchema = undefined;'
+  ),
+  '@smart-signer/lib/csrf-protection': stub('export const checkCsrfHeader = () => {};'),
+  '@transaction/lib/hive-api': stub(
+    `export const getAccount = async (name) => {
+      h.apiCalls.push('getAccount ' + name);
+      return name === 'nobody' ? undefined : { name, profile: { profile_image: 'https://images.example.org/' + name } };
+    };`
+  ),
+  '@transaction/lib/chain': stub(
+    `export const getChain = async () => ({ api: { database_api: { verify_authority: async () => {
+      h.apiCalls.push('verify_authority');
+      if (h.verifyError) throw h.verifyError;
+      return { valid: true };
+    } } } });`
+  ),
+  '@smart-signer/lib/verify-login-challenge': stub(
+    'export const verifyLoginChallenge = async (account, signatures) => (signatures.posting === "good" ? "STM-hiveauth-key" : null);'
+  ),
+  '@smart-signer/lib/verify-login': stub(
+    'export const verifyLogin = async () => ({ isLoggedIn: true, strict: true, signInPublicKey: "STM-posting-key" });'
+  ),
+  '@smart-signer/lib/auth/known-login-type': stub(
+    'export const isLoginTypeOffered = (loginType) => loginType !== "hiveauth" || h.hiveAuth;'
+  ),
+  '@hive/ui/lib/logging': stub(LOGGER),
+  '@ui/lib/logging': stub(LOGGER),
+  '@ui/config/public-vars': stub(`export const configuredSiteDomain = '${SITE}/';`),
+  '@hive/ui/config/site': stub(
+    `export const siteConfig = {
+      openhiveChatIframeIntegrationEnable: true, openhiveChatAllowNonStrictLogin: false, openhiveChatClientId: 'openhive_chat',
+      get chatProvider() { return h.chatProvider; },
+      get openhiveChatAllowedUsers() { return h.allowedUsers; }
+    };`
+  ),
+  '@smart-signer/lib/rocket-chat': stub(
+    'export const getChatAuthToken = async (name) => ({ success: true, data: { authToken: "rc-" + name } });'
+  ),
+  '@smart-signer/lib/event-logging': stub('export const logLoginEvent = () => {}, getClientIpFromApiRequest = () => "";'),
+  '@smart-signer/lib/auth/chat-session-ender': stub(
+    'export const chatSessionEnder = () => ({ sessionOf: () => undefined, end: async () => true });'
+  )
+};
+const REAL: Record<string, string> = {
+  '@smart-signer/lib/session': '../../session.ts',
+  '@smart-signer/lib/set-cookie': '../../set-cookie.ts',
+  '@smart-signer/lib/account-info-cookie': '../../account-info-cookie.ts',
+  '@smart-signer/lib/session-uid-cookie': '../../session-uid-cookie.ts',
+  '@smart-signer/lib/auth/accounts': '../../auth/accounts.ts',
+  '@smart-signer/lib/auth/chat-session': '../../auth/chat-session.ts',
+  '@smart-signer/lib/auth/chat-eligibility': '../../auth/chat-eligibility.ts',
+  '@smart-signer/lib/auth/login-proof': '../../auth/login-proof.ts',
+  '@smart-signer/lib/auth/login-settings': '../../auth/login-settings.ts',
+  '@smart-signer/lib/hiveauth/login-message': '../../hiveauth/login-message.ts',
+  '@smart-signer/lib/api-handlers/auth/challenge': './challenge.ts',
+  '@transaction/lib/describe-error': '../../../../transaction/lib/describe-error.ts',
+  './set-cookie': '../../set-cookie.ts'
+};
+
+// Under node's type stripping the aliases do not resolve
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (STUBS[specifier]) return { url: STUBS[specifier], shortCircuit: true };
+    const path = REAL[specifier];
+    if (!path) return nextResolve(specifier, context);
+    return { url: new URL(path, import.meta.url).href, shortCircuit: true };
+  }
+});
+
+process.env.REACT_APP_APP_NAME = 'blog';
+process.env.DENSER_SERVER_SECRET_COOKIE_PASSWORD = PASSWORD;
+const { issueLoginChallenge, LOGIN_CHALLENGE_COOKIE } = await import('./challenge.ts');
+const { loginUser } = await import('./login.ts');
+
+interface Answer {
+  status: number;
+  body: unknown;
+  message?: string;
+  setCookies: string[];
+}
+
+async function call(handler: NextApiHandler, cookies: Record<string, string>, body?: unknown): Promise<Answer> {
+  const req = {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; ') },
+    cookies,
+    socket: {},
+    body
+  };
+  const headers = new Map<string, string | string[]>();
+  const answer: Answer = { status: 200, body: undefined, setCookies: [] };
+  const res = {
+    headersSent: false,
+    getHeader: (name: string) => headers.get(name.toLowerCase()),
+    setHeader(name: string, value: string | string[]) {
+      headers.set(name.toLowerCase(), value);
+      return res;
+    },
+    json(value: unknown) {
+      answer.body = value;
+    }
+  };
+  try {
+    // The handlers read the cookies, headers and body of the request and set headers and a JSON body
+    await handler(req as unknown as NextApiRequest, res as unknown as NextApiResponse);
+  } catch (error) {
+    const { status, message } = error as { status?: number; message?: string };
+    answer.status = status ?? 500;
+    answer.message = message;
+  }
+  answer.setCookies = [headers.get('set-cookie') ?? []].flat();
+  return answer;
+}
+
+interface Browser {
+  cookies: Record<string, string>;
+  challenge: string;
+}
+
+/** A browser that fetched its login challenge from this deployment */
+async function browserWithChallenge(): Promise<Browser> {
+  const answer = await call(issueLoginChallenge, {});
+  const [pair] = answer.setCookies[0].split(';');
+  const seal = pair.slice(`${LOGIN_CHALLENGE_COOKIE}=`.length);
+  return { cookies: { [LOGIN_CHALLENGE_COOKIE]: seal }, challenge: (answer.body as { loginChallenge: string }).loginChallenge };
+}
+
+const chainTime = (ms: number) => new Date(ms).toISOString().slice(0, 19);
+
+interface LoginOptions {
+  username?: string;
+  loginType?: string;
+  keyType?: 'posting' | 'active';
+  challenge?: string;
+}
+
+/** The login transaction `toApi()` gives for `options`, as the sign-in dialog builds it */
+function loginTransaction({ username = 'alice', loginType = 'keychain', keyType = 'posting', challenge = '' }: LoginOptions) {
+  return {
+    ref_block_num: 4660,
+    ref_block_prefix: 305419896,
+    expiration: chainTime(Date.now() + HOUR_MS),
+    operations: [
+      {
+        type: 'custom_json_operation',
+        value: {
+          required_auths: keyType === 'active' ? [username] : [],
+          required_posting_auths: keyType === 'posting' ? [username] : [],
+          id: `denser_${loginType}`,
+          json: JSON.stringify({ challenge })
+        }
+      }
+    ],
+    extensions: [],
+    signatures: ['1f-posting-signature']
+  };
+}
+
+function loginBody(tx: unknown, { username = 'alice', loginType = 'keychain', keyType = 'posting' }: LoginOptions = {}) {
+  return {
+    username,
+    loginType,
+    keyType,
+    authenticateOnBackend: false,
+    signatures: { posting: keyType === 'posting' ? '1f-posting-signature' : '', active: keyType === 'active' ? '1f-active' : '' },
+    txJSON: typeof tx === 'string' ? tx : JSON.stringify(tx),
+    pack: 'hf26'
+  };
+}
+
+/** Signs in through `browser` with its challenge in a login transaction changed by `change` */
+async function signIn(browser: Browser, change: (tx: ReturnType<typeof loginTransaction>) => unknown = (tx) => tx) {
+  return call(loginUser, browser.cookies, loginBody(change(loginTransaction({ challenge: browser.challenge }))));
+}
+
+const customJson = (tx: ReturnType<typeof loginTransaction>) => tx.operations[0].value;
+
+beforeEach(() => {
+  harness.apiCalls = [];
+  harness.logged = [];
+  harness.verifyError = undefined;
+  harness.hiveAuth = true;
+  harness.chatProvider = 'matrix';
+  harness.allowedUsers = [];
+});
+
+afterEach(() => {
+  delete process.env.DENSER_SERVER_LOGIN_MESSAGE_PROOF;
+  delete process.env.DENSER_SERVER_LOGIN_TYPES;
+});
+
+describe('a login transaction of the issued challenge', () => {
+  it('opens a session flagged authenticateOnBackend, whatever the body says, and keeps the challenge cookie', async () => {
+    const browser = await browserWithChallenge();
+    const answer = await signIn(browser);
+    assert.equal(answer.status, 200);
+    const user = answer.body as User;
+    assert.deepEqual(
+      { username: user.username, authenticateOnBackend: user.authenticateOnBackend, strict: user.strict },
+      { username: 'alice', authenticateOnBackend: true, strict: true }
+    );
+    assert.deepEqual(harness.apiCalls, ['getAccount alice', 'verify_authority']);
+    assert.ok(answer.setCookies.some((cookie) => cookie.startsWith('blog_session=')));
+    assert.ok(!answer.setCookies.some((cookie) => cookie.startsWith(`${LOGIN_CHALLENGE_COOKIE}=`)));
+  });
+
+  it('signs in with the active key, the account as the only active authority', async () => {
+    const browser = await browserWithChallenge();
+    const options = { keyType: 'active', challenge: browser.challenge } as const;
+    const answer = await call(loginUser, browser.cookies, loginBody(loginTransaction(options), options));
+    assert.equal(answer.status, 200);
+  });
+
+  it('signs in from a device whose clock is 61 minutes off', async () => {
+    for (const offMs of [-61 * MINUTE_MS, 61 * MINUTE_MS]) {
+      const browser = await browserWithChallenge();
+      const answer = await signIn(browser, (tx) => ({ ...tx, expiration: chainTime(Date.now() + HOUR_MS + offMs) }));
+      assert.equal(answer.status, 200);
+    }
+  });
+});
+
+describe('the challenge cookie', () => {
+  it('refuses with 401, before any API call, a cookie written by the client', async () => {
+    for (const value of ['any text', crypto.randomUUID(), `${SITE}#${crypto.randomUUID()}`]) {
+      const forged = { cookies: { [LOGIN_CHALLENGE_COOKIE]: value }, challenge: value };
+      assert.equal((await signIn(forged)).status, 401);
+    }
+    assert.equal((await signIn({ cookies: {}, challenge: '' })).status, 401);
+    assert.deepEqual(harness.apiCalls, []);
+  });
+
+  it('refuses a challenge sealed for another origin, or older than its lifetime', async () => {
+    const sealedCookie = async (challenge: string, issuedAt: number) => ({
+      cookies: { [LOGIN_CHALLENGE_COOKIE]: await sealData({ challenge, issuedAt }, { password: PASSWORD, ttl: 3600 }) },
+      challenge
+    });
+    const otherSite = await sealedCookie(`https://other.example.org#${crypto.randomUUID()}`, Date.now());
+    assert.equal((await signIn(otherSite)).status, 401);
+    const expired = await sealedCookie(`${SITE}#${crypto.randomUUID()}`, Date.now() - 601 * 1000);
+    assert.equal((await signIn(expired)).status, 401);
+    assert.deepEqual(harness.apiCalls, []);
+  });
+
+  it('refuses a proof made for another challenge, of this or another deployment', async () => {
+    const browser = await browserWithChallenge();
+    const other = await browserWithChallenge();
+    assert.equal((await signIn({ ...browser, challenge: other.challenge })).status, 401);
+    const elsewhere = `https://look-alike.example.org#${crypto.randomUUID()}`;
+    assert.equal((await signIn({ ...browser, challenge: elsewhere })).status, 401);
+    assert.deepEqual(harness.apiCalls, []);
+  });
+});
+
+describe('the shape of the login transaction', () => {
+  const refusedShapes: Record<string, (tx: ReturnType<typeof loginTransaction>) => unknown> = {
+    'the operation id of another login type': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), id: 'denser_hiveauth' } }] }),
+    'the follow operation id': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), id: 'follow' } }] }),
+    'an extra json key': (tx) => {
+      const { challenge } = JSON.parse(customJson(tx).json);
+      return { ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), json: JSON.stringify({ challenge, more: 1 }) } }] };
+    },
+    'both authority kinds': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), required_auths: ['alice'] } }] }),
+    'another account as authority': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), required_posting_auths: ['bob'] } }] }),
+    'a second operation': (tx) => ({ ...tx, operations: [tx.operations[0], tx.operations[0]] }),
+    'another operation type': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], type: 'comment_operation' }] }),
+    'a transaction read back from a block': (tx) => ({ ...tx, block_num: 90000000, transaction_id: 'ab12', transaction_num: 3 })
+  };
+
+  for (const [name, change] of Object.entries(refusedShapes)) {
+    it(`refuses with 401 ${name}, before any API call`, async () => {
+      const answer = await signIn(await browserWithChallenge(), change);
+      assert.equal(answer.status, 401);
+      assert.deepEqual(harness.apiCalls, []);
+    });
+  }
+
+  it('refuses an expiration more than 24 hours off with the device clock text', async () => {
+    for (const offMs of [25 * HOUR_MS, -25 * HOUR_MS]) {
+      const answer = await signIn(await browserWithChallenge(), (tx) => ({ ...tx, expiration: chainTime(Date.now() + offMs) }));
+      assert.equal(answer.status, 401);
+      assert.match(answer.message ?? '', /date and time/);
+    }
+    assert.deepEqual(harness.apiCalls, []);
+  });
+
+  it('answers 400 to a txJSON that is not JSON', async () => {
+    const browser = await browserWithChallenge();
+    assert.equal((await call(loginUser, browser.cookies, loginBody('{not json'))).status, 400);
+  });
+
+  it('refuses with 401 a signature that does not verify', async () => {
+    harness.verifyError = new Error('Missing Posting Authority alice');
+    assert.equal((await signIn(await browserWithChallenge())).status, 401);
+  });
+});
+
+describe('the message form', () => {
+  const hiveAuthBody = (signature = 'good') => ({
+    ...loginBody('null', { loginType: 'hiveauth' }),
+    signatures: { posting: signature, active: '' }
+  });
+
+  it('is refused with 403 unless DENSER_SERVER_LOGIN_MESSAGE_PROOF is yes', async () => {
+    const browser = await browserWithChallenge();
+    assert.equal((await call(loginUser, browser.cookies, hiveAuthBody())).status, 403);
+  });
+
+  it('is refused with 403 while HiveAuth is off', async () => {
+    process.env.DENSER_SERVER_LOGIN_MESSAGE_PROOF = 'yes';
+    harness.hiveAuth = false;
+    const browser = await browserWithChallenge();
+    assert.equal((await call(loginUser, browser.cookies, hiveAuthBody())).status, 403);
+  });
+
+  it('is refused with 403 for any other login type', async () => {
+    process.env.DENSER_SERVER_LOGIN_MESSAGE_PROOF = 'yes';
+    const browser = await browserWithChallenge();
+    const body = { ...hiveAuthBody(), loginType: 'keychain' };
+    assert.equal((await call(loginUser, browser.cookies, body)).status, 403);
+  });
+
+  it('signs in with a signature of the issued challenge while HiveAuth and the setting are on', async () => {
+    process.env.DENSER_SERVER_LOGIN_MESSAGE_PROOF = 'yes';
+    const browser = await browserWithChallenge();
+    const answer = await call(loginUser, browser.cookies, hiveAuthBody());
+    assert.equal(answer.status, 200);
+    assert.deepEqual(
+      { authenticateOnBackend: (answer.body as User).authenticateOnBackend, strict: (answer.body as User).strict },
+      { authenticateOnBackend: true, strict: false }
+    );
+    assert.equal((await call(loginUser, browser.cookies, hiveAuthBody('bad'))).status, 401);
+  });
+});
+
+describe('DENSER_SERVER_LOGIN_TYPES', () => {
+  it('refuses with 403 the login types it does not name', async () => {
+    process.env.DENSER_SERVER_LOGIN_TYPES = 'hbauth, wif';
+    assert.equal((await signIn(await browserWithChallenge())).status, 403);
+    process.env.DENSER_SERVER_LOGIN_TYPES = 'hbauth,keychain';
+    assert.equal((await signIn(await browserWithChallenge())).status, 200);
+  });
+});
+
+describe('the chat token at sign-in', () => {
+  it('is minted only for a user the allowed users list names', async () => {
+    harness.chatProvider = 'rocketchat';
+    harness.allowedUsers = ['bob'];
+    const alice = (await signIn(await browserWithChallenge())).body as User;
+    assert.deepEqual([alice.chatAuthToken, alice.oauthConsent], ['', {}]);
+
+    harness.allowedUsers = [];
+    const everyone = (await signIn(await browserWithChallenge())).body as User;
+    assert.deepEqual([everyone.chatAuthToken, everyone.oauthConsent], ['rc-alice', { openhive_chat: true }]);
+  });
+});
+
+describe('logging', () => {
+  it("no log line holds the login request's signatures or transaction, when the API call fails", async () => {
+    const browser = await browserWithChallenge();
+    const body = loginBody(loginTransaction({ challenge: browser.challenge }));
+    harness.verifyError = Object.assign(new Error('fetch failed'), { name: 'WaxRequestError', request: body });
+    assert.equal((await call(loginUser, browser.cookies, body)).status, 401);
+
+    assert.ok(harness.logged.length > 0);
+    for (const arg of harness.logged) {
+      assert.notEqual(typeof arg, 'object');
+      assert.ok(!String(arg).includes('1f-posting-signature'), `logged: ${String(arg)}`);
+      assert.ok(!String(arg).includes(browser.challenge), `logged: ${String(arg)}`);
+    }
+    assert.ok(harness.logged.includes('WaxRequestError: fetch failed'));
+  });
+});

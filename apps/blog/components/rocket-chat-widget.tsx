@@ -10,7 +10,7 @@ import { inIframe } from '@smart-signer/lib/utils';
 import { useGetChatAuthToken } from '@smart-signer/lib/auth/use-chat-token';
 import { useChatTokenRequest } from '@/blog/components/hooks/use-chat-token-request';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
-import { isEligibleForChat } from '@/blog/lib/chat-eligibility';
+import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
 import { CHAT_BUTTON_FOCUS_RING } from '@/blog/components/chat-button-focus-ring';
 
 const logger = getLogger('app');
@@ -221,10 +221,7 @@ const RocketChatWidget = () => {
   const hasRCAccess = loggedIn || oauthConsent[siteConfig.openhiveChatClientId];
   const meetsCriteria =
     !inIframe() &&
-    isEligibleForChat(user, {
-      allowNonStrictLogin: siteConfig.openhiveChatAllowNonStrictLogin,
-      allowedUsers: siteConfig.openhiveChatAllowedUsers
-    }) &&
+    isEligibleForChat(user, chatEligibilityRules(siteConfig)) &&
     siteConfig.openhiveChatIframeVisible;
 
   if (!meetsCriteria) {
