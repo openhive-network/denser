@@ -76,6 +76,12 @@ function findUnexpectedMarkupInHighlightedBlocks(html: string): string[] {
 const block = (lang: string, code: string) => `<pre><code class="language-${lang}">${code}</code></pre>`;
 const countHighlighted = (html: string) => (html.match(/<pre class="shiki/g) ?? []).length;
 
+/**
+ * Runs `render` on `plugin` with no time limit: under the default per-render budget a busy host
+ * leaves a block plain, so a test asserting Shiki output must not depend on it.
+ */
+const withoutTimeLimit = <T>(plugin: SyntaxHighlightPlugin, render: () => T): T => plugin.withBudget(new HighlightBudget(Infinity, Infinity), render);
+
 /** A block highlighter with nothing to tokenize, its HTML `html`. */
 function doneBlock(html: string): BlockHighlighter {
     return {done: true, tokenizeNextLine: () => 0, toHtml: () => html};
@@ -133,6 +139,7 @@ describe('SyntaxHighlightPlugin', () => {
 
     describe('postProcess (unit)', () => {
         const plugin = new SyntaxHighlightPlugin();
+        const highlight = (html: string) => withoutTimeLimit(plugin, () => plugin.postProcess(html));
 
         it('returns input unchanged when no fenced blocks present', () => {
             const html = '<p>hello</p>';
@@ -157,7 +164,7 @@ describe('SyntaxHighlightPlugin', () => {
         });
 
         it('highlights blocks tagged with a known language', () => {
-            const out = plugin.postProcess(block('js', 'const x = 1;\n'));
+            const out = highlight(block('js', 'const x = 1;\n'));
             expect(out).to.include('class="shiki');
             expect(out).to.include('--shiki-light');
             expect(out).to.include('--shiki-dark');
@@ -167,7 +174,7 @@ describe('SyntaxHighlightPlugin', () => {
             // compiles every grammar once
             this.timeout(20000);
             for (const lang of Object.keys(HIGHLIGHT_LANGUAGES)) {
-                const out = plugin.postProcess(block(lang, 'x = 1\n'));
+                const out = highlight(block(lang, 'x = 1\n'));
                 expect(out, `lang=${lang}`).to.include('class="shiki');
             }
         });
@@ -175,7 +182,7 @@ describe('SyntaxHighlightPlugin', () => {
         it('decodes HTML entities in code text before highlighting', () => {
             // The source held `<`, `>` and `&`, which the sanitizer escaped: Shiki must see the
             // decoded characters and escape them once in its output.
-            const out = plugin.postProcess(block('cpp', 'int x = 1 &lt; 2 &amp;&amp; 3 &gt; 0;\n'));
+            const out = highlight(block('cpp', 'int x = 1 &lt; 2 &amp;&amp; 3 &gt; 0;\n'));
             expect(out).to.include('&lt;');
             expect(out).to.include('&gt;');
             expect(out).to.include('&amp;');
@@ -186,7 +193,7 @@ describe('SyntaxHighlightPlugin', () => {
         it('escapes script tags appearing as code content', () => {
             // Shiki may split the text into several spans, so "&lt;script&gt;" need not appear
             // contiguously: the invariant is that no executable <script> reaches the output.
-            const out = plugin.postProcess(block('js', '&lt;script&gt;alert(1)&lt;/script&gt;\n'));
+            const out = highlight(block('js', '&lt;script&gt;alert(1)&lt;/script&gt;\n'));
             expect(out).to.include('class="shiki');
             expect(out).to.not.match(/<script[^>]*>/i);
             expect(out).to.not.match(/<\/script>/i);
@@ -203,7 +210,7 @@ describe('SyntaxHighlightPlugin', () => {
             // 6000 three-byte characters: 6000 UTF-16 code units, 18000 UTF-8 bytes.
             const html = block('js', '€'.repeat(6000));
             expect(plugin.postProcess(html)).to.equal(html);
-            expect(plugin.postProcess(block('js', '€'.repeat(5000)))).to.include('class="shiki');
+            expect(highlight(block('js', '€'.repeat(5000)))).to.include('class="shiki');
         });
 
         it('leaves a block holding an element plain', () => {
@@ -213,13 +220,13 @@ describe('SyntaxHighlightPlugin', () => {
 
         it('handles multiple blocks in one document independently', () => {
             const blocks = [block('js', 'a;\n'), '<pre><code>plain\n</code></pre>', block('cpp', 'int x;\n')].join('');
-            const out = plugin.postProcess(blocks);
+            const out = highlight(blocks);
             expect((out.match(/class="shiki/g) || []).length).to.equal(2);
             expect(out).to.include('<pre><code>plain\n</code></pre>');
         });
 
         it('produces output that passes the second-pass sanitize without losing colour info', () => {
-            const out = plugin.postProcess(block('js', 'const x = 1;\n'));
+            const out = highlight(block('js', 'const x = 1;\n'));
             expect(out).to.match(/--shiki-light:#[0-9a-fA-F]{3,8}/);
             expect(out).to.match(/--shiki-dark:#[0-9a-fA-F]{3,8}/);
             expect(out).to.not.match(/on\w+=/);
@@ -228,7 +235,8 @@ describe('SyntaxHighlightPlugin', () => {
 
         it('renders the same block identically every time', () => {
             const html = block('python', 'def f():\n    return 1\n');
-            expect(new SyntaxHighlightPlugin().postProcess(html)).to.equal(plugin.postProcess(html));
+            const fresh = new SyntaxHighlightPlugin();
+            expect(withoutTimeLimit(fresh, () => fresh.postProcess(html))).to.equal(highlight(html));
         });
     });
 
@@ -272,7 +280,7 @@ describe('SyntaxHighlightPlugin', () => {
             const {calls, highlighter} = countingHighlighter((code, lang) => shiki.highlightBlock(code, lang));
             const plugin = new SyntaxHighlightPlugin(() => highlighter);
             const html = block('js', 'a;\n') + block('python', 'a\n');
-            const first = plugin.postProcess(html);
+            const first = withoutTimeLimit(plugin, () => plugin.postProcess(html));
             expect(plugin.postProcess(html)).to.equal(first);
             expect(plugin.postProcess(block('js', 'a;\n'))).to.include('class="shiki');
             expect(calls).to.deep.equal(['javascript:a;\n', 'python:a\n']);
@@ -515,7 +523,11 @@ describe('SyntaxHighlightPlugin', () => {
         });
 
         it('applies no budget outside withBudget, even after a render that threw', () => {
-            const plugin = new SyntaxHighlightPlugin();
+            // A highlighter that takes no time: only a leaked block or byte budget leaves a block plain.
+            const plugin = new SyntaxHighlightPlugin(() => ({
+                hasLanguage: () => true,
+                highlightBlock: (_code, lang) => doneBlock(`<pre class="shiki"><code>${lang}</code></pre>`)
+            }));
             expect(() =>
                 plugin.withBudget(new HighlightBudget(0, 0), () => {
                     throw new Error('render failed');
@@ -665,8 +677,7 @@ describe('SyntaxHighlightPlugin', () => {
 
         it('keeps a block of very short lines within the bound', () => {
             const plugin = new SyntaxHighlightPlugin();
-            // No time limit: the default render budget would leave the block plain on a slow host.
-            const out = plugin.withBudget(new HighlightBudget(Infinity, Infinity), () => plugin.postProcess(block('python', 'x\n'.repeat(1000))));
+            const out = withoutTimeLimit(plugin, () => plugin.postProcess(block('python', 'x\n'.repeat(1000))));
             expect(out).to.include('class="shiki');
             expect(out.length).to.be.at.most(24 * 2000 + 512);
         });
@@ -675,9 +686,10 @@ describe('SyntaxHighlightPlugin', () => {
     describe('Shiki, a line at a time', () => {
         const plugin = new SyntaxHighlightPlugin();
         const COMMENT_COLOR = '--shiki-light:#6A737D';
+        const highlight = (html: string) => withoutTimeLimit(plugin, () => plugin.postProcess(html));
 
         it('carries the grammar state from one line to the next', () => {
-            const out = plugin.postProcess(block('js', '/* a\nconst b = 1;\n*/\nconst c = 2;\n'));
+            const out = highlight(block('js', '/* a\nconst b = 1;\n*/\nconst c = 2;\n'));
             const outLines = out.split('\n');
             expect(outLines[1]).to.include(COMMENT_COLOR);
             expect(outLines[1]).to.include('const b = 1;');
@@ -687,7 +699,7 @@ describe('SyntaxHighlightPlugin', () => {
 
         it('leaves a line of 400 characters or more untokenized', () => {
             const long = 'a + '.repeat(100);
-            const out = plugin.postProcess(block('js', `${long}\nconst x = 1;\n`));
+            const out = highlight(block('js', `${long}\nconst x = 1;\n`));
             expect(out).to.include(`<span class="line">${long}</span>`);
             expect(out).to.include('--shiki-light:#D73A49');
         });
@@ -717,7 +729,8 @@ describe('SyntaxHighlightPlugin', () => {
             expect(containsHighlightableCode(html)).to.equal(false);
             expect(highlightableCodeIn(html).size).to.equal(0);
             setCodeHighlightingEnabled(true);
-            expect(new SyntaxHighlightPlugin().postProcess(html)).to.include('class="shiki');
+            const plugin = new SyntaxHighlightPlugin();
+            expect(withoutTimeLimit(plugin, () => plugin.postProcess(html))).to.include('class="shiki');
         });
     });
 
@@ -770,13 +783,14 @@ describe('SyntaxHighlightPlugin', () => {
             usertagUrlFn: (account: string) => `https://hive.blog/@${account}`,
             hashtagUrlFn: (hashtag: string) => `/trending/${hashtag}`,
             isLinkSafeFn: () => true,
-            addExternalCssClassToMatchingLinksFn: () => false,
-            plugins: [new SyntaxHighlightPlugin()]
+            addExternalCssClassToMatchingLinksFn: () => false
         };
-        const renderer = new DefaultRenderer(baseOptions);
+        const plugin = new SyntaxHighlightPlugin();
+        const renderer = new DefaultRenderer({...baseOptions, plugins: [plugin]});
+        const renderHighlighted = (body: string) => withoutTimeLimit(plugin, () => renderer.render(body));
 
         it('renders a fenced cpp block as highlighted', () => {
-            const out = renderer.render('```cpp\nint main(){}\n```');
+            const out = renderHighlighted('```cpp\nint main(){}\n```');
             expect(out).to.include('class="shiki');
             expect(out).to.include('github-light');
             expect(out).to.include('github-dark');
@@ -831,9 +845,22 @@ describe('SyntaxHighlightPlugin', () => {
             }
         });
 
+        const markupFence = '```html\n<img src=x onerror="alert(1)"><script>alert(1)</script>\n```';
+
         it('escapes markup written inside a highlighted fence', () => {
-            const out = renderer.render('```html\n<img src=x onerror="alert(1)"><script>alert(1)</script>\n```');
+            const out = renderHighlighted(markupFence);
             expect(out).to.include('class="shiki');
+            expect(out).to.not.match(/<img/i);
+            expect(out).to.not.match(/<script/i);
+        });
+
+        it('escapes markup written inside a fence left plain once the render time is spent', () => {
+            // A plugin of its own: the one above may have cached the block highlighted.
+            const plainPlugin = new SyntaxHighlightPlugin();
+            const plainRenderer = new DefaultRenderer({...baseOptions, plugins: [plainPlugin]});
+            const out = plainPlugin.withBudget(new HighlightBudget(Infinity, Infinity, 0), () => plainRenderer.render(markupFence));
+            expect(out).to.not.include('class="shiki');
+            expect(out).to.include('&lt;img');
             expect(out).to.not.match(/<img/i);
             expect(out).to.not.match(/<script/i);
         });
