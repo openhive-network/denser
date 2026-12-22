@@ -368,7 +368,7 @@
     "unknown": "Wystąpił błąd uwierzytelniania."
   },
   "active_check": {
-    "menu_label": "Pytaj przed każdą operacją z kluczem Active lub Owner",
+    "label": "Pytaj przed każdą operacją z kluczem Active lub Owner",
     "turn_on_title": "Pytaj przed każdą operacją wymagającą klucza Active lub Owner",
     "turn_off_title": "Nie pytaj przed operacjami wymagającymi klucza Active lub Owner",
     "change_description": "Wpisz hasło do bezpiecznego magazynu lub użyj klucza dostępu, aby zmienić to ustawienie.",
@@ -377,14 +377,14 @@
     "change_failed": "Nie udało się zmienić ustawienia. Spróbuj ponownie."
   },
   "passkey_unlock": {
-    "menu_label": "Wyłącz odblokowywanie biometryczne",
+    "turn_off_label": "Wyłącz odblokowywanie biometryczne",
     "turn_off_title": "Wyłączyć odblokowywanie biometryczne na tym urządzeniu?",
     "turn_off_description": "Logowanie na tym urządzeniu znów będzie wymagało hasła. Sam klucz dostępu pozostanie w menedżerze haseł: aplikacja nie może go tam usunąć, więc usuń go samodzielnie, jeśli nie jest już potrzebny.",
     "cancel_button": "Anuluj",
     "turn_off_confirm_button": "Wyłącz",
     "turned_off": "Odblokowywanie biometryczne na tym urządzeniu jest wyłączone.",
     "turn_off_failed": "Nie udało się wyłączyć odblokowywania biometrycznego. Spróbuj ponownie.",
-    "turn_on_menu_label": "Włącz odblokowywanie biometryczne",
+    "turn_on_label": "Włącz odblokowywanie biometryczne",
     "turn_on_title": "Włączyć odblokowywanie biometryczne na tym urządzeniu",
     "turn_on_description": "Wpisz hasło, aby od teraz odblokowywać odciskiem palca, twarzą lub kodem PIN urządzenia.",
     "continue_button": "Dalej",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "To był klucz Owner konta @{{account}} do {{time}}. Jeśli ta zmiana nie pochodzi od Ciebie, konto mogło zostać przejęte. Można je odzyskać do {{deadline}} z pomocą jego konta odzyskiwania @{{recovery_account}}.",
     "owner_key_changed": "Klucz Owner konta @{{account}} zmieniono {{time}}. Jeśli ta zmiana nie pochodzi od Ciebie, konto mogło zostać przejęte. Można je odzyskać do {{deadline}} z pomocą jego konta odzyskiwania @{{recovery_account}}.",
     "recover_account": "Odzyskaj konto"
+  },
+  "this_device": {
+    "title": "To urządzenie",
+    "description": "Te ustawienia dotyczą tylko tej przeglądarki na tej stronie."
   }
 }

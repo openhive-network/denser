@@ -466,9 +466,44 @@
     "hash": "4987c816a2e46259"
   },
   {
+    "spec": "safeStorageIdleLock.spec.ts",
+    "method": "condenser_api.get_following",
+    "hash": "0feb4a550d208151"
+  },
+  {
+    "spec": "safeStorageIdleLock.spec.ts",
+    "method": "condenser_api.get_following",
+    "hash": "eba3b14fa9007ee7"
+  },
+  {
     "spec": "safeStorageNoWasmPost.spec.ts",
     "method": "bridge.get_profile",
     "hash": "27c21eb5844992c1"
+  },
+  {
+    "spec": "safeStoragePasskeyUnlock.spec.ts",
+    "method": "condenser_api.get_following",
+    "hash": "0feb4a550d208151"
+  },
+  {
+    "spec": "safeStoragePasskeyUnlock.spec.ts",
+    "method": "condenser_api.get_following",
+    "hash": "eba3b14fa9007ee7"
+  },
+  {
+    "spec": "sharedPostingActiveKey.spec.ts",
+    "method": "bridge.get_follow_list",
+    "hash": "23c8aaf1693ef1a4"
+  },
+  {
+    "spec": "sharedPostingActiveKey.spec.ts",
+    "method": "condenser_api.get_following",
+    "hash": "de1bb204ac5e337d"
+  },
+  {
+    "spec": "sharedPostingActiveKey.spec.ts",
+    "method": "condenser_api.get_following",
+    "hash": "ff22f37c1a6ae080"
   },
   {
     "spec": "socialUnmute.spec.ts",

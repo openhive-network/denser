@@ -368,7 +368,7 @@
     "unknown": "An authentication error occurred."
   },
   "active_check": {
-    "menu_label": "Ask before every active- or owner-key operation",
+    "label": "Ask before every active- or owner-key operation",
     "turn_on_title": "Ask before every operation that needs your active or owner key",
     "turn_off_title": "Stop asking before operations that need your active or owner key",
     "change_description": "Enter your safe storage password or use your passkey to change this setting.",
@@ -377,14 +377,14 @@
     "change_failed": "The setting could not be changed. Try again."
   },
   "passkey_unlock": {
-    "menu_label": "Turn off biometric unlock",
+    "turn_off_label": "Turn off biometric unlock",
     "turn_off_title": "Turn off biometric unlock on this device?",
     "turn_off_description": "Signing in on this device will ask for your password again. The passkey itself stays in your password manager: the app can't delete it there, so remove it yourself if you no longer need it.",
     "cancel_button": "Cancel",
     "turn_off_confirm_button": "Turn off",
     "turned_off": "Biometric unlock is off on this device.",
     "turn_off_failed": "Couldn't turn off biometric unlock. Try again.",
-    "turn_on_menu_label": "Turn on biometric unlock",
+    "turn_on_label": "Turn on biometric unlock",
     "turn_on_title": "Turn on biometric unlock for this device",
     "turn_on_description": "Enter your password to unlock with your fingerprint, face or device PIN from now on.",
     "continue_button": "Continue",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "This was @{{account}}'s owner key until {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}} with the help of its recovery account @{{recovery_account}}.",
     "owner_key_changed": "@{{account}}'s owner key was changed on {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}} with the help of its recovery account @{{recovery_account}}.",
     "recover_account": "Recover the account"
+  },
+  "this_device": {
+    "title": "This device",
+    "description": "These settings apply to this browser on this site only."
   }
 }

@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 import { test, expect, isRecordMode } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
-import { LoginForm } from '../support/pages/loginForm';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { gotoPostLoggedIn } from '../support/reblogShareContext';
 import { DEFAULT_USER } from '../support/fixture-auth/seeder';
@@ -14,9 +13,9 @@ import plBlog from '../../../locales/pl/common_blog.json';
 /**
  * The header tells how powerful the login is: a key badge on the avatar while a safe-storage or WIF
  * session holds the active key, the key (or, for a signer that picks the key per operation, the
- * signer's name) in the account menu and in the avatar button's accessible name, and a menu item for
- * the key the session lacks: a safe-storage session adds it next to its key, a WIF session moves to
- * it by opening the login dialog for the same account. The seeded safe-storage sessions have no keys
+ * signer's name) in the account menu and in the avatar button's accessible name. The action for the
+ * key the session lacks is on the settings page, not in the menu (thisDeviceSettings.spec.ts). The
+ * seeded safe-storage sessions have no keys
  * in safe storage, so they hold only the key they signed in with. Until the page has read the keys a
  * session holds, the avatar names no key: a safe-storage session's are read once the account menu
  * opens or the page starts safe storage (DR-005), so these specs open the menu before naming the key.
@@ -53,17 +52,10 @@ async function readKeysThroughMenu(page: Page) {
 /** A name that starts with `name`: once the page has started safe storage, the avatar also tells a lock */
 const namePrefix = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
-async function expectKeyLoginDialog(page: Page, keyType: KeyType) {
-  const loginForm = new LoginForm(page);
-  await expect(loginForm.loginDialog).toBeVisible();
-  await expect(loginForm.usernameInput).toHaveValue(USERNAME);
-  await expect(loginForm.wifInput).toHaveAttribute('placeholder', `WIF ${keyType} private key`);
-}
-
 test.describe('Safe storage session with the active key', () => {
   test.use({ authenticatedUser: { loginType: LoginType.hbauth, keyType: KeyType.active } });
 
-  test('LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and the menu adds the posting key', async ({
+  test('LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and the menu offers no key action', async ({
     page
   }) => {
     await recordAvatarNames(page);
@@ -82,7 +74,7 @@ test.describe('Safe storage session with the active key', () => {
 
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.active);
-    await expect(menu.getByTestId('login-key-action')).toHaveText(EN_MENU.add_posting_key);
+    await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
   });
 
   test('LOGIN-KEY-02 — the badge does not move the avatar at mobile or desktop width', async ({ page }) => {
@@ -116,14 +108,13 @@ test.describe('Safe storage session with the active key', () => {
     await expect(avatar.getByTestId('login-key-badge')).toHaveAttribute('title', plMenu.active_key_badge);
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(plMenu.key_type.active);
-    await expect(menu.getByTestId('login-key-action')).toHaveText(plMenu.add_posting_key);
   });
 });
 
 test.describe('Safe storage session with the posting key', () => {
   test.use({ authenticatedUser: { loginType: LoginType.hbauth, keyType: KeyType.posting } });
 
-  test('LOGIN-KEY-04 — no badge, the posting key named, and the menu adds the active key', async ({ page }) => {
+  test('LOGIN-KEY-04 — no badge, and the posting key named', async ({ page }) => {
     await gotoPostLoggedIn(page);
     const avatar = new HomePage(page).profileAvatarButton;
 
@@ -133,14 +124,13 @@ test.describe('Safe storage session with the posting key', () => {
 
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting);
-    await expect(menu.getByTestId('login-key-action')).toHaveText(EN_MENU.add_active_key);
   });
 });
 
 test.describe('WIF session with the active key', () => {
   test.use({ authenticatedUser: { loginType: LoginType.wif, keyType: KeyType.active } });
 
-  test('LOGIN-KEY-06 — the badge names the active key, and the menu switches to the posting key', async ({ page }) => {
+  test('LOGIN-KEY-06 — the badge names the active key, and the menu offers no key action', async ({ page }) => {
     await gotoPostLoggedIn(page);
     const avatar = new HomePage(page).profileAvatarButton;
 
@@ -148,25 +138,8 @@ test.describe('WIF session with the active key', () => {
     await expect(avatar.getByTestId('login-key-badge')).toHaveAttribute('title', EN_MENU.active_key_badge);
 
     const menu = await openAccountMenu(page);
-    const action = menu.getByTestId('login-key-action');
-    await expect(action).toHaveText(EN_MENU.switch_to_posting_key);
-    await action.click();
-    await expectKeyLoginDialog(page, KeyType.posting);
-  });
-});
-
-test.describe('WIF session with the posting key', () => {
-  test.use({ authenticatedUser: { loginType: LoginType.wif, keyType: KeyType.posting } });
-
-  test('LOGIN-KEY-07 — the menu leads to an active-key login of the account', async ({ page }) => {
-    await gotoPostLoggedIn(page);
-    await expect(new HomePage(page).profileAvatarButton.getByTestId('login-key-badge')).toHaveCount(0);
-
-    const menu = await openAccountMenu(page);
-    const action = menu.getByTestId('login-key-action');
-    await expect(action).toHaveText(EN_MENU.log_in_with_active_key);
-    await action.click();
-    await expectKeyLoginDialog(page, KeyType.active);
+    await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.active);
+    await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
   });
 });
 

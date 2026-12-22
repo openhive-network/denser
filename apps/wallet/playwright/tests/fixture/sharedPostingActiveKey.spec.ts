@@ -20,8 +20,8 @@ import enWallet from '../../../locales/en/common_wallet.json';
  * An account using one key pair as both its posting and its active key: a session signed in with
  * it holds both keys, whichever of them it signed in as. Safe storage keeps the key for both types,
  * a WIF session that remembers its key for the tab remembers it as both, writing no key to storage,
- * as does a plaintext key an earlier version stored as both, and the header names both keys, offers no
- * key to add and signs a transfer without asking for a key. The stub node
+ * as does a plaintext key an earlier version stored as both, and the header names both keys, Keys &
+ * Permissions offers no key to add and a transfer signs without asking for a key. The stub node
  * (support/walletApiStub.ts) lists the key below in the account's posting and active authorities,
  * and vouches for it as safe storage's sign-in checks; the broadcast is intercepted.
  */
@@ -92,7 +92,7 @@ async function signInWithSafeStorage(page: Page) {
 }
 
 /**
- * The header names both keys and offers none to add. The menu is opened first: a page that has not
+ * The header names both keys. The menu is opened first: a page that has not
  * signed reads the keys safe storage holds only then, so as not to load wax on every page.
  */
 async function expectBothKeysHeld(page: Page) {
@@ -105,11 +105,16 @@ async function expectBothKeysHeld(page: Page) {
   await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting_and_active, {
     timeout: HYDRATION_TIMEOUT
   });
-  await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 
   await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting and active keys`);
+}
+
+/** Opens Keys & Permissions, whose "This device" section reads the stored keys on load */
+async function openPermissions(page: Page) {
+  await page.goto(`${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/permissions`);
+  await expect(page.getByTestId('how-you-sign')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
 }
 
 /** Transfers 1 HIVE to STUB_FOLLOWED, expecting it to broadcast with no key asked for. */
@@ -145,6 +150,11 @@ test.describe('An account whose posting and active keys are one key', () => {
 
     await expectBothKeysHeld(page);
     await transferWithoutKeyPrompt(page, broadcasts);
+    await openPermissions(page);
+    // Once How you sign lists both keys safe storage holds, the section has read them too
+    await expect(page.getByTestId('safe-storage-key-types').getByRole('listitem')).toHaveCount(2, { timeout: HYDRATION_TIMEOUT });
+    await expect(page.getByTestId('this-device-section')).toBeVisible();
+    await expect(page.getByTestId('login-key-action')).toHaveCount(0);
   });
 
   test('WALLET-SHARED-KEY-02 — the WIF sign-in remembers the key for the tab as both, and a transfer asks for no key', async ({
@@ -178,6 +188,9 @@ test.describe('An account whose posting and active keys are one key', () => {
 
     await expectBothKeysHeld(page);
     await transferWithoutKeyPrompt(page, broadcasts);
+    await openPermissions(page);
+    await expect(page.getByTestId('key-mark-session').first()).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+    await expect(page.getByTestId('this-device-section'), 'a WIF session holding both keys has nothing for this device').toHaveCount(0);
   });
 
   test('WALLET-SHARED-KEY-04 — another tab of the wallet signs with the safe-storage sign-in\'s unlocked key', async ({

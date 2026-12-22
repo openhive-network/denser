@@ -27,6 +27,10 @@ import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart
  * A wallet made before the setting existed (mock/safe-storage/README.md) is not asked about it:
  * locked, its first transfer asks only for the password unlocking it, which adopts the setting as
  * off, and the next transfer signs without a prompt.
+ *
+ * The setting, the idle time and the lock state are in the "This device" section of Keys &
+ * Permissions. The account menu tells only that the keys are locked, once the worker answers, with a
+ * mark that moves none of its items, and nothing about the lock while they are unlocked.
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -150,6 +154,13 @@ function expectTransferBroadcast(broadcasts: BroadcastInterceptor, index: number
   });
 }
 
+/** Opens Keys & Permissions through the wallet's own link, keeping the page; resolves with its "This device" section */
+async function openThisDevice(page: Page) {
+  await page.getByTestId('wallet-permissions-link').click();
+  await expect(page.getByTestId('how-you-sign')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+  return page.getByTestId('this-device-section');
+}
+
 /** Answers the check prompt a transfer opened with the safe storage password */
 async function confirmCheck(page: Page) {
   const loginForm = new LoginForm(page);
@@ -194,6 +205,7 @@ test.describe('The check before active-key operations of a safe-storage wallet',
   });
 
   test('WALLET-ACTIVE-CHECK-03 — a locked wallet from before the setting signs two transfers after one password prompt', async ({
+    context,
     page
   }) => {
     const broadcasts = await installBroadcastInterceptor(page);
@@ -227,26 +239,30 @@ test.describe('The check before active-key operations of a safe-storage wallet',
     }).toPass({ timeout: HYDRATION_TIMEOUT });
     expectTransferBroadcast(broadcasts, 1, '2.000 HIVE');
 
-    await page.getByTestId('profile-avatar-button').click();
+    // Another tab, while this one keeps the unlocked worker, as WALLET-SHARED-KEY-04 does
+    const otherTab = await context.newPage();
+    await otherTab.goto(`${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/permissions`);
+    const section = otherTab.getByTestId('this-device-section');
     await expect(
-      page.getByRole('menu').getByTestId('active-check-menu-item'),
-      'the account menu shows the setting of the unlocked pre-setting wallet as off'
-    ).toHaveAttribute('aria-checked', 'false');
+      section.getByTestId('active-check-setting'),
+      'Keys & Permissions shows the setting of the unlocked pre-setting wallet as off'
+    ).toHaveAttribute('aria-checked', 'false', { timeout: HYDRATION_TIMEOUT });
   });
 
-  test('WALLET-ACTIVE-CHECK-04 — a wallet created with the box checked is told as asking in the account menu and, locked, in the sign-in', async ({
+  test('WALLET-ACTIVE-CHECK-04 — a wallet created with the box checked is told as asking on Keys & Permissions and, locked, in the sign-in', async ({
     page
   }) => {
     await createWalletAndSignIn(page, true);
-    await page.getByTestId('profile-avatar-button').click();
-    await expect(page.getByRole('menu').getByTestId('session-time-note')).toContainText(
-      enSmartSigner.session_time.activity_checked,
-      { timeout: HYDRATION_TIMEOUT }
-    );
-    await expect(page.getByRole('menu').getByTestId('active-check-menu-item')).toHaveText(
-      enSmartSigner.active_check.menu_label
-    );
+    const section = await openThisDevice(page);
+    await expect(section.getByTestId('session-time-note')).toContainText(enSmartSigner.session_time.activity_checked, {
+      timeout: HYDRATION_TIMEOUT
+    });
+    await expect(section.getByTestId('safe-storage-locked-note')).toHaveCount(0);
+    const setting = section.getByTestId('active-check-setting');
+    await expect(setting).toHaveAttribute('aria-checked', 'true');
+    await expect(setting).toHaveAccessibleName(enSmartSigner.active_check.label);
     // Signing out locks the wallet
+    await page.getByTestId('profile-avatar-button').click();
     await page.getByRole('menu').getByText('Logout', { exact: true }).click();
     await expect(page.getByRole('button', { name: 'Login', exact: true })).toBeVisible({ timeout: HYDRATION_TIMEOUT });
     const loginForm = await openSignInOfWallet(page);
@@ -264,5 +280,92 @@ test.describe('The check before active-key operations of a safe-storage wallet',
       enSmartSigner.session_time.activity_unchecked,
       { timeout: HYDRATION_TIMEOUT }
     );
+  });
+
+  test('WALLET-ACTIVE-CHECK-06 — Keys & Permissions turns the check on after the password, and the next transfer asks', async ({
+    page
+  }) => {
+    const broadcasts = await installBroadcastInterceptor(page);
+    await createWalletAndSignIn(page, false);
+    const section = await openThisDevice(page);
+    const setting = section.getByTestId('active-check-setting');
+    await expect(setting).toHaveAttribute('aria-checked', 'false', { timeout: HYDRATION_TIMEOUT });
+
+    await setting.click();
+    const loginForm = new LoginForm(page);
+    await expect(page.getByText(enSmartSigner.active_check.turn_on_title)).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+    await loginForm.passwordToUnlockKeyInput.fill(SAFE_STORAGE_PASSWORD);
+    await loginForm.passwordToUnlockKeySubmitButton.click();
+    await expect(setting).toHaveAttribute('aria-checked', 'true', { timeout: HYDRATION_TIMEOUT });
+
+    await page.getByTestId('wallet-balances-link').click();
+    await startTransfer(page);
+    await confirmCheck(page);
+    await broadcasts.waitForCount(1);
+    expectTransferBroadcast(broadcasts, 0);
+  });
+});
+
+test.describe('The lock in the account menu', () => {
+  /** The menu's text, its lock notes and the box of its blog link, which nothing in the menu's header may move */
+  async function sampleMenu(page: Page) {
+    const menu = page.getByRole('menu');
+    return {
+      text: await menu.innerText(),
+      notes: await menu.getByTestId(/^(session-time-note|safe-storage-locked-note|safe-storage-session-note-pending)$/).count(),
+      blogLink: await menu.getByTestId('user-menu-blog-link').boundingBox()
+    };
+  }
+
+  async function openAccountMenu(page: Page) {
+    const menu = page.getByRole('menu');
+    await expect(async () => {
+      await page.getByTestId('profile-avatar-button').click();
+      await expect(menu).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: HYDRATION_TIMEOUT });
+    // The opening animation scales the menu; one cancelled by another rejects its `finished`
+    await menu.evaluate((element) =>
+      Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => undefined)))
+    );
+    return menu;
+  }
+
+  test('WALLET-ACTIVE-CHECK-07 — locked, the menu marks the keys locked once known, telling no idle time and moving no item', async ({
+    page
+  }) => {
+    await restorePreSettingWalletSignedIn(page);
+    await page.goto(ownTransfersPage);
+    const menu = await openAccountMenu(page);
+
+    const samples: Awaited<ReturnType<typeof sampleMenu>>[] = [];
+    await expect(async () => {
+      samples.push(await sampleMenu(page));
+      await expect(menu.getByRole('img', { name: enSmartSigner.session_time.locked })).toBeVisible({ timeout: 100 });
+    }).toPass({ intervals: [100], timeout: HYDRATION_TIMEOUT });
+    samples.push(await sampleMenu(page));
+
+    expect(samples.filter(({ notes }) => notes > 0), 'the menu shows a lock note').toEqual([]);
+    expect(samples.filter(({ text }) => /idle|sign without asking|session_time\.|navigation\./.test(text))).toEqual([]);
+    expect(new Set(samples.map(({ blogLink }) => JSON.stringify(blogLink))).size, 'the blog link moved').toBe(1);
+    await expect(menu.getByTestId('active-check-setting')).toHaveCount(0);
+    await expect(menu.getByTestId(/^passkey-unlock-turn-(on|off)$/)).toHaveCount(0);
+    await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
+
+    await page.keyboard.press('Escape');
+    const section = await openThisDevice(page);
+    await expect(section.getByTestId('safe-storage-locked-note')).toHaveText(enSmartSigner.session_time.locked_note, {
+      timeout: HYDRATION_TIMEOUT
+    });
+    await expect(section.getByTestId('session-time-note')).toContainText('Locks after');
+  });
+
+  test('WALLET-ACTIVE-CHECK-08 — unlocked, the menu tells nothing about the lock', async ({ page }) => {
+    await createWalletAndSignIn(page, false);
+    const menu = await openAccountMenu(page);
+    await expect(menu.getByTestId('login-authority-chip')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+
+    await expect(menu.getByTestId('safe-storage-lock-mark')).toHaveCount(0);
+    expect((await sampleMenu(page)).notes).toBe(0);
+    await expect(menu).not.toContainText(/idle|sign without asking/);
   });
 });

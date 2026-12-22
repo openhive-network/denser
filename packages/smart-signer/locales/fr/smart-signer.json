@@ -368,7 +368,7 @@
     "unknown": "Une erreur d'authentification s'est produite."
   },
   "active_check": {
-    "menu_label": "Demander avant chaque opération avec la clé active ou propriétaire",
+    "label": "Demander avant chaque opération avec la clé active ou propriétaire",
     "turn_on_title": "Demander avant chaque opération qui nécessite votre clé active ou propriétaire",
     "turn_off_title": "Ne plus demander avant les opérations qui nécessitent votre clé active ou propriétaire",
     "change_description": "Saisissez le mot de passe du stockage sécurisé ou utilisez votre passkey pour modifier ce réglage.",
@@ -377,14 +377,14 @@
     "change_failed": "Impossible de modifier le réglage. Réessayez."
   },
   "passkey_unlock": {
-    "menu_label": "Désactiver le déverrouillage biométrique",
+    "turn_off_label": "Désactiver le déverrouillage biométrique",
     "turn_off_title": "Désactiver le déverrouillage biométrique sur cet appareil ?",
     "turn_off_description": "La connexion sur cet appareil demandera de nouveau votre mot de passe. La passkey reste dans votre gestionnaire de mots de passe : l’application ne peut pas l’y supprimer, supprimez-la vous-même si vous n’en avez plus besoin.",
     "cancel_button": "Annuler",
     "turn_off_confirm_button": "Désactiver",
     "turned_off": "Le déverrouillage biométrique est désactivé sur cet appareil.",
     "turn_off_failed": "Impossible de désactiver le déverrouillage biométrique. Réessayez.",
-    "turn_on_menu_label": "Activer le déverrouillage biométrique",
+    "turn_on_label": "Activer le déverrouillage biométrique",
     "turn_on_title": "Activer le déverrouillage biométrique sur cet appareil",
     "turn_on_description": "Saisissez votre mot de passe pour déverrouiller désormais avec votre empreinte, votre visage ou le code PIN de l’appareil.",
     "continue_button": "Continuer",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "C'était la clé propriétaire de @{{account}} jusqu'au {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}} avec l'aide de son compte de récupération @{{recovery_account}}.",
     "owner_key_changed": "La clé propriétaire de @{{account}} a été changée le {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}} avec l'aide de son compte de récupération @{{recovery_account}}.",
     "recover_account": "Récupérer le compte"
+  },
+  "this_device": {
+    "title": "Cet appareil",
+    "description": "Ces paramètres ne s'appliquent qu'à ce navigateur, sur ce site."
   }
 }

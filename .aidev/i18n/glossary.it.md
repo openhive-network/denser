@@ -54,6 +54,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | passkey | passkey | unreviewed | Kept as the product term. |
 | passkey signer (signer site) | firmatario | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | sblocco biometrico | unreviewed | As in `login_form.passkey_prompt.*`. |
+| this device | questo dispositivo | unreviewed | The settings section of a sign-in kept in this browser (`this_device.title`, #2063), as "on this device" in `passkey_unlock.*`. |
 | password manager | gestore di password | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: "Disattiva lo sblocco biometrico". |
 | show password / show key (eye button) | Mostra password / Mostra chiave | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |
 | choose account (account list button) | Scegli account | unreviewed | Accessible name of the chevron opening the stored accounts (#1831). |

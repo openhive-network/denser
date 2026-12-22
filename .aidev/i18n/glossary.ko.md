@@ -54,6 +54,7 @@ markup and plural keys, not their wording.
 | passkey | 패스키 | unreviewed | |
 | passkey signer (signer site) | 서명 서비스 | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 생체 인식 잠금 해제 | unreviewed | As in `login_form.passkey_prompt.*`. |
+| this device | 이 기기 | unreviewed | The settings section of a sign-in kept in this browser (`this_device.title`, #2063), as "on this device" in `passkey_unlock.*`. |
 | password manager | 비밀번호 관리자 | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: "생체 인식 잠금 해제 끄기". |
 | show password / show key (eye button) | 비밀번호 표시 / 키 표시 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |
 | choose account (account list button) | 계정 선택 | unreviewed | Accessible name of the chevron opening the stored accounts (#1831). |

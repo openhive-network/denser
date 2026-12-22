@@ -1,6 +1,6 @@
-/* The account menu's way to turn the passkey unlock of a safe-storage session on or off on this device */
+/* The "This device" way to turn the passkey unlock of a safe-storage session on or off on this device */
 import { FC, useEffect, useState } from 'react';
-import { DropdownMenuItem } from '@ui/components/dropdown-menu';
+import { Button } from '@ui/components/button';
 import { toast } from '@ui/components/hooks/use-toast';
 import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { getLogger } from '@ui/lib/logging';
@@ -42,7 +42,7 @@ function usePasskeyUnlockRecord(username: string | undefined): [boolean | undefi
  * cannot remove it from, and nothing is signalled to it. On, the password is asked, then the
  * account's passkey is picked (created only where none is), as the offer after a sign-in does.
  */
-const PasskeyUnlockMenuItem: FC<{ user: User }> = ({ user }) => {
+const PasskeyUnlockSetting: FC<{ user: User }> = ({ user }) => {
   const { t, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
   const isSafeStorage = user.loginType === LoginType.hbauth;
   const [linked, setLinked] = usePasskeyUnlockRecord(isSafeStorage ? user.username : undefined);
@@ -77,17 +77,17 @@ const PasskeyUnlockMenuItem: FC<{ user: User }> = ({ user }) => {
 
   if (linked) {
     return (
-      <DropdownMenuItem className="cursor-pointer text-xs" onSelect={turnOff} data-testid="passkey-unlock-turn-off-menu-item">
-        {t('passkey_unlock.menu_label')}
-      </DropdownMenuItem>
+      <Button variant="outline" size="sm" className="self-start" onClick={turnOff} data-testid="passkey-unlock-turn-off">
+        {t('passkey_unlock.turn_off_label')}
+      </Button>
     );
   }
   if (!hasWebAuthn()) return null;
   return (
-    <DropdownMenuItem className="cursor-pointer text-xs" onSelect={turnOn} data-testid="passkey-unlock-turn-on-menu-item">
-      {t('passkey_unlock.turn_on_menu_label')}
-    </DropdownMenuItem>
+    <Button variant="outline" size="sm" className="self-start" onClick={turnOn} data-testid="passkey-unlock-turn-on">
+      {t('passkey_unlock.turn_on_label')}
+    </Button>
   );
 };
 
-export default PasskeyUnlockMenuItem;
+export default PasskeyUnlockSetting;

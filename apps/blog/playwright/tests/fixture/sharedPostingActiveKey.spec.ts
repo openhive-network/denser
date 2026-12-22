@@ -4,6 +4,7 @@ import { test, expect, isRecordMode } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
 import { LoginForm } from '../support/pages/loginForm';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
+import { SettingsPage } from '../support/pages/settingsPage';
 import { DEFAULT_USER } from '../support/fixture-auth/seeder';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import { FIXTURE_POSTING_WIF } from '../support/fixture-auth/constants';
@@ -14,8 +15,8 @@ import enBlog from '../../../locales/en/common_blog.json';
 /**
  * An account using one key pair as both its posting and its active key: a WIF session signed in
  * with it holds both keys. The WIF sign-in that remembers its key for the tab remembers it as both,
- * writing no key to storage, and the header names both keys and offers no other key, whichever of
- * them the session signed in as.
+ * writing no key to storage, the header names both keys and the settings page offers no other key,
+ * whichever of them the session signed in as.
  *
  * Fixtures: reuses `accountSwitchLogout` (read-only on replay), whose WIF sign-in of SHARED_KEY_ACCOUNT
  * it repeats; the account's recorded posting and active authorities are answered with the public
@@ -71,7 +72,7 @@ async function storedWifKeys(page: Page, username: string): Promise<string[]> {
   );
 }
 
-/** The avatar and the account menu name both keys, and the menu offers no other key. */
+/** The avatar and the account menu name both keys */
 async function expectBothKeysHeld(page: Page, username: string) {
   const avatar = new HomePage(page).profileAvatarButton;
   await expect(avatar).toHaveAccessibleName(`${username} account menu, posting and active keys`, {
@@ -80,7 +81,6 @@ async function expectBothKeysHeld(page: Page, username: string) {
   const menu = new ProfileUserMenu(page).profileMenuContent;
   await clickUntilOpen(avatar, menu);
   await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting_and_active);
-  await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
 }
 
 test.describe('A WIF sign-in with a key that is both the posting and the active key', () => {
@@ -111,7 +111,7 @@ test.describe('A WIF sign-in with a key that is both the posting and the active 
 test.describe('An active-key WIF session whose key an earlier version stored as the posting key too', () => {
   test.use({ authenticatedUser: { authenticateOnBackend: true, keyType: KeyType.active } });
 
-  test('SHARED-KEY-02 — the header names both keys instead of offering the posting key', async ({ page }) => {
+  test('SHARED-KEY-02 — the header names both keys, and the settings page offers no posting key', async ({ page }) => {
     // One key stored as both. The seeder's posting key is the account's real one when CI sets it, so
     // both entries are written here; this script runs after the seeder's and overrides its posting key
     await page.context().addInitScript(
@@ -125,6 +125,11 @@ test.describe('An active-key WIF session whose key an earlier version stored as 
     await page.goto(PAGE_WITH_HEADER);
 
     await expectBothKeysHeld(page, DEFAULT_USER.username);
+    await page.goto(`/@${DEFAULT_USER.username}/settings`);
+    await new SettingsPage(page).waitForReady();
+    // A WIF session holding both keys has nothing for this device
+    await expect(page.getByTestId('this-device-section')).toHaveCount(0);
+    await expect(page.getByTestId('login-key-action')).toHaveCount(0);
   });
 });
 

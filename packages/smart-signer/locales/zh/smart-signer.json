@@ -368,7 +368,7 @@
     "unknown": "发生身份验证错误。"
   },
   "active_check": {
-    "menu_label": "每次使用活动密钥或 Owner 密钥的操作前都确认",
+    "label": "每次使用活动密钥或 Owner 密钥的操作前都确认",
     "turn_on_title": "在每次需要活动密钥或 Owner 密钥的操作之前确认",
     "turn_off_title": "不再在需要活动密钥或 Owner 密钥的操作之前确认",
     "change_description": "输入安全存储密码或使用通行密钥来更改此设置。",
@@ -377,14 +377,14 @@
     "change_failed": "无法更改设置。请重试。"
   },
   "passkey_unlock": {
-    "menu_label": "关闭生物识别解锁",
+    "turn_off_label": "关闭生物识别解锁",
     "turn_off_title": "要在此设备上关闭生物识别解锁吗？",
     "turn_off_description": "在此设备上登录时将再次需要输入密码。通行密钥本身仍保留在密码管理器中：应用无法在那里删除它，如果不再需要，请自行删除。",
     "cancel_button": "取消",
     "turn_off_confirm_button": "关闭",
     "turned_off": "已在此设备上关闭生物识别解锁。",
     "turn_off_failed": "无法关闭生物识别解锁。请重试。",
-    "turn_on_menu_label": "开启生物识别解锁",
+    "turn_on_label": "开启生物识别解锁",
     "turn_on_title": "在此设备上开启生物识别解锁",
     "turn_on_description": "输入密码后，今后即可用指纹、面容或设备 PIN 解锁。",
     "continue_button": "继续",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "这是 @{{account}} 在 {{time}} 之前的 Owner 密钥。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
     "owner_key_changed": "@{{account}} 的 Owner 密钥已于 {{time}} 更改。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
     "recover_account": "恢复账户"
+  },
+  "this_device": {
+    "title": "此设备",
+    "description": "这些设置仅适用于此网站上的此浏览器。"
   }
 }

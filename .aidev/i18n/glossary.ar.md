@@ -57,6 +57,7 @@ Arabic string yet; add them here when the first one is written.
 | sign / signature / signer | توقيع؛ وقّع; passkey signer خدمة التوقيع بمفتاح المرور | unreviewed | As the blog's lite-account signer strings (#1832). |
 | transaction / block | معاملة / كتلة | unreviewed | Transaction ID معرّف المعاملة (#1832). |
 | biometric unlock | الفتح البيومتري | unreviewed | Fingerprint, face or device PIN (#1832). |
+| this device | هذا الجهاز | unreviewed | The settings section of a sign-in kept in this browser (`this_device.title`, #2063), as "on this device" in `passkey_unlock.*`. |
 | memo | مذكرة | unreviewed | Transfer memo (#1832). |
 | dash (character in a name) | شرطة | unreviewed | The "-" a tag may hold: "وشرطة واحدة" in `use_only_allowed_characters`, "شرطة واحدة" in `use_one_dash` (#2007); not خطوة ("step") or خطة ("plan"). |
 | content | المحتوى | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. Most frequent rendering in the post notices. |

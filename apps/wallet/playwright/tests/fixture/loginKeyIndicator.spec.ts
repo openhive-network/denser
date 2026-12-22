@@ -10,9 +10,10 @@ import enWallet from '../../../locales/en/common_wallet.json';
 /**
  * The wallet header tells how powerful the login is: a key badge on the avatar while a safe-storage
  * or WIF session holds the active key, the key (or, for a signer that picks the key per operation,
- * the signer's name) in the account menu and in the avatar button's accessible name, and a menu item
- * for the key the session lacks: a safe-storage session adds it next to its key, a WIF session gives
- * the active key up by signing the same account in with its posting key. A posting session opens the
+ * the signer's name) in the account menu and in the avatar button's accessible name. The action for
+ * the key the session lacks is in the "This device" section of Keys & Permissions, not in the menu: a
+ * safe-storage session adds it next to its key, a WIF session gives the active key up by signing the
+ * same account in with its posting key; a signer has no section. A posting session opens the
  * wallet too, without the badge, and is asked for the active key only when an operation needs it
  * (postingSessionActiveKey.spec.ts). The seeded safe-storage sessions have no keys in safe storage,
  * so they hold only the key they signed in with. Until the page has read the keys a session holds,
@@ -51,6 +52,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 const ownTransfersPage = `${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/transfers`;
+const ownPermissionsPage = `${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/permissions`;
 
 const storedUser = (page: Page) =>
   page.evaluate((): unknown => JSON.parse(window.localStorage.getItem('user') ?? 'null'));
@@ -72,6 +74,13 @@ async function readKeysThroughMenu(page: Page) {
   await expect(menu).toHaveCount(0);
 }
 
+/** Opens the account's Keys & Permissions page; resolves with its "This device" section */
+async function openThisDevice(page: Page) {
+  await page.goto(ownPermissionsPage);
+  await expect(page.getByTestId('how-you-sign')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+  return page.getByTestId('this-device-section');
+}
+
 /** A name that starts with `name`: once the page has started safe storage, the avatar also tells a lock */
 const namePrefix = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
@@ -80,7 +89,7 @@ test.describe('A safe storage session with the active key', () => {
     await logInAsStubAccount(page, { loginType: 'hbauth', keyType: 'active' });
   });
 
-  test('WALLET-LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and the menu adds the posting key', async ({
+  test('WALLET-LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and Keys & Permissions adds the posting key', async ({
     page
   }) => {
     await recordAvatarNames(page);
@@ -99,7 +108,10 @@ test.describe('A safe storage session with the active key', () => {
 
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.active);
-    await expect(menu.getByTestId('login-key-action')).toHaveText(EN_MENU.add_posting_key);
+    await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
+
+    const section = await openThisDevice(page);
+    await expect(section.getByTestId('login-key-action')).toHaveText(EN_MENU.add_posting_key, { timeout: HYDRATION_TIMEOUT });
   });
 
   test('WALLET-LOGIN-KEY-02 — the badge does not move the avatar at mobile or desktop width', async ({ page }) => {
@@ -124,15 +136,14 @@ test.describe('A safe storage session with the active key', () => {
 });
 
 test.describe('A WIF session with the active key', () => {
-  test('WALLET-LOGIN-KEY-05 — the menu switches to the posting key', async ({ page }) => {
+  test('WALLET-LOGIN-KEY-05 — Keys & Permissions switches to the posting key', async ({ page }) => {
     await installBroadcastInterceptor(page);
     await logInAsStubAccount(page, { loginType: 'wif', keyType: 'active' });
-    await page.goto(ownTransfersPage);
+    const section = await openThisDevice(page);
     const avatar = page.getByTestId('profile-avatar-button');
     await expect(avatar.getByTestId('login-key-badge')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
 
-    const menu = await openAccountMenu(page);
-    const action = menu.getByTestId('login-key-action');
+    const action = section.getByTestId('login-key-action');
     await expect(action).toHaveText(EN_MENU.switch_to_posting_key);
     await action.click();
 
@@ -157,7 +168,7 @@ test.describe('A WIF session with the active key', () => {
 });
 
 test.describe('A safe storage session with the posting key', () => {
-  test('WALLET-LOGIN-KEY-03 — the avatar names the posting key without a badge, and the menu adds the active key', async ({
+  test('WALLET-LOGIN-KEY-03 — the avatar names the posting key without a badge, and Keys & Permissions adds the active key', async ({
     page
   }) => {
     await logInAsStubAccount(page, { loginType: 'hbauth', keyType: 'posting' });
@@ -170,12 +181,14 @@ test.describe('A safe storage session with the posting key', () => {
 
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting);
-    await expect(menu.getByTestId('login-key-action')).toHaveText(EN_MENU.add_active_key);
+
+    const section = await openThisDevice(page);
+    await expect(section.getByTestId('login-key-action')).toHaveText(EN_MENU.add_active_key, { timeout: HYDRATION_TIMEOUT });
   });
 });
 
 test.describe('A Keychain session', () => {
-  test('WALLET-LOGIN-KEY-04 — the signer is named, with no badge and no key action', async ({ page }) => {
+  test('WALLET-LOGIN-KEY-04 — the signer is named, with no badge, no key action and no This device section', async ({ page }) => {
     await logInAsStubAccount(page, { loginType: 'keychain', keyType: 'active' });
     await page.goto(ownTransfersPage);
     const avatar = page.getByTestId('profile-avatar-button');
@@ -188,6 +201,10 @@ test.describe('A Keychain session', () => {
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.login_method.keychain);
     await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
+    await page.keyboard.press('Escape');
+
+    await openThisDevice(page);
+    await expect(page.getByTestId('this-device-section')).toHaveCount(0);
   });
 
   test('WALLET-LOGIN-KEY-06 — signed in with the posting key, it is still named as Keychain: Keychain holds the active key', async ({

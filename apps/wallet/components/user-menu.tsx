@@ -17,21 +17,17 @@ import { useLogout } from '@smart-signer/lib/auth/use-logout';
 import env from '@beam-australia/react-env';
 import { getLogger } from '@ui/lib/logging';
 import { KeyType, User } from '@smart-signer/types/common';
-import SafeStorageSessionNote from '@smart-signer/components/safe-storage-session-note';
 import { useSafeStorageLockNotice } from '@smart-signer/lib/auth/use-safe-storage-lock';
+import SafeStorageLockMark from '@smart-signer/components/safe-storage-lock-mark';
 import { useTranslation } from '@/wallet/i18n/client';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import { useDismissOnPointerDownOutside } from '@ui/hooks/use-dismiss-on-pointer-down-outside';
 import { useTriggerTooltipSkippingFocusReturn } from '@ui/hooks/use-trigger-tooltip-skipping-focus-return';
 import DialogLogin from './dialog-login';
-import LoginKeyAction from './login-key-action';
 import { useLoginAuthorityLabels } from './use-login-authority-labels';
-import { useAddSafeStorageKey } from '@smart-signer/lib/auth/use-add-safe-storage-key';
 import { useKeyProtection } from '@smart-signer/lib/auth/use-key-protection';
 import { useSignInAgainRequests } from '@smart-signer/lib/auth/sign-in-again';
 import KeyProtectionMenuItem from '@smart-signer/components/key-protection-menu-item';
-import ActiveCheckMenuItem from '@smart-signer/components/active-check-menu-item';
-import PasskeyUnlockMenuItem from '@smart-signer/components/passkey-unlock-menu-item';
 import AccountSwitcher from '@smart-signer/components/account-switcher';
 import { useRouter } from 'next/navigation';
 
@@ -52,8 +48,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
   const { t } = useTranslation('common_wallet');
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   // Opened, the menu reads the keys safe storage holds, as the header does once signing started it
-  const { authority, isPending: isAuthorityPending, chip } = useLoginAuthorityLabels(user, { deferSafeStorage: !isMenuOpen });
-  const addKey = useAddSafeStorageKey(user);
+  const { isPending: isAuthorityPending, chip } = useLoginAuthorityLabels(user, { deferSafeStorage: !isMenuOpen });
   const router = useRouter();
   const [isLoginOpen, setIsLoginOpen] = useState(false);
   // Kept when the dialog closes, so its content does not change while it animates out
@@ -99,10 +94,15 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
         <DropdownMenuContent className="w-56 " onCloseAutoFocus={onMenuCloseAutoFocus} {...menuPress}>
           <DropdownMenuLabel className="flex w-full items-center justify-between">
             <div className="flex flex-col items-start gap-1">
-              <span>{user.username}</span>
-              {/* Until the stored keys are read, the session's own key alone would tell the others missing */}
+              {/* A mark no taller than the name, on its line: appearing once the lock is known, it moves nothing */}
+              <div className="flex items-center gap-1">
+                <span>{user.username}</span>
+                <SafeStorageLockMark user={user} />
+              </div>
+              {/* Until the stored keys are read, the session's own key alone would tell the others missing; the
+                  placeholder has the chip's height (a text-xs line, its padding and border), so nothing moves */}
               {isAuthorityPending ? (
-                <Skeleton className="h-5 w-24 rounded-full" aria-busy="true" data-testid="login-authority-chip-pending" />
+                <Skeleton className="h-[1.375rem] w-24 rounded-full" aria-busy="true" data-testid="login-authority-chip-pending" />
               ) : (
                 <span
                   className="rounded-full border px-2 py-0.5 text-xs font-normal text-muted-foreground"
@@ -111,16 +111,10 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
                   {chip}
                 </span>
               )}
-              <SafeStorageSessionNote user={user} className="text-xs font-normal text-muted-foreground" />
             </div>
             <Icons.walletlogo className=" w-20" />
           </DropdownMenuLabel>
-          {!isAuthorityPending && (
-            <LoginKeyAction authority={authority} onSwitchKey={openKeyLogin} onAddKey={addKey} />
-          )}
           <KeyProtectionMenuItem keyProtection={keyProtection} />
-          <ActiveCheckMenuItem user={user} />
-          <PasskeyUnlockMenuItem user={user} />
 
           <AccountSwitcher user={user} onAddAccount={openAddAccount} onSwitched={showSwitchedWallet} t={t} />
 

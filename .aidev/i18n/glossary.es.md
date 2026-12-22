@@ -53,6 +53,7 @@ most as of 2026-11-19.
 | passkey | passkey | unreviewed | Kept as the product term. |
 | passkey signer (signer site) | firmante | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | desbloqueo biométrico | unreviewed | As in `login_form.passkey_prompt.*`. |
+| this device | este dispositivo | unreviewed | The settings section of a sign-in kept in this browser (`this_device.title`, #2063), as "on this device" in `passkey_unlock.*`. |
 | password manager | gestor de contraseñas | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: „Desactivar el desbloqueo biométrico”. |
 | show password / show key (eye button) | Mostrar contraseña / Mostrar clave | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |
 | choose account (account list button) | Elegir cuenta | unreviewed | Accessible name of the chevron opening the stored accounts (#1831). |
