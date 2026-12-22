@@ -91,6 +91,38 @@ test.describe('Radix primitives — header account menu, logged in', () => {
     await expect(trigger).toBeFocused();
   });
 
+  test('UI-MENU-USER-05 — a tooltip shown by hover before the menu opened does not come back when it closes away from the avatar', async ({
+    page
+  }) => {
+    const trigger = new HomePage(page).profileAvatarButton;
+    const menu = new ProfileUserMenu(page).profileMenuContent;
+    const tooltip = page.getByRole('tooltip');
+
+    await expect(async () => {
+      await page.mouse.move(2, 2);
+      await trigger.hover();
+      await expect(tooltip).toHaveCount(1, { timeout: 2000 });
+    }).toPass();
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await expect(tooltip).toHaveCount(0);
+    await page.mouse.move(2, 2);
+    await page.keyboard.press('Escape');
+
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+
+    await trigger.hover();
+    await expect(tooltip).toHaveCount(1);
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await clickOutside(page);
+
+    await expect(menu).toBeHidden();
+    await expect(tooltip).toHaveCount(0);
+  });
+
   test('UI-MENU-USER-03 — a click outside closes the menu even when it lands before Radix arms its own outside-press listener', async ({
     page
   }) => {
