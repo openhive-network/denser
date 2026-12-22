@@ -33,7 +33,8 @@ interface PostEditorPhoneTabsProps {
  * preview take turns instead of stacking. The panels stay mounted and are
  * hidden with CSS, so the editor keeps its state and the wider layouts
  * show both. The tabs stick below the site header (and, with the keyboard
- * open, at the top of the visual viewport) and each tab returns to the page
+ * open, at the top of the visual viewport, unless that is too short to leave room for the text)
+ * and each tab returns to the page
  * position it was left at; a tab opened for the first time starts at its top.
  */
 export function PostEditorPhoneTabs({ tab, onTabChange, formId, previewId }: PostEditorPhoneTabsProps) {
@@ -71,7 +72,7 @@ export function PostEditorPhoneTabs({ tab, onTabChange, formId, previewId }: Pos
       ref={rootRef}
       value={tab}
       onValueChange={handleValueChange}
-      className="sticky top-[max(var(--site-header-offset,4rem),var(--visual-viewport-top,0px))] z-30 h-12 bg-background py-1 transition-[top] duration-500 ease-in-out data-viewport-panned:transition-none md:hidden"
+      className="not-data-viewport-short:sticky top-[max(var(--site-header-offset,4rem),var(--visual-viewport-top,0px))] z-30 h-12 bg-background py-1 transition-[top] duration-500 ease-in-out data-viewport-panned:transition-none md:hidden"
     >
       <TabsList className="grid w-full grid-cols-2" data-testid="editor-phone-tabs">
         <TabsTrigger value="write" aria-controls={formId} data-testid="editor-phone-tab-write">

@@ -13,7 +13,9 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
  * preview stay as they were. Under an Android user agent CodeMirror takes its input through an
  * EditContext, and a cursor on an empty line must report that line as its bounds: Chrome scrolls
  * the reported bounds into view while the on-screen keyboard is open. The tabs stick below the
- * site header, above the toolbar, and each tab returns to the page position it was left at.
+ * site header, above the toolbar, and each tab returns to the page position it was left at. On a
+ * visual viewport too short for them (a phone in landscape with the keyboard open) they scroll
+ * with the page, leaving the room to the text.
  *
  * Re-uses the `postCreate` fixture set; the proxied images are served locally.
  *
@@ -47,6 +49,12 @@ const PHONE_TABS_PX = 48;
 const SCROLL_RESTORE_TOLERANCE_PX = 3;
 /** The tabs' transition as they follow the site header */
 const TAB_SLIDE_MS = 500;
+/** A phone in landscape, under 768 px wide, as the tabs show */
+const LANDSCAPE_VIEWPORT = { width: 740, height: 360 } as const;
+/** What the on-screen keyboard leaves of it; headless Chrome opens none, so the viewport shrinks instead */
+const LANDSCAPE_KEYBOARD_OPEN_VIEWPORT = { width: 740, height: 170 } as const;
+const MIN_VISIBLE_TEXT_LINES = 2;
+const TYPED_TEXT = 'typed in landscape';
 
 function longBodyWithImages(): string {
   const blocks = ['# Phone layout'];
@@ -289,6 +297,63 @@ test.describe('Post creation — phone layout', () => {
     if (!write || !preview) throw new Error('the tabs have no layout box');
     expect(write.x, 'Write, the first tab, is on the right').toBeGreaterThan(preview.x);
     await expect(page.getByTestId('editor-phone-tab-write')).not.toHaveText('Write');
+  });
+});
+
+test.describe('Post creation — phone in landscape with the keyboard open', () => {
+  test.use({ viewport: LANDSCAPE_VIEWPORT, hasTouch: true, isMobile: true });
+
+  test('POST-PHONE-11: the tabs and the toolbar scroll away and leave lines of text and the cursor in view', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongBody(page);
+    const tabs = page.getByTestId('editor-phone-tabs');
+    const tabsRoot = tabs.locator('..');
+    await expect(tabsRoot, 'the tabs stick while the keyboard is closed').toHaveCSS('position', 'sticky');
+
+    await page.setViewportSize(LANDSCAPE_KEYBOARD_OPEN_VIEWPORT);
+    await expect(tabsRoot).toHaveCSS('position', 'static');
+    await expect(editor.getEditorToolbar.locator('..')).toHaveCSS('position', 'static');
+
+    await page.evaluate(() => window.scrollTo(0, (document.documentElement.scrollHeight - window.innerHeight) / 2));
+    await expect(tabs, 'the tabs scroll away with the page').not.toBeInViewport();
+    await expect(editor.getEditorToolbar, 'the toolbar scrolls away with the page').not.toBeInViewport();
+
+    const headerBottom = () =>
+      page.locator('header').first().evaluate((el) => Math.max(0, el.getBoundingClientRect().bottom));
+    const linesInView = () =>
+      editor.getEditorContentTextarea.evaluate((content) =>
+        [...content.querySelectorAll('.cm-line')]
+          .map((line) => line.getBoundingClientRect())
+          .filter((rect) => rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight)
+          .map((rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }))
+      );
+    await expect
+      .poll(async () => {
+        const top = await headerBottom();
+        return (await linesInView()).filter((line) => line.y > top).length;
+      }, 'lines of text show below the site header')
+      .toBeGreaterThanOrEqual(MIN_VISIBLE_TEXT_LINES);
+
+    const top = await headerBottom();
+    const target = (await linesInView()).find((line) => line.y > top);
+    if (!target) throw new Error('no line of text on screen');
+    await page.touchscreen.tap(target.x, target.y);
+    await page.keyboard.insertText(TYPED_TEXT);
+    const cursorLine = await page.evaluate(() => {
+      const node = getSelection()?.focusNode;
+      const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line');
+      const rect = line?.getBoundingClientRect();
+      return rect ? { text: line?.textContent ?? '', top: rect.top, bottom: rect.bottom } : null;
+    });
+    expect(cursorLine?.text, 'the text goes in at the cursor').toContain(TYPED_TEXT);
+    expect(cursorLine?.top ?? -1, 'the cursor line is on screen').toBeGreaterThanOrEqual(0);
+    expect(cursorLine?.bottom ?? Infinity, 'the cursor line is above the keyboard').toBeLessThanOrEqual(
+      LANDSCAPE_KEYBOARD_OPEN_VIEWPORT.height
+    );
+
+    await page.setViewportSize(LANDSCAPE_VIEWPORT);
+    await expect(tabsRoot, 'the tabs stick again once the keyboard closes').toHaveCSS('position', 'sticky');
   });
 });
 

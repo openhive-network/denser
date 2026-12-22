@@ -64,6 +64,12 @@ const growWithContent = (minHeight: number, stickyTop: () => number) => [
   pageScrollIntoView(stickyTop),
 ];
 
+/** The bottom of `element` while it is sticky, which it is not on a visual viewport too short for it; 0 otherwise. */
+const stuckBottom = (element: HTMLElement | null | undefined) =>
+  element && getComputedStyle(element).position === "sticky"
+    ? Math.max(0, element.getBoundingClientRect().bottom)
+    : 0;
+
 // No completion at all without a source: the editor's keys and behaviour stay as they were.
 const mentionCompletion = (source: CompletionSource | null) =>
   source ? autocompletion({ override: [source], icons: false }) : [];
@@ -103,11 +109,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
   const editorMountRef = useRef<HTMLDivElement>(null);
 
   const editorSize = (phone: boolean) =>
-    phone
-      ? growWithContent(windowheight, () =>
-          Math.max(0, stickyToolbarRef?.current?.getBoundingClientRect().bottom ?? 0)
-        )
-      : fixedHeight(windowheight);
+    phone ? growWithContent(windowheight, () => stuckBottom(stickyToolbarRef?.current)) : fixedHeight(windowheight);
 
   // Initialize CodeMirror
   useEffect(() => {
