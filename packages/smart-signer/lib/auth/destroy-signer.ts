@@ -46,8 +46,8 @@ export function clearStoredCredentials(): void {
 }
 
 /**
- * Remove the Google Drive wallet encryption keys earlier versions stored, of every account: the key
- * is kept in the page's memory only now.
+ * Remove the Google Drive wallet encryption keys earlier versions stored, of every account: the
+ * wallet is opened with its password for each read now, and no encryption key is kept.
  */
 export function clearStoredDriveKeys(): void {
   if (isStorageAvailable('localStorage')) {

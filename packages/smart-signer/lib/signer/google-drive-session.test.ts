@@ -108,8 +108,8 @@ describe('exchangeGoogleDriveCode', () => {
     const answer = await exchangeGoogleDriveCode({ code: 'code' }, 'alice', KeyType.posting);
     assert.deepEqual(answer, { ...TOKENS, loginChallenge: 'challenge-1' });
     assert.deepEqual(h.requests, [
-      { url: AUTH_URL, body: { code: 'code' } },
-      { url: AUTH_URL, body: { code: 'code' } }
+      { url: AUTH_URL, body: { code: 'code', username: 'alice' } },
+      { url: AUTH_URL, body: { code: 'code', username: 'alice' } }
     ]);
   });
 

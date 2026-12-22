@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import type { IncomingHttpHeaders } from 'http';
-import type { User } from '@smart-signer/types/common';
+import type { GoogleDriveTokenBinding, User } from '@smart-signer/types/common';
 import { getLogger } from '@ui/lib/logging';
+import { checkAccountNameFormat } from '@ui/lib/account-name-rules';
 import { csrfHeaderName } from '@smart-signer/lib/csrf-protection';
 import { isSameOriginRequest } from '@smart-signer/lib/same-origin-request';
 import { readIssuedLoginChallenge } from '@smart-signer/lib/api-handlers/auth/challenge';
@@ -13,6 +15,38 @@ export interface IGoogleDriveTokenRequest {
   cookies: Partial<Record<string, string>>;
   /** The user of the request's server session, undefined when it has none or it could not be read */
   user: User | undefined;
+  /** The refresh tokens the session's code exchanges got (`IronSessionData.googleDriveTokens`) */
+  googleDriveTokens: GoogleDriveTokenBinding[] | undefined;
+}
+
+/** How many accounts' refresh tokens a session keeps: a further account's code exchange drops the oldest */
+export const MAX_GOOGLE_DRIVE_TOKEN_ACCOUNTS = 4;
+
+const hashRefreshToken = (refreshToken: string): string =>
+  createHash('sha256').update(refreshToken).digest('base64url');
+
+/**
+ * The session's refresh tokens once a code exchange got `refreshToken` for the account `body.username`
+ * names: that account's earlier token replaced, at most `MAX_GOOGLE_DRIVE_TOKEN_ACCOUNTS` accounts.
+ * Undefined, for the session to stay as it is, when Google returned no refresh token or the body
+ * names no valid account name.
+ */
+export function googleDriveTokensAfterExchange(
+  bindings: GoogleDriveTokenBinding[] | undefined,
+  body: unknown,
+  refreshToken: string | null | undefined
+): GoogleDriveTokenBinding[] | undefined {
+  const account = typeof body === 'object' && body !== null ? Reflect.get(body, 'username') : undefined;
+  if (!refreshToken || typeof account !== 'string' || checkAccountNameFormat(account)) return undefined;
+  const others = (bindings ?? []).filter((binding) => binding.account !== account);
+  return [...others, { account, tokenHash: hashRefreshToken(refreshToken) }].slice(-MAX_GOOGLE_DRIVE_TOKEN_ACCOUNTS);
+}
+
+/** Whether a code exchange of the request's session got `refreshToken` for the session's signed-in user */
+function isSessionsOwnRefreshToken(request: IGoogleDriveTokenRequest, refreshToken: string): boolean {
+  const username = request.user?.username;
+  const tokenHash = hashRefreshToken(refreshToken);
+  return !!request.googleDriveTokens?.some((binding) => binding.account === username && binding.tokenHash === tokenHash);
 }
 
 export interface IGoogleDriveTokenAnswer {
@@ -55,8 +89,9 @@ export function googleDriveRefreshRefusal(request: IGoogleDriveTokenRequest): st
 
 /**
  * `POST /api/google-drive/refresh` with the JSON body `{ refreshToken }`: `200 { accessToken }`
- * from `refreshAccessToken`; `403` to a request `googleDriveRefreshRefusal` refuses, without
- * calling it; `400` without a refresh token; `500` when it fails.
+ * from `refreshAccessToken`; `403` to a request `googleDriveRefreshRefusal` refuses, or for a
+ * refresh token no code exchange of the session got for its signed-in user, without calling it;
+ * `400` without a refresh token; `500` when it fails.
  */
 export async function answerGoogleDriveRefresh(
   request: IGoogleDriveTokenRequest,
@@ -73,6 +108,11 @@ export async function answerGoogleDriveRefresh(
   if (!refreshToken || typeof refreshToken !== 'string') {
     logger.debug('Received invalid Google Drive refresh token format');
     return { status: 400, body: { error: 'Invalid refresh token format' } };
+  }
+
+  if (!isSessionsOwnRefreshToken(request, refreshToken)) {
+    logger.info('Refused Google Drive token refresh: a refresh token the session did not get for %s', request.user?.username);
+    return { status: 403, body: { error: 'Forbidden' } };
   }
 
   try {

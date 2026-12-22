@@ -657,6 +657,16 @@ login with `loginType: google, authenticateOnBackend: true`, removes the
 token refresh reaches the app's own route and is refused. It answers the code
 exchange itself (refused, or 200 for a Drive without the wallet) and lists the
 Google Drive and `/api/auth/*` requests the page made.
+`postCreateImageGoogleDrive.spec.ts` reads a real wallet from the stubbed Drive: it
+encrypts the file in the test process as Hive Bridge does (wax derives the key from
+the password with `getPrivateKeyFromPassword('dummyaccount', 'posting', …)`, the app's
+`withEphemeralWallet` encrypts the V3 JSON to that key's public key) and serves it as
+`files/<id>?alt=media` (`text/plain`) after a `files?q=` listing naming that id. Its
+idle-time check sets the user's session time choice (`safe-storage-session-time`) and
+`page.clock.fastForward`s past it. A refresh token the session's own code exchange got
+is played by adding `googleDriveTokens` to the sealed session cookie
+(`googleDriveTokensAfterExchange`): the fixture build has no Google client, so the
+refresh route then answers 500 rather than 200.
 The GSI script loads on demand (`lib/google-identity-script.ts`): when the form
 shows its Google option, or when the signer needs it. An init-script
 `window.google` makes the loader skip the request. `loginPageGoogleScript.spec.ts`

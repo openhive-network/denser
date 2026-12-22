@@ -1,11 +1,19 @@
 /**
  * Signing secrets kept in this page's memory, per account: WIF keys the user chose to remember for
- * the tab, and the Google Drive wallet's encryption key. Never written to browser storage, so they
- * survive client-side navigation but not a reload, and no other tab sees them.
+ * the tab, and the keys read from the Google Drive wallet, each until it sits unused for its idle
+ * time. Never written to browser storage, so they survive client-side navigation but not a reload,
+ * and no other tab sees them.
  */
 
+interface IdleKey {
+  wif: string;
+  idleMs: number;
+  lastUse: number;
+  cancelExpiry: () => void;
+}
+
 const wifKeys = new Map<string, string>();
-const driveEncryptionKeys = new Map<string, string>();
+const driveKeys = new Map<string, IdleKey>();
 
 const wifEntry = (username: string, keyType: string) => `${username}@${keyType}`;
 
@@ -32,16 +40,57 @@ export function tabWifKeyTypes(username: string, keyType: string): string[] {
     .map(([entry]) => entry.slice(prefix.length));
 }
 
-export function rememberDriveEncryptionKey(username: string, encryptionKey: string): void {
-  driveEncryptionKeys.set(username, encryptionKey);
+function forgetDriveKey(entry: string): void {
+  driveKeys.get(entry)?.cancelExpiry();
+  driveKeys.delete(entry);
 }
 
-export function getDriveEncryptionKey(username: string): string | null {
-  return driveEncryptionKeys.get(username) ?? null;
+/** Forgets the Drive key kept as `entry` once it has sat unused for its idle time */
+function scheduleDriveKeyExpiry(entry: string, key: IdleKey): void {
+  const timer = setTimeout(() => {
+    if (driveKeys.get(entry) === key) forgetDriveKey(entry);
+  }, key.idleMs);
+  key.cancelExpiry = () => clearTimeout(timer);
 }
 
-export function forgetDriveEncryptionKey(username: string): void {
-  driveEncryptionKeys.delete(username);
+/**
+ * Keep `wif`, read from the Google Drive wallet, as `username`'s `keyType` key until `idleSeconds`
+ * pass without `getDriveKey` asking for it.
+ */
+export function rememberDriveKey(username: string, keyType: string, wif: string, idleSeconds: number): void {
+  const entry = wifEntry(username, keyType);
+  forgetDriveKey(entry);
+  const key: IdleKey = { wif, idleMs: idleSeconds * 1000, lastUse: Date.now(), cancelExpiry: () => {} };
+  driveKeys.set(entry, key);
+  scheduleDriveKeyExpiry(entry, key);
+}
+
+/**
+ * The `keyType` key read from the Google Drive wallet and kept for `username`, restarting its idle
+ * time; null when none is kept or it sat unused for its idle time, its expiry timer having been held
+ * back (as a hidden tab's timers are).
+ */
+export function getDriveKey(username: string, keyType: string): string | null {
+  const entry = wifEntry(username, keyType);
+  const key = driveKeys.get(entry);
+  if (!key) return null;
+  const now = Date.now();
+  if (now - key.lastUse >= key.idleMs) {
+    forgetDriveKey(entry);
+    return null;
+  }
+  key.lastUse = now;
+  key.cancelExpiry();
+  scheduleDriveKeyExpiry(entry, key);
+  return key.wif;
+}
+
+/** Forget the keys of every role read from the Google Drive wallet and kept for `username`. */
+export function forgetDriveKeys(username: string): void {
+  const prefix = wifEntry(username, '');
+  for (const entry of [...driveKeys.keys()]) {
+    if (entry.startsWith(prefix)) forgetDriveKey(entry);
+  }
 }
 
 /** Forget the WIF keys of every role remembered for `username` in this tab. */
@@ -55,11 +104,11 @@ export function forgetTabWifKeys(username: string): void {
 /** Forget every secret kept for `username` in this tab. */
 export function forgetTabCredentials(username: string): void {
   forgetTabWifKeys(username);
-  driveEncryptionKeys.delete(username);
+  forgetDriveKeys(username);
 }
 
 /** Forget the secrets of every account kept in this tab. */
 export function forgetAllTabCredentials(): void {
   wifKeys.clear();
-  driveEncryptionKeys.clear();
+  for (const entry of [...driveKeys.keys()]) forgetDriveKey(entry);
 }

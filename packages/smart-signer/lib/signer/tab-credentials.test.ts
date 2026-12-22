@@ -1,18 +1,27 @@
-import { beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   forgetAllTabCredentials,
-  forgetDriveEncryptionKey,
+  forgetDriveKeys,
   forgetTabCredentials,
   forgetTabWifKeys,
-  getDriveEncryptionKey,
+  getDriveKey,
   getTabWif,
-  rememberDriveEncryptionKey,
+  rememberDriveKey,
   rememberTabWif,
   tabWifKeyTypes
 } from './tab-credentials.ts';
 
-beforeEach(forgetAllTabCredentials);
+const IDLE_SECONDS = 900;
+const IDLE_MS = IDLE_SECONDS * 1000;
+
+beforeEach(() => {
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+});
+afterEach(() => {
+  forgetAllTabCredentials();
+  mock.timers.reset();
+});
 
 describe('tab WIF keys', () => {
   it('keeps a key per account and key type', () => {
@@ -37,46 +46,111 @@ describe('tab WIF keys', () => {
   });
 });
 
+describe('Google Drive keys', () => {
+  it('keeps a key per account and role', () => {
+    rememberDriveKey('alice', 'posting', 'alice-posting', IDLE_SECONDS);
+    rememberDriveKey('alice', 'active', 'alice-active', IDLE_SECONDS);
+
+    assert.equal(getDriveKey('alice', 'posting'), 'alice-posting');
+    assert.equal(getDriveKey('alice', 'active'), 'alice-active');
+    assert.equal(getDriveKey('alice', 'owner'), null);
+    assert.equal(getDriveKey('bob', 'posting'), null);
+  });
+
+  it('forgets a key once its timer finds it unused for the idle time', () => {
+    rememberDriveKey('alice', 'posting', 'alice-posting', IDLE_SECONDS);
+
+    mock.timers.tick(IDLE_MS - 1);
+    mock.timers.tick(1);
+
+    mock.timers.setTime(0);
+    assert.equal(getDriveKey('alice', 'posting'), null);
+  });
+
+  it('restarts the idle time on every use', () => {
+    rememberDriveKey('alice', 'posting', 'alice-posting', IDLE_SECONDS);
+
+    mock.timers.tick(IDLE_MS - 1);
+    assert.equal(getDriveKey('alice', 'posting'), 'alice-posting');
+    mock.timers.tick(IDLE_MS - 1);
+    assert.equal(getDriveKey('alice', 'posting'), 'alice-posting');
+    mock.timers.tick(IDLE_MS);
+    assert.equal(getDriveKey('alice', 'posting'), null);
+  });
+
+  it('forgets a key unused for the idle time by the clock, its timer held back', () => {
+    rememberDriveKey('alice', 'posting', 'alice-posting', IDLE_SECONDS);
+
+    mock.timers.setTime(IDLE_MS);
+    assert.equal(getDriveKey('alice', 'posting'), null);
+    mock.timers.setTime(0);
+    assert.equal(getDriveKey('alice', 'posting'), null);
+  });
+
+  it('times each key on its own', () => {
+    rememberDriveKey('alice', 'posting', 'alice-posting', IDLE_SECONDS);
+    mock.timers.tick(IDLE_MS / 2);
+    rememberDriveKey('alice', 'active', 'alice-active', IDLE_SECONDS);
+    mock.timers.tick(IDLE_MS / 2);
+
+    assert.equal(getDriveKey('alice', 'posting'), null);
+    assert.equal(getDriveKey('alice', 'active'), 'alice-active');
+  });
+
+  it('keeping a key again replaces it and its idle time', () => {
+    rememberDriveKey('alice', 'posting', 'old', IDLE_SECONDS);
+    mock.timers.tick(IDLE_MS - 1);
+    rememberDriveKey('alice', 'posting', 'new', IDLE_SECONDS * 2);
+    mock.timers.tick(IDLE_MS);
+
+    assert.equal(getDriveKey('alice', 'posting'), 'new');
+  });
+});
+
 describe('forgetting', () => {
   it('forgets every secret of one account and keeps the others', () => {
     rememberTabWif('alice', ['posting', 'active'], 'alice-key');
-    rememberDriveEncryptionKey('alice', 'alice-drive');
+    rememberDriveKey('alice', 'posting', 'alice-drive', IDLE_SECONDS);
     rememberTabWif('alice2', ['posting'], 'alice2-key');
-    rememberDriveEncryptionKey('alice2', 'alice2-drive');
+    rememberDriveKey('alice2', 'posting', 'alice2-drive', IDLE_SECONDS);
 
     forgetTabCredentials('alice');
 
     assert.equal(getTabWif('alice', 'posting'), null);
     assert.equal(getTabWif('alice', 'active'), null);
-    assert.equal(getDriveEncryptionKey('alice'), null);
+    assert.equal(getDriveKey('alice', 'posting'), null);
     assert.equal(getTabWif('alice2', 'posting'), 'alice2-key');
-    assert.equal(getDriveEncryptionKey('alice2'), 'alice2-drive');
+    assert.equal(getDriveKey('alice2', 'posting'), 'alice2-drive');
   });
 
-  it('forgets the WIF keys of one account alone, keeping its Drive key', () => {
+  it('forgets the WIF keys of one account alone, keeping its Drive keys', () => {
     rememberTabWif('alice', ['posting', 'active'], 'alice-key');
-    rememberDriveEncryptionKey('alice', 'alice-drive');
+    rememberDriveKey('alice', 'posting', 'alice-drive', IDLE_SECONDS);
     rememberTabWif('alice2', ['posting'], 'alice2-key');
 
     forgetTabWifKeys('alice');
 
     assert.equal(getTabWif('alice', 'posting'), null);
     assert.equal(getTabWif('alice', 'active'), null);
-    assert.equal(getDriveEncryptionKey('alice'), 'alice-drive');
+    assert.equal(getDriveKey('alice', 'posting'), 'alice-drive');
     assert.equal(getTabWif('alice2', 'posting'), 'alice2-key');
   });
 
-  it('forgets the Drive key alone, or everything of every account', () => {
+  it('forgets the Drive keys of one account alone, or everything of every account', () => {
     rememberTabWif('alice', ['posting'], 'alice-key');
-    rememberDriveEncryptionKey('alice', 'alice-drive');
-    rememberDriveEncryptionKey('bob', 'bob-drive');
+    rememberDriveKey('alice', 'posting', 'alice-posting', IDLE_SECONDS);
+    rememberDriveKey('alice', 'active', 'alice-active', IDLE_SECONDS);
+    rememberDriveKey('alice.two', 'posting', 'alice-two', IDLE_SECONDS);
+    rememberDriveKey('bob', 'posting', 'bob-drive', IDLE_SECONDS);
 
-    forgetDriveEncryptionKey('alice');
-    assert.equal(getDriveEncryptionKey('alice'), null);
+    forgetDriveKeys('alice');
+    assert.equal(getDriveKey('alice', 'posting'), null);
+    assert.equal(getDriveKey('alice', 'active'), null);
+    assert.equal(getDriveKey('alice.two', 'posting'), 'alice-two');
     assert.equal(getTabWif('alice', 'posting'), 'alice-key');
 
     forgetAllTabCredentials();
     assert.equal(getTabWif('alice', 'posting'), null);
-    assert.equal(getDriveEncryptionKey('bob'), null);
+    assert.equal(getDriveKey('bob', 'posting'), null);
   });
 });

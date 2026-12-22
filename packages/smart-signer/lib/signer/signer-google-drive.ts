@@ -1,13 +1,13 @@
 import '@smart-signer/lib/signer/zod-jitless';
 import { SignChallenge, Signer, SignerOptions, SignTransaction } from '@smart-signer/lib/signer/signer';
-import { THiveRoles, TTransactionPackType } from '@hiveio/wax';
+import { THiveRoles, TTransactionPackType, type ITransaction } from '@hiveio/wax';
 import { siteConfig } from "@hive/ui/config/site";
 import { hasOAuthPopupIssues } from '@hive/ui/lib/browser-detect';
 
 import { getLogger } from '@hive/ui/lib/logging';
 import { getChain } from '@transaction/lib/chain';
 import { verifyAuthorityOrThrow } from '@smart-signer/lib/signer/verify-authority';
-import { createExternalWallet, IExternalWallet, IExternalWalletContent } from '@hiveio/wax-signers-external';
+import { createExternalWallet, IExternalWallet } from '@hiveio/wax-signers-external';
 import { PasswordFormMode, PasswordFormOptions } from '@smart-signer/components/password-form';
 import { PasswordDialogModalPromise } from '@smart-signer/components/password-dialog';
 import { OperationSummary, summarizeOperations } from '@smart-signer/lib/signer/operation-summary';
@@ -39,11 +39,10 @@ import {
   clearOAuthData
 } from '@smart-signer/lib/google-oauth-constants';
 import { googleRefreshTokenCredentialKey, readCredential } from '@smart-signer/lib/signer/credential-storage';
-import {
-  forgetDriveEncryptionKey,
-  getDriveEncryptionKey,
-  rememberDriveEncryptionKey
-} from '@smart-signer/lib/signer/tab-credentials';
+import { forgetDriveKeys, getDriveKey, rememberDriveKey } from '@smart-signer/lib/signer/tab-credentials';
+import { readDriveRoleKey } from '@smart-signer/lib/signer/google-drive-role-key';
+import { signDigestWithWif, warmEphemeralBeekeeper } from '@smart-signer/lib/ephemeral-beekeeper';
+import { getSessionTime } from '@hive/ui/lib/session-time-choice';
 import * as userLocalStorage from '@smart-signer/lib/auth/user-localstore';
 import { googleDriveCallbackUri } from '@smart-signer/lib/google-drive-urls';
 import { KeyType, LoginType } from '@smart-signer/types/common';
@@ -52,6 +51,33 @@ import { isUserCancelled } from '@ui/lib/user-cancelled';
 import { PendingPrompt } from '@smart-signer/lib/signer/pending-prompt';
 
 const logger = getLogger('app');
+
+type HiveRole = keyof THiveRoles;
+
+/** The roles that sign transactions, from the least to the most powerful */
+const SIGNING_ROLES: readonly HiveRole[] = ['posting', 'active', 'owner'];
+
+/** The roles whose keys a sign-in with `signInKeyType` keeps in the tab: it and those below it */
+function keptRoles(signInKeyType: HiveRole): readonly HiveRole[] {
+  return SIGNING_ROLES.slice(0, SIGNING_ROLES.indexOf(signInKeyType) + 1);
+}
+
+/** The SHA-256, in hex, of a challenge's bytes: of its UTF-8 encoding for a text challenge */
+async function challengeDigest(message: SignChallenge['message']): Promise<string> {
+  const bytes =
+    typeof message === 'string'
+      ? new TextEncoder().encode(message)
+      : new Uint8Array(ArrayBuffer.isView(message) ? new Uint8Array(message.buffer, message.byteOffset, message.byteLength) : message);
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+/** Signs a login transaction with the private key `wif` */
+const loginSignerFor = (wif: string) => ({
+  async signTransaction(transaction: ITransaction): Promise<void> {
+    transaction.addSignature(await signDigestWithWif(transaction.sigDigest, wif));
+  }
+});
 
 export const hasCompatibleGoogleDriveProvider = () => !!siteConfig.googleDrive.clientId;
 
@@ -111,8 +137,15 @@ declare global {
 }
 
 /**
- * Signs challenges (any strings) or Hive transactions with Hive private
- * keys, using [Google Drive](https://gitlab.syncad.com/hive/wax/-/blob/develop/examples/ts/signers-external/README.md).
+ * Signs challenges (any strings or byte arrays) or Hive transactions with Hive private keys kept in
+ * a wallet file on the user's [Google Drive](https://gitlab.syncad.com/hive/wax/-/blob/develop/examples/ts/signers-external/README.md).
+ *
+ * Each read opens the file with the password the user enters, takes the one key the operation needs
+ * and closes the wallet: neither the file, the wallet nor its encryption key is kept. The key signs
+ * in a Beekeeper wallet that lives for the call (see `ephemeral-beekeeper`), as the WIF signer's do.
+ * Only the keys of the role the user signed in with and those below it are kept in the tab, once
+ * they signed, until they sit unused for the safe-storage idle time (tab-credentials.ts); the key of
+ * another role is read again, password and all, for every operation needing it.
  *
  * @export
  * @class SignerGoogleDrive
@@ -121,13 +154,12 @@ declare global {
 export class SignerGoogleDrive extends Signer {
   constructor(signerOptions: SignerOptions) {
     super(signerOptions, TTransactionPackType.HF_26);
+    // Created to sign: the load overlaps the rest of the action, or the user entering the password
+    warmEphemeralBeekeeper();
   }
 
-  private walletInstance?: Promise<IExternalWalletContent>;
-  private rawWallet?: IExternalWallet;
   private _accessToken?: Promise<string>;
   private readonly passwordPrompt = new PendingPrompt<{ password: string }>();
-  private currentKeyType?: keyof THiveRoles;
   /** The login challenge a code exchange fetched for want of a server session, until a signed login uses it */
   private loginChallenge?: string;
 
@@ -309,25 +341,20 @@ export class SignerGoogleDrive extends Signer {
     this._accessToken = undefined;
     this.loginChallenge = undefined;
     this.passwordPrompt.drop();
-    this.rawWallet = undefined;
     localStorage.removeItem(googleRefreshTokenCredentialKey(this.username).key);
-    forgetDriveEncryptionKey(this.username);
+    forgetDriveKeys(this.username);
+  }
+
+  /** The role the browser is signed in to the account with, or is signing in with */
+  private get signInKeyType(): KeyType {
+    return googleDriveSignInKeyType(this.username) ?? this.keyType;
   }
 
   /**
-   * The encryption key this tab keeps for the account's wallet, else the wallet password the user
-   * enters, the prompt stating `operation` when given: asked once per tab, as the key the password
-   * opens is then kept in memory (tab-credentials.ts) for every later operation, active ones too.
+   * The wallet password the user enters, the prompt stating `operation` when given. Not kept: the
+   * next read of the wallet asks again.
    */
-  private async getEncryptionCredentials(
-    operation?: OperationSummary
-  ): Promise<{ password: string } | { encryptionKey: string }> {
-    const encryptionKey = getDriveEncryptionKey(this.username);
-    if (encryptionKey) {
-      logger.info('Using the encryption key kept in this tab for the Google Drive wallet');
-      return { encryptionKey };
-    }
-
+  private async askWalletPassword(operation?: OperationSummary): Promise<{ password: string }> {
     const passwordFormOptions: PasswordFormOptions = {
       mode: PasswordFormMode.HBAUTH,
       validatePassword: (password) => this.checkWalletPassword(password),
@@ -338,17 +365,14 @@ export class SignerGoogleDrive extends Signer {
     };
 
     try {
-      const { password } = await this.passwordPrompt.ask(() =>
+      return await this.passwordPrompt.ask(() =>
         PasswordDialogModalPromise({
           isOpen: true,
           passwordFormOptions
         })
       );
-
-      // The password is not kept: the encryption key it opens is, once the wallet loads
-      return { password };
     } catch (error) {
-      logger.error('Error in getEncryptionCredentials: %s', error instanceof Error ? error.message : String(error));
+      logger.error('Error in askWalletPassword: %s', error instanceof Error ? error.message : String(error));
       throw new Error('No password from user');
     }
   }
@@ -358,7 +382,7 @@ export class SignerGoogleDrive extends Signer {
    * `password` does not decrypt the wallet file, keeping the prompt open for another one, else with
    * null, closing it. A Google session failure drops the session and reads the file once more, so a
    * stale session does not let the prompt close on a password it did not check. Any other failure is
-   * left to the wallet load that follows the prompt.
+   * left to the wallet read that follows the prompt.
    */
   private async checkWalletPassword(password: string): Promise<string | null> {
     try {
@@ -392,157 +416,84 @@ export class SignerGoogleDrive extends Signer {
     }
   }
 
-  private getWallet(
-    username: string,
-    keyType: keyof THiveRoles,
-    forceLogin = false,
-    operation?: OperationSummary
-  ): Promise<IExternalWalletContent> {
-    if (forceLogin || (this.currentKeyType && keyType !== this.currentKeyType)) {
-      this.walletInstance = undefined;
-      this._accessToken = undefined;
-      this.loginChallenge = undefined;
-      this.passwordPrompt.drop();
-      this.rawWallet = undefined;
-      // Only clear the kept encryption key on forceLogin (explicit re-auth request)
-      if (forceLogin) {
-        forgetDriveEncryptionKey(this.username);
-      }
-    }
-
-    if (this.walletInstance)
-      return this.walletInstance;
-
-    this.walletInstance = new Promise<IExternalWalletContent>(async (resolve, reject) => {
-      // Track whether we used cached WIF (to know if we should retry on failure)
-      let usedCachedWif = false;
-      let usedPassword = false;
-
-      const attemptWalletLoad = async (): Promise<IExternalWalletContent> => {
-        const accessToken = trackAccessToken(() => this.getAccessToken());
-        const wallet = await createExternalWallet(
-          await getChain(),
-          accessToken.getToken,
-          async (missingStorageFile) => {
-            if (missingStorageFile) {
-              accessToken.throwIfFailed();
-              this.throwIfSigningInAgain();
-              throw await waitForGoogleDriveErrorDialog({ errorType: 'wallet_not_found' });
-            }
-
-            const credentials = await this.getEncryptionCredentials(operation);
-
-            // Track what type of credentials we're using
-            if ('encryptionKey' in credentials) {
-              usedCachedWif = true;
-            } else {
-              usedPassword = true;
-            }
-
-            return credentials;
-          },
-          siteConfig.googleDrive.walletFileName
-        );
-
-        // Store reference to raw wallet for WIF extraction
-        this.rawWallet = wallet;
-
-        // Load the wallet for the specified key type
-        let provider: IExternalWalletContent;
-        try {
-          provider = await wallet.loadForHiveKey(username, keyType);
-        } catch (loadError) {
-          const dialogProps = missingKeyDialogProps(loadError, username, keyType);
-          if (!dialogProps) throw loadError;
-          if (dialogProps.errorType === 'account_not_found') this.throwIfSigningInAgain(loadError);
-          logger.debug('Google Drive wallet lacks a key: %s', loadError instanceof Error ? loadError.message : String(loadError));
-          // The password decrypted the wallet, so it is kept: adding the key in Hive Bridge needs no new one
-          if (usedPassword) this.cacheEncryptionKeyWif(wallet);
-          throw await waitForGoogleDriveErrorDialog(dialogProps);
+  /** Opens the wallet file with the password the user enters, for `operation` */
+  private async openWallet(operation?: OperationSummary): Promise<IExternalWallet> {
+    const accessToken = trackAccessToken(() => this.getAccessToken());
+    return createExternalWallet(
+      await getChain(),
+      accessToken.getToken,
+      async (missingStorageFile) => {
+        if (missingStorageFile) {
+          accessToken.throwIfFailed();
+          this.throwIfSigningInAgain();
+          throw await waitForGoogleDriveErrorDialog({ errorType: 'wallet_not_found' });
         }
-
-        logger.info('Obtained Google Drive wallet for user %s with key type %s', username, keyType);
-
-        // If we used a password (not cached WIF), extract and cache the WIF now
-        if (usedPassword) this.cacheEncryptionKeyWif(wallet);
-
-        this.currentKeyType = keyType;
-
-        return provider;
-      };
-
-      try {
-        const provider = await attemptWalletLoad();
-        resolve(provider);
-      } catch (error) {
-        // If we used cached WIF and it failed, it might be from a different Google account
-        // Clear WIF and retry with password prompt
-        if (
-          usedCachedWif &&
-          !usedPassword &&
-          !(error instanceof GoogleDriveSignInCancelledError) &&
-          !(error instanceof GoogleDriveSessionEndedError)
-        ) {
-          logger.info('Wallet load failed with cached WIF, clearing and retrying with password prompt');
-          forgetDriveEncryptionKey(this.username);
-          this.passwordPrompt.drop();
-          usedCachedWif = false;
-
-          try {
-            const provider = await attemptWalletLoad();
-            resolve(provider);
-            return;
-          } catch (retryError) {
-            if (!(retryError instanceof GoogleDriveSignInCancelledError)) {
-              logger.error('Error in getWallet retry: %s', retryError instanceof Error ? retryError.message : String(retryError));
-            }
-            reject(retryError);
-            return;
-          }
-        }
-
-        if (!(error instanceof GoogleDriveSignInCancelledError)) {
-          logger.error('Error in getWallet: %s', error instanceof Error ? error.message : String(error));
-        }
-        reject(error);
-      }
-    });
-
-    // A failed load is not kept, so the next operation tries again (e.g. after adding the key in Hive Bridge)
-    const walletInstance = this.walletInstance;
-    walletInstance.catch(() => {
-      if (this.walletInstance === walletInstance) this.walletInstance = undefined;
-    });
-
-    return walletInstance;
+        return this.askWalletPassword(operation);
+      },
+      siteConfig.googleDrive.walletFileName
+    );
   }
 
-  private cacheEncryptionKeyWif(wallet: IExternalWallet): void {
+  /**
+   * The private key of `keyType` read from the wallet file, a missing key or account shown to the
+   * user (as the wallet's own load would). While signing in again (`loginChallenge`), the sign-in
+   * role's key is read from the same open wallet and the server session made again with it.
+   */
+  private async readRoleKey(keyType: HiveRole, operation?: OperationSummary): Promise<string> {
+    const { username } = this;
+    const wallet = await this.openWallet(operation);
+    let wif: string;
+    let signInWif: string | undefined;
     try {
-      rememberDriveEncryptionKey(this.username, wallet.getEncryptionKeyWif());
-      logger.info('Kept the encryption key of the Google Drive wallet for this tab');
-    } catch (wifError) {
-      logger.error('Failed to extract/cache encryption key WIF: %s', wifError instanceof Error ? wifError.message : String(wifError));
-      // Non-fatal: wallet is already loaded, just won't have cached WIF next time
+      wif = await this.readRoleKeyOrShowMissing(wallet, keyType);
+      logger.info('Read the %s key of %s from the Google Drive wallet', keyType, username);
+      if (this.loginChallenge) {
+        signInWif = this.signInKeyType === keyType ? wif : await this.readSignInKey(wallet);
+      }
+    } finally {
+      // Its Beekeeper holds the file's encryption key
+      await wallet.close();
+    }
+    if (signInWif) await this.signInAgain(signInWif);
+    return wif;
+  }
+
+  private async readRoleKeyOrShowMissing(wallet: IExternalWallet, keyType: HiveRole): Promise<string> {
+    try {
+      return await readDriveRoleKey(wallet, this.username, keyType);
+    } catch (readError) {
+      const dialogProps = missingKeyDialogProps(readError, this.username, keyType);
+      if (!dialogProps) throw readError;
+      if (dialogProps.errorType === 'account_not_found') this.throwIfSigningInAgain(readError);
+      logger.debug('Google Drive wallet lacks a key: %s', readError instanceof Error ? readError.message : String(readError));
+      throw await waitForGoogleDriveErrorDialog(dialogProps);
+    }
+  }
+
+  /** The sign-in role's key, for signing in again; rejects with GoogleDriveSessionEndedError when the file lacks it */
+  private async readSignInKey(wallet: IExternalWallet): Promise<string> {
+    const { username, signInKeyType } = this;
+    try {
+      return await readDriveRoleKey(wallet, username, signInKeyType);
+    } catch (error) {
+      this.loginChallenge = undefined;
+      throw new GoogleDriveSessionEndedError(username, signInKeyType, { cause: error });
     }
   }
 
   /**
-   * Gets the wallet, signing in to Google again (`forceLogin`) if the Google token or Drive access
-   * failed. A cancel, a wrong password or a missing key rejects without a new Google sign-in.
+   * Reads the `keyType` key, signing in to Google again if the Google token or Drive access failed.
+   * A cancel, a wrong password or a missing key rejects without a new Google sign-in.
    */
-  private async getWalletOrSignInAgain(
-    username: string,
-    keyType: keyof THiveRoles,
-    operation?: OperationSummary
-  ): Promise<IExternalWalletContent> {
+  private async readRoleKeyOrSignInAgain(keyType: HiveRole, operation?: OperationSummary): Promise<string> {
     try {
-      return await this.getWallet(username, keyType, false, operation);
+      return await this.readRoleKey(keyType, operation);
     } catch (error) {
       if (!needsGoogleSignInAgain(error)) throw error;
-      logger.error('Error obtaining Google Drive wallet: %s Retrying with forceLogin=true', error instanceof Error ? error.message : String(error));
-
-      return this.getWallet(username, keyType, true, operation);
+      logger.error('Error reading the Google Drive wallet: %s Signing in to Google again', error instanceof Error ? error.message : String(error));
+      this._accessToken = undefined;
+      this.loginChallenge = undefined;
+      return this.readRoleKey(keyType, operation);
     }
   }
 
@@ -553,24 +504,27 @@ export class SignerGoogleDrive extends Signer {
   private throwIfSigningInAgain(cause?: unknown): void {
     if (!this.loginChallenge) return;
     this.loginChallenge = undefined;
-    throw new GoogleDriveSessionEndedError(this.username, googleDriveSignInKeyType(this.username) ?? this.keyType, { cause });
+    throw new GoogleDriveSessionEndedError(this.username, this.signInKeyType, { cause });
   }
 
   /**
    * Creates the server session again, when a code exchange fetched a login challenge for want of
-   * it, by signing that challenge with the key the browser is signed in with, as a Google Drive
-   * sign-in does. `provider` holds the `keyType` key of the loaded wallet. Rejects with
-   * GoogleDriveSessionEndedError when the session is not made.
+   * it, by signing that challenge with `signInWif`, the key of the role the browser is signed in
+   * with, as a Google Drive sign-in does. Rejects with GoogleDriveSessionEndedError when the session
+   * is not made.
    */
-  private async signInAgainIfNeeded(provider: IExternalWalletContent, keyType: keyof THiveRoles): Promise<void> {
-    const { loginChallenge, username } = this;
+  private async signInAgain(signInWif: string): Promise<void> {
+    const { loginChallenge, username, signInKeyType } = this;
     if (!loginChallenge) return;
     this.loginChallenge = undefined;
-    const signInKeyType = googleDriveSignInKeyType(username) ?? this.keyType;
     try {
-      const signer =
-        signInKeyType === keyType || !this.rawWallet ? provider : await this.rawWallet.loadForHiveKey(username, signInKeyType);
-      await signInAgainWithGoogleDrive({ username, keyType: signInKeyType, loginChallenge, pack: this.pack, signer });
+      await signInAgainWithGoogleDrive({
+        username,
+        keyType: signInKeyType,
+        loginChallenge,
+        pack: this.pack,
+        signer: loginSignerFor(signInWif)
+      });
       logger.info('Signed %s in again with Google Drive', username);
     } catch (error) {
       logger.error('Signing %s in again with Google Drive failed: %s', username, error instanceof Error ? error.message : String(error));
@@ -578,45 +532,33 @@ export class SignerGoogleDrive extends Signer {
     }
   }
 
-  /** The wallet holding the `keyType` key, with the server session made again when it had ended */
-  private async getSigningWallet(
-    username: string,
-    keyType: keyof THiveRoles,
-    operation?: OperationSummary
-  ): Promise<IExternalWalletContent> {
-    const provider = await this.getWalletOrSignInAgain(username, keyType, operation);
-    await this.signInAgainIfNeeded(provider, keyType);
-    return provider;
+  /**
+   * `sign`'s result with the `keyType` key: the one kept in this tab, else the one read from the
+   * wallet for `operation`, which is kept, once it signed, when the sign-in role covers it.
+   */
+  private async withRoleKey<T>(
+    keyType: HiveRole,
+    operation: OperationSummary | undefined,
+    sign: (wif: string) => Promise<T>
+  ): Promise<T> {
+    const keptWif = getDriveKey(this.username, keyType);
+    if (keptWif) return sign(keptWif);
+
+    const wif = await this.readRoleKeyOrSignInAgain(keyType, operation);
+    const result = await sign(wif);
+    if (keptRoles(this.signInKeyType).includes(keyType)) {
+      rememberDriveKey(this.username, keyType, wif, getSessionTime());
+      logger.info('Kept the %s key of %s from the Google Drive wallet for this tab', keyType, this.username);
+    }
+    return result;
   }
 
+  /** Signs the SHA-256 of the challenge's bytes, of its UTF-8 encoding for a text challenge, with the session's key */
   async signChallenge({ message }: SignChallenge): Promise<string> {
     const { username, keyType } = this;
-    logger.debug('in SignerGoogleDrive.signChallenge %o', { message, username, keyType });
-    try {
-      const provider = await this.getSigningWallet(username, keyType);
-
-      let pk: string | null = null;
-      for(const key of provider.enumStoredHiveKeys(username, keyType)) {
-        pk = key.publicKey;
-        break;
-      }
-      if (!pk) {
-        throw await waitForGoogleDriveErrorDialog({ errorType: 'key_not_found', username, keyType });
-      }
-
-      if (typeof message !== "string")
-        message = await crypto.subtle.digest(
-          "SHA-256",
-          new Uint8Array(message as ArrayBuffer)
-        );
-
-      const signature = await provider.encryptData(message, pk);
-
-      logger.debug('google signature: %s', signature);
-      return signature;
-    } catch (error) {
-      throw error;
-    }
+    logger.debug('in SignerGoogleDrive.signChallenge %o', { username, keyType });
+    const digest = await challengeDigest(message);
+    return this.withRoleKey(keyType, undefined, (wif) => signDigestWithWif(digest, wif));
   }
 
   async signTransaction({ transaction, requiredKeyType }: SignTransaction): Promise<string> {
@@ -625,12 +567,12 @@ export class SignerGoogleDrive extends Signer {
       const keyType = requiredKeyType ?? this.keyType;
       const operation = summarizeOperations(authTx.transaction.operations);
 
-      const provider = await this.getSigningWallet(this.username, keyType, operation);
-      await provider.signTransaction(authTx);
-
-      await verifyAuthorityOrThrow(authTx, TTransactionPackType.HF_26, 'Google Drive');
-      logger.debug('authTx.transaction.signatures: %o', authTx.transaction.signatures);
-      return authTx.transaction.signatures[0];
+      return await this.withRoleKey(keyType, operation, async (wif) => {
+        authTx.addSignature(await signDigestWithWif(authTx.sigDigest, wif));
+        await verifyAuthorityOrThrow(authTx, TTransactionPackType.HF_26, 'Google Drive');
+        logger.debug('authTx.transaction.signatures: %o', authTx.transaction.signatures);
+        return authTx.transaction.signatures[0];
+      });
     } catch (error) {
       if (!(error instanceof GoogleDriveSignInCancelledError) && !isUserCancelled(error)) {
         logger.error('SignerGoogleDrive.signTransaction error: %s', error instanceof Error ? error.message : String(error));

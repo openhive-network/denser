@@ -4,7 +4,7 @@ import { getGoogleDriveOAuth2Client } from '../client';
 import { getLogger } from '@ui/lib/logging';
 import { googleDriveCallbackUri, googleDriveServerOrigin } from '@smart-signer/lib/google-drive-urls';
 import { googleDriveCodeExchangeRefusal } from '@smart-signer/lib/google-drive-token-request';
-import { googleDriveTokenRequest } from '../token-request';
+import { googleDriveTokenRequest, recordGoogleDriveRefreshToken } from '../token-request';
 
 const logger = getLogger('google-drive-auth');
 
@@ -48,6 +48,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     // Tokens consists of: access_token, refresh_token (only on first login), scope, expiry_date
     oauth2Client.setCredentials(tokens);
+    await recordGoogleDriveRefreshToken(body, tokens.refresh_token);
 
     return NextResponse.json({
       accessToken: tokens.access_token,

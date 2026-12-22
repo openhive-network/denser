@@ -1,6 +1,6 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import { getGoogleDriveOAuth2Client } from '@/wallet/lib/google-drive-client';
-import { googleDriveTokenRequest } from '@/wallet/lib/google-drive-token-request';
+import { googleDriveTokenRequest, recordGoogleDriveRefreshToken } from '@/wallet/lib/google-drive-token-request';
 import { googleDriveCodeExchangeRefusal } from '@smart-signer/lib/google-drive-token-request';
 import { getLogger } from '@ui/lib/logging';
 import { googleDriveCallbackUri, googleDriveServerOrigin } from '@smart-signer/lib/google-drive-urls';
@@ -59,6 +59,7 @@ export default async function handler(
 
     // Tokens consists of: access_token, refresh_token (only on first login), scope, expiry_date
     oauth2Client.setCredentials(tokens);
+    await recordGoogleDriveRefreshToken(req, res, tokens.refresh_token);
 
     return res.status(200).json({
       accessToken: tokens.access_token!,
