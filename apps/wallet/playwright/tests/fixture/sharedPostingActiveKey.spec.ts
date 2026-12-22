@@ -154,6 +154,7 @@ test.describe('An account whose posting and active keys are one key', () => {
     // Once How you sign lists both keys safe storage holds, the section has read them too
     await expect(page.getByTestId('safe-storage-key-types').getByRole('listitem')).toHaveCount(2, { timeout: HYDRATION_TIMEOUT });
     await expect(page.getByTestId('this-device-section')).toBeVisible();
+    await expect(page.getByTestId('add-safe-storage-key')).toHaveCount(0);
     await expect(page.getByTestId('login-key-action')).toHaveCount(0);
   });
 

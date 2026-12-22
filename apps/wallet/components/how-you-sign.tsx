@@ -48,7 +48,13 @@ const SafeStorageKeys = ({ user }: { user: User }) => {
       </ul>
       <div className="flex flex-wrap gap-2">
         {ADDABLE_KEY_TYPES.filter((keyType) => !stored.includes(keyType)).map((keyType) => (
-          <Button key={keyType} variant="outlineRed" size="sm" onClick={() => addKey(keyType)}>
+          <Button
+            key={keyType}
+            variant="outlineRed"
+            size="sm"
+            onClick={() => addKey(keyType)}
+            data-testid="add-safe-storage-key"
+          >
             {t(`navigation.user_menu.add_${keyType}_key`)}
           </Button>
         ))}

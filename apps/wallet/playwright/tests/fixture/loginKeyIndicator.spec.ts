@@ -11,9 +11,10 @@ import enWallet from '../../../locales/en/common_wallet.json';
  * The wallet header tells how powerful the login is: a key badge on the avatar while a safe-storage
  * or WIF session holds the active key, the key (or, for a signer that picks the key per operation,
  * the signer's name) in the account menu and in the avatar button's accessible name. The action for
- * the key the session lacks is in the "This device" section of Keys & Permissions, not in the menu: a
- * safe-storage session adds it next to its key, a WIF session gives the active key up by signing the
- * same account in with its posting key; a signer has no section. A posting session opens the
+ * the key the session lacks is on Keys & Permissions, not in the menu: a safe-storage session adds it
+ * in How you sign, next to the keys it holds, and its "This device" section offers none; a WIF session
+ * gives the active key up from "This device" by signing the same account in with its posting key; a
+ * signer has no section. A posting session opens the
  * wallet too, without the badge, and is asked for the active key only when an operation needs it
  * (postingSessionActiveKey.spec.ts). The seeded safe-storage sessions have no keys in safe storage,
  * so they hold only the key they signed in with. Until the page has read the keys a session holds,
@@ -81,6 +82,17 @@ async function openThisDevice(page: Page) {
   return page.getByTestId('this-device-section');
 }
 
+/** Expects How you sign to offer adding just the `label` key, and "This device" to offer no key action */
+async function expectOneAddKeyControl(page: Page, label: string) {
+  const section = await openThisDevice(page);
+  await expect(page.getByTestId('how-you-sign').getByTestId('add-safe-storage-key')).toHaveText([label], {
+    timeout: HYDRATION_TIMEOUT
+  });
+  await expect(section).toBeVisible();
+  await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(1);
+  await expect(section.getByTestId('login-key-action')).toHaveCount(0);
+}
+
 /** A name that starts with `name`: once the page has started safe storage, the avatar also tells a lock */
 const namePrefix = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
 
@@ -89,7 +101,7 @@ test.describe('A safe storage session with the active key', () => {
     await logInAsStubAccount(page, { loginType: 'hbauth', keyType: 'active' });
   });
 
-  test('WALLET-LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and Keys & Permissions adds the posting key', async ({
+  test('WALLET-LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and How you sign alone adds the posting key', async ({
     page
   }) => {
     await recordAvatarNames(page);
@@ -110,8 +122,7 @@ test.describe('A safe storage session with the active key', () => {
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.active);
     await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
 
-    const section = await openThisDevice(page);
-    await expect(section.getByTestId('login-key-action')).toHaveText(EN_MENU.add_posting_key, { timeout: HYDRATION_TIMEOUT });
+    await expectOneAddKeyControl(page, EN_MENU.add_posting_key);
   });
 
   test('WALLET-LOGIN-KEY-02 — the badge does not move the avatar at mobile or desktop width', async ({ page }) => {
@@ -168,7 +179,7 @@ test.describe('A WIF session with the active key', () => {
 });
 
 test.describe('A safe storage session with the posting key', () => {
-  test('WALLET-LOGIN-KEY-03 — the avatar names the posting key without a badge, and Keys & Permissions adds the active key', async ({
+  test('WALLET-LOGIN-KEY-03 — the avatar names the posting key without a badge, and How you sign alone adds the active key', async ({
     page
   }) => {
     await logInAsStubAccount(page, { loginType: 'hbauth', keyType: 'posting' });
@@ -182,8 +193,7 @@ test.describe('A safe storage session with the posting key', () => {
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toHaveText(EN_MENU.key_type.posting);
 
-    const section = await openThisDevice(page);
-    await expect(section.getByTestId('login-key-action')).toHaveText(EN_MENU.add_active_key, { timeout: HYDRATION_TIMEOUT });
+    await expectOneAddKeyControl(page, EN_MENU.add_active_key);
   });
 });
 
