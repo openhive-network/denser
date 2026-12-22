@@ -9,17 +9,22 @@ import {
   answerKeyReferences,
   fillSignInForm,
   giveKeyRole,
+  keepSessionAcrossNavigation,
   openAddAccountDialog,
+  openThisDevice,
   PAGE_WITH_HEADER,
   SIGN_IN_TIMEOUT_MS
 } from '../support/safeStorageContext';
+import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 
 /**
  * The Blog's safe-storage sign-in shows the idle time the session locks after, the deployment's
  * (15 min, `APP_SESSION_TIME` unset) until the user picks another, and offers 5 min, 15 min, 1 h
  * and 8 h, nothing above the operator maximum (8 h, `APP_SESSION_TIME_MAX` unset). A pick is stored
  * when the sign-in submits: the hb-auth worker the session unlocks in is one started with it, named
- * in its URL, and the account menu shows it. The lock itself, after that idle time, is beekeeper's
+ * in its URL, and the settings page's "This device" section shows it. The account menu tells only
+ * that the keys are locked, once the worker answers, with a mark that moves none of its items, and
+ * nothing about the lock while they are unlocked or before it is known. The lock itself, after that idle time, is beekeeper's
  * (hb-auth); which worker, with which timeout, every app's pages use is covered by
  * packages/common-hiveio-packages/src/hb-auth/hbauth-service.test.ts, the resolution of the idle
  * time by packages/ui/lib/session-time.test.ts.
@@ -43,6 +48,36 @@ async function recordWorkerUrls(context: BrowserContext): Promise<string[]> {
     return route.continue();
   });
   return urls;
+}
+
+/** Signs ACCOUNT in to safe storage with its posting key from the add-account dialog, with 1 h picked as the idle time for `pickOneHour` */
+async function signInToSafeStorage(page: Page, pickOneHour = false): Promise<void> {
+  // Safe storage signs its registration with a key that is not the account's: verify_authority is stubbed
+  await installBroadcastInterceptor(page);
+  await answerKeyReferences(page);
+  await giveKeyRole(page, () => 'posting');
+  await page.goto(PAGE_WITH_HEADER);
+  const loginForm = await openAddAccountDialog(page);
+  await fillSignInForm(loginForm);
+  if (pickOneHour) {
+    await pickSessionTime(page, loginForm, 3600);
+    await expectCaption(loginForm, 'Locks after 1 h idle');
+  }
+  await loginForm.saveSignInButton.click();
+  await loginForm.dismissBiometricPromptIfPresent();
+  await expect(loginForm.loginDialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
+}
+
+/** Reloads the page with the safe-storage session kept and another idle time chosen: the page starts a worker for it, with every key locked */
+async function reloadLocked(page: Page): Promise<void> {
+  await keepSessionAcrossNavigation(page);
+  await page.evaluate(() =>
+    window.localStorage.setItem(
+      'safe-storage-session-time',
+      JSON.stringify({ value: 3600, expiresAt: null, createdAt: Date.now() })
+    )
+  );
+  await page.reload();
 }
 
 /** The idle time the open sign-in form shows, waiting for the signing stack it loads first */
@@ -71,67 +106,76 @@ test.describe('Safe-storage idle lock', () => {
     await expect(page.getByRole('option')).toHaveText(['5 min', '15 min', '1 h', '8 h']);
   });
 
-  test('BLOG-SAFE-STORAGE-IDLE-LOCK-02 — a sign-in with 1 h picked unlocks a worker locking after 1 h, shown in the account menu', async ({
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-02 — a sign-in with 1 h picked unlocks a worker locking after 1 h, shown on the settings page', async ({
     page,
     context
   }) => {
     const workerUrls = await recordWorkerUrls(context);
-    // Safe storage signs its registration with a key that is not the account's: verify_authority is stubbed
-    await installBroadcastInterceptor(page);
-    await answerKeyReferences(page);
-    await giveKeyRole(page, () => 'posting');
-    await page.goto(PAGE_WITH_HEADER);
-
-    const loginForm = await openAddAccountDialog(page);
-    await fillSignInForm(loginForm);
-    await pickSessionTime(page, loginForm, 3600);
-    await expectCaption(loginForm, 'Locks after 1 h idle');
-    await loginForm.saveSignInButton.click();
-    await loginForm.dismissBiometricPromptIfPresent();
-    await expect(loginForm.loginDialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
+    await signInToSafeStorage(page, true);
 
     expect(workerUrls.at(-1)).toContain('idle=3600');
-    const profileMenu = new ProfileUserMenu(page);
-    await clickUntilOpen(new HomePage(page).profileAvatarButton, profileMenu.profileMenuContent);
-    await expect(profileMenu.profileMenuContent.getByTestId('session-time-note')).toContainText('Locks after 1 h idle');
+    const section = await openThisDevice(page);
+    await expect(section.getByTestId('session-time-note')).toContainText('Locks after 1 h idle', {
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
   });
 
-  test('BLOG-SAFE-STORAGE-IDLE-LOCK-03 — after a reload the account menu shows the keys locked, never unlocked or as raw keys while it asks', async ({
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-03 — after a reload the account menu marks the keys locked, telling no idle time and moving no item', async ({
     page
   }) => {
-    await installBroadcastInterceptor(page);
-    await answerKeyReferences(page);
-    await giveKeyRole(page, () => 'posting');
-    await page.goto(PAGE_WITH_HEADER);
-    const loginForm = await openAddAccountDialog(page);
-    await fillSignInForm(loginForm);
-    await loginForm.saveSignInButton.click();
-    await loginForm.dismissBiometricPromptIfPresent();
-    await expect(loginForm.loginDialog).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
-
-    // The seeded session is put back on every navigation: keep the safe-storage one across the reload
-    const safeStorageUser = await page.evaluate(() => window.localStorage.getItem('user'));
-    await page.addInitScript((user) => {
-      if (user) window.localStorage.setItem('user', user);
-    }, safeStorageUser);
-    // Another idle time chosen: the reloaded page starts a worker for it, with every key locked
-    await page.evaluate(() =>
-      window.localStorage.setItem(
-        'safe-storage-session-time',
-        JSON.stringify({ value: 3600, expiresAt: null, createdAt: Date.now() })
-      )
-    );
-    await page.reload();
+    await signInToSafeStorage(page);
+    await reloadLocked(page);
     const profileMenu = new ProfileUserMenu(page);
     const menu = profileMenu.profileMenuContent;
     await clickUntilOpen(new HomePage(page).profileAvatarButton, menu);
-    const samples: { text: string; idleNote: number }[] = [];
+    // The menu's opening animation scales it; one cancelled by another rejects its `finished`
+    await menu.evaluate((element) =>
+      Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => undefined)))
+    );
+    const samples: { text: string; notes: number; profile: unknown; notifications: unknown }[] = [];
+    const sample = async () =>
+      samples.push({
+        text: await menu.innerText(),
+        notes: await menu.getByTestId(/^(session-time-note|safe-storage-locked-note|safe-storage-session-note-pending)$/).count(),
+        profile: await profileMenu.profileLink.boundingBox(),
+        notifications: await profileMenu.notificationsLink.boundingBox()
+      });
     await expect(async () => {
-      samples.push({ text: await menu.innerText(), idleNote: await menu.getByTestId('session-time-note').count() });
-      expect(await menu.getByTestId('safe-storage-locked-note').count()).toBe(1);
+      await sample();
+      await expect(menu.getByRole('img', { name: enSmartSigner.session_time.locked })).toBeVisible({ timeout: 100 });
     }).toPass({ intervals: [100], timeout: SIGN_IN_TIMEOUT_MS });
+    // Once more with the mark shown
+    await sample();
 
-    expect(samples.filter((sample) => sample.idleNote > 0), 'the idle time tells the locked keys unlocked').toEqual([]);
-    expect(samples.filter((sample) => /session_time\.|navigation\./.test(sample.text))).toEqual([]);
+    expect(samples.filter(({ notes }) => notes > 0), 'the menu shows a lock note').toEqual([]);
+    expect(samples.filter(({ text }) => /idle|sign without asking|session_time\.|navigation\./.test(text))).toEqual([]);
+    expect(new Set(samples.map(({ profile }) => JSON.stringify(profile))).size, 'Profile moved').toBe(1);
+    expect(new Set(samples.map(({ notifications }) => JSON.stringify(notifications))).size, 'Notifications moved').toBe(1);
+  });
+
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-04 — unlocked, the account menu tells nothing about the lock', async ({ page }) => {
+    await signInToSafeStorage(page);
+    const menu = new ProfileUserMenu(page).profileMenuContent;
+    await clickUntilOpen(new HomePage(page).profileAvatarButton, menu);
+    await expect(menu.getByTestId('login-authority-chip')).toBeVisible();
+
+    await expect(menu.getByTestId('safe-storage-lock-mark')).toHaveCount(0);
+    await expect(menu.getByTestId('session-time-note')).toHaveCount(0);
+    await expect(menu).not.toContainText(/idle|sign without asking/);
+    await expect(menu.getByTestId('active-check-setting')).toHaveCount(0);
+    await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
+  });
+
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-05 — locked, the settings page tells the keys locked and the idle time', async ({ page }) => {
+    await signInToSafeStorage(page);
+    await reloadLocked(page);
+    const section = await openThisDevice(page);
+
+    await expect(section.getByTestId('safe-storage-locked-note')).toHaveText(enSmartSigner.session_time.locked_note, {
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
+    await expect(section.getByTestId('session-time-note')).toContainText('Locks after 1 h idle');
+    // Read only from an unlocked wallet, as the menu did
+    await expect(section.getByTestId('active-check-setting')).toHaveCount(0);
   });
 });

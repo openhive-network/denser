@@ -55,6 +55,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | passkey | 通行密钥 | unreviewed | |
 | passkey signer (signer site) | 签名服务 | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 生物识别解锁 | unreviewed | As in `login_form.passkey_prompt.*`. |
+| this device | 此设备 | unreviewed | The settings section of a sign-in kept in this browser (`this_device.title`, #2063), as "on this device" in `passkey_unlock.*`. |
 | password manager | 密码管理器 | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: “关闭生物识别解锁”. |
 | show password / show key (eye button) | 显示密码 / 显示密钥 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |
 | choose account (account list button) | 选择账户 | unreviewed | Accessible name of the chevron opening the stored accounts (#1831). |

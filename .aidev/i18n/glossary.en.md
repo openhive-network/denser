@@ -47,6 +47,7 @@ translate the terms below. Status values and how to use this file:
 | forget a saved key | unreviewed | Removes a key saved in this browser without signing out: "Forget saved key", "Forget it and sign out" (#1703). |
 | passkey | unreviewed | |
 | biometric unlock | unreviewed | Safe storage unlocked with a passkey (`login_form.passkey_prompt.*`). |
+| This device | unreviewed | The settings section of a sign-in kept in this browser, for this site only (`this_device.*`, #2063): the lock state, the active-key question, biometric unlock and the key the session lacks. |
 | check before active-key operations | unreviewed | The safe-storage setting asking for the password or passkey before every operation that needs the active or owner key (`active_check.*`, #1513). |
 | This session (key badge) | unreviewed | Marks the keys the signed-in session signs with. |
 | recovery account | unreviewed | |

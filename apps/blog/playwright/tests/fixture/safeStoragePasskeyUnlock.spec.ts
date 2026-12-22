@@ -12,6 +12,7 @@ import {
   PAGE_WITH_HEADER,
   SAFE_STORAGE_PASSWORD,
   OTHER_ACCOUNT,
+  openThisDevice,
   SIGN_IN_TIMEOUT_MS,
   storeAccount
 } from '../support/safeStorageContext';
@@ -28,8 +29,8 @@ import {
  * account's passkey after one password, which the form says, with no offer. A cancelled prompt, or a
  * passkey the browser no longer reaches, leaves the password form and keeps the record; a record the
  * passkey no longer decrypts is removed, and the offer returns after the password. Another account's
- * passkey picked at enabling offers this account's first. The account menu turns the unlock off on
- * this device, which the next password sign-in offers again, and on, reusing the account's passkey.
+ * passkey picked at enabling offers this account's first. The settings page's "This device" section
+ * turns the unlock off on this device, which the next password sign-in offers again, and on, reusing the account's passkey.
  * Any passkey request that ended without unlocking, a cancel included (the browser answers a passkey
  * it no longer reaches alike), leaves a quiet link on the password form to turn the unlock off on
  * this device or set it up again, each a tap target on a line of its own, whose hint stays, asking no passkey, until the password sign-in
@@ -586,17 +587,15 @@ test.describe('Safe-storage passkey unlock', () => {
     await signInWithPasskeyAlone(page, next);
   });
 
-  test('BLOG-SAFE-STORAGE-PASSKEY-09 — the account menu turns the unlock off on this device, and the next password sign-in offers it again', async ({
+  test('BLOG-SAFE-STORAGE-PASSKEY-09 — the settings page turns the unlock off on this device, and the next password sign-in offers it again', async ({
     page
   }) => {
     const { cdp, authenticatorId } = await addPlatformAuthenticator(page);
     const { loginForm, prompt } = await signInWithPassword(page);
     await enableByCreating(loginForm, prompt);
 
-    const homePage = new HomePage(page);
-    const profileMenu = new ProfileUserMenu(page);
-    await clickUntilOpen(homePage.profileAvatarButton, profileMenu.profileMenuContent);
-    await page.getByTestId('passkey-unlock-turn-off-menu-item').click();
+    const section = await openThisDevice(page);
+    await section.getByTestId('passkey-unlock-turn-off').click();
     const dialog = page.getByTestId('turn-off-passkey-unlock-dialog');
     await expect(dialog).toContainText('The passkey itself stays in your password manager');
     await dialog.getByTestId('turn-off-passkey-unlock-confirm').click();
@@ -606,10 +605,8 @@ test.describe('Safe-storage passkey unlock', () => {
     expect(await passkeyCount(cdp, authenticatorId)).toBe(1);
 
     expect(await dismissalOf(page, ACCOUNT)).toBeNull();
-    await clickUntilOpen(homePage.profileAvatarButton, profileMenu.profileMenuContent);
-    await expect(page.getByTestId('passkey-unlock-turn-on-menu-item')).toHaveText('Turn on biometric unlock');
-    await expect(page.getByTestId('passkey-unlock-turn-off-menu-item')).toHaveCount(0);
-    await page.keyboard.press('Escape');
+    await expect(section.getByTestId('passkey-unlock-turn-on')).toHaveText('Turn on biometric unlock');
+    await expect(section.getByTestId('passkey-unlock-turn-off')).toHaveCount(0);
 
     await signOut(page);
     const requests = await spyOnPasskeyRequests(page);
@@ -662,23 +659,22 @@ test.describe('Safe-storage passkey unlock', () => {
     expect(await passkeyCount(cdp, authenticatorId)).toBe(1);
   });
 
-  test('BLOG-SAFE-STORAGE-PASSKEY-12 — turned off, the account menu turns the unlock on after the password, reusing the account\'s passkey', async ({
+  test('BLOG-SAFE-STORAGE-PASSKEY-12 — turned off, the settings page turns the unlock on after the password, reusing the account\'s passkey', async ({
     page
   }) => {
     const { cdp, authenticatorId } = await addPlatformAuthenticator(page);
     const { loginForm, prompt } = await signInWithPassword(page);
     await enableByCreating(loginForm, prompt);
-    const signals = await spyOnPasskeySignals(page);
 
-    const homePage = new HomePage(page);
-    const profileMenu = new ProfileUserMenu(page);
-    await clickUntilOpen(homePage.profileAvatarButton, profileMenu.profileMenuContent);
-    await page.getByTestId('passkey-unlock-turn-off-menu-item').click();
+    const section = await openThisDevice(page);
+    // Set after the navigation, which a spy does not survive
+    const signals = await spyOnPasskeySignals(page);
+    await section.getByTestId('passkey-unlock-turn-off').click();
     await page.getByTestId('turn-off-passkey-unlock-confirm').click();
+    await expect(section.getByTestId('passkey-unlock-turn-on')).toBeVisible();
     expect(await hasPasskeyRecord(page, ACCOUNT)).toBe(false);
 
-    await clickUntilOpen(homePage.profileAvatarButton, profileMenu.profileMenuContent);
-    await page.getByTestId('passkey-unlock-turn-on-menu-item').click();
+    await section.getByTestId('passkey-unlock-turn-on').click();
     await expect(loginForm.enterYourPasswordForm).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     await loginForm.passwordToUnlockKeyInput.fill('not the password');
     await loginForm.passwordToUnlockKeySubmitButton.click();

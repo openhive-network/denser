@@ -368,7 +368,7 @@
     "unknown": "Se produjo un error de autenticación."
   },
   "active_check": {
-    "menu_label": "Preguntar antes de cada operación con la clave activa o de propietario",
+    "label": "Preguntar antes de cada operación con la clave activa o de propietario",
     "turn_on_title": "Preguntar antes de cada operación que requiera tu clave activa o de propietario",
     "turn_off_title": "Dejar de preguntar antes de las operaciones que requieren tu clave activa o de propietario",
     "change_description": "Introduce la contraseña del almacenamiento seguro o usa tu passkey para cambiar este ajuste.",
@@ -377,14 +377,14 @@
     "change_failed": "No se pudo cambiar el ajuste. Inténtalo de nuevo."
   },
   "passkey_unlock": {
-    "menu_label": "Desactivar el desbloqueo biométrico",
+    "turn_off_label": "Desactivar el desbloqueo biométrico",
     "turn_off_title": "¿Desactivar el desbloqueo biométrico en este dispositivo?",
     "turn_off_description": "Al iniciar sesión en este dispositivo se volverá a pedir tu contraseña. La passkey seguirá en tu gestor de contraseñas: la aplicación no puede eliminarla allí, así que elimínala tú si ya no la necesitas.",
     "cancel_button": "Cancelar",
     "turn_off_confirm_button": "Desactivar",
     "turned_off": "El desbloqueo biométrico está desactivado en este dispositivo.",
     "turn_off_failed": "No se pudo desactivar el desbloqueo biométrico. Inténtalo de nuevo.",
-    "turn_on_menu_label": "Activar el desbloqueo biométrico",
+    "turn_on_label": "Activar el desbloqueo biométrico",
     "turn_on_title": "Activar el desbloqueo biométrico en este dispositivo",
     "turn_on_description": "Introduce tu contraseña para desbloquear a partir de ahora con tu huella, tu cara o el PIN del dispositivo.",
     "continue_button": "Continuar",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "Esta era la clave de propietario de @{{account}} hasta el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}} con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
     "owner_key_changed": "La clave de propietario de @{{account}} se cambió el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}} con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
     "recover_account": "Recuperar la cuenta"
+  },
+  "this_device": {
+    "title": "Este dispositivo",
+    "description": "Esta configuración se aplica solo a este navegador en este sitio."
   }
 }

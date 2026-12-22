@@ -44,7 +44,7 @@ test.beforeEach(async ({ context }) => {
 });
 
 test.describe('Keys & Permissions per viewer', () => {
-  test("WALLET-ACCOUNT-KEYS-01 — another account's page lists its keys with no reveal or signing section", async ({
+  test("WALLET-ACCOUNT-KEYS-01 — another account's page lists its keys with no reveal, signing or This device section", async ({
     page
   }) => {
     await logInAsStubAccount(page, { username: OTHER_ACCOUNT, loginType: 'wif' });
@@ -64,6 +64,7 @@ test.describe('Keys & Permissions per viewer', () => {
     await expect(page.getByText(PERMISSIONS.note)).toHaveCount(0);
     await expect(page.getByRole('button', { name: PERMISSIONS.reveal })).toHaveCount(0);
     await expect(page.getByTestId('how-you-sign')).toHaveCount(0);
+    await expect(page.getByTestId('this-device-section')).toHaveCount(0);
     await expect(page.getByTestId('key-mark-session')).toHaveCount(0);
   });
 

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { DropdownMenuItem } from '@ui/components/dropdown-menu';
+import { Button } from '@ui/components/button';
 import { Icons } from '@ui/components/icons';
 import { KeyType } from '@smart-signer/types/common';
 import { missingKeyType, type LoginAuthority } from '@smart-signer/lib/auth/login-authority';
@@ -31,7 +31,7 @@ function toKeyType(keyType: ReturnType<typeof missingKeyType>): KeyType | null {
 }
 
 /**
- * Account menu item for the key a session lacks: adds it to safe storage when the session can hold
+ * The "This device" action for the key a session lacks: adds it to safe storage when the session can hold
  * both, otherwise moves the session to it (up to the active key, or back down to the posting key).
  * None when the session holds both keys, or for a signer, which picks the key for each operation.
  */
@@ -47,10 +47,10 @@ const LoginKeyAction = ({ authority, onSwitchKey, onAddKey }: LoginKeyActionProp
   if (!targetKeyType) return null;
 
   return (
-    <DropdownMenuItem className="cursor-pointer" onSelect={handleSelect} data-testid="login-key-action">
-      <Icons.keyRound className="mr-2" />
-      <span className="w-full">{t(LABEL_KEYS[canAddKey ? 'add' : 'switch'][targetKeyType])}</span>
-    </DropdownMenuItem>
+    <Button variant="outline" size="sm" className="self-start" onClick={handleSelect} data-testid="login-key-action">
+      <Icons.keyRound className="me-2 h-4 w-4" />
+      {t(LABEL_KEYS[canAddKey ? 'add' : 'switch'][targetKeyType])}
+    </Button>
   );
 };
 

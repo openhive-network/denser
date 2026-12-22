@@ -368,7 +368,7 @@
     "unknown": "인증 오류가 발생했습니다."
   },
   "active_check": {
-    "menu_label": "액티브 키나 소유자 키 작업마다 확인",
+    "label": "액티브 키나 소유자 키 작업마다 확인",
     "turn_on_title": "액티브 키나 소유자 키가 필요한 모든 작업 전에 확인",
     "turn_off_title": "액티브 키나 소유자 키가 필요한 작업 전 확인 끄기",
     "change_description": "이 설정을 변경하려면 안전 저장소 비밀번호를 입력하거나 패스키를 사용하세요.",
@@ -377,14 +377,14 @@
     "change_failed": "설정을 변경하지 못했습니다. 다시 시도하세요."
   },
   "passkey_unlock": {
-    "menu_label": "생체 인식 잠금 해제 끄기",
+    "turn_off_label": "생체 인식 잠금 해제 끄기",
     "turn_off_title": "이 기기에서 생체 인식 잠금 해제를 끌까요?",
     "turn_off_description": "이 기기에서 로그인할 때 다시 비밀번호를 묻습니다. 패스키 자체는 비밀번호 관리자에 남습니다. 앱에서는 삭제할 수 없으니 더 이상 필요하지 않다면 직접 삭제하세요.",
     "cancel_button": "취소",
     "turn_off_confirm_button": "끄기",
     "turned_off": "이 기기에서 생체 인식 잠금 해제가 꺼졌습니다.",
     "turn_off_failed": "생체 인식 잠금 해제를 끄지 못했습니다. 다시 시도하세요.",
-    "turn_on_menu_label": "생체 인식 잠금 해제 켜기",
+    "turn_on_label": "생체 인식 잠금 해제 켜기",
     "turn_on_title": "이 기기에서 생체 인식 잠금 해제 켜기",
     "turn_on_description": "비밀번호를 입력하면 이제부터 지문, 얼굴 또는 기기 PIN으로 잠금을 해제할 수 있습니다.",
     "continue_button": "계속",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "이 키는 {{time}}까지 @{{account}}의 소유자 키였습니다. 직접 변경하지 않았다면 계정이 탈취되었을 수 있습니다. {{deadline}}까지 복구 계정 @{{recovery_account}}의 도움을 받아 계정을 복구할 수 있습니다.",
     "owner_key_changed": "@{{account}}의 소유자 키가 {{time}}에 변경되었습니다. 직접 변경하지 않았다면 계정이 탈취되었을 수 있습니다. {{deadline}}까지 복구 계정 @{{recovery_account}}의 도움을 받아 계정을 복구할 수 있습니다.",
     "recover_account": "계정 복구하기"
+  },
+  "this_device": {
+    "title": "이 기기",
+    "description": "이 설정은 이 사이트의 이 브라우저에만 적용됩니다."
   }
 }

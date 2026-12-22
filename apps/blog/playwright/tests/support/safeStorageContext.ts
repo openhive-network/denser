@@ -210,3 +210,20 @@ export async function addNewKey(page: Page): Promise<Locator> {
   await submitNewKey(updateKeyForm);
   return updateKeyForm;
 }
+
+/** Keeps the page's signed-in session across navigations: the seeded session is put back on every one otherwise */
+export async function keepSessionAcrossNavigation(page: Page): Promise<void> {
+  const user = await page.evaluate(() => window.localStorage.getItem('user'));
+  await page.addInitScript((kept) => {
+    if (kept) window.localStorage.setItem('user', kept);
+  }, user);
+}
+
+/** Opens ACCOUNT's settings page, keeping the session signed in on this page; resolves with its "This device" section */
+export async function openThisDevice(page: Page): Promise<Locator> {
+  await keepSessionAcrossNavigation(page);
+  await page.goto(`/@${ACCOUNT}/settings`);
+  const section = page.getByTestId('this-device-section');
+  await expect(section).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+  return section;
+}

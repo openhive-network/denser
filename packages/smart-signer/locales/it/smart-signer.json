@@ -368,7 +368,7 @@
     "unknown": "Si è verificato un errore di autenticazione."
   },
   "active_check": {
-    "menu_label": "Chiedi prima di ogni operazione con la chiave attiva o la chiave Owner",
+    "label": "Chiedi prima di ogni operazione con la chiave attiva o la chiave Owner",
     "turn_on_title": "Chiedi prima di ogni operazione che richiede la chiave attiva o la chiave Owner",
     "turn_off_title": "Non chiedere più prima delle operazioni che richiedono la chiave attiva o la chiave Owner",
     "change_description": "Inserisci la password dell'archivio sicuro o usa la passkey per cambiare questa impostazione.",
@@ -377,14 +377,14 @@
     "change_failed": "Impossibile cambiare l'impostazione. Riprova."
   },
   "passkey_unlock": {
-    "menu_label": "Disattiva lo sblocco biometrico",
+    "turn_off_label": "Disattiva lo sblocco biometrico",
     "turn_off_title": "Disattivare lo sblocco biometrico su questo dispositivo?",
     "turn_off_description": "L'accesso su questo dispositivo chiederà di nuovo la password. La passkey resta nel tuo gestore di password: l'app non può eliminarla da lì, quindi eliminala tu se non ti serve più.",
     "cancel_button": "Annulla",
     "turn_off_confirm_button": "Disattiva",
     "turned_off": "Lo sblocco biometrico è disattivato su questo dispositivo.",
     "turn_off_failed": "Non è stato possibile disattivare lo sblocco biometrico. Riprova.",
-    "turn_on_menu_label": "Attiva lo sblocco biometrico",
+    "turn_on_label": "Attiva lo sblocco biometrico",
     "turn_on_title": "Attivare lo sblocco biometrico su questo dispositivo",
     "turn_on_description": "Inserisci la password per sbloccare d’ora in poi con l’impronta, il volto o il PIN del dispositivo.",
     "continue_button": "Continua",
@@ -403,5 +403,9 @@
     "replaced_owner_key": "Questa era la chiave Owner di @{{account}} fino al {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}} con l'aiuto del suo account di recupero @{{recovery_account}}.",
     "owner_key_changed": "La chiave Owner di @{{account}} è stata cambiata il {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}} con l'aiuto del suo account di recupero @{{recovery_account}}.",
     "recover_account": "Recupera l'account"
+  },
+  "this_device": {
+    "title": "Questo dispositivo",
+    "description": "Queste impostazioni valgono solo per questo browser su questo sito."
   }
 }

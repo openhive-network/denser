@@ -13,6 +13,7 @@ import RevealKeyComponent from '@/wallet/components/reveal-key-component';
 import WalletMenu from '@/wallet/components/wallet-menu';
 import AccountPermissionsSummary from '@/wallet/components/account-permissions-summary';
 import HowYouSign from '@/wallet/components/how-you-sign';
+import ThisDevice from '@/wallet/components/this-device';
 import KeyRoleCard, { type KeyRoleName } from '@/wallet/components/key-role-card';
 import { useAuthorityOperations } from '@/wallet/components/hooks/use-authority-operation';
 import { useKeyMarks } from '@/wallet/components/hooks/use-key-marks';
@@ -122,7 +123,12 @@ export default function PermissionsPage({ username }: { username: string }) {
           canEdit={own}
         />
 
-        {own ? <HowYouSign user={user} /> : null}
+        {own ? (
+          <>
+            <HowYouSign user={user} />
+            <ThisDevice user={user} />
+          </>
+        ) : null}
 
         {canReveal ? <p className="text-sm">{t('permissions.reveal_intro')}</p> : null}
         {ROLES.map((role) => (
