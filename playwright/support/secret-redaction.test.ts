@@ -159,11 +159,16 @@ describe('artifacts of failed sign-in tests', () => {
     return env;
   }
 
-  function runFailingSignIn(name: string, redacted: boolean): string {
+  function runFailingSignIn(
+    name: string,
+    redacted: boolean,
+    args: string[] = [],
+    env: NodeJS.ProcessEnv = {}
+  ): string {
     const dir = path.join(root, name);
-    const run = spawnSync(process.execPath, [cli, 'test', '--config', config], {
+    const run = spawnSync(process.execPath, [cli, 'test', '--config', config, ...args], {
       cwd: path.dirname(config),
-      env: signInEnv(dir, redacted),
+      env: { ...signInEnv(dir, redacted), ...env },
       encoding: 'utf8',
       timeout: 120 * 1000
     });
@@ -252,6 +257,36 @@ describe('artifacts of failed sign-in tests', () => {
       events?.data.toString('utf8').includes(`"title":"Fill \\"${REDACTED}\\""`),
       'the fill steps are kept with the value redacted'
     );
+  });
+
+  it('run as live_e2e runs it, keeps a trace and a screenshot of each failure beside junit.xml, without the key or the password', async () => {
+    const dir = path.join(root, 'live-e2e');
+    const output = path.join(dir, 'live-e2e', 'blog');
+    const junit = path.join(dir, 'live-e2e', 'junit.xml');
+    // .aidev/run-live-e2e.sh's reporters and output directory.
+    runFailingSignIn(
+      'live-e2e',
+      true,
+      [
+        '--retries=0',
+        `--reporter=${path.join(import.meta.dirname, 'secret-redaction-reporter.ts')},list,junit`,
+        `--output=${output}`
+      ],
+      { PLAYWRIGHT_JUNIT_OUTPUT_NAME: junit }
+    );
+    assert.deepEqual(await findCopies(dir, [wif, password]), []);
+    const reported = fs.readFileSync(junit, 'utf8').match(/<(failure|error) /g);
+    assert.equal(reported?.length, 2, 'junit.xml reports both failures');
+
+    const testDirs = fs.readdirSync(output).filter((entry) => !entry.startsWith('.'));
+    assert.equal(testDirs.length, 2, `only the failed tests leave a directory: ${testDirs.join(', ')}`);
+    for (const testDir of testDirs) {
+      assert.doesNotMatch(testDir, /passes/);
+      const files = fs.readdirSync(path.join(output, testDir));
+      assert.ok(files.includes('trace.zip'), files.join(', '));
+      assert.ok(files.some((file) => file.endsWith('.png')), files.join(', '));
+      assert.ok(!files.some((file) => file.endsWith('.webm')), files.join(', '));
+    }
   });
 
   it('a run killed before onEnd without redaction leaves the typed key', async () => {
