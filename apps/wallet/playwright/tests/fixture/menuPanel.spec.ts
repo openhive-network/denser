@@ -58,4 +58,32 @@ test.describe('Wallet menu panel', () => {
     await expect(developerPortal).toHaveAttribute('target', '_blank');
     await expect(developerPortal).toHaveAttribute('rel', 'noopener noreferrer');
   });
+
+  test('WALLET-MENU-02 — closing the menu panel returns focus to its button without opening its tooltip', async ({
+    page
+  }) => {
+    await page.goto(`${WALLET_BASE_PATH}/market`);
+
+    const trigger = page.getByTestId('nav-sidebar-menu-button');
+    const menu = page.getByTestId('nav-sidebar-menu-content');
+    const tooltip = page.getByRole('tooltip');
+    await expect(async () => {
+      await trigger.click();
+      await menu.waitFor({ state: 'visible', timeout: 5000 });
+    }).toPass({ timeout: 20000, intervals: [1000, 2000, 3000] });
+    await page.mouse.move(2, 2);
+    await page.keyboard.press('Escape');
+
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+
+    await trigger.click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('button', { name: 'Close' }).click();
+
+    await expect(menu).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+  });
 });

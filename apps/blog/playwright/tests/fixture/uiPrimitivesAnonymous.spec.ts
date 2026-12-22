@@ -173,4 +173,43 @@ test.describe('Radix primitives — logged out, on the feed', () => {
     await expect(dialog).toBeHidden();
     await expect(trigger).toBeFocused();
   });
+
+  test('UI-SHEET-01 — the side menu closes on Esc, its close button and a click outside without opening the Menu Panel tooltip', async ({
+    page
+  }) => {
+    const trigger = page.getByTestId('nav-sidebar-menu-button');
+    const sheet = page.getByTestId('nav-sidebar-menu-content');
+    const tooltip = page.getByRole('tooltip');
+
+    await clickUntilOpen(trigger, sheet);
+    await expect(tooltip).toHaveCount(0);
+    await page.mouse.move(2, 2);
+    await page.keyboard.press('Escape');
+
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+
+    await trigger.click();
+    await expect(sheet).toBeVisible();
+    await sheet.getByRole('button', { name: 'Close' }).click();
+
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+
+    await trigger.click();
+    await expect(sheet).toBeVisible();
+    await clickOutside(page);
+
+    await expect(sheet).toBeHidden();
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveCount(0);
+
+    // The reader's own focus still shows it
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    await expect(trigger).toBeFocused();
+    await expect(tooltip).toHaveText('Menu Panel');
+  });
 });
