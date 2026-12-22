@@ -72,20 +72,21 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
     (switchedUser: User) => router.push(`/@${switchedUser.username}/transfers`),
     [router]
   );
-  const { isTooltipOpen, onTooltipOpenChange, onMenuCloseAutoFocus } = useTriggerTooltipSkippingFocusReturn();
+  const { isTooltipOpen, onTooltipOpenChange, onMenuCloseAutoFocus } = useTriggerTooltipSkippingFocusReturn(isMenuOpen);
   const closeMenu = useCallback(() => setIsMenuOpen(false), []);
   const menuPress = useDismissOnPointerDownOutside(isMenuOpen, closeMenu);
 
   // One element is both triggers, so keyboard activation, aria-haspopup/aria-expanded and focus
   // return all belong to the menu. The menu content stays outside the TooltipTrigger (React would
   // bubble its focus events through the portal and open the tooltip above the menu, where it takes
-  // the first Esc), and the tooltip is held closed while the menu is open and does not open on the
-  // focus the menu returns to the trigger as it closes (hover, and Tab back to it, still open it).
+  // the first Esc), and the tooltip is closed while the menu is open and does not come back as it
+  // closes, neither from an earlier hover nor on the focus it returns to the trigger (hover, and Tab
+  // back to it, afterwards still open it).
   return (
     <>
       <DropdownMenu open={isMenuOpen} onOpenChange={setIsMenuOpen}>
         <TooltipProvider>
-          <Tooltip open={isTooltipOpen && !isMenuOpen} onOpenChange={onTooltipOpenChange}>
+          <Tooltip open={isTooltipOpen} onOpenChange={onTooltipOpenChange}>
             <DropdownMenuTrigger asChild {...menuPress}>
               <TooltipTrigger asChild>{children}</TooltipTrigger>
             </DropdownMenuTrigger>
