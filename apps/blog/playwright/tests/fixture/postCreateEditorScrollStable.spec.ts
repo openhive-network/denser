@@ -3,7 +3,7 @@ import { test, expect } from '../support/fixture-proxy-test';
 import { serveImages } from '../support/bodyImages';
 import { MOBILE_VIEWPORT } from '../support/layoutShift';
 import { PostEditorPage } from '../support/pages/postEditorPage';
-import { fillPostBody, gotoSubmitLoggedIn } from '../support/postCreationContext';
+import { gotoSubmitLoggedIn } from '../support/postCreationContext';
 
 /**
  * Post creation — clicking a line mid-document and typing keeps the editor
@@ -29,6 +29,8 @@ const MAX_DRIFT_PX = 3;
 // Longer than the preview debounce, the scroll-sync lock and its RAF passes.
 const SETTLE_MS = 1_000;
 const DESKTOP_VIEWPORT = { width: 1440, height: 900 } as const;
+// The editor is loaded on the client after the page.
+const EDITOR_READY_MS = 30_000;
 
 function longBodyWithImages(): string {
   const blocks = ['# Scroll stability'];
@@ -46,7 +48,10 @@ async function openEditorWithLongBody(page: Page, { phone = false } = {}): Promi
   await gotoSubmitLoggedIn(page);
   const editor = new PostEditorPage(page);
   if (!phone) await editor.validateDefaultPostEditorIsLoaded();
-  await fillPostBody(page, longBodyWithImages());
+  // One text input rather than typed keys: only the typing mid-document below is under test.
+  await editor.getEditorContentTextarea.waitFor({ state: 'visible', timeout: EDITOR_READY_MS });
+  await editor.getEditorContentTextarea.click({ force: true });
+  await page.keyboard.insertText(longBodyWithImages());
   await expect(editor.getPreviewContainer).toContainText(LAST_LINE);
   // On a phone the preview, and so its images, show only under the Preview tab.
   if (phone) await page.getByTestId('editor-phone-tab-preview').click();

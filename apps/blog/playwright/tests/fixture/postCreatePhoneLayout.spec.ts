@@ -3,7 +3,7 @@ import { test, expect } from '../support/fixture-proxy-test';
 import { serveImages } from '../support/bodyImages';
 import { MOBILE_VIEWPORT } from '../support/layoutShift';
 import { PostEditorPage } from '../support/pages/postEditorPage';
-import { fillPostBody, gotoSubmitLoggedIn } from '../support/postCreationContext';
+import { gotoSubmitLoggedIn } from '../support/postCreationContext';
 import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
@@ -40,9 +40,13 @@ const EDITOR_SCROLL_PX = 1500;
 /** The part of the screen, below the stuck toolbar, where the test taps an empty line */
 const TAP_BAND = { from: 300, to: 700 } as const;
 const CARET_TOLERANCE_PX = 2;
+/** The editor is loaded on the client after the page */
+const EDITOR_READY_MS = 30_000;
 /** The stuck Write / Preview tabs, between the site header and the toolbar */
 const PHONE_TABS_PX = 48;
 const SCROLL_RESTORE_TOLERANCE_PX = 3;
+/** The tabs' transition as they follow the site header */
+const TAB_SLIDE_MS = 500;
 
 function longBodyWithImages(): string {
   const blocks = ['# Phone layout'];
@@ -55,11 +59,22 @@ function longBodyWithImages(): string {
   return blocks.join('\n\n');
 }
 
-async function openEditorWithLongBody(page: Page, fillBody = fillPostBody): Promise<PostEditorPage> {
+/**
+ * Puts the body in as one text input, which keeps the setup short: through an EditContext a typed
+ * Enter starts no new line either, as an Android keyboard sends line breaks as text.
+ */
+async function insertPostBody(page: Page, body: string): Promise<void> {
+  const content = new PostEditorPage(page).getEditorContentTextarea;
+  await content.waitFor({ state: 'visible', timeout: EDITOR_READY_MS });
+  await content.click({ force: true });
+  await page.keyboard.insertText(body);
+}
+
+async function openEditorWithLongBody(page: Page): Promise<PostEditorPage> {
   await serveImages(page);
   await gotoSubmitLoggedIn(page);
   const editor = new PostEditorPage(page);
-  await fillBody(page, longBodyWithImages());
+  await insertPostBody(page, longBodyWithImages());
   await expect(editor.getPreviewContainer).toContainText(LAST_LINE);
   return editor;
 }
@@ -90,8 +105,22 @@ async function swipeUp(page: Page, element: Locator, steps = SWIPE_STEPS): Promi
   await cdp.detach();
 }
 
-/** Taps a tab where it is on screen: a click would first scroll the page to bring it into view. */
+/**
+ * Taps a tab where it is on screen: a click would first scroll the page to bring it into view.
+ * Waits for the tabs to settle first, as they slide with the site header for TAB_SLIDE_MS.
+ */
 async function tapTab(page: Page, tab: Locator): Promise<void> {
+  const tabTop = () => tab.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+  let previous = await tabTop();
+  await expect
+    .poll(async () => {
+      await page.waitForTimeout(TAB_SLIDE_MS);
+      const current = await tabTop();
+      const settled = current === previous;
+      previous = current;
+      return settled;
+    }, 'the tabs stop sliding with the site header')
+    .toBe(true);
   const box = await tab.boundingBox();
   if (!box) throw new Error('the tab has no layout box');
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
@@ -138,6 +167,8 @@ test.describe('Post creation — phone layout', () => {
     const headerBottom = () => header.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
 
     await page.evaluate(() => window.scrollTo(0, 0));
+    // The header compares each scroll event with the last; let it see the top before scrolling down.
+    await expect.poll(headerBottom, 'the header shows at the top').toBe(SHOWN_HEADER_PX);
     await page.evaluate((y) => window.scrollTo(0, y), SCROLL_DOWN_PX);
     await expect.poll(headerBottom, 'the header hides on scrolling down').toBe(HIDDEN_HEADER_VISIBLE_PX);
     await expect
@@ -261,15 +292,6 @@ test.describe('Post creation — phone layout', () => {
   });
 });
 
-/**
- * Puts the body in as one text input: through an EditContext a typed Enter starts no new line,
- * as an Android keyboard sends line breaks as text.
- */
-async function insertPostBody(page: Page, body: string): Promise<void> {
-  await new PostEditorPage(page).getEditorContentTextarea.click({ force: true });
-  await page.keyboard.insertText(body);
-}
-
 /** Records every selection bounds the page reports to an EditContext, in `window.__caretBounds`. */
 async function recordEditContextCaretBounds(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -299,7 +321,7 @@ test.describe('Post creation — phone with an EditContext keyboard', () => {
     page
   }) => {
     await recordEditContextCaretBounds(page);
-    const editor = await openEditorWithLongBody(page, insertPostBody);
+    const editor = await openEditorWithLongBody(page);
     const usesEditContext = await editor.getEditorContentTextarea.evaluate(
       (el) => Reflect.get(el, 'editContext') != null
     );
