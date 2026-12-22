@@ -49,6 +49,7 @@ import { googleDriveCallbackUri } from '@smart-signer/lib/google-drive-urls';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 import { loadGoogleIdentityServices } from '@smart-signer/lib/google-identity-script';
 import { isUserCancelled } from '@ui/lib/user-cancelled';
+import { PendingPrompt } from '@smart-signer/lib/signer/pending-prompt';
 
 const logger = getLogger('app');
 
@@ -125,7 +126,7 @@ export class SignerGoogleDrive extends Signer {
   private walletInstance?: Promise<IExternalWalletContent>;
   private rawWallet?: IExternalWallet;
   private _accessToken?: Promise<string>;
-  private passwordPromise?: Promise<{ password: string }>;
+  private readonly passwordPrompt = new PendingPrompt<{ password: string }>();
   private currentKeyType?: keyof THiveRoles;
   /** The login challenge a code exchange fetched for want of a server session, until a signed login uses it */
   private loginChallenge?: string;
@@ -307,7 +308,7 @@ export class SignerGoogleDrive extends Signer {
   async destroy(): Promise<void> {
     this._accessToken = undefined;
     this.loginChallenge = undefined;
-    this.passwordPromise = undefined;
+    this.passwordPrompt.drop();
     this.rawWallet = undefined;
     localStorage.removeItem(googleRefreshTokenCredentialKey(this.username).key);
     forgetDriveEncryptionKey(this.username);
@@ -337,20 +338,17 @@ export class SignerGoogleDrive extends Signer {
     };
 
     try {
-      if (!this.passwordPromise) {
-        this.passwordPromise = PasswordDialogModalPromise({
+      const { password } = await this.passwordPrompt.ask(() =>
+        PasswordDialogModalPromise({
           isOpen: true,
           passwordFormOptions
-        });
-      }
-      const { password } = await this.passwordPromise;
+        })
+      );
 
       // The password is not kept: the encryption key it opens is, once the wallet loads
       return { password };
     } catch (error) {
       logger.error('Error in getEncryptionCredentials: %s', error instanceof Error ? error.message : String(error));
-      // A closed prompt ends this sign-in only: the next one asks again
-      this.passwordPromise = undefined;
       throw new Error('No password from user');
     }
   }
@@ -404,7 +402,7 @@ export class SignerGoogleDrive extends Signer {
       this.walletInstance = undefined;
       this._accessToken = undefined;
       this.loginChallenge = undefined;
-      this.passwordPromise = undefined;
+      this.passwordPrompt.drop();
       this.rawWallet = undefined;
       // Only clear the kept encryption key on forceLogin (explicit re-auth request)
       if (forceLogin) {
@@ -487,7 +485,7 @@ export class SignerGoogleDrive extends Signer {
         ) {
           logger.info('Wallet load failed with cached WIF, clearing and retrying with password prompt');
           forgetDriveEncryptionKey(this.username);
-          this.passwordPromise = undefined;
+          this.passwordPrompt.drop();
           usedCachedWif = false;
 
           try {

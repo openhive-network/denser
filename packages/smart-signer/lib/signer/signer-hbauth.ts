@@ -26,6 +26,7 @@ import { askWhileSignedIn, askWhileSignedInIfSo, requireStillSignedInAs } from '
 import { promptedKeyRegistration } from '@smart-signer/lib/signer/prompted-key-registration';
 import { OperationSummary, summarizeOperations } from '@smart-signer/lib/signer/operation-summary';
 import { SignedOutError } from '@transaction/lib/signed-out';
+import { PendingPrompt } from '@smart-signer/lib/signer/pending-prompt';
 import {
   signAsSettingAsks,
   signOrCheck,
@@ -47,15 +48,10 @@ const VALID_KEY_TYPES = ['posting', 'active', 'owner'];
  */
 export class SignerHbauth extends Signer {
   /**
-   * Pending promise, returning output from dialog asking user for
-   * password, or null. Intended for awaiting by any requests for
-   * password coming when dialog is already opened. All subscribers will
-   * get the same user's answer.
-   *
-   * @type {(Promise<any> | null)}
-   * @memberof SignerHbauth
+   * The password dialog while it is open: requests for the password coming meanwhile get the same
+   * user's answer, and none is kept once it is answered or closed.
    */
-  passwordPromise: Promise<any> | null;
+  private readonly passwordPrompt = new PendingPrompt<{ password: string }>();
 
   get hbAuthClient(): Promise<OfflineClient | OnlineClient> {
     return hbauthService.getOnlineClient();
@@ -63,7 +59,6 @@ export class SignerHbauth extends Signer {
 
   constructor(signerOptions: SignerOptions, pack: TTransactionPackType = TTransactionPackType.HF_26) {
     super(signerOptions, pack);
-    this.passwordPromise = null;
   }
 
   async destroy() {
@@ -97,14 +92,11 @@ export class SignerHbauth extends Signer {
     };
 
     try {
-      if (!this.passwordPromise) {
-        // Unlocks safe storage only for a user still signed in: one who switched account in another
-        // tab while asked would have the account signed in before unlocked
-        this.passwordPromise = askWhileSignedInIfSo(this.username, () =>
-          this.getPasswordPromise(passwordFormOptions)
-        );
-      }
-      const { password } = await this.passwordPromise;
+      // Unlocks safe storage only for a user still signed in: one who switched account in another
+      // tab while asked would have the account signed in before unlocked
+      const { password } = await this.passwordPrompt.ask(() =>
+        askWhileSignedInIfSo(this.username, () => this.getPasswordPromise(passwordFormOptions))
+      );
       return password;
     } catch (error) {
       if (error instanceof SignedOutError) throw error;
