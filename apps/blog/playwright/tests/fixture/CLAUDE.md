@@ -646,6 +646,13 @@ leaves Google out, so the spec sets `bypassCSP: true`. None of it reaches the
 Hive API, so the spec reuses the `accountSwitchLogout` recording. It is tagged
 @basepath, and GOOGLE-WNF-03 checks the token exchange is POSTed under
 FIXTURE_BASE_PATH (the route glob matches with or without it).
+`googleDriveSessionEnded.spec.ts` (and the wallet's spec of that name) signs in
+with Google Drive while the server session has ended: it seeds the `postVoting`
+login with `loginType: google, authenticateOnBackend: true`, removes the
+`blog_session` cookie, and stores `google_refresh_token.<user>`, so the vote's
+token refresh reaches the app's own route and is refused. It answers the code
+exchange itself (refused, or 200 for a Drive without the wallet) and lists the
+Google Drive and `/api/auth/*` requests the page made.
 The GSI script loads on demand (`lib/google-identity-script.ts`): when the form
 shows its Google option, or when the signer needs it. An init-script
 `window.google` makes the loader skip the request. `loginPageGoogleScript.spec.ts`

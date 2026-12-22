@@ -278,6 +278,8 @@
     "keychain_no_message": "Hive Keychain nie zdołał wykonać żądania i nie podał przyczyny.",
     "superseded_key_write": "Inna karta przerwała zapisywanie klucza {{keyType, capitalize}} konta @{{username}} w bezpiecznym magazynie. Dodaj klucz {{keyType, capitalize}} do bezpiecznego magazynu ponownie.",
     "signed_out": "Jesteś wylogowany. Zaloguj się i spróbuj ponownie.",
+    "google_drive_session_ended": "Twoje logowanie przez Google Drive w tej witrynie wygasło i nie udało się go odnowić, więc nic nie zostało wysłane. Zaloguj się ponownie przez Google Drive i spróbuj jeszcze raz.",
+    "sign_in_again": "Zaloguj się ponownie",
     "transaction_expired": "Transakcja wygasła, zanim została zatwierdzona, więc nic nie zostało wysłane. Spróbuj ponownie i zatwierdź ją w ciągu 10 minut.",
     "transaction_expiration_too_far_ahead": "Węzeł odrzucił czas wygaśnięcia transakcji, więc nic nie zostało wysłane. Sprawdź, czy zegar urządzenia jest ustawiony poprawnie, i spróbuj ponownie.",
     "wrong_safe_storage_password": "Nieprawidłowe hasło do bezpiecznego magazynu. Wpisz hasło ustawione dla bezpiecznego magazynu i spróbuj ponownie.",

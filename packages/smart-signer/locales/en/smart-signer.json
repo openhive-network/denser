@@ -278,6 +278,8 @@
     "keychain_no_message": "Hive Keychain could not complete the request and gave no reason.",
     "superseded_key_write": "Another tab interrupted saving the {{keyType}} key of @{{username}} to safe storage. Add the {{keyType}} key to safe storage again.",
     "signed_out": "You are signed out. Sign in and try again.",
+    "google_drive_session_ended": "Your Google Drive sign-in on this site has ended and could not be renewed, so nothing was sent. Sign in again with Google Drive and try again.",
+    "sign_in_again": "Sign in again",
     "transaction_expired": "Your transaction expired before it was approved, so nothing was sent. Please try again and approve it within 10 minutes.",
     "transaction_expiration_too_far_ahead": "The node rejected your transaction's expiration time, so nothing was sent. Check that your device's clock is correct and try again.",
     "wrong_safe_storage_password": "Wrong safe storage password. Enter the password you set for safe storage and try again.",

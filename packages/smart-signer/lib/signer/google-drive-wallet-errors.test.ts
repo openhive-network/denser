@@ -4,9 +4,12 @@ import { registerHooks } from 'node:module';
 import { WaxExternalSignatureProviderError } from '@hiveio/wax-signers-external';
 import { GoogleDriveSignInCancelledError } from './google-drive-sign-in-cancelled.ts';
 
-// Under node's type stripping the `@ui/` alias does not resolve
+// Under node's type stripping the `@ui/` and `@smart-signer/` aliases do not resolve
 const MODULES: Record<string, string> = {
-  '@ui/lib/user-cancelled': new URL('../../../ui/lib/user-cancelled.ts', import.meta.url).href
+  '@ui/lib/user-cancelled': new URL('../../../ui/lib/user-cancelled.ts', import.meta.url).href,
+  '@smart-signer/lib/signer/google-drive-session-ended': new URL('./google-drive-session-ended.ts', import.meta.url).href,
+  '@smart-signer/lib/wrong-safe-storage-password': new URL('../wrong-safe-storage-password.ts', import.meta.url).href,
+  '@smart-signer/types/common': `data:text/javascript,${encodeURIComponent('export const KeyType = { posting: "posting", active: "active" };')}`
 };
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -17,6 +20,8 @@ registerHooks({
 });
 
 const { isWalletDecryptionFailure, needsGoogleSignInAgain, retryAfterGoogleSignIn, trackAccessToken } = await import('./google-drive-wallet-errors.ts');
+const { GoogleDriveSessionEndedError } = await import('./google-drive-session-ended.ts');
+const { KeyType } = await import('@smart-signer/types/common');
 
 const decryptionFailure = new WaxExternalSignatureProviderError(
   'Failed to decrypt wallet data. Invalid password or corrupted data.',
@@ -49,6 +54,10 @@ describe('needsGoogleSignInAgain', () => {
   it('does not when the user closed the password prompt or a Google Drive dialog', () => {
     assert.equal(needsGoogleSignInAgain(new Error('No password from user')), false);
     assert.equal(needsGoogleSignInAgain(new GoogleDriveSignInCancelledError('key_not_found (User closed dialog)')), false);
+  });
+
+  it('does not when the site sign-in ended and was not made again, which a new Google consent cannot fix', () => {
+    assert.equal(needsGoogleSignInAgain(new GoogleDriveSessionEndedError('guest4test1', KeyType.posting)), false);
   });
 });
 
