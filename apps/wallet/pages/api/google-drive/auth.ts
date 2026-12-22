@@ -25,7 +25,7 @@ export default async function handler(
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const refusal = googleDriveCodeExchangeRefusal(await googleDriveTokenRequest(req, res));
+  const refusal = await googleDriveCodeExchangeRefusal(await googleDriveTokenRequest(req, res));
   if (refusal) {
     logger.info('Refused Google Drive code exchange: %s', refusal);
     return res.status(403).json({ error: 'Forbidden' });

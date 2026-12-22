@@ -9,8 +9,8 @@ import { FIXTURE_POSTING_WIF } from '../support/fixture-auth/constants';
 import { giveKeyRole } from '../support/safeStorageContext';
 
 /**
- * The login challenge is issued on demand by GET /api/auth/challenge, as an HttpOnly cookie and
- * in the response, and pages set no challenge cookie. A sign-in started on a page that never set
+ * The login challenge, `<site origin>#<uuid>`, is issued on demand by GET /api/auth/challenge in
+ * the response, its seal in an HttpOnly cookie, and pages set no challenge cookie. A sign-in started on a page that never set
  * one gets its challenge when signing starts.
  *
  * Reuses the accountSwitchLogout recording and its WIF "add account" sign-in
@@ -21,7 +21,9 @@ import { giveKeyRole } from '../support/safeStorageContext';
 
 const SERVER_COOKIE = 'blog_login_challenge_server';
 const READABLE_COOKIE = 'blog_login_challenge';
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const CHALLENGE = /^https?:\/\/[^/#]+#[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+// DENSER_SERVER_LOGIN_CHALLENGE_TTL_S, unset
+const CHALLENGE_LIFETIME_S = 600;
 const CLIENT_ONLY_USERNAME = 'gtg';
 // A page with the site header but no feed, as accountSwitchLogout.spec.ts
 const PAGE_WITH_HEADER = '/faq.html';
@@ -38,7 +40,7 @@ async function readStoredUsername(page: Page): Promise<string> {
 }
 
 test.describe('On-demand login challenge', () => {
-  test('LOGIN-CHALLENGE-01 — the challenge route sets the HttpOnly cookie, answers no-store and keeps the challenge', async ({
+  test('LOGIN-CHALLENGE-01 — the challenge route seals the challenge in an HttpOnly cookie, answers no-store and keeps the challenge', async ({
     playwright,
     baseURL
   }) => {
@@ -48,11 +50,13 @@ test.describe('On-demand login challenge', () => {
       expect(first.status()).toBe(200);
       expect(first.headers()['cache-control']).toBe('no-store');
       const { loginChallenge } = await first.json();
-      expect(loginChallenge).toMatch(UUID);
+      expect(loginChallenge).toMatch(CHALLENGE);
       const setCookie = first.headersArray().filter(({ name }) => name.toLowerCase() === 'set-cookie');
       expect(setCookie).toHaveLength(1);
-      expect(setCookie[0].value).toContain(`${SERVER_COOKIE}=${loginChallenge};`);
+      expect(setCookie[0].value).toMatch(new RegExp(`^${SERVER_COOKIE}=`));
+      expect(setCookie[0].value).not.toContain(loginChallenge);
       expect(setCookie[0].value).toContain('HttpOnly');
+      expect(setCookie[0].value).toContain(`Max-Age=${CHALLENGE_LIFETIME_S}`);
 
       const second = await context.get('/api/auth/challenge');
       expect(await second.json()).toEqual({ loginChallenge });
@@ -93,9 +97,10 @@ test.describe('On-demand login challenge', () => {
 
     await expect.poll(() => readStoredUsername(page), { timeout: SIGN_IN_TIMEOUT_MS }).toBe(CLIENT_ONLY_USERNAME);
     const { loginChallenge } = await challenge.json();
+    expect(loginChallenge).toMatch(CHALLENGE);
+    // The cookie holds the challenge's seal, and stays after the sign-in for a sign-in in another tab
     const cookies = await challengeCookies(context);
-    expect(cookies.map(({ name, value, httpOnly }) => ({ name, value, httpOnly }))).toEqual([
-      { name: SERVER_COOKIE, value: loginChallenge, httpOnly: true }
-    ]);
+    expect(cookies.map(({ name, httpOnly }) => ({ name, httpOnly }))).toEqual([{ name: SERVER_COOKIE, httpOnly: true }]);
+    expect(cookies[0].value).not.toContain(loginChallenge);
   });
 });

@@ -39,7 +39,6 @@ const STUBS: Record<string, string> = {
   ),
   '@smart-signer/lib/verify-login-challenge': stub('export const verifyLoginChallenge = async () => null;'),
   '@smart-signer/lib/verify-login': stub('export const verifyLogin = async () => ({ isLoggedIn: true, strict: true });'),
-  '@smart-signer/lib/login-operation': stub('export const getLoginChallengeFromTransactionForLogin = (tx) => tx.challenge;'),
   '@hive/ui/lib/logging': stub(LOGGER),
   '@ui/lib/logging': stub(LOGGER),
   '@hive/ui/config/site': stub('export const siteConfig = { chatProvider: "matrix" };'),
@@ -50,7 +49,7 @@ const STUBS: Record<string, string> = {
   '@smart-signer/lib/oidc': stub('export const oidc = undefined;'),
   '@smart-signer/lib/auth/default-user': stub('export const defaultUser = { isLoggedIn: false, username: "" };'),
   '@ui/config/public-vars': stub(
-    'export const configuredHiveAuth = { enabled: true };' +
+    'export const configuredSiteDomain = "https://denser.example.org/", configuredHiveAuth = { enabled: true };' +
       ' export const configuredSignInMethods = { safeStorage: true, keychain: true, peakVault: true, metaMask: true, wif: true, googleDrive: true };'
   ),
   // Matrix: a user's chat session is their devices, ended with the admin token
@@ -69,6 +68,10 @@ const REAL: Record<string, string> = {
   '@smart-signer/lib/auth/accounts': '../../auth/accounts.ts',
   '@smart-signer/lib/auth/chat-session': '../../auth/chat-session.ts',
   '@smart-signer/lib/auth/known-login-type': '../../auth/known-login-type.ts',
+  '@smart-signer/lib/auth/chat-eligibility': '../../auth/chat-eligibility.ts',
+  '@smart-signer/lib/auth/login-proof': '../../auth/login-proof.ts',
+  '@smart-signer/lib/auth/login-settings': '../../auth/login-settings.ts',
+  '@transaction/lib/describe-error': '../../../../transaction/lib/describe-error.ts',
   '@smart-signer/lib/hiveauth/login-message': '../../hiveauth/login-message.ts',
   '@smart-signer/lib/api-handlers/auth/challenge': './challenge.ts',
   './set-cookie': '../../set-cookie.ts'
@@ -175,7 +178,24 @@ async function call(jar: CookieJar, handler: NextApiHandler, body?: unknown): Pr
 async function signIn(jar: CookieJar, app: AppHandlers, username: string, loginType = 'keychain'): Promise<Answer> {
   const { body } = await call(jar, app.challenge);
   const { loginChallenge } = body as { loginChallenge: string };
-  const tx = { challenge: loginChallenge, operations: [{ value: { required_posting_auths: [username] } }] };
+  const tx = {
+    ref_block_num: 1,
+    ref_block_prefix: 2,
+    expiration: new Date(Date.now() + 60 * 60 * 1000).toISOString().slice(0, 19),
+    operations: [
+      {
+        type: 'custom_json_operation',
+        value: {
+          required_auths: [],
+          required_posting_auths: [username],
+          id: `denser_${loginType}`,
+          json: JSON.stringify({ challenge: loginChallenge })
+        }
+      }
+    ],
+    extensions: [],
+    signatures: []
+  };
   return call(jar, app.login, {
     username,
     loginType,

@@ -5,6 +5,7 @@ import type { IronSessionData } from '@smart-signer/types/common';
 import { getLogger } from '@hive/ui/lib/logging';
 import { siteConfig } from '@hive/ui/config/site';
 import { getChatAuthToken } from '@smart-signer/lib/rocket-chat';
+import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
 
 const logger = getLogger('app');
 
@@ -53,10 +54,10 @@ export const chatSso: NextApiHandler = async (req, res) => {
     return;
   }
 
-  // Check strict mode or allow non-strict
-  if (!user.strict && !siteConfig.openhiveChatAllowNonStrictLogin) {
-    logger.info('chatSso: user not in strict mode and non-strict not allowed');
-    res.status(401).json({ error: 'Strict mode required' });
+  // Strict mode or the allow-non-strict setting, and the allowed users
+  if (!isEligibleForChat(user, chatEligibilityRules(siteConfig))) {
+    logger.info('chatSso: user %s may not chat', user.username);
+    res.status(401).json({ error: 'Not eligible for chat' });
     return;
   }
 

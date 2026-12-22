@@ -2,6 +2,7 @@ import { PostLoginSchema } from '@smart-signer/lib/auth/utils';
 import { User } from '@smart-signer/types/common';
 import type { AccountAuthorities } from '@smart-signer/lib/validators/key-role';
 import { getLogger } from '@ui/lib/logging';
+import { errorNameAndMessage } from '@transaction/lib/describe-error';
 
 const logger = getLogger('app');
 
@@ -16,7 +17,6 @@ const logger = getLogger('app');
  */
 export async function verifyLogin(data: PostLoginSchema, account?: AccountAuthorities): Promise<User> {
   const { username, keyType, loginType } = data;
-  logger.debug('verifyLogin argument data: %o', data);
 
   try {
     // Loaded on sign-in only: it brings wax, which a signed-in user's page must not load
@@ -37,7 +37,8 @@ export async function verifyLogin(data: PostLoginSchema, account?: AccountAuthor
     };
     return user;
   } catch (error) {
-    logger.error(error, 'Error in verifyLogin');
+    // Name and message only: an error of the key lookup can carry the login request
+    logger.error('Error in verifyLogin: %s', errorNameAndMessage(error));
     throw error;
   }
 }

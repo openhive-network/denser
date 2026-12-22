@@ -518,7 +518,26 @@ describe('wrapChainWithServerFailover', () => {
       }
 
       expect(logged).to.have.length(1);
-      expect(logged[0][3]).to.equal('https://fallback-a, https://fallback-b');
+      expect(logged[0][2]).to.equal('https://fallback-a, https://fallback-b');
+    });
+
+    it("logs only the failure's name and message, not the error and the request it carries", async () => {
+      const logger = getLogger('app');
+      const originalError = logger.error;
+      const logged: unknown[][] = [];
+      logger.error = (...args: unknown[]) => {
+        logged.push(args);
+      };
+      try {
+        const { rankedPosts } = setup({ 'https://fallback-a': ['transport'], 'https://fallback-b': ['transport'] });
+        await rankedPosts({}).catch(() => undefined);
+      } finally {
+        logger.error = originalError;
+      }
+
+      expect(logged).to.have.length(1);
+      expect(logged[0].every((arg) => typeof arg !== 'object')).to.equal(true);
+      expect(logged[0].at(-1)).to.match(/^\w+: fetch failed: https:\/\//);
     });
   });
 

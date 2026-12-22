@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import type { IncomingHttpHeaders } from 'http';
+import { sealData } from 'iron-session';
 import type { User } from '@smart-signer/types/common';
 import type { IGoogleDriveTokenRequest } from './google-drive-token-request.ts';
 
@@ -13,7 +14,8 @@ const MODULES: Record<string, string> = {
   '@smart-signer/lib/set-cookie': new URL('./set-cookie.ts', import.meta.url).href,
   '@smart-signer/lib/csrf-protection': new URL('./csrf-protection.ts', import.meta.url).href,
   '@smart-signer/lib/same-origin-request': new URL('./same-origin-request.ts', import.meta.url).href,
-  '@smart-signer/lib/api-handlers/auth/challenge': new URL('./api-handlers/auth/challenge.ts', import.meta.url).href
+  '@smart-signer/lib/api-handlers/auth/challenge': new URL('./api-handlers/auth/challenge.ts', import.meta.url).href,
+  '@ui/config/public-vars': `data:text/javascript,${encodeURIComponent('export const configuredSiteDomain = "https://denser.example.org/";')}`
 };
 registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -47,46 +49,62 @@ function googleStub(accessToken = 'access') {
   return { calls, refresh };
 }
 
-const SIGNING_IN_COOKIES = { [LOGIN_CHALLENGE_COOKIE]: crypto.randomUUID() };
+const PASSWORD = 'drive-token-test-cookie-password-not-a-secret';
+process.env.DENSER_SERVER_SECRET_COOKIE_PASSWORD = PASSWORD;
+
+/** The challenge cookie of a sign-in in progress: a challenge this deployment sealed a moment ago */
+const SIGNING_IN_COOKIES = {
+  [LOGIN_CHALLENGE_COOKIE]: await sealData(
+    { challenge: `https://denser.example.org#${crypto.randomUUID()}`, issuedAt: Date.now() },
+    { password: PASSWORD, ttl: 600 }
+  )
+};
 
 for (const [name, refusal] of [
   ['googleDriveCodeExchangeRefusal', googleDriveCodeExchangeRefusal],
   ['googleDriveRefreshRefusal', googleDriveRefreshRefusal]
 ] as const) {
   describe(name, () => {
-    it('accepts a same-origin request with the CSRF header and a signed-in session', () => {
-      assert.equal(refusal(request()), undefined);
+    it('accepts a same-origin request with the CSRF header and a signed-in session', async () => {
+      assert.equal(await refusal(request()), undefined);
       const byOrigin = { host: 'denser.example.org', origin: 'https://denser.example.org', 'x-csrf-token': '1' };
-      assert.equal(refusal(request({ headers: byOrigin })), undefined);
+      assert.equal(await refusal(request({ headers: byOrigin })), undefined);
     });
 
-    it('refuses a request without the CSRF header', () => {
+    it('refuses a request without the CSRF header', async () => {
       const { 'x-csrf-token': _header, ...headers } = SAME_ORIGIN;
-      assert.match(refusal(request({ headers })) ?? '', /x-csrf-token/);
+      assert.match(await refusal(request({ headers })) ?? '', /x-csrf-token/);
     });
 
-    it('refuses a cross-origin request, even with a session', () => {
+    it('refuses a cross-origin request, even with a session', async () => {
       const crossSite = { ...SAME_ORIGIN, 'sec-fetch-site': 'cross-site' };
-      assert.equal(refusal(request({ headers: crossSite })), 'Cross-origin request');
+      assert.equal(await refusal(request({ headers: crossSite })), 'Cross-origin request');
       const { 'sec-fetch-site': _site, ...withoutFetchSite } = SAME_ORIGIN;
       const foreign = { ...withoutFetchSite, origin: 'https://evil.example' };
-      assert.equal(refusal(request({ headers: foreign })), 'Cross-origin request');
-      assert.equal(refusal(request({ headers: withoutFetchSite })), 'Cross-origin request');
+      assert.equal(await refusal(request({ headers: foreign })), 'Cross-origin request');
+      assert.equal(await refusal(request({ headers: withoutFetchSite })), 'Cross-origin request');
     });
 
-    it('refuses a request with neither a signed-in session nor a login challenge', () => {
-      assert.equal(refusal(request({ user: undefined })), 'No signed-in session');
+    it('refuses a request with neither a signed-in session nor a login challenge', async () => {
+      assert.equal(await refusal(request({ user: undefined })), 'No signed-in session');
       const signedOut = { ...SIGNED_IN, isLoggedIn: false };
-      assert.equal(refusal(request({ user: signedOut })), 'No signed-in session');
+      assert.equal(await refusal(request({ user: signedOut })), 'No signed-in session');
       const otherCookie = { blog_session: 'sealed' };
-      assert.equal(refusal(request({ user: undefined, cookies: otherCookie })), 'No signed-in session');
+      assert.equal(await refusal(request({ user: undefined, cookies: otherCookie })), 'No signed-in session');
     });
   });
 }
 
 describe('googleDriveCodeExchangeRefusal', () => {
-  it('accepts a sign-in in progress, which has the login challenge cookie but no session yet', () => {
-    assert.equal(googleDriveCodeExchangeRefusal(request({ user: undefined, cookies: SIGNING_IN_COOKIES })), undefined);
+  it('accepts a sign-in in progress, which has the login challenge cookie but no session yet', async () => {
+    assert.equal(await googleDriveCodeExchangeRefusal(request({ user: undefined, cookies: SIGNING_IN_COOKIES })), undefined);
+  });
+
+  it('refuses a challenge cookie this deployment did not seal', async () => {
+    for (const value of [crypto.randomUUID(), `https://denser.example.org#${crypto.randomUUID()}`, 'made-up']) {
+      const madeUp = request({ user: undefined, cookies: { [LOGIN_CHALLENGE_COOKIE]: value } });
+      assert.equal(await googleDriveCodeExchangeRefusal(madeUp), 'No signed-in session');
+    }
   });
 });
 
