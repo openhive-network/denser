@@ -1,5 +1,32 @@
-import { Page } from '@playwright/test';
+import { APIResponse, Page } from '@playwright/test';
 import { timed } from '../../../../../playwright/support/timeouts';
+
+// The live API node answers a burst of requests with 429 and an HTML body; the waits before each
+// retry (7 s in all) stay well inside a test's timeout
+const RATE_LIMIT_RETRY_DELAYS_MS = [1000, 2000, 4000];
+const HTTP_TOO_MANY_REQUESTS = 429;
+
+/**
+ * The JSON-RPC answer to `send`, sent again after each delay while the API answers 429. Throws
+ * with the HTTP status when the node answers an error page, and with the JSON-RPC error when the
+ * call failed, instead of parsing an HTML body or returning a missing result.
+ */
+async function readJsonRpc(send: () => Promise<APIResponse>) {
+  let response = await send();
+  for (const delayMs of RATE_LIMIT_RETRY_DELAYS_MS) {
+    if (response.status() !== HTTP_TOO_MANY_REQUESTS) break;
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    response = await send();
+  }
+  if (!response.ok()) {
+    throw new Error(`${response.url()} answered ${response.status()} ${response.statusText()}`);
+  }
+  const json = await response.json();
+  if (json.error) {
+    throw new Error(`${response.url()} answered JSON-RPC error ${JSON.stringify(json.error)}`);
+  }
+  return json;
+}
 
 export class ApiHelper {
   readonly page: Page;
@@ -12,19 +39,19 @@ export class ApiHelper {
   async getAccountInfoAPI(username: string) {
     const url = process.env.REACT_APP_API_ENDPOINT;
 
-    const response = await this.page.request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'database_api.find_accounts',
-        params: { accounts: [username], delayed_votes_active: false }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
-    });
-
-    const json = await response.json();
+    const json = await readJsonRpc(() =>
+      this.page.request.post(`${url}/`, {
+        data: {
+          id: 0,
+          jsonrpc: '2.0',
+          method: 'database_api.find_accounts',
+          params: { accounts: [username], delayed_votes_active: false }
+        },
+        headers: {
+          Accept: 'application/json, text/plain, */*'
+        }
+      })
+    );
     // Transform response to match the old format for backward compatibility in tests
     return { result: json.result?.accounts };
   }
@@ -33,19 +60,19 @@ export class ApiHelper {
   async getFollowCountAPI(username: string) {
     const url = process.env.REACT_APP_API_ENDPOINT;
 
-    const response = await this.page.request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_profile',
-        params: { account: `${username}` }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
-    });
-
-    const json = await response.json();
+    const json = await readJsonRpc(() =>
+      this.page.request.post(`${url}/`, {
+        data: {
+          id: 0,
+          jsonrpc: '2.0',
+          method: 'bridge.get_profile',
+          params: { account: `${username}` }
+        },
+        headers: {
+          Accept: 'application/json, text/plain, */*'
+        }
+      })
+    );
     // Transform response to match the old format for backward compatibility in tests
     return {
       result: {
