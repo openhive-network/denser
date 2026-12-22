@@ -402,10 +402,12 @@ test.describe('Home page tests', () => {
       }
       await expect(homePage.getNavSearchTagsInput).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
-    // Type test and press Enter
     await homePage.getNavSearchTagsInput.fill('test');
-    await homePage.page.keyboard.press('Enter');
-    // Wait for URL to change instead of fixed timeout
+    // Enter searches only from the focused tag box holding the text; a page-level Enter goes to
+    // whatever has focus, and closing the mode menu hands it back to the menu's trigger.
+    await expect(homePage.getNavSearchTagsInput).toHaveValue('test');
+    await expect(homePage.getNavSearchTagsInput).toBeFocused();
+    await homePage.getNavSearchTagsInput.press('Enter');
     await expect(homePage.page).toHaveURL('/trending/test', { timeout: 15000 });
     // validate the first post card
     // await expect(homePage.getFirstPostListItem).toBeVisible();
