@@ -8,6 +8,7 @@ import { DEFAULT_USER } from '../support/fixture-auth/seeder';
 import { installBroadcastInterceptor } from '../support/fixture-auth/broadcast-interceptor';
 import { FIXTURE_POSTING_WIF } from '../support/fixture-auth/constants';
 import { clickUntilOpen } from '../support/uiPrimitives';
+import { recordAvatarNames, recordedAvatarNames } from '../support/avatarNames';
 import enBlog from '../../../locales/en/common_blog.json';
 
 /**
@@ -124,5 +125,32 @@ test.describe('An active-key WIF session whose key an earlier version stored as 
     await page.goto(PAGE_WITH_HEADER);
 
     await expectBothKeysHeld(page, DEFAULT_USER.username);
+  });
+});
+
+test.describe('A posting-key WIF session whose key an earlier version stored as the active key too', () => {
+  test.use({ authenticatedUser: { authenticateOnBackend: true } });
+
+  test('SHARED-KEY-03 — after a reload the avatar names no key until it read the stored keys, then both', async ({
+    page
+  }) => {
+    await page.context().addInitScript(
+      ({ username, wif }) => {
+        for (const keyType of ['posting', 'active']) {
+          window.localStorage.setItem(`wif.${username}@${keyType}`, JSON.stringify(wif));
+        }
+      },
+      { username: DEFAULT_USER.username, wif: FIXTURE_POSTING_WIF }
+    );
+    await recordAvatarNames(page);
+    await page.goto(PAGE_WITH_HEADER);
+    await page.reload();
+
+    const accountMenu = `${DEFAULT_USER.username} account menu`;
+    const bothKeys = `${accountMenu}, posting and active keys`;
+    await expect(new HomePage(page).profileAvatarButton).toHaveAccessibleName(bothKeys, { timeout: SIGN_IN_TIMEOUT_MS });
+    const names = await recordedAvatarNames(page);
+    expect(names.filter((name) => name !== accountMenu && name !== bothKeys), 'a name of one key').toEqual([]);
+    expect(names.at(-1)).toBe(bothKeys);
   });
 });

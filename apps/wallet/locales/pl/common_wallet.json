@@ -80,6 +80,7 @@
       "label": "Portfel"
     },
     "user_menu": {
+      "account_menu": "Menu konta {{username}}",
       "account_menu_key": {
         "posting": "Menu konta {{username}}, klucz Posting",
         "active": "Menu konta {{username}}, klucz Active",

@@ -4,6 +4,7 @@ import { WALLET_BASE_PATH } from '../support/basePath';
 import { installBroadcastInterceptor } from '../support/broadcastInterceptor';
 import { LoginForm } from '../support/pages/loginForm';
 import { STUB_ACCOUNT, logInAsStubAccount, startWalletApiStub } from '../support/walletApiStub';
+import { recordAvatarNames, recordedAvatarNames } from '../support/avatarNames';
 import enWallet from '../../../locales/en/common_wallet.json';
 
 /**
@@ -14,7 +15,10 @@ import enWallet from '../../../locales/en/common_wallet.json';
  * the active key up by signing the same account in with its posting key. A posting session opens the
  * wallet too, without the badge, and is asked for the active key only when an operation needs it
  * (postingSessionActiveKey.spec.ts). The seeded safe-storage sessions have no keys in safe storage,
- * so they hold only the key they signed in with. Reads come from the stub node (support/walletApiStub.ts).
+ * so they hold only the key they signed in with. Until the page has read the keys a session holds,
+ * the avatar names no key: a safe-storage session's are read once the account menu opens or the page
+ * starts safe storage (DR-005), so these specs open the menu before naming the key. Reads come from
+ * the stub node (support/walletApiStub.ts).
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -60,6 +64,17 @@ async function openAccountMenu(page: Page) {
   return menu;
 }
 
+/** Opens the account menu, which reads the keys safe storage holds, and closes it again */
+async function readKeysThroughMenu(page: Page) {
+  const menu = await openAccountMenu(page);
+  await expect(menu.getByTestId('login-authority-chip')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+}
+
+/** A name that starts with `name`: once the page has started safe storage, the avatar also tells a lock */
+const namePrefix = (name: string) => new RegExp(`^${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`);
+
 test.describe('A safe storage session with the active key', () => {
   test.beforeEach(async ({ page }) => {
     await logInAsStubAccount(page, { loginType: 'hbauth', keyType: 'active' });
@@ -68,13 +83,17 @@ test.describe('A safe storage session with the active key', () => {
   test('WALLET-LOGIN-KEY-01 — the avatar carries the key badge and names the active key, and the menu adds the posting key', async ({
     page
   }) => {
+    await recordAvatarNames(page);
     await page.goto(ownTransfersPage);
     const avatar = page.getByTestId('profile-avatar-button');
     const badge = avatar.getByTestId('login-key-badge');
 
-    await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, active key`, {
-      timeout: HYDRATION_TIMEOUT
-    });
+    await readKeysThroughMenu(page);
+    await expect(avatar).toHaveAccessibleName(namePrefix(`${STUB_ACCOUNT} account menu, active key`));
+    // Before the keys are read, only the account: never the posting key the session does not hold
+    const names = await recordedAvatarNames(page);
+    expect(names[0]).toBe(`${STUB_ACCOUNT} account menu`);
+    expect(names.filter((name) => name.includes('posting'))).toEqual([]);
     await expect(badge).toBeVisible();
     await expect(badge).toHaveAttribute('title', EN_MENU.active_key_badge);
 
@@ -145,9 +164,8 @@ test.describe('A safe storage session with the posting key', () => {
     await page.goto(ownTransfersPage);
     const avatar = page.getByTestId('profile-avatar-button');
 
-    await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting key`, {
-      timeout: HYDRATION_TIMEOUT
-    });
+    await readKeysThroughMenu(page);
+    await expect(avatar).toHaveAccessibleName(namePrefix(`${STUB_ACCOUNT} account menu, posting key`));
     await expect(avatar.getByTestId('login-key-badge')).toHaveCount(0);
 
     const menu = await openAccountMenu(page);

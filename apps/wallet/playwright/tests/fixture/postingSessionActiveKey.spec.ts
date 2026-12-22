@@ -148,12 +148,14 @@ const submitTransfer = async (page: Page, labels: LocaleLabels, amount = '1') =>
   await page.getByRole('dialog', { name: labels.confirm }).getByRole('button', { name: 'OK' }).click();
 };
 
-/** The account's own wallet, as an owner sees it: the header names the account, owner tabs and menus show */
-const expectOwnWallet = async (page: Page) => {
-  await expect(page.getByTestId('profile-avatar-button')).toHaveAccessibleName(
-    `${STUB_ACCOUNT} account menu, posting key`,
-    { timeout: HYDRATION_TIMEOUT }
-  );
+/**
+ * The account's own wallet, as an owner sees it: the header names the account (`avatarName`), owner
+ * tabs and menus show
+ */
+const expectOwnWallet = async (page: Page, avatarName: string | RegExp = `${STUB_ACCOUNT} account menu, posting key`) => {
+  await expect(page.getByTestId('profile-avatar-button')).toHaveAccessibleName(avatarName, {
+    timeout: HYDRATION_TIMEOUT
+  });
   await expect(page.getByRole('button', { name: 'Login', exact: true })).toHaveCount(0);
   for (const testId of OWNER_TAB_TEST_IDS) await expect(page.getByTestId(testId)).toBeVisible();
   await expect(page.getByTestId('wallet-hive-value').getByRole('button')).toBeVisible();
@@ -208,7 +210,8 @@ test.describe('A posting-key session on the wallet', () => {
     await logInAsStubAccount(page, { loginType: 'hbauth', keyType: 'posting' });
     await page.goto(ownTransfersPage);
 
-    await expectOwnWallet(page);
+    // The keys safe storage holds are read once the account menu opens: until then the avatar names no key
+    await expectOwnWallet(page, new RegExp(`^${STUB_ACCOUNT} account menu`));
   });
 
   test('WALLET-POSTING-SESSION-03 — Delegate RC signs with the posting key, without asking for the active key', async ({
