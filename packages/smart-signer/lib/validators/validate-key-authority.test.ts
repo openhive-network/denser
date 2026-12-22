@@ -23,6 +23,11 @@ registerHooks({
 const { chain } = await import(CHAIN_MODULE);
 const { describeRefusedKey, validateSafeStorageKey } = await import('./validate-key-authority.ts');
 
+/** The hint `validateSafeStorageKey` refuses the key with, or null */
+async function hintOf(...args: Parameters<typeof validateSafeStorageKey>) {
+  return (await validateSafeStorageKey(...args))?.hint ?? null;
+}
+
 const ACCOUNT = 'guest4test2';
 const AUTHORISED = 'guest4test1';
 const UNRELATED = 'guest4test3';
@@ -89,19 +94,19 @@ beforeEach(() => {
 describe('validateSafeStorageKey', () => {
   it("refuses the account's own key of another role, without looking up its holders", async () => {
     useChain(POSTING_KEY, [UNRELATED]);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), { key: ACTIVE_HINT });
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, true), { key: ACTIVE_HINT });
     assert.equal(holderLookups, 0);
   });
 
   it("accepts the account's own key of the role asked for, without looking up its holders", async () => {
     useChain(ACTIVE_KEY, [UNRELATED]);
-    assert.equal(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), null);
+    assert.equal(await hintOf(ACCOUNT, 'active', WIF, true), null);
     assert.equal(holderLookups, 0);
   });
 
   it("names an authorised account's key in Direct Authority Mode", async () => {
     useChain(OTHER_KEY, [AUTHORISED]);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), {
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, true), {
       key: 'login_form.zod_error.authorised_account_active_key',
       values: { owner: AUTHORISED, account: ACCOUNT }
     });
@@ -109,7 +114,7 @@ describe('validateSafeStorageKey', () => {
 
   it("names an authorised account's key of another role as that account's, in Direct Authority Mode", async () => {
     useChain(OTHER_POSTING_KEY, [AUTHORISED]);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), {
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, true), {
       key: 'login_form.zod_error.other_account_active_key',
       values: { owner: AUTHORISED, account: ACCOUNT }
     });
@@ -118,12 +123,12 @@ describe('validateSafeStorageKey', () => {
   it("leaves the key to safe storage when its holders' authorities cannot be read", async () => {
     useChain(OTHER_KEY, [AUTHORISED]);
     holderAccountsUnreadable = true;
-    assert.equal(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), null);
+    assert.equal(await hintOf(ACCOUNT, 'active', WIF, true), null);
   });
 
   it("names an unrelated account's key in Direct Authority Mode", async () => {
     useChain(OTHER_KEY, [UNRELATED]);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), {
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, true), {
       key: 'login_form.zod_error.other_account_active_key',
       values: { owner: UNRELATED, account: ACCOUNT }
     });
@@ -131,32 +136,43 @@ describe('validateSafeStorageKey', () => {
 
   it('refuses a key nobody holds with the role hint, in Direct Authority Mode or not', async () => {
     useChain(OTHER_KEY, []);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), { key: ACTIVE_HINT });
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, false), { key: ACTIVE_HINT });
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, true), { key: ACTIVE_HINT });
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, false), { key: ACTIVE_HINT });
   });
 
   it("refuses the account's memo key, which only the account holds, with the role hint", async () => {
     useChain(OTHER_KEY, [ACCOUNT]);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, false), { key: ACTIVE_HINT });
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, false), { key: ACTIVE_HINT });
   });
 
   it('leaves the key to safe storage when its holders cannot be read', async () => {
     useChain(OTHER_KEY, null);
-    assert.equal(await validateSafeStorageKey(ACCOUNT, 'active', WIF, true), null);
+    assert.equal(await hintOf(ACCOUNT, 'active', WIF, true), null);
     assert.equal(holderLookups, 1);
   });
 
   it("names an unrelated account's key with Direct Authority Mode off", async () => {
     useChain(OTHER_KEY, [UNRELATED]);
-    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', WIF, false), {
+    assert.deepEqual(await hintOf(ACCOUNT, 'active', WIF, false), {
       key: 'login_form.zod_error.other_account_active_key',
       values: { owner: UNRELATED, account: ACCOUNT }
     });
   });
 
+  it('tells a key nobody holds, and only such a key, as unheld', async () => {
+    useChain(OTHER_KEY, []);
+    assert.equal((await validateSafeStorageKey(ACCOUNT, 'active', WIF, true))?.unheld, true);
+    useChain(OTHER_KEY, [ACCOUNT]);
+    assert.equal((await validateSafeStorageKey(ACCOUNT, 'active', WIF, true))?.unheld, true);
+    useChain(POSTING_KEY, [UNRELATED]);
+    assert.equal((await validateSafeStorageKey(ACCOUNT, 'active', WIF, true))?.unheld, false);
+    useChain(OTHER_KEY, [UNRELATED]);
+    assert.equal((await validateSafeStorageKey(ACCOUNT, 'active', WIF, true))?.unheld, false);
+  });
+
   it("accepts an authorised account's key with Direct Authority Mode off", async () => {
     useChain(OTHER_KEY, [AUTHORISED]);
-    assert.equal(await validateSafeStorageKey(ACCOUNT, 'active', WIF, false), null);
+    assert.equal(await hintOf(ACCOUNT, 'active', WIF, false), null);
   });
 });
 

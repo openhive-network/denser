@@ -398,5 +398,10 @@
     "dismiss_button": "Non ora",
     "close_button": "Chiudi",
     "failed": "Accesso non riuscito. Usa il pulsante di accesso per accedere."
+  },
+  "owner_change": {
+    "replaced_owner_key": "Questa era la chiave Owner di @{{account}} fino al {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}} con l'aiuto del suo account di recupero @{{recovery_account}}.",
+    "owner_key_changed": "La chiave Owner di @{{account}} è stata cambiata il {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}} con l'aiuto del suo account di recupero @{{recovery_account}}.",
+    "recover_account": "Recupera l'account"
   }
 }

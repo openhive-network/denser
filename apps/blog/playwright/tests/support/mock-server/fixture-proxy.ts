@@ -199,6 +199,12 @@ const isOnChainCompromisedListCall = (call: IJsonRpcCall): boolean =>
 const isFindTransactionCall = (call: IJsonRpcCall): boolean =>
   call.method === 'transaction_status_api.find_transaction';
 
+/**
+ * A read of an account's owner history, made after a sign-in key or password is refused: a recording
+ * made without it answers as the history of an account whose owner key did not change lately.
+ */
+const isOwnerHistoryRead = (call: IJsonRpcCall): boolean => call.method === 'database_api.find_owner_histories';
+
 /** The accounts the recorded accounts' authorities grant one of their roles to (`account_auths`). */
 function grantedAccountsOf(fixtures: Map<string, IFixtureEntry[]>): Set<string> {
   const granted = new Set<string>();
@@ -738,6 +744,11 @@ export async function createReplayProxy(
 
     if ((!entries || entries.length === 0) && jsonRpc && isFindTransactionCall(jsonRpc)) {
       res.status(200).json({ id: (reqBody as { id?: unknown })?.id ?? 0, jsonrpc: '2.0', result: { status: 'unknown' } });
+      return;
+    }
+
+    if ((!entries || entries.length === 0) && jsonRpc && isOwnerHistoryRead(jsonRpc)) {
+      res.status(200).json({ id: (reqBody as { id?: unknown })?.id ?? 0, jsonrpc: '2.0', result: { owner_auths: [] } });
       return;
     }
 

@@ -398,5 +398,10 @@
     "dismiss_button": "Ahora no",
     "close_button": "Cerrar",
     "failed": "No se pudo iniciar sesión. Usa el botón de inicio de sesión para iniciar sesión."
+  },
+  "owner_change": {
+    "replaced_owner_key": "Esta era la clave de propietario de @{{account}} hasta el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}} con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
+    "owner_key_changed": "La clave de propietario de @{{account}} se cambió el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}} con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
+    "recover_account": "Recuperar la cuenta"
   }
 }

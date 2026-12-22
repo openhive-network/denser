@@ -398,5 +398,10 @@
     "dismiss_button": "Nie teraz",
     "close_button": "Zamknij",
     "failed": "Nie udało się zalogować. Użyj przycisku logowania, aby się zalogować."
+  },
+  "owner_change": {
+    "replaced_owner_key": "To był klucz Owner konta @{{account}} do {{time}}. Jeśli ta zmiana nie pochodzi od Ciebie, konto mogło zostać przejęte. Można je odzyskać do {{deadline}} z pomocą jego konta odzyskiwania @{{recovery_account}}.",
+    "owner_key_changed": "Klucz Owner konta @{{account}} zmieniono {{time}}. Jeśli ta zmiana nie pochodzi od Ciebie, konto mogło zostać przejęte. Można je odzyskać do {{deadline}} z pomocą jego konta odzyskiwania @{{recovery_account}}.",
+    "recover_account": "Odzyskaj konto"
   }
 }

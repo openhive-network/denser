@@ -398,5 +398,10 @@
     "dismiss_button": "Not now",
     "close_button": "Close",
     "failed": "The sign-in failed. Use the login button to sign in."
+  },
+  "owner_change": {
+    "replaced_owner_key": "This was @{{account}}'s owner key until {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}} with the help of its recovery account @{{recovery_account}}.",
+    "owner_key_changed": "@{{account}}'s owner key was changed on {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}} with the help of its recovery account @{{recovery_account}}.",
+    "recover_account": "Recover the account"
   }
 }

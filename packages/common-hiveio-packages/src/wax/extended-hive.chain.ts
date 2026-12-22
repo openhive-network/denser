@@ -475,6 +475,11 @@ export interface IFindOwnerHistoriesResponse {
   owner_auths: OwnerHistory;
 }
 
+/** The part of `database_api.get_config` the app reads; durations are in microseconds */
+export interface IChainProtocolConfig {
+  HIVE_OWNER_AUTH_RECOVERY_PERIOD: number | string;
+}
+
 export interface IListProposalVotesParams {
   start: (string | number)[];
   limit: number;
@@ -1107,6 +1112,7 @@ export type ExtendedNodeApi = {
     get_witness_schedule: TWaxApiRequest<Record<string, never>, IWitnessSchedule>;
     list_limit_orders: TWaxApiRequest<IListLimitOrdersParams, IListLimitOrdersResponse>;
     find_owner_histories: TWaxApiRequest<IFindOwnerHistoriesParams, IFindOwnerHistoriesResponse>;
+    get_config: TWaxApiRequest<Record<string, never>, IChainProtocolConfig>;
     list_proposal_votes: TWaxApiRequest<IListProposalVotesParams, IListProposalVotesResponse>;
   };
   network_broadcast_api: {
