@@ -51,7 +51,7 @@ export function PostPreviewPanel({
       {/* Floating sync scroll button */}
       {sideBySide && (
         <div
-          className="group absolute left-[-7px] top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block"
+          className="group absolute start-[-7px] top-1/2 z-10 hidden -translate-x-1/2 -translate-y-1/2 lg:block rtl:translate-x-1/2"
           data-testid="sync-scroll-container"
         >
           <div className="flex h-[150px] items-center justify-center">
