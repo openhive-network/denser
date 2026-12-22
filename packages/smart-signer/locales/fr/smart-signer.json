@@ -398,5 +398,10 @@
     "dismiss_button": "Pas maintenant",
     "close_button": "Fermer",
     "failed": "La connexion a échoué. Utilisez le bouton de connexion pour vous connecter."
+  },
+  "owner_change": {
+    "replaced_owner_key": "C'était la clé propriétaire de @{{account}} jusqu'au {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}} avec l'aide de son compte de récupération @{{recovery_account}}.",
+    "owner_key_changed": "La clé propriétaire de @{{account}} a été changée le {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}} avec l'aide de son compte de récupération @{{recovery_account}}.",
+    "recover_account": "Récupérer le compte"
   }
 }

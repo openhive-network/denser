@@ -34,6 +34,13 @@ async function findKeyRefusal(username: string, keyType: KeyType, wif: string): 
   return classifyKeyRefusal(account, publicKey, keyType, keyHolders);
 }
 
+/** Why safe storage would refuse a key: the hint to show, and whether no account holds the key at all */
+export interface SafeStorageKeyRefusal {
+  hint: KeyHint;
+  /** A key of none of the account's authorities that no account holds (the `unheld` refusal) */
+  unheld: boolean;
+}
+
 /**
  * Checks, before anything is signed or stored, that a valid WIF key can sign as `username`'s
  * `keyType` key, refusing what safe storage's own verification, or the chain's, would. The
@@ -50,10 +57,11 @@ export async function validateSafeStorageKey(
   keyType: KeyType,
   wif: string,
   strict: boolean
-): Promise<KeyHint | null> {
+): Promise<SafeStorageKeyRefusal | null> {
   try {
     const refusal = await findKeyRefusal(username, keyType, wif);
-    return refusal && findKeyRefusalHint(refusal, username, keyType, strict);
+    const hint = refusal && findKeyRefusalHint(refusal, username, keyType, strict);
+    return hint && { hint, unheld: refusal.kind === 'unheld' };
   } catch (error) {
     logger.error(error, 'Cannot read the key authorities; leaving the key to safe storage verification');
     return null;

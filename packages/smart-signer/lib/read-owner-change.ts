@@ -1,0 +1,41 @@
+import { getChain } from '@hive/common-hiveio-packages';
+import { getLogger } from '@ui/lib/logging';
+import { ownerChangeNotice, recoveryPeriodMs, typedOwnerKey, type OwnerChangeNotice } from './owner-change';
+
+const logger = getLogger('app');
+
+/**
+ * Reads, through the page's API nodes, what `account`'s owner history tells about `typed`, a key or
+ * password just refused for it (`ownerChangeNotice`). Only the account name is sent: `typed`, and the
+ * owner key it stands for, are compared in the page and kept nowhere. Resolves with null when the
+ * history holds no recoverable entry, and when a read fails.
+ */
+export async function readOwnerChange(account: string, typed: string): Promise<OwnerChangeNotice | null> {
+  try {
+    const chain = await getChain();
+    const { owner_auths: history } = await chain.api.database_api.find_owner_histories({ owner: account });
+    if (history.length === 0) return null;
+    const [config, { accounts }] = await Promise.all([
+      chain.api.database_api.get_config({}),
+      chain.api.database_api.find_accounts({ accounts: [account], delayed_votes_active: false })
+    ]);
+    const [found] = accounts;
+    if (!found) return null;
+    const typedKey = typedOwnerKey(account, typed, {
+      publicKeyOf: (wif) => chain.calculatePublicKey(wif),
+      ownerKeyFromPassword: (name, password) =>
+        chain.getPrivateKeyFromPassword(name, 'owner', password).associatedPublicKey
+    });
+    return ownerChangeNotice({
+      account,
+      recoveryAccount: found.recovery_account,
+      history,
+      periodMs: recoveryPeriodMs(config.HIVE_OWNER_AUTH_RECOVERY_PERIOD),
+      typedKey,
+      now: new Date()
+    });
+  } catch (error) {
+    logger.error(error, 'Cannot read the owner history of @%s; showing the refusal alone', account);
+    return null;
+  }
+}

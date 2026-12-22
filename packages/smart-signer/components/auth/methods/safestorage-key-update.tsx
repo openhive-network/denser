@@ -25,6 +25,7 @@ import { Steps } from '../form';
 import StrictModeCheckbox from './strict-mode-checkbox';
 import ShowValueToggle from './show-value-toggle';
 import { useSafeStorageKeyCheck } from './use-safe-storage-key-check';
+import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
 import { useWrongPasswordError } from './use-wrong-password-error';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 
@@ -444,6 +445,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                     </div>
                   </FormControl>
                   <FormMessage />
+                  {keyCheck.ownerChangeNotice && <OwnerChangeNoticeView notice={keyCheck.ownerChangeNotice} />}
                 </FormItem>
               )}
             />

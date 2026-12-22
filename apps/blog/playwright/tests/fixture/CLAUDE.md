@@ -609,6 +609,10 @@ whenever it is none of the account's own: `answerNoKeyHolders` (`support/safeSto
 answers that nobody holds it, which the check refuses as safe storage would.
 `safeStorageKeyboardChecks.spec.ts` types into the fields key by key and leaves them with Tab, as
 testers do, rather than `fill()` + `blur()`.
+A key the check refuses as held by nobody, and text in a key field that is not a private key, also
+read the account's owner history (`database_api.find_owner_histories`): a recording without it is
+answered with an empty history (no miss), so the refusal shows alone. `signInOwnerChange.spec.ts`
+answers it, `database_api.get_config` and the account's recovery account with `page.route`.
 The WIF (Legacy) key dialog checks its key the same way (`wifKeyDialogKeyboard.spec.ts`), so a WIF
 sign-in with `FIXTURE_POSTING_WIF`, which is none of the recorded account's keys, first gives it a
 role with `giveKeyRole(page, () => 'posting')` (`accountSwitchLogout.spec.ts`); otherwise the

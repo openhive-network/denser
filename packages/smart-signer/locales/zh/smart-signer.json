@@ -398,5 +398,10 @@
     "dismiss_button": "暂不",
     "close_button": "关闭",
     "failed": "登录失败。请使用登录按钮登录。"
+  },
+  "owner_change": {
+    "replaced_owner_key": "这是 @{{account}} 在 {{time}} 之前的 Owner 密钥。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
+    "owner_key_changed": "@{{account}} 的 Owner 密钥已于 {{time}} 更改。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
+    "recover_account": "恢复账户"
   }
 }

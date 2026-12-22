@@ -14,6 +14,7 @@ import type { OperationSummary } from '@smart-signer/lib/signer/operation-summar
 import { KeyType } from '@smart-signer/types/common';
 import { useSafeStorageKeyCheck } from '@smart-signer/components/auth/methods/use-safe-storage-key-check';
 import { RememberKeyChoices } from '@smart-signer/components/remember-key-choices';
+import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
 
 const logger = getLogger('app');
 
@@ -262,6 +263,9 @@ export function PasswordForm({
               <p className="text-sm text-red-500" role="alert" data-testid="password-form-error-message">
                 {errors.password.message}
               </p>
+            )}
+            {keyCheck.ownerChangeNotice && (
+              <OwnerChangeNoticeView notice={keyCheck.ownerChangeNotice} className="mt-1" />
             )}
           </div>
 

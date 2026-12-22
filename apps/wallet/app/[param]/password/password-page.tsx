@@ -33,12 +33,15 @@ import { accountRecoveryUrl } from '@ui/lib/account-recovery-url';
 import env from '@beam-australia/react-env';
 import Loading from '@ui/components/loading';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
+import { useOwnerChangeNotice } from '@smart-signer/components/use-owner-change-notice';
+import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
 import ChangePasswordConfirmDialog from '@/wallet/components/change-password-confirm-dialog';
 import { usePostingAccounts } from '@/wallet/components/hooks/use-posting-accounts';
 import KeyChangeFollowUp from '@/wallet/components/key-change-follow-up';
 import { isOwnAccount } from '@/wallet/lib/account-keys';
 import {
   CredentialError,
+  type CredentialErrorCode,
   currentPublicKeys,
   passwordChange,
   postingAccountsOf,
@@ -62,6 +65,9 @@ interface KeyDisplay {
   value: string;
   description: string;
 }
+
+// The refusals of a credential that may be an owner key or password the account no longer has
+const OWNER_CHANGE_REFUSALS: readonly CredentialErrorCode[] = ['wrong_password', 'not_owner_key'];
 
 /** The replaced keys, proven by the current credential, and the accounts allowed to post, as read then */
 interface PendingChange {
@@ -157,6 +163,13 @@ function ChangePasswordForm({ username }: { username: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [username]);
 
+  const ownerChange = useOwnerChangeNotice();
+  const currentCredential = form.watch('curr_password');
+  const clearOwnerChange = ownerChange.clear;
+  useEffect(() => {
+    clearOwnerChange();
+  }, [currentCredential, clearOwnerChange]);
+
   /** Checks the current credential against the account's keys, then asks to confirm the change. */
   async function onSubmit(data: z.infer<typeof accountFormSchema>) {
     if (!generatedPassword) {
@@ -180,6 +193,7 @@ function ChangePasswordForm({ username }: { username: string }) {
           role: t(`permissions.${error.role}_key.name`)
         })
       });
+      if (OWNER_CHANGE_REFUSALS.includes(error.code)) ownerChange.check(username, data.curr_password);
     } finally {
       setLoading(false);
     }
@@ -441,6 +455,7 @@ IMPORTANT:
                   </FormControl>
                   <FormDescription>{t('change_password_page.current_credential_help')}</FormDescription>
                   <FormMessage />
+                  {ownerChange.notice && <OwnerChangeNoticeView notice={ownerChange.notice} />}
                 </FormItem>
               )}
             />

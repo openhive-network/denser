@@ -398,5 +398,10 @@
     "dismiss_button": "今はしない",
     "close_button": "閉じる",
     "failed": "ログインに失敗しました。ログインボタンからログインしてください。"
+  },
+  "owner_change": {
+    "replaced_owner_key": "これは {{time}} まで @{{account}} のオーナーキーでした。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。{{deadline}} までは、リカバリーアカウント @{{recovery_account}} の協力を得てアカウントを回復できます。",
+    "owner_key_changed": "@{{account}} のオーナーキーは {{time}} に変更されました。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。{{deadline}} までは、リカバリーアカウント @{{recovery_account}} の協力を得てアカウントを回復できます。",
+    "recover_account": "アカウントを回復する"
   }
 }

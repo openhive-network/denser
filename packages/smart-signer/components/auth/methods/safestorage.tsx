@@ -51,6 +51,7 @@ import { findRegistrationKeyRoleHint } from '@smart-signer/lib/validators/key-ro
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import { newPasswordSchema, passwordSchema } from '@smart-signer/lib/validators/validate-password';
 import { useSafeStorageKeyCheck } from './use-safe-storage-key-check';
+import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
 import { useWrongPasswordError } from './use-wrong-password-error';
 import { ACCOUNT_FIELD_ATTRIBUTE, useLinkedPasskeyUnlock } from './use-linked-passkey-unlock';
 import PasskeyTroubleLink from './passkey-trouble-link';
@@ -736,6 +737,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                         {errors.wif?.message!}
                       </FormMessage>
                     )}
+                    {keyCheck.ownerChangeNotice && <OwnerChangeNoticeView notice={keyCheck.ownerChangeNotice} />}
                   </FormItem>
                 )}
               />

@@ -52,6 +52,7 @@ Arabic string yet; add them here when the first one is written.
 | this site's server | خادم هذا الموقع | unreviewed | The app's own server, as against the API node the user picked: "تعذّر على خادم هذا الموقع تحميل هذا التعليق" (#1975). |
 | flagged account | حساب مُبلَّغ عنه | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing التصيد الاحتيالي. |
 | private key / owner key | المفتاح الخاص / مفتاح المالك | unreviewed | Smart-signer (#1832). "WIF" stays Latin: "مفتاح WIF". The `{{keyType}}` value stays English: "مفتاح {{keyType}}". |
+| recovery account / recover the account | حساب الاسترداد / استرداد الحساب | unreviewed | Owner-history notice of the sign-in key fields (#2062). |
 | authority (of a key) | صلاحية; active authority الصلاحية النشطة | unreviewed | As posting authority above; Direct Authority Mode وضع الصلاحية المباشرة (#1832). |
 | sign / signature / signer | توقيع؛ وقّع; passkey signer خدمة التوقيع بمفتاح المرور | unreviewed | As the blog's lite-account signer strings (#1832). |
 | transaction / block | معاملة / كتلة | unreviewed | Transaction ID معرّف المعاملة (#1832). |

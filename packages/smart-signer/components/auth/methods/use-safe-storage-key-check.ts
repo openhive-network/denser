@@ -5,6 +5,7 @@ import type { KeyType } from '@smart-signer/types/common';
 import type { KeyHint } from '@smart-signer/lib/validators/key-role-hint';
 import { validateSafeStorageKey } from '@smart-signer/lib/validators/validate-key-authority';
 import { validateWifKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { useOwnerChangeNotice } from '@smart-signer/components/use-owner-change-notice';
 
 /** What the key of a safe-storage form is checked against */
 export interface KeyCheckFields {
@@ -32,13 +33,16 @@ function isSameCheck(a: KeyCheckFields, b: KeyCheckFields): boolean {
  * The key-authority check of the safe-storage forms that store a key, and of the WIF key prompt
  * (`validateSafeStorageKey`): run when the key or account field loses focus (`checkEnteredKey`),
  * again when the key type or Direct Authority Mode changes, and on submit. A refusal is shown under the key field, which keeps the key,
- * only while the form still holds what was checked; changing the account drops it.
+ * only while the form still holds what was checked; changing the account drops it. A key no account
+ * holds, and on blur text that is not a private key, also read the account's owner history: the
+ * notice it gives (`ownerChangeNotice`, for `OwnerChangeNoticeView`) goes once the key or account changes.
  */
 export function useSafeStorageKeyCheck({ i18nNamespace, fields, showKeyError, revalidateKey }: SafeStorageKeyCheckOptions) {
   // Also run in the WIF key prompt of transaction signing, which must not suspend for the namespace
   const { t } = useSharedTranslation(i18nNamespace, { useSuspense: false });
   const current = useRef(fields);
   current.current = fields;
+  const ownerChange = useOwnerChangeNotice();
 
   /** Names the key the sign-in needs: an authorised account's key is taken once the mode is unticked */
   function showKeyHint({ key, values }: KeyHint) {
@@ -48,16 +52,30 @@ export function useSafeStorageKeyCheck({ i18nNamespace, fields, showKeyError, re
 
   /** Resolves false, showing why while the form still holds `checked`, when the key is refused */
   async function checkKey(checked: KeyCheckFields): Promise<boolean> {
-    const hint = await validateSafeStorageKey(checked.username, checked.keyType, checked.wif, checked.strict);
-    if (!hint) return true;
-    if (isSameCheck(checked, current.current)) showKeyHint(hint);
+    const refusal = await validateSafeStorageKey(checked.username, checked.keyType, checked.wif, checked.strict);
+    const isCurrent = isSameCheck(checked, current.current);
+    if (!refusal) {
+      if (isCurrent) ownerChange.clear();
+      return true;
+    }
+    if (!isCurrent) return false;
+    showKeyHint(refusal.hint);
+    if (refusal.unheld) ownerChange.check(checked.username, checked.wif);
+    else ownerChange.clear();
     return false;
   }
 
-  /** Checks a well-formed key of a named account; the form's own validation tells about any other */
+  /**
+   * Checks a well-formed key of a named account; the form's own validation tells about any other,
+   * and the owner history about text that is not a private key
+   */
   async function checkEnteredKey() {
     const checked = current.current;
-    if (!checked.username || !checked.wif || (await validateWifKey(checked.wif))) return;
+    if (!checked.username || !checked.wif) return;
+    if (await validateWifKey(checked.wif)) {
+      if (isSameCheck(checked, current.current)) ownerChange.check(checked.username, checked.wif);
+      return;
+    }
     await checkKey(checked);
   }
 
@@ -77,5 +95,10 @@ export function useSafeStorageKeyCheck({ i18nNamespace, fields, showKeyError, re
     /* eslint-disable-next-line react-hooks/exhaustive-deps */
   }, [fields.username]);
 
-  return { checkKey, checkEnteredKey, showKeyHint };
+  const clearOwnerChange = ownerChange.clear;
+  useEffect(() => {
+    clearOwnerChange();
+  }, [fields.username, fields.wif, clearOwnerChange]);
+
+  return { checkKey, checkEnteredKey, showKeyHint, ownerChangeNotice: ownerChange.notice };
 }
