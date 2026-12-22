@@ -374,10 +374,11 @@ const MdEditor: FC<MdEditorProps> = ({ onChange, persistedValue = '', placeholde
       {/* On a phone the toolbar sticks below the site header's visible part (--site-header-offset, set by
           main-bar: h-16 shown, 8 px hidden) while the page scrolls, moving with the header's transition.
           With the keyboard open it sticks at the top of the visual viewport once that is panned below the
-          header (--visual-viewport-top), following the pan without a transition */}
+          header (--visual-viewport-top), following the pan without a transition. In the post form it sits
+          below the Write / Preview tabs stuck there (--post-editor-tabs-height) */}
       <div
         ref={stickyToolbarRef}
-        className="max-md:sticky max-md:top-[max(var(--site-header-offset,4rem),var(--visual-viewport-top,0px))] max-md:z-30 max-md:bg-background max-md:transition-[top] max-md:duration-500 max-md:ease-in-out max-md:data-viewport-panned:transition-none"
+        className="max-md:sticky max-md:top-[calc(max(var(--site-header-offset,4rem),var(--visual-viewport-top,0px))_+_var(--post-editor-tabs-height,0px))] max-md:z-30 max-md:bg-background max-md:transition-[top] max-md:duration-500 max-md:ease-in-out max-md:data-viewport-panned:transition-none"
       >
         <EditorToolbar
           toolbarButtons={toolbarButtons}

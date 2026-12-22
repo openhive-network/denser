@@ -94,7 +94,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | app allowed to post for you (an account in the posting authority) | aplikacje i konta, które mogą publikować w Twoim imieniu | unreviewed | Password change (#1861); re-allowing them: „upoważnij je ponownie”. |
 | content | treść | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
 | recipient suggestions (listbox name) | Podpowiedzi odbiorców | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
-| Write / Preview (post editor tabs) | Pisanie / Podgląd | unreviewed | Tabs of the post editor on a phone (#2029). |
+| Write / Preview (post editor tabs) | Edycja / Podgląd | agreed (#2047) | Tabs of the post editor on a phone (#2029). „Edycja”, never „Pisanie” (Adam, #2047). |
 
 ## Register
 
