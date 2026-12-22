@@ -15,6 +15,7 @@ const MODULES: Record<string, string> = {
   '@smart-signer/lib/csrf-protection': new URL('./csrf-protection.ts', import.meta.url).href,
   '@smart-signer/lib/same-origin-request': new URL('./same-origin-request.ts', import.meta.url).href,
   '@smart-signer/lib/api-handlers/auth/challenge': new URL('./api-handlers/auth/challenge.ts', import.meta.url).href,
+  '@ui/lib/account-name-rules': new URL('../../ui/lib/account-name-rules.ts', import.meta.url).href,
   '@ui/config/public-vars': `data:text/javascript,${encodeURIComponent('export const configuredSiteDomain = "https://denser.example.org/";')}`
 };
 registerHooks({
@@ -24,7 +25,13 @@ registerHooks({
   }
 });
 
-const { answerGoogleDriveRefresh, googleDriveCodeExchangeRefusal, googleDriveRefreshRefusal } = await import('./google-drive-token-request.ts');
+const {
+  answerGoogleDriveRefresh,
+  googleDriveCodeExchangeRefusal,
+  googleDriveRefreshRefusal,
+  googleDriveTokensAfterExchange,
+  MAX_GOOGLE_DRIVE_TOKEN_ACCOUNTS
+} = await import('./google-drive-token-request.ts');
 const { LOGIN_CHALLENGE_COOKIE } = await import('./api-handlers/auth/challenge.ts');
 
 const SAME_ORIGIN: IncomingHttpHeaders = {
@@ -36,8 +43,11 @@ const SAME_ORIGIN: IncomingHttpHeaders = {
 // Value of LoginType.google: the enums cannot load under type stripping
 const SIGNED_IN = { isLoggedIn: true, username: 'alice', loginType: 'google' } as User;
 
+/** The session's record of a code exchange that got the refresh token `refresh` for alice */
+const ALICE_REFRESH = googleDriveTokensAfterExchange(undefined, { code: 'code', username: 'alice' }, 'refresh');
+
 function request(overrides: Partial<IGoogleDriveTokenRequest> = {}): IGoogleDriveTokenRequest {
-  return { headers: SAME_ORIGIN, cookies: {}, user: SIGNED_IN, ...overrides };
+  return { headers: SAME_ORIGIN, cookies: {}, user: SIGNED_IN, googleDriveTokens: ALICE_REFRESH, ...overrides };
 }
 
 function googleStub(accessToken = 'access') {
@@ -149,6 +159,28 @@ describe('answerGoogleDriveRefresh', () => {
     assert.deepEqual(google.calls, []);
   });
 
+  it('answers 403 without calling Google for a refresh token no code exchange of the session got', async () => {
+    const google = googleStub();
+    const answer = await answerGoogleDriveRefresh(request(), { refreshToken: 'copied' }, google.refresh);
+    assert.deepEqual(answer, { status: 403, body: { error: 'Forbidden' } });
+    for (const googleDriveTokens of [undefined, []]) {
+      assert.equal((await answerGoogleDriveRefresh(request({ googleDriveTokens }), { refreshToken: 'refresh' }, google.refresh)).status, 403);
+    }
+    assert.deepEqual(google.calls, []);
+  });
+
+  it("answers 403 without calling Google for a refresh token the session got for another account than its user's", async () => {
+    const google = googleStub();
+    const bobs = googleDriveTokensAfterExchange(undefined, { username: 'bob' }, 'bob-refresh');
+    const answer = await answerGoogleDriveRefresh(request({ googleDriveTokens: bobs }), { refreshToken: 'bob-refresh' }, google.refresh);
+    assert.equal(answer.status, 403);
+    const asBob = request({ user: { ...SIGNED_IN, username: 'bob' }, googleDriveTokens: [...(ALICE_REFRESH ?? []), ...(bobs ?? [])] });
+    assert.equal((await answerGoogleDriveRefresh(asBob, { refreshToken: 'refresh' }, google.refresh)).status, 403);
+    assert.deepEqual(google.calls, []);
+    assert.equal((await answerGoogleDriveRefresh(asBob, { refreshToken: 'bob-refresh' }, google.refresh)).status, 200);
+    assert.deepEqual(google.calls, ['bob-refresh']);
+  });
+
   it('answers 400 without calling Google to an accepted request without a refresh token', async () => {
     for (const body of [{}, { refreshToken: '' }, { refreshToken: 42 }, null, 'refresh']) {
       const google = googleStub();
@@ -164,5 +196,54 @@ describe('answerGoogleDriveRefresh', () => {
     };
     const answer = await answerGoogleDriveRefresh(request(), { refreshToken: 'refresh' }, failing);
     assert.deepEqual(answer, { status: 500, body: { error: 'Internal server error' } });
+  });
+});
+
+describe('googleDriveTokensAfterExchange', () => {
+  const refreshes = (bindings: IGoogleDriveTokenRequest['googleDriveTokens'], username: string, refreshToken: string) =>
+    answerGoogleDriveRefresh(
+      request({ user: { ...SIGNED_IN, username }, googleDriveTokens: bindings }),
+      { refreshToken },
+      googleStub().refresh
+    ).then(({ status }) => status === 200);
+
+  it('records the refresh token for the account the exchange names, by its hash alone', () => {
+    const bindings = googleDriveTokensAfterExchange(undefined, { code: 'code', username: 'alice' }, 'refresh-secret');
+    assert.equal(bindings?.length, 1);
+    assert.equal(bindings?.[0].account, 'alice');
+    assert.ok(!JSON.stringify(bindings).includes('refresh-secret'));
+  });
+
+  it("replaces an account's earlier token and keeps the other accounts'", async () => {
+    const first = googleDriveTokensAfterExchange(undefined, { username: 'alice' }, 'alice-1');
+    const withBob = googleDriveTokensAfterExchange(first, { username: 'bob' }, 'bob-1');
+    const again = googleDriveTokensAfterExchange(withBob, { username: 'alice' }, 'alice-2');
+    assert.deepEqual(again?.map(({ account }) => account), ['bob', 'alice']);
+    assert.equal(await refreshes(again, 'alice', 'alice-1'), false);
+    assert.equal(await refreshes(again, 'alice', 'alice-2'), true);
+    assert.equal(await refreshes(again, 'bob', 'bob-1'), true);
+  });
+
+  it(`keeps the tokens of at most ${MAX_GOOGLE_DRIVE_TOKEN_ACCOUNTS} accounts, dropping the oldest`, async () => {
+    let bindings: IGoogleDriveTokenRequest['googleDriveTokens'];
+    const accounts = ['alice', 'bob', 'carol', 'dave', 'erin'];
+    for (const account of accounts) bindings = googleDriveTokensAfterExchange(bindings, { username: account }, `${account}-refresh`);
+    assert.equal(bindings?.length, MAX_GOOGLE_DRIVE_TOKEN_ACCOUNTS);
+    assert.equal(await refreshes(bindings, 'alice', 'alice-refresh'), false);
+    assert.equal(await refreshes(bindings, 'erin', 'erin-refresh'), true);
+  });
+
+  it('leaves the session as it is without a refresh token or a valid account name', () => {
+    for (const [body, refreshToken] of [
+      [{ username: 'alice' }, undefined],
+      [{ username: 'alice' }, null],
+      [{ username: 'alice' }, ''],
+      [{}, 'refresh'],
+      [{ username: 42 }, 'refresh'],
+      [{ username: 'Not An Account' }, 'refresh'],
+      [undefined, 'refresh']
+    ] as const) {
+      assert.equal(googleDriveTokensAfterExchange(ALICE_REFRESH, body, refreshToken), undefined);
+    }
   });
 });

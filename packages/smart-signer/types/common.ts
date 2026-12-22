@@ -41,10 +41,18 @@ export interface OAuthState {
     state?: string;
 }
 
+/** A Google refresh token a code exchange of this session got for `account`, known by its hash alone */
+export interface GoogleDriveTokenBinding {
+    account: string;
+    tokenHash: string;
+}
+
 export interface IronSessionData {
     user?: User;
     /** Every account signed in during this session, `user` among them */
     accounts?: User[];
+    /** The refresh tokens the session may refresh, one per account, the latest last */
+    googleDriveTokens?: GoogleDriveTokenBinding[];
     oauthState?: OAuthState;
 }
 

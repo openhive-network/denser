@@ -48,8 +48,10 @@ export function refreshGoogleDriveAccessToken(refreshToken: string): Promise<Goo
 
 /**
  * Exchanges a Google authorization code (`body.code`, with the redirect flow's `redirectUri`) for
- * the tokens of `username`'s Google Drive. Refused for lack of a signed-in session while the browser
- * is signed in to `username` with Google Drive with `signInKeyType`, it fetches a login challenge,
+ * the tokens of `username`'s Google Drive, naming `username` to the route, which records the refresh
+ * token for that account in the server session: the refresh route serves it to this session alone.
+ * Refused for lack of a signed-in session while the browser is signed in to `username` with Google
+ * Drive with `signInKeyType`, it fetches a login challenge,
  * whose cookie the route takes in place of the session, and exchanges the same code once more (the
  * route refuses before Google sees the code); the challenge is then returned with the tokens, for
  * `signInAgainWithGoogleDrive` to sign. Rejects with GoogleDriveSessionEndedError when refused
@@ -60,7 +62,7 @@ export async function exchangeGoogleDriveCode(
   username: string,
   signInKeyType: KeyType | undefined
 ): Promise<GoogleDriveTokens & { loginChallenge?: string }> {
-  const exchange = () => postTokenRequest(GOOGLE_DRIVE_AUTH_PATH, body, 'Failed to exchange code for tokens');
+  const exchange = () => postTokenRequest(GOOGLE_DRIVE_AUTH_PATH, { ...body, username }, 'Failed to exchange code for tokens');
   try {
     return await exchange();
   } catch (error) {
