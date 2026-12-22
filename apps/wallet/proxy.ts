@@ -12,8 +12,9 @@ export const proxy = createMiddleware({
   externalRedirect: (path) => accountRecoveryRedirect(path, process.env.REACT_APP_ACCOUNT_RECOVERY_URL),
   locales: cookieLanguages,
   csp: {
-    // Allow Google accounts for OAuth popup/iframe
-    frameSrc: ["'self'", 'https://accounts.google.com'],
+    frameSrc: ["'self'"],
+    // Google's accounts origin for its OAuth popup/iframe, while Google Drive sign-in is on
+    frameGoogleSignIn: true,
     // Report violations to the wallet's own endpoint (report-uri is same-origin)
     reportUri: '/api/csp-report'
   }
