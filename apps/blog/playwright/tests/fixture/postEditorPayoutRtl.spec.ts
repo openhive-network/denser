@@ -9,7 +9,8 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 /**
  * The editor's payout texts in the Arabic (right-to-left) UI: "50% HBD / 50% HP" reads as one left to
  * right unit after its Arabic label, "100%" stays whole in the power-up option, the radio groups follow
- * the UI direction and the beneficiary account fields stay left to right, "@" next to the name.
+ * the UI direction and the beneficiary account fields stay left to right, "@" next to the name, as
+ * does the author field once it holds a name.
  *
  * Fixture set: `loggedInUserSettings`, as loggedInUserSettings.spec.ts (the editor reads no other data).
  */
@@ -99,6 +100,25 @@ test.describe('The editor payout texts in the Arabic UI', () => {
     expect(
       await advanced.addBeneficiarAccountNameInput.evaluate((input) => getComputedStyle(input).direction)
     ).toBe('ltr');
+  });
+
+  test('EDITOR-RTL-04: the author field is left to right with a name and keeps the UI direction empty', async ({
+    page
+  }) => {
+    const author = new PostEditorPage(page).getAuthorInput;
+    await expect(author).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    const direction = () => author.evaluate((input) => getComputedStyle(input).direction);
+
+    await expect(author).not.toHaveAttribute('dir');
+    expect(await direction()).toBe('rtl');
+
+    await author.fill('grimm');
+    await expect(author).toHaveAttribute('dir', 'ltr');
+    expect(await direction()).toBe('ltr');
+
+    await author.fill('');
+    await expect(author).not.toHaveAttribute('dir');
+    expect(await direction()).toBe('rtl');
   });
 });
 
