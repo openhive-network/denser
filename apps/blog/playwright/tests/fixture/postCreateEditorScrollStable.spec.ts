@@ -55,7 +55,11 @@ async function openEditorWithLongBody(page: Page, { phone = false } = {}): Promi
   await expect
     .poll(() => previewImages.evaluateAll((imgs: HTMLImageElement[]) => imgs.every((img) => img.complete)))
     .toBe(true);
-  if (phone) await page.getByTestId('editor-phone-tab-write').click();
+  if (phone) {
+    await page.getByTestId('editor-phone-tab-write').click();
+    // Write returns to where it was left, at the end of the filled body; start from the top instead.
+    await page.evaluate(() => window.scrollTo(0, 0));
+  }
   return editor;
 }
 
