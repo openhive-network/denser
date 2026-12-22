@@ -5,6 +5,10 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { FC, PropsWithChildren, useEffect, useMemo } from 'react';
 import { useTheme } from 'next-themes';
 import { SignerProviderClient } from '@smart-signer/components/signer-provider-client';
+import { LazyGoogleOAuthRedirectHandler } from '@smart-signer/components/lazy-google-oauth-redirect-handler';
+import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
+import { LoginType } from '@smart-signer/types/common';
+import { siteConfig } from '@ui/config/site';
 import { getQueryClient } from '@/wallet/lib/react-query';
 import { ThemeProvider } from '@/wallet/components/theme-provider';
 import SiteHeader from '@/wallet/components/site-header';
@@ -18,6 +22,9 @@ import { TailwindIndicator } from '@/wallet/components/tailwind-indicator';
 // component calls useTranslation
 import { useTranslation } from '@/wallet/i18n/client';
 
+// As the sign-in form's check (methods.tsx), without the Drive signer's module, which loads wax
+const isGoogleSignInOffered = () => isLoginTypeOffered(LoginType.google) && !!siteConfig.googleDrive.clientId;
+
 /** `nonce`: this response's CSP nonce, for the theme's inline init script */
 export const Providers: FC<PropsWithChildren<{ nonce?: string }>> = ({ children, nonce }) => {
   const queryClient = useMemo(() => getQueryClient(), []);
@@ -26,6 +33,12 @@ export const Providers: FC<PropsWithChildren<{ nonce?: string }>> = ({ children,
   return (
     <QueryClientProvider client={queryClient}>
       <SignerProviderClient>
+        {isGoogleSignInOffered() ? (
+          <LazyGoogleOAuthRedirectHandler
+            authenticateOnBackend={siteConfig.loginAuthenticateOnBackend}
+            loadingText={t('login_form.completing_google_auth')}
+          />
+        ) : null}
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem nonce={nonce}>
           <ThemeColorMeta />
           <div className="relative flex min-h-screen flex-col">

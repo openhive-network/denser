@@ -421,6 +421,7 @@
     "your_vote": "내 투표"
   },
   "login_form": {
+    "completing_google_auth": "Google 인증을 완료하는 중...",
     "cancel_button": "취소",
     "keep_me_logged_in": "로그인 상태 유지",
     "login_button": "제출",

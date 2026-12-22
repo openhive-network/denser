@@ -421,6 +421,7 @@
     "your_vote": "あなたの投票"
   },
   "login_form": {
+    "completing_google_auth": "Google認証を完了しています...",
     "cancel_button": "キャンセル",
     "keep_me_logged_in": "ログイン状態を維持する",
     "login_button": "ログイン",
