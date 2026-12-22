@@ -21,6 +21,11 @@ async function typeCredentials(page: Page) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+test('a sign-in that passes keeps no trace', async ({ page }) => {
+  await typeCredentials(page);
+  await expect(page.getByTestId('login-dialog')).toBeVisible();
+});
+
 test('a sign-in whose dialog stays open fails an assertion', async ({ page }) => {
   await typeCredentials(page);
   await expect(page.getByTestId('login-dialog')).toBeHidden({ timeout: 1000 });

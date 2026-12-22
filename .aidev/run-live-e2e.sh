@@ -8,7 +8,8 @@
 # result (an environment failure included) out of the verdict; the script also
 # exits 0. The live specs judge mainnet data as much as the
 # change, so their verdict must not gate; their per-test results are recorded
-# from test-results/live-e2e/junit.xml and the log shows them. The blog's cases
+# from test-results/live-e2e/junit.xml and the log shows them, and a failed
+# test's trace and screenshot are kept under test-results/live-e2e/<app>/. The blog's cases
 # keep Playwright's names; every other app's are prefixed "<app> › ".
 #
 # The changed files, first source that exists:
@@ -154,8 +155,12 @@ source .aidev/pnpm-deps.sh
 
 # APP's selected specs against its stack server, reported to JUNIT_FILE: the
 # Playwright run's junit, or one failure case when the server does not answer.
+# Each failed test keeps its trace and a screenshot (e2eConfig(): retain-on-failure,
+# no video) in $out/APP/, which the suite's artifacts entry keeps; a passing one
+# keeps nothing. The redaction reporter, listed first, rewrites them without the
+# keys and passwords the specs type (playwright/support/secret-redaction-reporter.ts).
 run_app() { # APP JUNIT_FILE
-    local app=$1 file=$2 url=${LIVE_URL[$1]} service=${LIVE_SERVICE[$1]} status=0
+    local app=$1 file=$2 url=${LIVE_URL[$1]} service=${LIVE_SERVICE[$1]} status=0 output=$PWD/$out/$1
     local -a app_spec_list
     read -r -a app_spec_list <<< "${app_specs[$app]}"
     if ! node -e "fetch(process.argv[1]).then(r=>process.exit(r.ok?0:1),()=>process.exit(1))" "$url${PROBE_PATH[$app]}" < /dev/null; then
@@ -170,7 +175,8 @@ run_app() { # APP JUNIT_FILE
         cd "apps/$app"
         CI=1 DENSER_URL=$url PLAYWRIGHT_JUNIT_OUTPUT_NAME="$file" \
             pnpm exec playwright test --config=playwright.config.ts --project=chromium \
-            --repeat-each="$repeat_each" --retries=0 --reporter=../../playwright/support/secret-redaction-reporter.ts,list,junit "${app_spec_list[@]}" < /dev/null
+            --repeat-each="$repeat_each" --retries=0 --reporter=../../playwright/support/secret-redaction-reporter.ts,list,junit \
+            --output="$output" "${app_spec_list[@]}" < /dev/null
     ) || status=$?
     [ -s "$file" ] || report_to "$file" failure "live_e2e run" "playwright exited $status without a report"
     echo "live_e2e: $app: advisory; playwright exited $status" >&2

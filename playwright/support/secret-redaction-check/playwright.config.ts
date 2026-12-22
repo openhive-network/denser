@@ -1,6 +1,6 @@
 /**
  * Runs sign-in.spec.ts, which fails on purpose after typing a key and a
- * password, with every reporter CI uses and DOM snapshots in the trace, into
+ * password (and has one test that passes), with every reporter CI uses and DOM snapshots in the trace, into
  * SECRET_CHECK_DIR. ../secret-redaction.test.ts drives it and scans the result.
  * SECRET_CHECK_UNREDACTED=1 leaves out the redaction, to show the scan finds
  * what it looks for. SECRET_CHECK_HANG=1 makes a third test hang, for the
@@ -8,7 +8,7 @@
  */
 import path from 'path';
 import { defineConfig, devices, type ReporterDescription } from '@playwright/test';
-import { browserUse, withSecretRedaction } from '../../shared-config';
+import { FAILED_TEST_CAPTURES, browserUse, withSecretRedaction } from '../../shared-config';
 
 const outDir = process.env.SECRET_CHECK_DIR;
 if (!outDir) throw new Error('SECRET_CHECK_DIR names the directory the run writes into');
@@ -29,6 +29,6 @@ export default defineConfig({
   retries: 0,
   workers: 1,
   reporter: process.env.SECRET_CHECK_UNREDACTED ? reporters : withSecretRedaction(reporters),
-  use: { ...browserUse(true), screenshot: 'only-on-failure' },
+  use: { ...browserUse(true), ...FAILED_TEST_CAPTURES },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }]
 });

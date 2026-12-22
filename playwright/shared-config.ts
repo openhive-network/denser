@@ -62,6 +62,17 @@ export function browserUse(snapshots: boolean) {
   } satisfies PlaywrightTestConfig['use'];
 }
 
+/**
+ * What a failed e2e test keeps beside its trace: a screenshot of the page as it
+ * failed, and no video (the trace holds the screencast). The redaction reporter
+ * leaves images alone, so a key field shows only while its input is
+ * type=password, as the sign-in forms' are until their show toggle is used.
+ */
+export const FAILED_TEST_CAPTURES = {
+  screenshot: 'only-on-failure',
+  video: 'off'
+} as const satisfies PlaywrightTestConfig['use'];
+
 export const DESKTOP_BROWSER_PROJECTS: Project[] = [
   { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
   { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
@@ -99,6 +110,7 @@ export function e2eConfig(localBaseURL: string) {
     ),
     use: {
       ...browserUse(!process.env.CI),
+      ...FAILED_TEST_CAPTURES,
       baseURL: process.env.CI ? process.env.DENSER_URL : localBaseURL
     },
     projects: DESKTOP_BROWSER_PROJECTS
