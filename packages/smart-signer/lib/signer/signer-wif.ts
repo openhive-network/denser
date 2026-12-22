@@ -19,6 +19,7 @@ import { findSharedKeyTypes } from '@smart-signer/lib/auth/shared-key-types';
 import { notifySafeStorageKeysChanged } from '@smart-signer/lib/signer/safe-storage-keys';
 import { askWhileSignedIn, askWhileSignedInIfSo, requireStillSignedInAs } from '@smart-signer/lib/signer/signed-in-check';
 import { OperationSummary, summarizeOperations } from '@smart-signer/lib/signer/operation-summary';
+import { PendingPrompt } from '@smart-signer/lib/signer/pending-prompt';
 
 const logger = getLogger('app');
 
@@ -35,6 +36,9 @@ const logger = getLogger('app');
  * @extends {SignerHbauth}
  */
 export class SignerWif extends SignerHbauth {
+  /** The key dialog while it is open: requests coming meanwhile get its one key, kept only as the user chose there */
+  private readonly keyPrompt = new PendingPrompt<string>();
+
   constructor(signerOptions: SignerOptions, pack: TTransactionPackType = TTransactionPackType.HF_26) {
     super(signerOptions, pack);
     // Created to sign: the load overlaps the rest of the action, or the user entering the key
@@ -201,20 +205,15 @@ export class SignerWif extends SignerHbauth {
     };
 
     try {
-      if (!this.passwordPromise) {
-        const resolvePassword = async () => {
-          // Kept only for a user still signed in: one signing out in another tab while asked would
-          // have the key remembered for the signed-out account
-          const { password: wif, rememberKey } = await askWhileSignedInIfSo(username, () =>
-            this.getKeyFromUser(passwordFormOptions)
-          );
-          if (rememberKey) await this.rememberKey(keyType, wif, rememberKey, operation);
-          return wif;
-        };
-        this.passwordPromise = resolvePassword();
-      }
-      const wif: string = await this.passwordPromise;
-      return wif;
+      return await this.keyPrompt.ask(async () => {
+        // Kept only for a user still signed in: one signing out in another tab while asked would
+        // have the key remembered for the signed-out account
+        const { password: wif, rememberKey } = await askWhileSignedInIfSo(username, () =>
+          this.getKeyFromUser(passwordFormOptions)
+        );
+        if (rememberKey) await this.rememberKey(keyType, wif, rememberKey, operation);
+        return wif;
+      });
     } catch (error) {
       if (error instanceof SignedOutError || isUserCancelled(error)) throw error;
       logger.error('Error in getPasswordFromUser: %s', error instanceof Error ? error.message : String(error));
