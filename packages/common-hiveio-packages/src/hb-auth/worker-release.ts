@@ -121,17 +121,27 @@ export function holdRunningWorker(workerUrl: string): Promise<(() => void) | nul
 }
 
 /**
- * The absolute URLs of the running workers of the worker script `workerUrl` names, with any query,
- * other than `workerUrl`'s own worker: those some page holds. None where workers cannot be released.
+ * The absolute URLs of the running workers of the worker script `workerUrl` names, with any query:
+ * those some page holds. Undefined where workers cannot be released, which leaves them untold.
  */
-export async function otherRunningWorkers(workerUrl: string): Promise<string[]> {
-  if (!isWorkerReleasable()) return [];
-  const own = absoluteUrl(workerUrl);
-  const script = own.split('?')[0];
+export async function runningWorkers(workerUrl: string): Promise<string[] | undefined> {
+  if (!isWorkerReleasable()) return undefined;
+  const script = absoluteUrl(workerUrl).split('?')[0];
   const urls = ((await navigator.locks.query()).held ?? []).flatMap(({ name }) =>
     name?.startsWith(WORKER_LOCK_PREFIX) ? [name.slice(WORKER_LOCK_PREFIX.length)] : []
   );
-  return [...new Set(urls)].filter((url) => url !== own && (url === script || url.startsWith(`${script}?`)));
+  return [...new Set(urls)].filter((url) => url === script || url.startsWith(`${script}?`));
+}
+
+/**
+ * The running workers of the worker script `workerUrl` names, as `runningWorkers`, other than
+ * `workerUrl`'s own worker. None where workers cannot be released.
+ */
+export async function otherRunningWorkers(workerUrl: string): Promise<string[]> {
+  const urls = await runningWorkers(workerUrl);
+  if (!urls) return [];
+  const own = absoluteUrl(workerUrl);
+  return urls.filter((url) => url !== own);
 }
 
 /**
