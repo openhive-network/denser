@@ -53,17 +53,15 @@ const fixedHeight = (height: number) =>
 
 /**
  * An editor as tall as its text, at least `minHeight`, with no scrolling of its
- * own: a swipe on it scrolls the page. Typing keeps the cursor below `stickyTop` and above
- * the on-screen keyboard.
+ * own: a swipe on it scrolls the page.
  */
-const growWithContent = (minHeight: number, stickyTop: () => number, stickyTopAfterScrollUp: () => number) => [
+const growWithContent = (minHeight: number, stickyTop: () => number) => [
   EditorView.theme({
     "&": { height: "auto" },
     ".cm-scroller": { overflow: "visible" },
     ".cm-content": { minHeight: `${minHeight}px` },
   }),
   EditorView.scrollMargins.of(() => ({ top: stickyTop() })),
-  pageScrollIntoView(stickyTop, stickyTopAfterScrollUp),
 ];
 
 /** The bottom of `element` while it is sticky, which it is not on a visual viewport too short for it; 0 otherwise. */
@@ -144,14 +142,8 @@ export function useCodemirror(config: UseCodemirrorConfig) {
   const viewRef = useRef<EditorView | null>(null);
   const editorMountRef = useRef<HTMLDivElement>(null);
 
-  const editorSize = (phone: boolean) =>
-    phone
-      ? growWithContent(
-          windowheight,
-          () => stickyChromeBottom(stickyToolbarRef?.current),
-          () => stickyChromeBottomAfterScrollUp(stickyToolbarRef?.current)
-        )
-      : fixedHeight(windowheight);
+  const stickyTop = () => stickyChromeBottom(stickyToolbarRef?.current);
+  const editorSize = (phone: boolean) => (phone ? growWithContent(windowheight, stickyTop) : fixedHeight(windowheight));
 
   // Initialize CodeMirror
   useEffect(() => {
@@ -361,6 +353,9 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       lineTextDirection,
       syntaxBidiIsolates,
       editContextCaretBounds,
+      // Either size: a phone wide enough for the fixed-height editor (in landscape) opens the keyboard too.
+      // Typing keeps the cursor below the chrome stuck at the top and above the on-screen keyboard.
+      pageScrollIntoView(stickyTop, () => stickyChromeBottomAfterScrollUp(stickyToolbarRef?.current)),
       sizeCompartment.of(editorSize(window.matchMedia(PHONE_MEDIA_QUERY).matches)),
     ];
 

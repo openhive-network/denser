@@ -19,6 +19,40 @@ export function pageScrollDelta(caret: VerticalSpan, visible: VerticalSpan, marg
   return 0;
 }
 
+/** An editor's own scroller: the part of the page its text shows in, and its scroll position and range */
+export interface EditorScroller extends VerticalSpan {
+  scrollTop: number;
+  maxScrollTop: number;
+}
+
+/** How far to scroll the editor's own scroller, then the page, to bring the cursor in view */
+export interface CaretScroll {
+  editor: number;
+  page: number;
+}
+
+/**
+ * The least scrolling that brings `caret` inside `visible`, `margin` px from its edges: first of
+ * the editor's own `scroller` (null for an editor that grows with its text), as far as its range
+ * allows, then of the page. A scroll of the page up brings back what a scroll down hides of the
+ * chrome stuck at the top, so the page scrolls up to clear `visibleAfterScrollUp` instead.
+ */
+export function caretScroll(
+  caret: VerticalSpan,
+  scroller: EditorScroller | null,
+  visible: VerticalSpan,
+  visibleAfterScrollUp: VerticalSpan,
+  margin: number
+): CaretScroll {
+  const editor = scroller
+    ? Math.min(Math.max(scroller.scrollTop + pageScrollDelta(caret, scroller, margin), 0), scroller.maxScrollTop) -
+      scroller.scrollTop
+    : 0;
+  const shown = { top: caret.top - editor, bottom: caret.bottom - editor };
+  const page = pageScrollDelta(shown, visible, margin);
+  return { editor, page: page >= 0 ? page : pageScrollDelta(shown, visibleAfterScrollUp, margin) };
+}
+
 /**
  * The part of the page the user sees: the visual viewport, which the on-screen keyboard
  * shrinks and which can be panned inside the layout viewport, below the chrome stuck at `stickyTop`.
@@ -29,6 +63,14 @@ function visibleSpan(win: Window, stickyTop: number): VerticalSpan {
   return { top: Math.max(top, stickyTop), bottom: top + (viewport?.height ?? win.innerHeight) };
 }
 
+/** The editor's scroller while its text overflows it (a fixed-height editor); null otherwise */
+function editorScroller(scrollDOM: HTMLElement): EditorScroller | null {
+  const maxScrollTop = scrollDOM.scrollHeight - scrollDOM.clientHeight;
+  if (maxScrollTop <= 0) return null;
+  const { top } = scrollDOM.getBoundingClientRect();
+  return { top, bottom: top + scrollDOM.clientHeight, scrollTop: scrollDOM.scrollTop, maxScrollTop };
+}
+
 /**
  * Scrolls in all to bring the cursor in view: a scroll to lines the editor had not drawn yet can
  * miss once their real heights are drawn, and the next one, measured after the editor has handled
@@ -37,9 +79,10 @@ function visibleSpan(win: Window, stickyTop: number): VerticalSpan {
 const MAX_PAGE_SCROLLS = 3;
 
 /**
- * Scrolls the page, not the editor, to keep the cursor in view. CodeMirror measures the window
- * from the layout viewport's top down to the visual viewport's height, which, with the keyboard
- * open and the visual viewport panned down, takes text the user sees for text off screen.
+ * Scrolls the editor's own scroller, if it has one, and the page to keep the cursor in view.
+ * CodeMirror measures the window from the layout viewport's top down to the visual viewport's
+ * height, which, with the keyboard open and the visual viewport panned down, takes text the user
+ * sees for text off screen, and scrolls it away.
  * `stickyTopAfterScrollUp` is the bottom of the chrome stuck at the top once a scroll up has
  * brought back what a scroll down hides of it, which a scroll up has to clear.
  * CodeMirror calls the handler inside its update, where reading the layout throws, so the cursor
@@ -52,23 +95,31 @@ export const pageScrollIntoView = (stickyTop: () => number, stickyTopAfterScroll
     const side = range.empty ? (range.assoc < 0 ? -1 : 1) : range.head > range.anchor ? -1 : 1;
     const scrollToCaret = (scrollsLeft: number) =>
       view.requestMeasure({
-        read: () => {
+        read: (): CaretScroll | null => {
           // The document can have changed since the request
-          if (range.head > view.state.doc.length) return 0;
+          if (range.head > view.state.doc.length) return null;
           const caret = view.coordsAtPos(range.head, side);
-          if (!caret) return 0;
-          const delta = pageScrollDelta(caret, visibleSpan(window, stickyTop()), options.yMargin);
-          if (delta >= 0) return delta;
-          return pageScrollDelta(caret, visibleSpan(window, stickyTopAfterScrollUp()), options.yMargin);
+          if (!caret) return null;
+          return caretScroll(
+            caret,
+            editorScroller(view.scrollDOM),
+            visibleSpan(window, stickyTop()),
+            visibleSpan(window, stickyTopAfterScrollUp()),
+            options.yMargin
+          );
         },
-        write: (delta) => {
-          if (!delta) return;
-          const before = window.scrollY;
-          window.scrollBy(0, delta);
-          // Only a scroll that moved the page fires the event (after this), so no later swipe of the user's triggers it
-          if (scrollsLeft > 1 && window.scrollY !== before) {
-            window.addEventListener("scroll", () => scrollToCaret(scrollsLeft - 1), { once: true });
-          }
+        write: (scroll) => {
+          if (!scroll) return;
+          const { scrollDOM } = view;
+          const pageBefore = window.scrollY;
+          const editorBefore = scrollDOM.scrollTop;
+          if (scroll.editor) scrollDOM.scrollTop += scroll.editor;
+          if (scroll.page) window.scrollBy(0, scroll.page);
+          if (scrollsLeft <= 1) return;
+          // Only a scroll that moved fires the event (after this), so no later swipe of the user's triggers it
+          const correct = () => scrollToCaret(scrollsLeft - 1);
+          if (window.scrollY !== pageBefore) window.addEventListener("scroll", correct, { once: true });
+          else if (scrollDOM.scrollTop !== editorBefore) scrollDOM.addEventListener("scroll", correct, { once: true });
         },
       });
     scrollToCaret(MAX_PAGE_SCROLLS);
