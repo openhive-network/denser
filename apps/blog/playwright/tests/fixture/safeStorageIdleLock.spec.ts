@@ -24,9 +24,10 @@ import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart
  * (15 min, `APP_SESSION_TIME` unset) until the user picks another, and offers 5 min, 15 min, 1 h
  * and 8 h, nothing above the operator maximum (8 h, `APP_SESSION_TIME_MAX` unset). A pick is stored
  * when the sign-in submits: the hb-auth worker the session unlocks in is one started with it, named
- * in its URL, and the settings page's "This device" section shows it. The account menu tells only
- * that the keys are locked, once the worker answers, with a mark that moves none of its items, and
- * nothing about the lock while they are unlocked or before it is known. The lock itself, after that idle time, is beekeeper's
+ * in its URL, and the settings page's "This device" section shows it. The account menu's lock line
+ * tells only "Locks after N idle" or "Keys locked", once the worker answers, a placeholder of its
+ * height before, so it moves none of the items below; the full explanation is in its tooltip, opened
+ * by hover, keyboard focus or a click. The lock itself, after that idle time, is beekeeper's
  * (hb-auth); which worker, with which timeout, every app's pages use is covered by
  * packages/common-hiveio-packages/src/hb-auth/hbauth-service.test.ts, the resolution of the idle
  * time by packages/ui/lib/session-time.test.ts.
@@ -117,12 +118,16 @@ test.describe('Safe-storage idle lock', () => {
 
     expect(workerUrls.at(-1)).toContain('idle=3600');
     const section = await openThisDevice(page);
-    await expect(section.getByTestId('session-time-note')).toContainText('Locks after 1 h idle', {
+    const note = section.getByTestId('session-time-note');
+    await expect(note).toContainText('Locks after 1 h idle', { timeout: SIGN_IN_TIMEOUT_MS });
+    // The explanation the menu keeps in its lock line's tooltip
+    await expect(note).toContainText(enSmartSigner.session_time.activity_unchecked, { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(section.getByTestId('passkey-unlock-turn-on')).toHaveText(enSmartSigner.passkey_unlock.turn_on_label, {
       timeout: SIGN_IN_TIMEOUT_MS
     });
   });
 
-  test('BLOG-SAFE-STORAGE-IDLE-LOCK-03 — after a reload the account menu marks the keys locked, telling no idle time and moving no item', async ({
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-03 — after a reload the account menu lock line tells only the keys locked, moving no item', async ({
     page
   }) => {
     await signInToSafeStorage(page);
@@ -134,25 +139,32 @@ test.describe('Safe-storage idle lock', () => {
     await menu.evaluate((element) =>
       Promise.all(element.getAnimations({ subtree: true }).map(({ finished }) => finished.catch(() => undefined)))
     );
-    const samples: { text: string; notes: number; profile: unknown; notifications: unknown }[] = [];
+    const lockLine = menu.getByTestId('safe-storage-lock-line');
+    const samples: { text: string; lines: number; profile: unknown; notifications: unknown }[] = [];
     const sample = async () =>
       samples.push({
         text: await menu.innerText(),
-        notes: await menu.getByTestId(/^(session-time-note|safe-storage-locked-note|safe-storage-session-note-pending)$/).count(),
+        lines: await menu.getByTestId(/^safe-storage-lock-line(-pending)?$/).count(),
         profile: await profileMenu.profileLink.boundingBox(),
         notifications: await profileMenu.notificationsLink.boundingBox()
       });
     await expect(async () => {
       await sample();
-      await expect(menu.getByRole('img', { name: enSmartSigner.session_time.locked })).toBeVisible({ timeout: 100 });
+      await expect(lockLine).toHaveText(enSmartSigner.session_time.locked, { timeout: 100 });
     }).toPass({ intervals: [100], timeout: SIGN_IN_TIMEOUT_MS });
-    // Once more with the mark shown
+    // Once more with the line shown
     await sample();
 
-    expect(samples.filter(({ notes }) => notes > 0), 'the menu shows a lock note').toEqual([]);
-    expect(samples.filter(({ text }) => /idle|sign without asking|session_time\.|navigation\./.test(text))).toEqual([]);
+    expect(samples.filter(({ lines }) => lines !== 1), 'the lock line or its placeholder is missing').toEqual([]);
+    expect(samples.filter(({ text }) => /idle|restarts the timer|session_time\.|navigation\./.test(text))).toEqual([]);
     expect(new Set(samples.map(({ profile }) => JSON.stringify(profile))).size, 'Profile moved').toBe(1);
     expect(new Set(samples.map(({ notifications }) => JSON.stringify(notifications))).size, 'Notifications moved').toBe(1);
+    await expect(menu.getByTestId(/^passkey-unlock-turn-(on|off)$/)).toHaveCount(0);
+
+    await lockLine.hover();
+    const tooltip = page.getByTestId('safe-storage-lock-line-tooltip');
+    await expect(tooltip).toContainText(enSmartSigner.session_time.locked_note);
+    await expect(tooltip).toContainText('Locks after 1 h idle.');
   });
 
   test('BLOG-SAFE-STORAGE-IDLE-LOCK-06 — after a reload the avatar names the stored key without the menu opened', async ({
@@ -173,17 +185,35 @@ test.describe('Safe-storage idle lock', () => {
     expect(names.filter((name) => !name.startsWith(`${ACCOUNT} account menu`) || /active/.test(name))).toEqual([]);
   });
 
-  test('BLOG-SAFE-STORAGE-IDLE-LOCK-04 — unlocked, the account menu tells nothing about the lock', async ({ page }) => {
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-04 — unlocked, the account menu lock line tells only the idle time, explained in its tooltip', async ({
+    page
+  }) => {
     await signInToSafeStorage(page);
     const menu = new ProfileUserMenu(page).profileMenuContent;
     await clickUntilOpen(new HomePage(page).profileAvatarButton, menu);
     await expect(menu.getByTestId('login-authority-chip')).toBeVisible();
 
-    await expect(menu.getByTestId('safe-storage-lock-mark')).toHaveCount(0);
+    const lockLine = menu.getByTestId('safe-storage-lock-line');
+    await expect(lockLine).toHaveText('Locks after 15 min idle', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(menu).not.toContainText(/restarts the timer|sign without asking/);
     await expect(menu.getByTestId('session-time-note')).toHaveCount(0);
-    await expect(menu).not.toContainText(/idle|sign without asking/);
+    await expect(menu.getByTestId(/^passkey-unlock-turn-(on|off)$/)).toHaveCount(0);
     await expect(menu.getByTestId('active-check-setting')).toHaveCount(0);
     await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
+
+    // The first item: the arrow key focuses it, which opens the tooltip
+    const tooltip = page.getByTestId('safe-storage-lock-line-tooltip');
+    await page.keyboard.press('ArrowDown');
+    await expect(lockLine).toBeFocused();
+    await expect(tooltip).toContainText('Locks after 15 min idle.');
+    await page.keyboard.press('Escape');
+    await expect(tooltip).toHaveCount(0);
+    await expect(menu).toBeVisible();
+
+    // A click, as a tap on a phone, opens it too and keeps the menu open
+    await lockLine.click();
+    await expect(tooltip).toContainText('Locks after 15 min idle.');
+    await expect(menu).toBeVisible();
   });
 
   test('BLOG-SAFE-STORAGE-IDLE-LOCK-05 — locked, the settings page tells the keys locked and the idle time', async ({ page }) => {

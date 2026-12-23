@@ -29,8 +29,9 @@ import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart
  * off, and the next transfer signs without a prompt.
  *
  * The setting, the idle time and the lock state are in the "This device" section of Keys &
- * Permissions. The account menu tells only that the keys are locked, once the worker answers, with a
- * mark that moves none of its items, and nothing about the lock while they are unlocked.
+ * Permissions. The account menu's lock line tells only "Locks after N idle" or "Keys locked", once
+ * the worker answers, a placeholder of its height before, so it moves none of the items below; the
+ * full explanation is in its tooltip, and biometric unlock is not in the menu.
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -313,6 +314,7 @@ test.describe('The lock in the account menu', () => {
     return {
       text: await menu.innerText(),
       notes: await menu.getByTestId(/^(session-time-note|safe-storage-locked-note|safe-storage-session-note-pending)$/).count(),
+      lines: await menu.getByTestId(/^safe-storage-lock-line(-pending)?$/).count(),
       blogLink: await menu.getByTestId('user-menu-blog-link').boundingBox()
     };
   }
@@ -330,28 +332,38 @@ test.describe('The lock in the account menu', () => {
     return menu;
   }
 
-  test('WALLET-ACTIVE-CHECK-07 — locked, the menu marks the keys locked once known, telling no idle time and moving no item', async ({
+  test('WALLET-ACTIVE-CHECK-07 — locked, the menu lock line tells only the keys locked once known, moving no item', async ({
     page
   }) => {
     await restorePreSettingWalletSignedIn(page);
     await page.goto(ownTransfersPage);
     const menu = await openAccountMenu(page);
+    const lockLine = menu.getByTestId('safe-storage-lock-line');
 
     const samples: Awaited<ReturnType<typeof sampleMenu>>[] = [];
     await expect(async () => {
       samples.push(await sampleMenu(page));
-      await expect(menu.getByRole('img', { name: enSmartSigner.session_time.locked })).toBeVisible({ timeout: 100 });
+      await expect(lockLine).toHaveText(enSmartSigner.session_time.locked, { timeout: 100 });
     }).toPass({ intervals: [100], timeout: HYDRATION_TIMEOUT });
     samples.push(await sampleMenu(page));
 
     expect(samples.filter(({ notes }) => notes > 0), 'the menu shows a lock note').toEqual([]);
-    expect(samples.filter(({ text }) => /idle|sign without asking|session_time\.|navigation\./.test(text))).toEqual([]);
+    expect(samples.filter(({ lines }) => lines !== 1), 'the lock line or its placeholder is missing').toEqual([]);
+    expect(samples.filter(({ text }) => /idle|restarts the timer|session_time\.|navigation\./.test(text))).toEqual([]);
     expect(new Set(samples.map(({ blogLink }) => JSON.stringify(blogLink))).size, 'the blog link moved').toBe(1);
     await expect(menu.getByTestId('active-check-setting')).toHaveCount(0);
     await expect(menu.getByTestId(/^passkey-unlock-turn-(on|off)$/)).toHaveCount(0);
     await expect(menu.getByTestId('login-key-action')).toHaveCount(0);
 
+    await lockLine.hover();
+    const tooltip = page.getByTestId('safe-storage-lock-line-tooltip');
+    await expect(tooltip).toContainText(enSmartSigner.session_time.locked_note);
+
+    // The first Escape closes the tooltip, the next the menu
     await page.keyboard.press('Escape');
+    await expect(tooltip).toHaveCount(0);
+    await page.keyboard.press('Escape');
+    await expect(menu).toHaveCount(0);
     const section = await openThisDevice(page);
     await expect(section.getByTestId('safe-storage-locked-note')).toHaveText(enSmartSigner.session_time.locked_note, {
       timeout: HYDRATION_TIMEOUT
@@ -359,13 +371,24 @@ test.describe('The lock in the account menu', () => {
     await expect(section.getByTestId('session-time-note')).toContainText('Locks after');
   });
 
-  test('WALLET-ACTIVE-CHECK-08 — unlocked, the menu tells nothing about the lock', async ({ page }) => {
+  test('WALLET-ACTIVE-CHECK-08 — unlocked, the menu lock line tells only the idle time, explained in its tooltip, with no biometric unlock', async ({
+    page
+  }) => {
     await createWalletAndSignIn(page, false);
     const menu = await openAccountMenu(page);
     await expect(menu.getByTestId('login-authority-chip')).toBeVisible({ timeout: HYDRATION_TIMEOUT });
 
-    await expect(menu.getByTestId('safe-storage-lock-mark')).toHaveCount(0);
+    const lockLine = menu.getByTestId('safe-storage-lock-line');
+    await expect(lockLine).toHaveText(/^Locks after \S+ \S+ idle$/, { timeout: HYDRATION_TIMEOUT });
     expect((await sampleMenu(page)).notes).toBe(0);
-    await expect(menu).not.toContainText(/idle|sign without asking/);
+    await expect(menu).not.toContainText(/restarts the timer|sign without asking/);
+    await expect(menu.getByTestId(/^passkey-unlock-turn-(on|off)$/)).toHaveCount(0);
+
+    // A click, as a tap on a phone, opens the tooltip and keeps the menu open
+    await lockLine.click();
+    await expect(page.getByTestId('safe-storage-lock-line-tooltip')).toContainText(
+      enSmartSigner.session_time.activity_unchecked
+    );
+    await expect(menu).toBeVisible();
   });
 });

@@ -18,7 +18,7 @@ import { useLogout } from '@smart-signer/lib/auth/use-logout';
 import env from '@beam-australia/react-env';
 import { KeyType, User } from '@smart-signer/types/common';
 import { useSafeStorageLockNotice } from '@smart-signer/lib/auth/use-safe-storage-lock';
-import SafeStorageLockMark from '@smart-signer/components/safe-storage-lock-mark';
+import SafeStorageLockMenuItem from '@smart-signer/components/safe-storage-lock-menu-item';
 import { useTranslation } from '@/blog/i18n/client';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import { useDismissOnPointerDownOutside } from '@ui/hooks/use-dismiss-on-pointer-down-outside';
@@ -108,11 +108,7 @@ const UserMenu = ({
         >
           <DropdownMenuLabel className="flex w-full items-center justify-between">
             <div className="flex flex-col items-start gap-1">
-              {/* A mark no taller than the name, on its line: appearing once the lock is known, it moves nothing */}
-              <div className="flex items-center gap-1">
-                <span data-testid="user-name-in-profile-menu">{user.username}</span>
-                <SafeStorageLockMark user={user} />
-              </div>
+              <span data-testid="user-name-in-profile-menu">{user.username}</span>
               {/* Until the stored keys are read, the session's own key alone would tell the others missing; the
                   placeholder has the chip's height (a text-xs line, its padding and border), so nothing moves */}
               {isAuthorityPending ? (
@@ -151,6 +147,7 @@ const UserMenu = ({
               </Tooltip>
             </TooltipProvider>
           </DropdownMenuLabel>
+          <SafeStorageLockMenuItem user={user} />
           <KeyProtectionMenuItem keyProtection={keyProtection} />
 
           <AccountSwitcher user={user} onAddAccount={openAddAccount} t={t} />
