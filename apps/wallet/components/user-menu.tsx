@@ -18,7 +18,7 @@ import env from '@beam-australia/react-env';
 import { getLogger } from '@ui/lib/logging';
 import { KeyType, User } from '@smart-signer/types/common';
 import { useSafeStorageLockNotice } from '@smart-signer/lib/auth/use-safe-storage-lock';
-import SafeStorageLockMark from '@smart-signer/components/safe-storage-lock-mark';
+import SafeStorageLockMenuItem from '@smart-signer/components/safe-storage-lock-menu-item';
 import { useTranslation } from '@/wallet/i18n/client';
 import { Tooltip, TooltipProvider, TooltipTrigger } from '@ui/components/tooltip';
 import { useDismissOnPointerDownOutside } from '@ui/hooks/use-dismiss-on-pointer-down-outside';
@@ -94,11 +94,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
         <DropdownMenuContent className="w-56 " onCloseAutoFocus={onMenuCloseAutoFocus} {...menuPress}>
           <DropdownMenuLabel className="flex w-full items-center justify-between">
             <div className="flex flex-col items-start gap-1">
-              {/* A mark no taller than the name, on its line: appearing once the lock is known, it moves nothing */}
-              <div className="flex items-center gap-1">
-                <span>{user.username}</span>
-                <SafeStorageLockMark user={user} />
-              </div>
+              <span>{user.username}</span>
               {/* Until the stored keys are read, the session's own key alone would tell the others missing; the
                   placeholder has the chip's height (a text-xs line, its padding and border), so nothing moves */}
               {isAuthorityPending ? (
@@ -114,6 +110,7 @@ const UserMenu = ({ children, user, tooltip }: { children: ReactNode; user: User
             </div>
             <Icons.walletlogo className=" w-20" />
           </DropdownMenuLabel>
+          <SafeStorageLockMenuItem user={user} />
           <KeyProtectionMenuItem keyProtection={keyProtection} />
 
           <AccountSwitcher user={user} onAddAccount={openAddAccount} onSwitched={showSwitchedWallet} t={t} />
