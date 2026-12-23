@@ -8,9 +8,17 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 import {
   LANDSCAPE_KEYBOARD_OPEN_VIEWPORT,
   PORTRAIT_KEYBOARD_OPEN_VIEWPORT,
+  longEditorText,
   placeCursorMidText,
   rotateAndExpectCursorInView
 } from '../support/editorRotation';
+import {
+  ANDROID_CHROME_USER_AGENT,
+  WIDE_LANDSCAPE_VIEWPORT,
+  openModelledKeyboard,
+  placeEditorUnderKeyboard,
+  typeOnVisibleEmptyLines
+} from '../support/editorPannedKeyboard';
 
 /**
  * Post creation on a phone (below 768 px): the editor and the preview grow with their content and
@@ -22,7 +30,9 @@ import {
  * site header, above the toolbar, and each tab returns to the page position it was left at. On a
  * visual viewport too short for them (a phone in landscape with the keyboard open) they scroll
  * with the page, leaving the room to the text. Rotating the phone with the keyboard open leaves the
- * cursor line in view, and the tabs and toolbar stuck again back in portrait.
+ * cursor line in view, and the tabs and toolbar stuck again back in portrait. A phone in landscape
+ * wide enough for the fixed-height editor, with the keyboard open and the visual viewport panned
+ * down, keeps the page and the editor still while the user types on a line in view.
  *
  * Re-uses the `postCreate` fixture set; the proxied images are served locally.
  *
@@ -42,9 +52,6 @@ const SHOWN_HEADER_PX = 64;
 const HIDDEN_HEADER_VISIBLE_PX = 8;
 const SCROLL_DOWN_PX = 1500;
 const SCROLL_UP_PX = 200;
-/** An Android UA makes CodeMirror take its input through an EditContext, as on a phone */
-const ANDROID_CHROME_USER_AGENT =
-  'Mozilla/5.0 (Linux; Android 12; SM-N975F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 const EDITOR_SCROLL_PX = 1500;
 /** The part of the screen, below the stuck toolbar, where the test taps an empty line */
 const TAP_BAND = { from: 300, to: 700 } as const;
@@ -398,6 +405,20 @@ test.describe('Post creation — phone rotated with the keyboard open', () => {
     await expect(toolbar, 'the toolbar shows above the text').toBeInViewport();
 
     await rotateAndExpectCursorInView(page, LANDSCAPE_KEYBOARD_OPEN_VIEWPORT, toolbar, TYPED_TEXT);
+  });
+});
+
+test.describe('Post creation — wide phone in landscape with the keyboard open', () => {
+  test.use({ viewport: WIDE_LANDSCAPE_VIEWPORT, hasTouch: true, isMobile: true, userAgent: ANDROID_CHROME_USER_AGENT });
+
+  test('POST-PHONE-13: typing on a line the user sees leaves the page and the cursor in place', async ({ page }) => {
+    await gotoSubmitLoggedIn(page);
+    const content = new PostEditorPage(page).getEditorContentTextarea;
+    await insertPostBody(page, longEditorText());
+
+    await placeEditorUnderKeyboard(content);
+    await openModelledKeyboard(page);
+    await typeOnVisibleEmptyLines(page, content);
   });
 });
 
