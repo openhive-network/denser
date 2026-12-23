@@ -5,6 +5,12 @@ import { MOBILE_VIEWPORT } from '../support/layoutShift';
 import { PostEditorPage } from '../support/pages/postEditorPage';
 import { gotoSubmitLoggedIn } from '../support/postCreationContext';
 import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
+import {
+  LANDSCAPE_KEYBOARD_OPEN_VIEWPORT,
+  PORTRAIT_KEYBOARD_OPEN_VIEWPORT,
+  placeCursorMidText,
+  rotateAndExpectCursorInView
+} from '../support/editorRotation';
 
 /**
  * Post creation on a phone (below 768 px): the editor and the preview grow with their content and
@@ -15,7 +21,8 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
  * the reported bounds into view while the on-screen keyboard is open. The tabs stick below the
  * site header, above the toolbar, and each tab returns to the page position it was left at. On a
  * visual viewport too short for them (a phone in landscape with the keyboard open) they scroll
- * with the page, leaving the room to the text.
+ * with the page, leaving the room to the text. Rotating the phone with the keyboard open leaves the
+ * cursor line in view, and the tabs and toolbar stuck again back in portrait.
  *
  * Re-uses the `postCreate` fixture set; the proxied images are served locally.
  *
@@ -51,8 +58,6 @@ const SCROLL_RESTORE_TOLERANCE_PX = 3;
 const TAB_SLIDE_MS = 500;
 /** A phone in landscape, under 768 px wide, as the tabs show */
 const LANDSCAPE_VIEWPORT = { width: 740, height: 360 } as const;
-/** What the on-screen keyboard leaves of it; headless Chrome opens none, so the viewport shrinks instead */
-const LANDSCAPE_KEYBOARD_OPEN_VIEWPORT = { width: 740, height: 170 } as const;
 const MIN_VISIBLE_TEXT_LINES = 2;
 const TYPED_TEXT = 'typed in landscape';
 
@@ -369,6 +374,30 @@ test.describe('Post creation — phone in landscape with the keyboard open', () 
 
     await page.setViewportSize(LANDSCAPE_VIEWPORT);
     await expect(tabsRoot, 'the tabs stick again once the keyboard closes').toHaveCSS('position', 'sticky');
+  });
+});
+
+test.describe('Post creation — phone rotated with the keyboard open', () => {
+  test.use({ viewport: MOBILE_VIEWPORT, hasTouch: true, isMobile: true });
+
+  test('POST-PHONE-12: after each rotation the cursor line shows, and back in portrait the tabs and toolbar stick above it', async ({
+    page
+  }) => {
+    const editor = await openEditorWithLongBody(page);
+    const tabsRoot = page.getByTestId('editor-phone-tabs').locator('..');
+    const toolbar = editor.getEditorToolbar;
+    await page.setViewportSize(PORTRAIT_KEYBOARD_OPEN_VIEWPORT);
+    await placeCursorMidText(page, editor.getEditorContentTextarea, TYPED_TEXT);
+
+    await rotateAndExpectCursorInView(page, LANDSCAPE_KEYBOARD_OPEN_VIEWPORT, toolbar, TYPED_TEXT);
+    await expect(tabsRoot, 'the tabs scroll with the page in landscape').toHaveCSS('position', 'static');
+
+    await rotateAndExpectCursorInView(page, PORTRAIT_KEYBOARD_OPEN_VIEWPORT, toolbar, TYPED_TEXT);
+    await expect(tabsRoot, 'the tabs stick again in portrait').toHaveCSS('position', 'sticky');
+    await expect(toolbar.locator('..'), 'the toolbar sticks again in portrait').toHaveCSS('position', 'sticky');
+    await expect(toolbar, 'the toolbar shows above the text').toBeInViewport();
+
+    await rotateAndExpectCursorInView(page, LANDSCAPE_KEYBOARD_OPEN_VIEWPORT, toolbar, TYPED_TEXT);
   });
 });
 

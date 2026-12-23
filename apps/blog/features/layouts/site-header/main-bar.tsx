@@ -37,15 +37,14 @@ import LoginKeyBadge from './login-key-badge';
 import { useLoginAuthorityLabels } from './use-login-authority-labels';
 import { HEADER_FOCUS_RING } from './header-focus-ring';
 import { useEndSignOutLeaveOnNavigation } from '@/blog/features/tags-pages/sign-out-leave';
+import { HIDDEN_SITE_HEADER_VISIBLE_PX, SHOWN_SITE_HEADER_PX, SITE_HEADER_OFFSET_VAR } from './site-header-offset';
 
 /** Clears the RC ring (48 px around the 36 px avatar) by 2 px, so the focus ring surrounds both */
 const AVATAR_FOCUS_RING =
   'ring-offset-background focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-8';
 
-const SITE_HEADER_OFFSET_VAR = '--site-header-offset';
-/** The header's h-16, and what stays on screen of it after translate-y-[-56px] */
-const HEADER_HEIGHT = '64px';
-const HIDDEN_HEADER_VISIBLE_HEIGHT = '8px';
+const HEADER_HEIGHT = `${SHOWN_SITE_HEADER_PX}px`;
+const HIDDEN_HEADER_VISIBLE_HEIGHT = `${HIDDEN_SITE_HEADER_VISIBLE_PX}px`;
 
 const MainBar: FC = () => {
   const { t } = useTranslation('common_blog');

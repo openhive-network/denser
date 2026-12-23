@@ -34,6 +34,8 @@ import { lineTextDirection } from "../lib/codemirror-line-direction";
 import { syntaxBidiIsolates } from "../lib/codemirror-bidi-isolates";
 import { editContextCaretBounds } from "../lib/codemirror-edit-context-caret";
 import { pageScrollIntoView } from "../lib/codemirror-page-scroll";
+import { followVisualViewport, type ViewportGeometry } from "../lib/follow-visual-viewport";
+import { SHOWN_SITE_HEADER_PX, SITE_HEADER_OFFSET_VAR } from "@/blog/features/layouts/site-header/site-header-offset";
 
 const labelCompartment = new Compartment();
 const mentionCompartment = new Compartment();
@@ -54,14 +56,14 @@ const fixedHeight = (height: number) =>
  * own: a swipe on it scrolls the page. Typing keeps the cursor below `stickyTop` and above
  * the on-screen keyboard.
  */
-const growWithContent = (minHeight: number, stickyTop: () => number) => [
+const growWithContent = (minHeight: number, stickyTop: () => number, stickyTopAfterScrollUp: () => number) => [
   EditorView.theme({
     "&": { height: "auto" },
     ".cm-scroller": { overflow: "visible" },
     ".cm-content": { minHeight: `${minHeight}px` },
   }),
   EditorView.scrollMargins.of(() => ({ top: stickyTop() })),
-  pageScrollIntoView(stickyTop),
+  pageScrollIntoView(stickyTop, stickyTopAfterScrollUp),
 ];
 
 /** The bottom of `element` while it is sticky, which it is not on a visual viewport too short for it; 0 otherwise. */
@@ -75,11 +77,34 @@ const stuckBottom = (element: HTMLElement | null | undefined) =>
  * scroll away on a short visual viewport; 0 on a page without it.
  */
 const siteHeaderBottom = () =>
-  parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--site-header-offset")) || 0;
+  parseFloat(getComputedStyle(document.documentElement).getPropertyValue(SITE_HEADER_OFFSET_VAR)) || 0;
 
 /** The bottom of the chrome stuck above the text: the toolbar while it sticks, else the site header. */
 const stickyChromeBottom = (toolbar: HTMLElement | null | undefined) =>
   Math.max(stuckBottom(toolbar), siteHeaderBottom());
+
+/**
+ * After a rotation the text reflows to the new width and the cursor line moves, off screen or under
+ * the chrome stuck above the text; once the viewports settle, the page scrolls it back into view.
+ */
+const revealCursorAfterRotation = (view: EditorView | null, from: ViewportGeometry, to: ViewportGeometry) => {
+  if (!view?.hasFocus || from.layoutWidth === to.layoutWidth) return;
+  if (!window.matchMedia(PHONE_MEDIA_QUERY).matches) return;
+  view.dispatch({ effects: EditorView.scrollIntoView(view.state.selection.main, { y: "nearest" }) });
+};
+
+/**
+ * The same once a scroll up has brought the whole site header back, and with it the toolbar, whose
+ * stuck top is the larger of the header's visible bottom and the visual viewport's top.
+ */
+const stickyChromeBottomAfterScrollUp = (toolbar: HTMLElement | null | undefined) => {
+  const header = siteHeaderBottom();
+  const toolbarBottom = stuckBottom(toolbar);
+  if (!header) return toolbarBottom;
+  const viewportTop = Math.max(0, window.visualViewport?.offsetTop ?? 0);
+  const lift = Math.max(SHOWN_SITE_HEADER_PX, viewportTop) - Math.max(header, viewportTop);
+  return Math.max(toolbarBottom && toolbarBottom + lift, SHOWN_SITE_HEADER_PX);
+};
 
 // No completion at all without a source: the editor's keys and behaviour stay as they were.
 const mentionCompletion = (source: CompletionSource | null) =>
@@ -120,7 +145,13 @@ export function useCodemirror(config: UseCodemirrorConfig) {
   const editorMountRef = useRef<HTMLDivElement>(null);
 
   const editorSize = (phone: boolean) =>
-    phone ? growWithContent(windowheight, () => stickyChromeBottom(stickyToolbarRef?.current)) : fixedHeight(windowheight);
+    phone
+      ? growWithContent(
+          windowheight,
+          () => stickyChromeBottom(stickyToolbarRef?.current),
+          () => stickyChromeBottomAfterScrollUp(stickyToolbarRef?.current)
+        )
+      : fixedHeight(windowheight);
 
   // Initialize CodeMirror
   useEffect(() => {
@@ -368,6 +399,14 @@ export function useCodemirror(config: UseCodemirrorConfig) {
     // The query is read when it changes; windowheight is fixed per editor.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(
+    () =>
+      followVisualViewport(window, {
+        onSettle: (from, to) => revealCursorAfterRotation(viewRef.current, from, to),
+      }),
+    []
+  );
 
   // Observe dark mode changes
   useEffect(() => {
