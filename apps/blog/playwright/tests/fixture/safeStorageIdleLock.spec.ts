@@ -5,7 +5,9 @@ import { HomePage } from '../support/pages/homePage';
 import type { LoginForm } from '../support/pages/loginForm';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { clickUntilOpen } from '../support/uiPrimitives';
+import { recordAvatarNames, recordedAvatarNames } from '../support/avatarNames';
 import {
+  ACCOUNT,
   answerKeyReferences,
   fillSignInForm,
   giveKeyRole,
@@ -151,6 +153,24 @@ test.describe('Safe-storage idle lock', () => {
     expect(samples.filter(({ text }) => /idle|sign without asking|session_time\.|navigation\./.test(text))).toEqual([]);
     expect(new Set(samples.map(({ profile }) => JSON.stringify(profile))).size, 'Profile moved').toBe(1);
     expect(new Set(samples.map(({ notifications }) => JSON.stringify(notifications))).size, 'Notifications moved').toBe(1);
+  });
+
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-06 — after a reload the avatar names the stored key without the menu opened', async ({
+    page
+  }) => {
+    await signInToSafeStorage(page);
+    const avatar = new HomePage(page).profileAvatarButton;
+    // The page signed in, so it read safe storage's keys: this device records them
+    await expect(avatar).toHaveAccessibleName(`${ACCOUNT} account menu, posting key`, { timeout: SIGN_IN_TIMEOUT_MS });
+    await recordAvatarNames(page);
+    await reloadLocked(page);
+
+    await expect(avatar).toHaveAccessibleName(new RegExp(`^${ACCOUNT} account menu, posting key( locked)?$`), {
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
+    await expect(new ProfileUserMenu(page).profileMenuContent).toHaveCount(0);
+    const names = await recordedAvatarNames(page);
+    expect(names.filter((name) => !name.startsWith(`${ACCOUNT} account menu`) || /active/.test(name))).toEqual([]);
   });
 
   test('BLOG-SAFE-STORAGE-IDLE-LOCK-04 — unlocked, the account menu tells nothing about the lock', async ({ page }) => {

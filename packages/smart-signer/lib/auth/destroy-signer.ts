@@ -6,6 +6,7 @@ import {
   clearStoredDriveEncryptionKeys
 } from '@smart-signer/lib/signer/credential-storage';
 import { forgetAllTabCredentials, forgetTabCredentials } from '@smart-signer/lib/signer/tab-credentials';
+import { forgetRememberedSafeStorageKeyTypes } from '@smart-signer/lib/auth/remembered-key-types';
 import { subscribeLogout } from '@smart-signer/lib/auth/logout-notice';
 import { subscribeAccountsChanged } from '@smart-signer/lib/auth/account-sync';
 import { getLogger } from '@hive/ui/lib/logging';
@@ -14,14 +15,15 @@ import { forgetRetryValuesOf } from '@hive/ui/lib/retry-value-store';
 const logger = getLogger('app');
 
 /**
- * Delete the credentials stored for `user`, the keys this tab keeps for it and the values kept for its
- * operations' retries, then end the signer session (unlocked keys, tokens) it signed in with. Failures
+ * Delete the credentials stored for `user`, the keys this tab keeps for it, the key types recorded of
+ * its safe storage and the values kept for its operations' retries, then end the signer session (unlocked keys, tokens) it signed in with. Failures
  * to end the session are logged.
  */
 export async function destroyAccountSigner(user: User): Promise<void> {
   const { username, loginType, keyType } = user;
   forgetTabCredentials(username);
   forgetRetryValuesOf(username);
+  forgetRememberedSafeStorageKeyTypes(username);
   if (isStorageAvailable('localStorage')) {
     clearAccountCredentials(window.localStorage, username);
   }
@@ -36,10 +38,11 @@ export async function destroyAccountSigner(user: User): Promise<void> {
 
 /**
  * Delete the credentials stored for every account, including those of accounts no longer listed,
- * and the keys this tab keeps for them.
+ * the keys this tab keeps for them and the key types recorded of their safe storage.
  */
 export function clearStoredCredentials(): void {
   forgetAllTabCredentials();
+  forgetRememberedSafeStorageKeyTypes();
   if (isStorageAvailable('localStorage')) {
     clearAllCredentials(window.localStorage);
   }
