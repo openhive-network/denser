@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
+  SAFE_STORAGE_LOCK_POLL_MS,
   getUnlockedSafeStorageUsers,
   subscribeSafeStorageLock
 } from '@hive/common-hiveio-packages/safe-storage-lock';
+import { getRunningWorkersUnlockedUsers } from '@hive/common-hiveio-packages/safe-storage-running-lock';
 import { toast } from '@ui/components/hooks/use-toast';
 import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
@@ -27,6 +29,45 @@ export function useSafeStorageLockState(user: User): SafeStorageLockState {
   );
   if (!isSafeStorageUser(user) || !unlocked) return 'unknown';
   return unlocked.has(user.username) ? 'unlocked' : 'locked';
+}
+
+/**
+ * The accounts this app's running workers were last recorded holding unlocked, asked every
+ * SAFE_STORAGE_LOCK_POLL_MS while `enabled`; undefined while that is unknown.
+ */
+function useRunningWorkersUnlockedUsers(enabled: boolean): ReadonlySet<string> | undefined {
+  const [unlocked, setUnlocked] = useState<ReadonlySet<string> | undefined>(undefined);
+  useEffect(() => {
+    setUnlocked(undefined);
+    if (!enabled) return;
+    let active = true;
+    const ask = () =>
+      getRunningWorkersUnlockedUsers().then(
+        (users) => active && setUnlocked(users),
+        // The locks of the page could not be read: the lock stays untold
+        () => active && setUnlocked(undefined)
+      );
+    void ask();
+    const timer = setInterval(() => void ask(), SAFE_STORAGE_LOCK_POLL_MS);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [enabled]);
+  return unlocked;
+}
+
+/**
+ * Whether the safe-storage keys of `user` are locked, told also on a page that started no worker:
+ * from this page's worker once it answers (see `useSafeStorageLockState`), until then from the
+ * workers other pages hold, locked when none does. False while it cannot be told, and for another
+ * sign-in method: unlocked keys are never told locked.
+ */
+export function useSafeStorageKeysLocked(user: User): boolean {
+  const state = useSafeStorageLockState(user);
+  const runningUnlocked = useRunningWorkersUnlockedUsers(isSafeStorageUser(user) && state === 'unknown');
+  if (state !== 'unknown') return state === 'locked';
+  return runningUnlocked !== undefined && !runningUnlocked.has(user.username);
 }
 
 /**

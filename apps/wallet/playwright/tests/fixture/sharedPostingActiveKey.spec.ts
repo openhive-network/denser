@@ -210,7 +210,7 @@ test.describe('An account whose posting and active keys are one key', () => {
     await expect(new LoginForm(otherTab).enterYourPasswordForm).toHaveCount(0);
   });
 
-  test('WALLET-SHARED-KEY-05 — after a reload the avatar names both keys safe storage held, without the menu opened', async ({
+  test('WALLET-SHARED-KEY-05 — after a reload the avatar names both keys safe storage held, locked, without the menu opened', async ({
     page
   }) => {
     await signInWithSafeStorage(page);
@@ -218,9 +218,10 @@ test.describe('An account whose posting and active keys are one key', () => {
     await recordAvatarNames(page);
     await page.reload();
 
-    // Never opened: the header names the keys this device last read from safe storage
+    // Never opened: the header names the keys this device last read from safe storage, locked, as no
+    // page holds a worker that could hold them unlocked
     const avatar = page.getByTestId('profile-avatar-button');
-    await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting and active keys`, {
+    await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting and active keys locked`, {
       timeout: HYDRATION_TIMEOUT
     });
     await expect(page.getByRole('menu')).toHaveCount(0);

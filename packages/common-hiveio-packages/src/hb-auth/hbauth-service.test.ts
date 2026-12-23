@@ -155,6 +155,7 @@ const MODULES: Record<string, string> = {
   './online-client-operation': new URL('./online-client-operation.ts', import.meta.url).href,
   './sign-out-epoch': new URL('./sign-out-epoch.ts', import.meta.url).href,
   './safe-storage-lock': new URL('./safe-storage-lock.ts', import.meta.url).href,
+  './safe-storage-running-lock': new URL('./safe-storage-running-lock.ts', import.meta.url).href,
   './lite-wallet-client': new URL('./lite-wallet-client.ts', import.meta.url).href
 };
 registerHooks({

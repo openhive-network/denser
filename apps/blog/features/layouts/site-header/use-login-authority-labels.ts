@@ -1,7 +1,7 @@
 import type { User } from '@smart-signer/types/common';
 import type { LoginAuthority } from '@smart-signer/lib/auth/login-authority';
 import { useLoginAuthority, type StoredKeyTypesOptions } from '@smart-signer/lib/auth/use-login-authority';
-import { useSafeStorageLockState } from '@smart-signer/lib/auth/use-safe-storage-lock';
+import { useSafeStorageKeysLocked } from '@smart-signer/lib/auth/use-safe-storage-lock';
 import { useTranslation } from '@/blog/i18n/client';
 
 export interface LoginAuthorityLabels {
@@ -19,7 +19,7 @@ export function useLoginAuthorityLabels(user: User, options?: StoredKeyTypesOpti
   const { t } = useTranslation('common_blog');
   const { username } = user;
   const { authority, isPending, isKnown } = useLoginAuthority(user, options);
-  const locked = useSafeStorageLockState(user) === 'locked';
+  const locked = useSafeStorageKeysLocked(user);
   if (authority.kind === 'key') {
     // One key's name, or `posting_and_active`
     const keys = authority.keyTypes.join('_and_');

@@ -19,6 +19,9 @@ import {
 } from '../support/safeStorageContext';
 import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 
+// The safe-storage worker's lock probe interval (packages/common-hiveio-packages/src/hb-auth/safe-storage-lock.ts)
+const SAFE_STORAGE_LOCK_POLL_MS = 5_000;
+
 /**
  * The Blog's safe-storage sign-in shows the idle time the session locks after, the deployment's
  * (15 min, `APP_SESSION_TIME` unset) until the user picks another, and offers 5 min, 15 min, 1 h
@@ -177,12 +180,42 @@ test.describe('Safe-storage idle lock', () => {
     await recordAvatarNames(page);
     await reloadLocked(page);
 
-    await expect(avatar).toHaveAccessibleName(new RegExp(`^${ACCOUNT} account menu, posting key( locked)?$`), {
+    // No page holds a worker that could hold the key unlocked: locked, told with no worker started
+    await expect(avatar).toHaveAccessibleName(`${ACCOUNT} account menu, posting key locked`, {
       timeout: SIGN_IN_TIMEOUT_MS
     });
     await expect(new ProfileUserMenu(page).profileMenuContent).toHaveCount(0);
     const names = await recordedAvatarNames(page);
     expect(names.filter((name) => !name.startsWith(`${ACCOUNT} account menu`) || /active/.test(name))).toEqual([]);
+  });
+
+  test('BLOG-SAFE-STORAGE-IDLE-LOCK-07 — a page that started no worker tells the key locked only once no tab holds it unlocked', async ({
+    page,
+    context
+  }) => {
+    await signInToSafeStorage(page);
+    await expect(new HomePage(page).profileAvatarButton).toHaveAccessibleName(`${ACCOUNT} account menu, posting key`, {
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
+    const user = await page.evaluate(() => window.localStorage.getItem('user'));
+    const otherTab = await context.newPage();
+    await otherTab.addInitScript((kept) => {
+      if (kept) window.localStorage.setItem('user', kept);
+    }, user);
+    await recordAvatarNames(otherTab);
+    await otherTab.goto(PAGE_WITH_HEADER);
+    const otherAvatar = new HomePage(otherTab).profileAvatarButton;
+
+    // The signed-in tab's worker holds the key unlocked, as its answer recorded
+    await expect(otherAvatar).toHaveAccessibleName(`${ACCOUNT} account menu, posting key`, { timeout: SIGN_IN_TIMEOUT_MS });
+    await otherTab.waitForTimeout(SAFE_STORAGE_LOCK_POLL_MS);
+    expect((await recordedAvatarNames(otherTab)).filter((name) => name.endsWith('locked'))).toEqual([]);
+
+    await page.close();
+    await expect(otherAvatar).toHaveAccessibleName(`${ACCOUNT} account menu, posting key locked`, {
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
+    await expect(new ProfileUserMenu(otherTab).profileMenuContent).toHaveCount(0);
   });
 
   test('BLOG-SAFE-STORAGE-IDLE-LOCK-04 — unlocked, the account menu lock line tells only the idle time, explained in its tooltip', async ({

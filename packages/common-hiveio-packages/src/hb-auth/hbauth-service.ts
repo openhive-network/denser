@@ -17,6 +17,7 @@ import { holdRunningWorker, holdWorker, otherRunningWorkers, startWithWorker } f
 import { runOperation, type OnlineClientOperationOptions, type OperationClient } from './online-client-operation';
 import { getSignOutEpoch, recordWorkerLoggedOut, signOutEpochToLogOut } from './sign-out-epoch';
 import { askSafeStorageLock, setSafeStorageLockProbe } from './safe-storage-lock';
+import { WORKER_PATH, recordWorkerUnlockedUsers } from './safe-storage-running-lock';
 import { LiteWalletClient } from './lite-wallet-client';
 
 export { SupersededKeyWriteError, type OnlineClientOperationOptions } from './online-client-operation';
@@ -37,9 +38,6 @@ export type { LiteWalletClient } from './lite-wallet-client';
 const logger = getLogger('app');
 
 const getBasePath = (): string => env('BASE_PATH') || '';
-
-// The apps' entry for hb-auth's worker, which ends once released (worker-release.ts)
-const WORKER_PATH = '/auth/releasable-worker.js';
 
 // Get the worker URL with proper basePath handling, naming the safe storage generation the worker
 // reads (safe-storage-generation.ts) and the idle time, in seconds, it locks after: hb-auth's worker
@@ -275,9 +273,10 @@ const setOfflineClient = async <T extends OfflineClient>(Client: new (options: C
 };
 
 /** Locks the worker of a replaced client, which no page of this app is to sign with any more. */
-const lockReplacedWorker = async (client: OnlineClient): Promise<void> => {
+const lockReplacedWorker = async (client: GenerationRenewingOnlineClient): Promise<void> => {
   try {
     await client.lock();
+    recordWorkerUnlockedUsers(client.workerUrl, []);
   } catch (error: unknown) {
     // hb-auth rejects locking a worker that has no unlocked session
     logger.info('Did not lock the replaced HB-Auth worker: %s', error instanceof Error ? error.message : String(error));
@@ -529,6 +528,10 @@ export const getLiteWalletClient = (): Promise<LiteWalletClient> => {
 // Asks the online client this page started, and starts none: a page that has not signed holds no worker
 setSafeStorageLockProbe(async () => {
   if (!onlineClientPromise) return undefined;
-  const users = await (await onlineClientPromise).getRegisteredUsers();
-  return users.filter((user) => user.unlocked).map((user) => user.username);
+  const client = await onlineClientPromise;
+  const users = await client.getRegisteredUsers();
+  const unlocked = users.filter((user) => user.unlocked).map((user) => user.username);
+  // For the pages that started no worker to ask (safe-storage-running-lock.ts)
+  recordWorkerUnlockedUsers(client.workerUrl, unlocked);
+  return unlocked;
 });
