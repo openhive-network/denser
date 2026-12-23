@@ -466,6 +466,18 @@
     "hash": "4987c816a2e46259"
   },
   {
+    "spec": "replyEditorPhoneRotation.spec.ts",
+    "method": "bridge.get_ranked_posts",
+    "hash": "b4724695413bd11f",
+    "intermittent": "The post page may fetch the anonymous default feed's bridge.get_ranked_posts (router prefetch) before the spec ends; whether it does depends on timing"
+  },
+  {
+    "spec": "replyEditorPhoneRotation.spec.ts",
+    "method": "bridge.list_communities",
+    "hash": "3c9b21db67ad172c",
+    "intermittent": "The post page may fetch the anonymous default feed's bridge.list_communities (router prefetch) before the spec ends; whether it does depends on timing"
+  },
+  {
     "spec": "safeStorageIdleLock.spec.ts",
     "method": "condenser_api.get_following",
     "hash": "0feb4a550d208151"
