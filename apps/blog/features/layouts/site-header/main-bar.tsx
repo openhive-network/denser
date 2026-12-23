@@ -51,7 +51,8 @@ const MainBar: FC = () => {
   const { t } = useTranslation('common_blog');
   const pathname = usePathname();
   const { user } = useUserClient();
-  // On every page: reading safe storage's keys would load wax; the menu reads them when opened
+  // On every page: reading safe storage's keys would load wax; the menu reads them when opened, and
+  // until then the keys this device last read are named
   const loginAuthority = useLoginAuthorityLabels(user, { deferSafeStorage: true });
   const avatarUrl = useUserAvatarUrl(user?.username || '', 'small');
   const [isClient, setIsClient] = useState(false);

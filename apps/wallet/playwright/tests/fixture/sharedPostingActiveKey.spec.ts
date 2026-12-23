@@ -210,17 +210,22 @@ test.describe('An account whose posting and active keys are one key', () => {
     await expect(new LoginForm(otherTab).enterYourPasswordForm).toHaveCount(0);
   });
 
-  test('WALLET-SHARED-KEY-05 — after a reload the avatar names no key until it read safe storage, then both', async ({
+  test('WALLET-SHARED-KEY-05 — after a reload the avatar names both keys safe storage held, without the menu opened', async ({
     page
   }) => {
     await signInWithSafeStorage(page);
+    await expectBothKeysHeld(page);
     await recordAvatarNames(page);
     await page.reload();
 
-    await expectBothKeysHeld(page);
+    // Never opened: the header names the keys this device last read from safe storage
+    const avatar = page.getByTestId('profile-avatar-button');
+    await expect(avatar).toHaveAccessibleName(`${STUB_ACCOUNT} account menu, posting and active keys`, {
+      timeout: HYDRATION_TIMEOUT
+    });
+    await expect(page.getByRole('menu')).toHaveCount(0);
     const accountMenu = `${STUB_ACCOUNT} account menu`;
     const names = await recordedAvatarNames(page);
-    expect(names[0]).toBe(accountMenu);
     expect(names.filter((name) => name !== accountMenu && !name.includes('posting and active keys'))).toEqual([]);
   });
 });
