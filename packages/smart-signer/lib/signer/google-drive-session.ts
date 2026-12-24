@@ -6,6 +6,7 @@ import { getOperationForLogin } from '@smart-signer/lib/login-operation';
 import { fetchJson } from '@smart-signer/lib/fetch-json';
 import { getChain } from '@transaction/lib/chain';
 import { GoogleDriveSessionEndedError } from '@smart-signer/lib/signer/google-drive-session-ended';
+import { requireStillSignedInAs } from '@smart-signer/lib/signer/signed-in-check';
 import { appApiPath } from '@ui/lib/app-api-path';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 import type { User } from '@smart-signer/types/common';
@@ -85,7 +86,8 @@ export interface GoogleDriveLoginSigner {
 /**
  * Creates the server session as a Google Drive sign-in does: signs the login transaction of
  * `loginChallenge` for `username` with `keyType` through `signer`, and sends it to the login route.
- * Rejects when signing or the login fails, or the session it made is not `username`'s.
+ * Rejects when signing or the login fails, or the session it made is not `username`'s, and with
+ * SignedOutError, sending nothing, when `username` signed out before the login is sent.
  */
 export async function signInAgainWithGoogleDrive({
   username,
@@ -108,6 +110,7 @@ export async function signInAgainWithGoogleDrive({
   transaction.pushOperation(operation);
   transaction.validate();
   await signer.signTransaction(transaction);
+  requireStillSignedInAs(username);
 
   const signatures = { posting: '', active: '', [keyType]: transaction.transaction.signatures[0] };
   const user = await fetchJson<User>(appApiPath('/api/auth/login'), {

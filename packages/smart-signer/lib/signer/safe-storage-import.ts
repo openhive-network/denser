@@ -95,6 +95,7 @@ export async function keysHeldInSafeStorage(
  * wallet already holds is not written over: the check then tells whether it holds the same key.
  * Keys get the Direct Authority Mode the wallet's other keys have, strict for a new wallet. Where
  * the wallet asks for the check before active-key operations, `password` checks those signatures.
+ * `requireSession` is called right before each write, and stops the import by throwing.
  *
  * @throws {WrongSafeStoragePasswordError} when the existing wallet refused `password`
  * @throws {SafeStorageKeyMismatchError} when the wallet signs a key type with another key than given
@@ -104,7 +105,8 @@ export async function importKeysIntoSafeStorage(
   username: string,
   password: string,
   keys: readonly WifKey[],
-  check: KeyCheck
+  check: KeyCheck,
+  requireSession: () => void
 ): Promise<void> {
   if (!keys.length) return;
   const registered = (await client.getRegisteredUserByUsername(username))?.registeredKeyTypes ?? [];
@@ -113,6 +115,7 @@ export async function importKeysIntoSafeStorage(
   for (const { keyType, wif } of keys) {
     if (registered.includes(keyType)) continue;
     const settings = await client.getUserSettings(username);
+    requireSession();
     const status = await client.register(username, password, wif, keyType, addedKeyStrictMode(settings, keyType));
     if (!status.ok) throw new Error(`Safe storage refused the ${keyType} key`, { cause: status.error });
   }

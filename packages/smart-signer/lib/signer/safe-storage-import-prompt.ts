@@ -10,6 +10,7 @@ import {
 } from '@smart-signer/lib/signer/safe-storage-import';
 import { findWrongSafeStoragePassword } from '@smart-signer/lib/wrong-safe-storage-password';
 import { notifySafeStorageKeysChanged, requestPersistentKeyStorage } from '@smart-signer/lib/signer/safe-storage-keys';
+import { credentialEpoch } from '@smart-signer/lib/signer/tab-credentials';
 import type { OperationSummary } from '@smart-signer/lib/signer/operation-summary';
 import { SignedOutError } from '@transaction/lib/signed-out';
 import { getLogger } from '@ui/lib/logging';
@@ -40,20 +41,25 @@ export async function findKeysHeldInSafeStorage(username: string, keys: readonly
  * Resolves true once imported and checked, false when the prompt was closed.
  *
  * @throws the import's error, when it failed for another reason than the password
- * @throws {SignedOutError} when the user signed out while asked
+ * @throws {SignedOutError} when the user signed out while asked, or while the keys were imported
  */
 export async function importWithSafeStoragePassword(
   username: string,
   keys: readonly WifKey[],
   operation?: OperationSummary
 ): Promise<boolean> {
+  // Not the stored user: keys of an account other than the active one are imported too, before leaving it
+  const epoch = credentialEpoch(username);
+  const requireSession = () => {
+    if (credentialEpoch(username) !== epoch) throw new SignedOutError();
+  };
   const check = await getKeyCheck();
   const isNewWallet = !(await hbauthService.withOnlineClient((client) => client.getRegisteredUserByUsername(username)));
   let failure: { error: unknown } | undefined;
   const validatePassword = async (password: string): Promise<string | null> => {
     try {
       await hbauthService.withOnlineClient((client) =>
-        importKeysIntoSafeStorage(client, username, password, keys, check)
+        importKeysIntoSafeStorage(client, username, password, keys, check, requireSession)
       );
       return null;
     } catch (error) {

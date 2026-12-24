@@ -9,7 +9,7 @@ import { KeyAuthorityType } from '@hiveio/hb-auth';
 import { getChain } from '@hive/common-hiveio-packages';
 import { verifyAuthorityOrThrow } from '@smart-signer/lib/signer/verify-authority';
 import { parseStoredWif, wifCredentialKey } from '@smart-signer/lib/signer/credential-storage';
-import { getTabWif, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
+import { credentialEpoch, getTabWif, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
 import { notifyPlaintextKeyUsed, requestSafeStorageSession } from '@smart-signer/lib/signer/key-protection-signals';
 import { signDigestWithWif, warmEphemeralBeekeeper } from '@smart-signer/lib/ephemeral-beekeeper';
 import { MissingAuthorityError } from '@transaction/lib/missing-authority';
@@ -109,7 +109,8 @@ export class SignerWif extends SignerHbauth {
    * Keeps `wif`, the `keyType` key, as the user chose in a prompt: in this tab's memory, also as
    * the key of every other key type it is the key of, so operations needing those sign without
    * asking until a reload. On this device, it is then imported into safe storage too, in the
-   * background, and the session asked to sign in through it.
+   * background, and the session asked to sign in through it. Keeps nothing when the user signs out
+   * or switches account meanwhile.
    */
   async rememberKey(
     keyType: KeyAuthorityType,
@@ -117,7 +118,12 @@ export class SignerWif extends SignerHbauth {
     rememberKey: Exclude<RememberKey, ''>,
     operation?: OperationSummary
   ): Promise<void> {
+    const epoch = credentialEpoch(this.username);
     const keyTypes = [keyType, ...(await findSharedKeyTypes(this.username, keyType, wif))];
+    if (credentialEpoch(this.username) !== epoch) {
+      logger.info('The %s key of %s is not remembered: signed out meanwhile', keyType, this.username);
+      return;
+    }
     rememberTabWif(this.username, keyTypes, wif);
     notifySafeStorageKeysChanged();
     if (rememberKey === 'device') void this.importIntoSafeStorage(keyTypes, wif, operation);

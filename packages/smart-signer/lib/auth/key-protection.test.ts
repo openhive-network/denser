@@ -153,13 +153,31 @@ function stepsFor(
       importKeys: async (keys: WifKey[]) => {
         asked.push(`password for ${keys.map(({ keyType }) => keyType).join('+')}`);
         if (answers.password === undefined) return false;
-        await importKeysIntoSafeStorage(safeStorage, USERNAME, answers.password, keys, KEY_CHECK);
+        await importKeysIntoSafeStorage(safeStorage, USERNAME, answers.password, keys, KEY_CHECK, () => {});
         return true;
       },
       snooze: () => asked.push('snoozed')
     }
   };
 }
+
+describe('importKeysIntoSafeStorage', () => {
+  it('writes no further key once the user signed out', async () => {
+    const safeStorage = new FakeSafeStorage();
+    const signedOut = new Error('signed out');
+    const requireSession = () => {
+      if (safeStorage.keys.size > 0) throw signedOut;
+    };
+    const keys: WifKey[] = [
+      { keyType: 'posting', wif: 'posting-wif' },
+      { keyType: 'active', wif: 'active-wif' }
+    ];
+
+    await assert.rejects(importKeysIntoSafeStorage(safeStorage, USERNAME, PASSWORD, keys, KEY_CHECK, requireSession), signedOut);
+
+    assert.deepEqual([...safeStorage.keys.keys()], ['posting']);
+  });
+});
 
 describe('protectStoredKeys', () => {
   it('imports every saved key into a new safe storage wallet, checks it signs with them, then removes them', async () => {
