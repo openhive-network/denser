@@ -401,7 +401,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "C'était la clé propriétaire de @{{account}} jusqu'au {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}} avec l'aide de son compte de récupération @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery_account": "C'était la clé propriétaire de @{{account}} jusqu'au {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}}.",
+    "replaced_owner_key_without_deadline": "C'était la clé propriétaire de @{{account}} jusqu'au {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré avec l'aide de son compte de récupération @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery": "C'était la clé propriétaire de @{{account}} jusqu'au {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté.",
     "owner_key_changed": "La clé propriétaire de @{{account}} a été changée le {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}} avec l'aide de son compte de récupération @{{recovery_account}}.",
+    "owner_key_changed_without_recovery_account": "La clé propriétaire de @{{account}} a été changée le {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré jusqu'au {{deadline}}.",
+    "owner_key_changed_without_deadline": "La clé propriétaire de @{{account}} a été changée le {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté. Il peut être récupéré avec l'aide de son compte de récupération @{{recovery_account}}.",
+    "owner_key_changed_without_recovery": "La clé propriétaire de @{{account}} a été changée le {{time}}. Si vous ne l'avez pas changée, le compte a peut-être été piraté.",
     "recover_account": "Récupérer le compte"
   },
   "this_device": {

@@ -4,8 +4,11 @@ import type { OwnerHistory } from '@hive/common-hiveio-packages';
 export interface OwnerChange {
   /** When the authority stopped being the account's owner authority */
   replacedAt: Date;
-  /** The end of the recovery period of the replaced authority */
-  recoverableUntil: Date;
+  /**
+   * The end of the recovery period of the replaced authority; null when the node's recovery period
+   * differs from the chain's (`confirmsRecoveryPeriod`)
+   */
+  recoverableUntil: Date | null;
 }
 
 /**
@@ -14,7 +17,8 @@ export interface OwnerChange {
  */
 export type OwnerChangeNotice = {
   account: string;
-  recoveryAccount: string;
+  /** The account's recovery account, null when the node's answer is not an account name */
+  recoveryAccount: string | null;
 } & ({ kind: 'replaced-key'; change: OwnerChange } | { kind: 'changed'; changes: OwnerChange[] });
 
 /** The key computations of wax that tell which owner key a typed credential stands for */
@@ -25,23 +29,29 @@ export interface OwnerKeyDerivation {
 }
 
 const MICROSECONDS_PER_MILLISECOND = 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** HIVE_OWNER_AUTH_RECOVERY_PERIOD of the chain */
+const OWNER_RECOVERY_PERIOD_MS = 30 * DAY_MS;
+/** At most this many changes are named, the latest ones */
+const MAX_NAMED_CHANGES = 3;
+/** A chain timestamp: UTC, seconds, no zone designator */
+const CHAIN_TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/;
 
-/** A chain timestamp, which carries no zone designator and is UTC */
-function chainTime(timestamp: string): Date {
-  return new Date(/[zZ]|[+-]\d\d:\d\d$/.test(timestamp) ? timestamp : `${timestamp}Z`);
+/** The time of a chain timestamp, null when `timestamp` is not one */
+function chainTime(timestamp: unknown): Date | null {
+  if (typeof timestamp !== 'string' || !CHAIN_TIME.test(timestamp)) return null;
+  const time = new Date(`${timestamp}Z`);
+  return Number.isNaN(time.getTime()) ? null : time;
 }
 
 /**
- * `HIVE_OWNER_AUTH_RECOVERY_PERIOD` of `database_api.get_config`, microseconds, in milliseconds.
- *
- * @throws {RangeError} when the value is not a positive number
+ * Whether `HIVE_OWNER_AUTH_RECOVERY_PERIOD` of `database_api.get_config`, microseconds, is the
+ * chain's recovery period. The period the notice reckons with is the app's own; the node's value
+ * only confirms the deadline it shows.
  */
-export function recoveryPeriodMs(configValue: number | string): number {
-  const microseconds = Number(configValue);
-  if (!Number.isFinite(microseconds) || microseconds <= 0) {
-    throw new RangeError(`Unexpected owner recovery period: ${configValue}`);
-  }
-  return microseconds / MICROSECONDS_PER_MILLISECOND;
+export function confirmsRecoveryPeriod(configValue: unknown): boolean {
+  if (typeof configValue !== 'number' && typeof configValue !== 'string') return false;
+  return Number(configValue) / MICROSECONDS_PER_MILLISECOND === OWNER_RECOVERY_PERIOD_MS;
 }
 
 /**
@@ -56,11 +66,6 @@ export function typedOwnerKey(account: string, typed: string, derivation: OwnerK
   }
 }
 
-function ownerChangeOf(entry: OwnerHistory[number], periodMs: number): OwnerChange {
-  const replacedAt = chainTime(entry.last_valid_time);
-  return { replacedAt, recoverableUntil: new Date(replacedAt.getTime() + periodMs) };
-}
-
 /** Whether `publicKey` alone meets the threshold of the authority the entry replaced */
 function provesReplacedAuthority(entry: OwnerHistory[number], publicKey: string): boolean {
   const { key_auths, weight_threshold } = entry.previous_owner_authority;
@@ -69,30 +74,38 @@ function provesReplacedAuthority(entry: OwnerHistory[number], publicKey: string)
 
 /**
  * The notice for a credential refused for `account`, whose owner key `typedKey` stands for, from the
- * account's owner history: null when no entry is still recoverable at `now`. A key that alone proves
- * a replaced authority names the latest such entry.
+ * account's owner history: null when no entry is still recoverable at `now`. An entry whose
+ * `last_valid_time` is no chain time, or lies after `now`, is left out. A key that alone proves a
+ * replaced authority names the latest such entry; else the latest MAX_NAMED_CHANGES changes are
+ * named. Deadlines are given only when `periodConfirmed`.
  */
 export function ownerChangeNotice({
   account,
   recoveryAccount,
   history,
-  periodMs,
+  periodConfirmed,
   typedKey,
   now
 }: {
   account: string;
-  recoveryAccount: string;
+  recoveryAccount: string | null;
   history: OwnerHistory;
-  periodMs: number;
+  periodConfirmed: boolean;
   typedKey: string;
   now: Date;
 }): OwnerChangeNotice | null {
   const recoverable = history
-    .map((entry) => ({ entry, change: ownerChangeOf(entry, periodMs) }))
-    .filter(({ change }) => change.recoverableUntil.getTime() > now.getTime())
+    .flatMap((entry) => {
+      const replacedAt = chainTime(entry.last_valid_time);
+      if (!replacedAt || replacedAt.getTime() > now.getTime()) return [];
+      const deadline = new Date(replacedAt.getTime() + OWNER_RECOVERY_PERIOD_MS);
+      if (deadline.getTime() <= now.getTime()) return [];
+      return [{ entry, change: { replacedAt, recoverableUntil: periodConfirmed ? deadline : null } }];
+    })
     .sort((a, b) => a.change.replacedAt.getTime() - b.change.replacedAt.getTime());
   if (recoverable.length === 0) return null;
   const proven = recoverable.filter(({ entry }) => provesReplacedAuthority(entry, typedKey)).at(-1);
   if (proven) return { account, recoveryAccount, kind: 'replaced-key', change: proven.change };
-  return { account, recoveryAccount, kind: 'changed', changes: recoverable.map(({ change }) => change) };
+  const changes = recoverable.slice(-MAX_NAMED_CHANGES).map(({ change }) => change);
+  return { account, recoveryAccount, kind: 'changed', changes };
 }

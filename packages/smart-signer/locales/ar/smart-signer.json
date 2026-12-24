@@ -402,7 +402,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "كان هذا مفتاح المالك للحساب @{{account}} حتى {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب. يمكن استرداد الحساب حتى {{deadline}} بمساعدة حساب الاسترداد الخاص به @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery_account": "كان هذا مفتاح المالك للحساب @{{account}} حتى {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب. يمكن استرداد الحساب حتى {{deadline}}.",
+    "replaced_owner_key_without_deadline": "كان هذا مفتاح المالك للحساب @{{account}} حتى {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب. يمكن استرداد الحساب بمساعدة حساب الاسترداد الخاص به @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery": "كان هذا مفتاح المالك للحساب @{{account}} حتى {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب.",
     "owner_key_changed": "تم تغيير مفتاح المالك للحساب @{{account}} في {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب. يمكن استرداد الحساب حتى {{deadline}} بمساعدة حساب الاسترداد الخاص به @{{recovery_account}}.",
+    "owner_key_changed_without_recovery_account": "تم تغيير مفتاح المالك للحساب @{{account}} في {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب. يمكن استرداد الحساب حتى {{deadline}}.",
+    "owner_key_changed_without_deadline": "تم تغيير مفتاح المالك للحساب @{{account}} في {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب. يمكن استرداد الحساب بمساعدة حساب الاسترداد الخاص به @{{recovery_account}}.",
+    "owner_key_changed_without_recovery": "تم تغيير مفتاح المالك للحساب @{{account}} في {{time}}. إذا لم تغيّره أنت، فربما استولى أحدهم على الحساب.",
     "recover_account": "استرداد الحساب"
   },
   "this_device": {

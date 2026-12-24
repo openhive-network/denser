@@ -401,7 +401,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "Questa era la chiave Owner di @{{account}} fino al {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}} con l'aiuto del suo account di recupero @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery_account": "Questa era la chiave Owner di @{{account}} fino al {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}}.",
+    "replaced_owner_key_without_deadline": "Questa era la chiave Owner di @{{account}} fino al {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato con l'aiuto del suo account di recupero @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery": "Questa era la chiave Owner di @{{account}} fino al {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto.",
     "owner_key_changed": "La chiave Owner di @{{account}} è stata cambiata il {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}} con l'aiuto del suo account di recupero @{{recovery_account}}.",
+    "owner_key_changed_without_recovery_account": "La chiave Owner di @{{account}} è stata cambiata il {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato fino al {{deadline}}.",
+    "owner_key_changed_without_deadline": "La chiave Owner di @{{account}} è stata cambiata il {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto. Può essere recuperato con l'aiuto del suo account di recupero @{{recovery_account}}.",
+    "owner_key_changed_without_recovery": "La chiave Owner di @{{account}} è stata cambiata il {{time}}. Se non l'hai cambiata tu, l'account potrebbe essere stato sottratto.",
     "recover_account": "Recupera l'account"
   },
   "this_device": {

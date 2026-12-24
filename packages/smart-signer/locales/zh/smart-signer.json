@@ -401,7 +401,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "这是 @{{account}} 在 {{time}} 之前的 Owner 密钥。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
+    "replaced_owner_key_without_recovery_account": "这是 @{{account}} 在 {{time}} 之前的 Owner 密钥。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以恢复该账户。",
+    "replaced_owner_key_without_deadline": "这是 @{{account}} 在 {{time}} 之前的 Owner 密钥。如果不是你更改的，该账户可能已被盗用。可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
+    "replaced_owner_key_without_recovery": "这是 @{{account}} 在 {{time}} 之前的 Owner 密钥。如果不是你更改的，该账户可能已被盗用。",
     "owner_key_changed": "@{{account}} 的 Owner 密钥已于 {{time}} 更改。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
+    "owner_key_changed_without_recovery_account": "@{{account}} 的 Owner 密钥已于 {{time}} 更改。如果不是你更改的，该账户可能已被盗用。在 {{deadline}} 之前，可以恢复该账户。",
+    "owner_key_changed_without_deadline": "@{{account}} 的 Owner 密钥已于 {{time}} 更改。如果不是你更改的，该账户可能已被盗用。可以在其恢复账户 @{{recovery_account}} 的帮助下恢复该账户。",
+    "owner_key_changed_without_recovery": "@{{account}} 的 Owner 密钥已于 {{time}} 更改。如果不是你更改的，该账户可能已被盗用。",
     "recover_account": "恢复账户"
   },
   "this_device": {
