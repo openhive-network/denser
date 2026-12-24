@@ -36,9 +36,9 @@ function orderedEntries(post: Entry | null, discussion: Record<string, Entry> | 
  * within one budget for the whole page; a body with blocks it left plain for now is marked
  * `highlightDeferred`, for the browser's highlight worker, which ends a block that outruns its time,
  * to highlight them: blocks the budget refused (for its number or size limit, after a block the
- * highlighter had to stop, while the highlighter could not take them, or as stopped on before), and
- * blocks whose time ran out or that the highlighter had to stop. The blocks the server highlighted
- * are not highlighted again.
+ * highlighter had to stop, while the highlighter could not take them, as stopped on before, or for a
+ * while after their time ran out in more than one render), and blocks whose time ran out or that the
+ * highlighter had to stop. The blocks the server highlighted are not highlighted again.
  */
 export function renderDiscussionBodies(post: Entry | null, replies: Record<string, Entry> | null): RenderedBodies {
   const budget = new HighlightBudget(

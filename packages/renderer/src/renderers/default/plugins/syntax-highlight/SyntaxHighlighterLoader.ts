@@ -19,6 +19,11 @@ export interface CodeHighlighter {
     hasLanguage(lang: string): boolean;
     /** Starts highlighting `code` in `lang`. Throws on failure (a language that is not loaded). */
     highlightBlock(code: string, lang: string): BlockHighlighter;
+    /**
+     * Whether a line in `lang` was tokenized before, so the nested rules of its grammar a block
+     * reaches are compiled: a block that runs out of time then is slow in itself. True when absent.
+     */
+    isWarm?(lang: string): boolean;
 }
 
 /** A CodeHighlighter whose grammars are loaded a language at a time. */

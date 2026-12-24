@@ -125,6 +125,17 @@ describe('ThreadHighlighter', () => {
         expect(budget.timedOutBlocks).to.equal(0);
     });
 
+    it('tells a language warm once its thread has tokenized a line in it', async function () {
+        this.timeout(60000);
+        const fresh = new ThreadHighlighter(startTestHighlightThread);
+        expect(await fresh.load(['go', 'css'])).to.equal(true);
+        expect(fresh.isWarm('go')).to.equal(false);
+        const block = fresh.highlightBlock('package main\nfunc main() {}', 'go');
+        block.tokenizeNextLine(100);
+        expect(fresh.isWarm('go')).to.equal(true);
+        expect(fresh.isWarm('css')).to.equal(false);
+    });
+
     it('hands over to a standby thread that has loaded the grammars, which highlights ordinary code at once', async function () {
         this.timeout(60000);
         // Let the standby started by the earlier stops load.

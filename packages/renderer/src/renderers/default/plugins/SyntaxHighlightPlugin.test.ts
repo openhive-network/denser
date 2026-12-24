@@ -93,13 +93,21 @@ interface FakeClock {
     lineTimeLimits: number[];
 }
 
+interface FixedCostOptions {
+    /** What isWarm answers. */
+    warm?: boolean;
+    /** Whether a line takes its whole `msPerLine` past its time limit, as one under the thread's stop bound does. */
+    overrunsLimit?: boolean;
+}
+
 /**
  * A highlighter that spends `msPerLine` on each line, or the line's time limit when that is less
- * (as Shiki stops a line at its limit), on `clock`.
+ * (as Shiki stops a line at its limit) unless `overrunsLimit`, on `clock`.
  */
-function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighlighter {
+function fixedCostHighlighter(clock: FakeClock, msPerLine: number, {warm = true, overrunsLimit = false}: FixedCostOptions = {}): CodeHighlighter {
     return {
         hasLanguage: () => true,
+        isWarm: () => warm,
         highlightBlock: (code) => {
             const lines = code.split('\n');
             let tokenized = 0;
@@ -109,7 +117,7 @@ function fixedCostHighlighter(clock: FakeClock, msPerLine: number): CodeHighligh
                 },
                 tokenizeNextLine: (timeLimitMs) => {
                     clock.lineTimeLimits.push(timeLimitMs);
-                    clock.now += Math.min(msPerLine, timeLimitMs);
+                    clock.now += overrunsLimit ? msPerLine : Math.min(msPerLine, timeLimitMs);
                     return lines[tokenized++].length;
                 },
                 toHtml: () => `<pre class="shiki"><code>${code}</code></pre>`
@@ -627,10 +635,10 @@ describe('SyntaxHighlightPlugin', () => {
             expect(tooFewBytes.refusedBlocks).to.equal(1);
         });
 
-        it('highlights in the next server render a block that outran a whole render, however often', () => {
+        it('highlights in the next server render a block that outran a whole render on a cold grammar, however often', () => {
             const clock: FakeClock = {now: 0, lineTimeLimits: []};
             let msPerLine = 10;
-            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, msPerLine));
+            const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, msPerLine, {warm: false}), () => clock.now);
             const html = block('js', lines(30, 'a')) + block('js', lines(3, 'b'));
             for (let render = 0; render < 3; render++) {
                 const slowRender = new HighlightBudget(40, 128 * 1024, BUDGET_MS, () => clock.now);
@@ -640,6 +648,86 @@ describe('SyntaxHighlightPlugin', () => {
             msPerLine = 1;
             const next = new HighlightBudget(40, 128 * 1024, BUDGET_MS, () => clock.now);
             expect(countHighlighted(plugin.withBudget(next, () => plugin.postProcess(html)))).to.equal(2);
+        });
+
+        describe('a block whose time runs out on a warm grammar', () => {
+            const DEFERRAL_MS = 5 * 60 * 1000;
+            const slowBlock = block('go', lines(20, 'a'));
+
+            const setUpSlow = () => {
+                const clock: FakeClock = {now: 0, lineTimeLimits: []};
+                const state = {msPerLine: 20};
+                const plugin = new SyntaxHighlightPlugin(() => fixedCostHighlighter(clock, state.msPerLine, {overrunsLimit: true}), () => clock.now);
+                const render = (html = slowBlock) => {
+                    const budget = new HighlightBudget(40, 128 * 1024, BUDGET_MS, () => clock.now);
+                    const startedAt = clock.now;
+                    const out = plugin.withBudget(budget, () => plugin.postProcess(html));
+                    return {out, budget, spent: clock.now - startedAt};
+                };
+                return {clock, state, render};
+            };
+
+            it('spends the budget in two renders, then is left plain, refused, taking no time until the deferral ends', () => {
+                const {render} = setUpSlow();
+                for (let i = 0; i < 2; i++) {
+                    const {out, budget, spent} = render();
+                    expect(out).to.equal(slowBlock);
+                    expect(spent).to.be.at.least(BUDGET_MS);
+                    expect(budget.timedOutBlocks).to.equal(1);
+                }
+                for (let i = 0; i < 3; i++) {
+                    const {out, budget, spent} = render();
+                    expect(out).to.equal(slowBlock);
+                    expect(spent).to.equal(0);
+                    expect(budget.refusedBlocks).to.equal(1);
+                    expect(budget.timedOutBlocks).to.equal(0);
+                }
+            });
+
+            it('is tried again once the deferral ends, and left plain for as long again when its time runs out once more', () => {
+                const {clock, render} = setUpSlow();
+                render();
+                render();
+                clock.now += DEFERRAL_MS - 1;
+                expect(render().spent).to.equal(0);
+                clock.now += 1;
+                const retry = render();
+                expect(retry.spent).to.be.at.least(BUDGET_MS);
+                expect(retry.budget.timedOutBlocks).to.equal(1);
+                expect(render().spent).to.equal(0);
+                clock.now += DEFERRAL_MS;
+                expect(render().spent).to.be.at.least(BUDGET_MS);
+            });
+
+            it('highlights it once the deferral ends when it now fits the budget', () => {
+                const {clock, state, render} = setUpSlow();
+                render();
+                render();
+                state.msPerLine = 1;
+                expect(countHighlighted(render().out)).to.equal(0);
+                clock.now += DEFERRAL_MS;
+                expect(countHighlighted(render().out)).to.equal(1);
+            });
+
+            it('is highlighted in the next render after its time ran out once', () => {
+                const {state, render} = setUpSlow();
+                expect(render().budget.timedOutBlocks).to.equal(1);
+                state.msPerLine = 1;
+                const next = render();
+                expect(countHighlighted(next.out)).to.equal(1);
+                expect(next.budget.refusedBlocks).to.equal(0);
+            });
+
+            it('defers only that block: the others of the page are highlighted as before', () => {
+                const {render} = setUpSlow();
+                const ordinary = block('js', lines(3, 'b'));
+                render();
+                render();
+                const {out, spent} = render(slowBlock + ordinary);
+                expect(countHighlighted(out)).to.equal(1);
+                expect(out).to.include(slowBlock);
+                expect(spent).to.equal(60);
+            });
         });
 
         it('keeps trying a block that ran out of time after other blocks had spent the budget', () => {

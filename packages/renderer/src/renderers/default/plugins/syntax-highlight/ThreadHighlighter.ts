@@ -54,6 +54,8 @@ interface HighlightThread {
     pendingLoads: Map<number, (loaded: string[]) => void>;
     /** The languages it has highlighted a block in: their grammars' nested rules are compiled. */
     warm: Set<string>;
+    /** The languages it has tokenized a line in: the nested rules their blocks reached are compiled. */
+    tokenized: Set<string>;
     /** Whether it was ended, or exited by itself. */
     ended: boolean;
 }
@@ -102,6 +104,7 @@ export class ThreadHighlighter implements CodeHighlighter {
             tokenizeNextLine: (timeLimitMs) => {
                 if (done) return 0;
                 const answer = this.request({type: 'line', timeLimitMs}, timeLimitMs + LINE_STOP_GRACE_MILLISECONDS, lang);
+                this.thread.tokenized.add(lang);
                 done = answer.done;
                 return answer.length ?? 0;
             },
@@ -111,6 +114,10 @@ export class ThreadHighlighter implements CodeHighlighter {
                 return html;
             }
         };
+    }
+
+    public isWarm(lang: string): boolean {
+        return this.thread.tokenized.has(lang);
     }
 
     /** Loads the grammars of `langs` (Shiki names); resolves true once they are loaded, false when one failed (logged). */
@@ -175,6 +182,7 @@ export class ThreadHighlighter implements CodeHighlighter {
             loading: 0,
             pendingLoads: new Map(),
             warm: new Set(),
+            tokenized: new Set(),
             ended: false
         };
         worker.on('message', ({id, loaded}: ThreadLoadResponse) => {
