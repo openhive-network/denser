@@ -401,7 +401,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "これは {{time}} まで @{{account}} のオーナーキーでした。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。{{deadline}} までは、リカバリーアカウント @{{recovery_account}} の協力を得てアカウントを回復できます。",
+    "replaced_owner_key_without_recovery_account": "これは {{time}} まで @{{account}} のオーナーキーでした。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。{{deadline}} まではアカウントを回復できます。",
+    "replaced_owner_key_without_deadline": "これは {{time}} まで @{{account}} のオーナーキーでした。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。リカバリーアカウント @{{recovery_account}} の協力を得てアカウントを回復できます。",
+    "replaced_owner_key_without_recovery": "これは {{time}} まで @{{account}} のオーナーキーでした。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。",
     "owner_key_changed": "@{{account}} のオーナーキーは {{time}} に変更されました。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。{{deadline}} までは、リカバリーアカウント @{{recovery_account}} の協力を得てアカウントを回復できます。",
+    "owner_key_changed_without_recovery_account": "@{{account}} のオーナーキーは {{time}} に変更されました。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。{{deadline}} まではアカウントを回復できます。",
+    "owner_key_changed_without_deadline": "@{{account}} のオーナーキーは {{time}} に変更されました。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。リカバリーアカウント @{{recovery_account}} の協力を得てアカウントを回復できます。",
+    "owner_key_changed_without_recovery": "@{{account}} のオーナーキーは {{time}} に変更されました。変更した覚えがない場合、アカウントが乗っ取られた可能性があります。",
     "recover_account": "アカウントを回復する"
   },
   "this_device": {

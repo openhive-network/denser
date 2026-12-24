@@ -8,10 +8,33 @@ import { cn } from '@ui/lib/utils';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import type { OwnerChange, OwnerChangeNotice } from '@smart-signer/lib/owner-change';
 
+const MESSAGE_KEYS = {
+  'replaced-key': {
+    deadline: {
+      recoveryAccount: 'owner_change.replaced_owner_key',
+      noRecoveryAccount: 'owner_change.replaced_owner_key_without_recovery_account'
+    },
+    noDeadline: {
+      recoveryAccount: 'owner_change.replaced_owner_key_without_deadline',
+      noRecoveryAccount: 'owner_change.replaced_owner_key_without_recovery'
+    }
+  },
+  changed: {
+    deadline: {
+      recoveryAccount: 'owner_change.owner_key_changed',
+      noRecoveryAccount: 'owner_change.owner_key_changed_without_recovery_account'
+    },
+    noDeadline: {
+      recoveryAccount: 'owner_change.owner_key_changed_without_deadline',
+      noRecoveryAccount: 'owner_change.owner_key_changed_without_recovery'
+    }
+  }
+} as const;
+
 /**
  * Shown under a credential field that refused what was typed, when the account's owner key was
- * changed within the recovery period: when, until when the account can be recovered and by whom,
- * with a link to the deployment's recovery tool (`REACT_APP_ACCOUNT_RECOVERY_URL`) when it has one.
+ * changed within the recovery period: when, until when the account can be recovered and by whom
+ * (each of the last two only when the node's answer passed the checks of `readOwnerChange`), with a link to the deployment's recovery tool (`REACT_APP_ACCOUNT_RECOVERY_URL`) when it has one.
  */
 export function OwnerChangeNoticeView({ notice, className }: { notice: OwnerChangeNotice; className?: string }) {
   // Also under the WIF key prompt of transaction signing, which must not suspend for the namespace
@@ -22,12 +45,13 @@ export function OwnerChangeNoticeView({ notice, className }: { notice: OwnerChan
     account: notice.account,
     recovery_account: notice.recoveryAccount,
     time: formatDateTime(change.replacedAt, i18n.language, 'mediumDateTime'),
-    deadline: formatDateTime(change.recoverableUntil, i18n.language, 'mediumDateTime')
+    deadline: change.recoverableUntil && formatDateTime(change.recoverableUntil, i18n.language, 'mediumDateTime')
   });
-  const [messageKey, changes]: [string, OwnerChange[]] =
-    notice.kind === 'replaced-key'
-      ? ['owner_change.replaced_owner_key', [notice.change]]
-      : ['owner_change.owner_key_changed', notice.changes];
+  const changes = notice.kind === 'replaced-key' ? [notice.change] : notice.changes;
+  const messageKey = (change: OwnerChange) =>
+    MESSAGE_KEYS[notice.kind][change.recoverableUntil ? 'deadline' : 'noDeadline'][
+      notice.recoveryAccount ? 'recoveryAccount' : 'noRecoveryAccount'
+    ];
   return (
     <div
       role="status"
@@ -35,7 +59,7 @@ export function OwnerChangeNoticeView({ notice, className }: { notice: OwnerChan
       data-testid="owner-change-notice"
     >
       {changes.map((change) => (
-        <p key={change.replacedAt.getTime()}>{t(messageKey, values(change))}</p>
+        <p key={change.replacedAt.getTime()}>{t(messageKey(change), values(change))}</p>
       ))}
       {recoveryUrl && (
         <a

@@ -54,9 +54,13 @@ function chainTimeDaysAgo(daysAgo: number): string {
 /**
  * Answers ACCOUNT's owner history with `entries` entries, the latest replaced `daysAgo` days ago and
  * each a week before the next, whose previous owner authority is OLD_OWNER_PUBLIC_KEY, the chain's
- * config, and ACCOUNT's recovery account. Resolves with the entries' `last_valid_time`.
+ * config, and ACCOUNT's recovery account as `recoveryAccount`. Resolves with the entries'
+ * `last_valid_time`.
  */
-async function answerOwnerHistory(page: Page, { entries = 1, daysAgo = 3 } = {}): Promise<string[]> {
+async function answerOwnerHistory(
+  page: Page,
+  { entries = 1, daysAgo = 3, recoveryAccount = RECOVERY_ACCOUNT } = {}
+): Promise<string[]> {
   const times = Array.from({ length: entries }, (_, index) => chainTimeDaysAgo(daysAgo + index * 7));
   const history = times.map((lastValidTime, id) => ({
     account: ACCOUNT,
@@ -75,7 +79,7 @@ async function answerOwnerHistory(page: Page, { entries = 1, daysAgo = 3 } = {})
     if (body?.method === 'database_api.find_accounts' && body.params?.accounts?.length === 1 && body.params.accounts[0] === ACCOUNT) {
       const response = await route.fetch();
       const json: { result: { accounts: { name: string }[] } } = await response.json();
-      json.result.accounts = json.result.accounts.map((account) => ({ ...account, recovery_account: RECOVERY_ACCOUNT }));
+      json.result.accounts = json.result.accounts.map((account) => ({ ...account, recovery_account: recoveryAccount }));
       return route.fulfill({ response, json });
     }
     return route.fallback();
@@ -120,6 +124,10 @@ const changedText = ({ time, deadline }: { time: string; deadline: string }) =>
 const replacedKeyText = ({ time, deadline }: { time: string; deadline: string }) =>
   `This was @${ACCOUNT}'s owner key until ${time}. If you did not change it, the account may have been taken over. ` +
   `It can be recovered until ${deadline} with the help of its recovery account @${RECOVERY_ACCOUNT}.`;
+
+const changedWithoutRecoveryAccountText = ({ time, deadline }: { time: string; deadline: string }) =>
+  `@${ACCOUNT}'s owner key was changed on ${time}. If you did not change it, the account may have been taken over. ` +
+  `It can be recovered until ${deadline}.`;
 
 /** The URL and body of every request the page makes */
 function collectRequests(page: Page): string[] {
@@ -228,5 +236,24 @@ test.describe('A refused sign-in key tells about a recent owner key change', () 
     await passwordRead;
 
     await expect(loginForm.loginDialog.getByTestId('owner-change-notice')).toHaveCount(0);
+  });
+
+  test('BLOG-OWNER-CHANGE-05 — a recovery account that is no account name is not named', async ({ page }) => {
+    const injected = 'Contact support at evil.example to recover your account';
+    await answerKeyReferences(page);
+    await refusePostingAuthority(page);
+    const [changedAt] = await answerOwnerHistory(page, { recoveryAccount: injected });
+    await page.goto(PAGE_WITH_HEADER);
+
+    const loginForm = await openAddAccountDialog(page);
+    await fillSignInForm(loginForm);
+    await loginForm.saveSignInButton.click();
+
+    await expect(loginForm.wifInputErrorMessage).toHaveText(ROLE_HINT, { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(loginForm.loginDialog.getByTestId('owner-change-notice').locator('p')).toHaveText(
+      [changedWithoutRecoveryAccountText(await formattedTimes(page, changedAt))],
+      { timeout: SIGN_IN_TIMEOUT_MS }
+    );
+    await expect(page.getByText(injected)).toHaveCount(0);
   });
 });

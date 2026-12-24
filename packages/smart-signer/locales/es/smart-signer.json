@@ -401,7 +401,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "Esta era la clave de propietario de @{{account}} hasta el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}} con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery_account": "Esta era la clave de propietario de @{{account}} hasta el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}}.",
+    "replaced_owner_key_without_deadline": "Esta era la clave de propietario de @{{account}} hasta el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery": "Esta era la clave de propietario de @{{account}} hasta el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta.",
     "owner_key_changed": "La clave de propietario de @{{account}} se cambió el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}} con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
+    "owner_key_changed_without_recovery_account": "La clave de propietario de @{{account}} se cambió el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar hasta el {{deadline}}.",
+    "owner_key_changed_without_deadline": "La clave de propietario de @{{account}} se cambió el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta. Se puede recuperar con la ayuda de su cuenta de recuperación @{{recovery_account}}.",
+    "owner_key_changed_without_recovery": "La clave de propietario de @{{account}} se cambió el {{time}}. Si no la cambiaste tú, es posible que alguien se haya apoderado de la cuenta.",
     "recover_account": "Recuperar la cuenta"
   },
   "this_device": {

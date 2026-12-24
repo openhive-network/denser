@@ -401,7 +401,13 @@
   },
   "owner_change": {
     "replaced_owner_key": "This was @{{account}}'s owner key until {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}} with the help of its recovery account @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery_account": "This was @{{account}}'s owner key until {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}}.",
+    "replaced_owner_key_without_deadline": "This was @{{account}}'s owner key until {{time}}. If you did not change it, the account may have been taken over. It can be recovered with the help of its recovery account @{{recovery_account}}.",
+    "replaced_owner_key_without_recovery": "This was @{{account}}'s owner key until {{time}}. If you did not change it, the account may have been taken over.",
     "owner_key_changed": "@{{account}}'s owner key was changed on {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}} with the help of its recovery account @{{recovery_account}}.",
+    "owner_key_changed_without_recovery_account": "@{{account}}'s owner key was changed on {{time}}. If you did not change it, the account may have been taken over. It can be recovered until {{deadline}}.",
+    "owner_key_changed_without_deadline": "@{{account}}'s owner key was changed on {{time}}. If you did not change it, the account may have been taken over. It can be recovered with the help of its recovery account @{{recovery_account}}.",
+    "owner_key_changed_without_recovery": "@{{account}}'s owner key was changed on {{time}}. If you did not change it, the account may have been taken over.",
     "recover_account": "Recover the account"
   },
   "this_device": {
