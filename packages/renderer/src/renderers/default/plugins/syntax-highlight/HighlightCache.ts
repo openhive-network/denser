@@ -5,10 +5,11 @@
  * Keyed by the grammar plus the exact source text: the Map hashes that content, and comparing the
  * full key on lookup means two different blocks can never share an entry, which a short digest
  * could not guarantee for crafted input. A cached `null` records a block that failed to highlight,
- * so a hostile block is not retried on every render.
+ * so a hostile block is not retried on every render. A value other than a string or null (a
+ * record about the block) weighs nothing beyond its key.
  */
-export class HighlightCache {
-    private readonly entries = new Map<string, string | null>();
+export class HighlightCache<V extends NonNullable<unknown> | null = string | null> {
+    private readonly entries = new Map<string, V>();
     private size = 0;
 
     public constructor(
@@ -16,16 +17,16 @@ export class HighlightCache {
         private readonly maxCodeUnits: number
     ) {}
 
-    public get(lang: string, code: string): string | null | undefined {
+    public get(lang: string, code: string): V | undefined {
         const key = HighlightCache.key(lang, code);
-        if (!this.entries.has(key)) return undefined;
-        const value = this.entries.get(key) ?? null;
+        const value = this.entries.get(key);
+        if (value === undefined) return undefined;
         this.entries.delete(key);
         this.entries.set(key, value);
         return value;
     }
 
-    public set(lang: string, code: string, value: string | null): void {
+    public set(lang: string, code: string, value: V): void {
         const key = HighlightCache.key(lang, code);
         const weight = HighlightCache.weight(key, value);
         if (weight > this.maxCodeUnits) return;
@@ -39,9 +40,14 @@ export class HighlightCache {
         }
     }
 
+    public delete(lang: string, code: string): void {
+        this.remove(HighlightCache.key(lang, code));
+    }
+
     private remove(key: string): void {
-        if (!this.entries.has(key)) return;
-        this.size -= HighlightCache.weight(key, this.entries.get(key) ?? null);
+        const value = this.entries.get(key);
+        if (value === undefined) return;
+        this.size -= HighlightCache.weight(key, value);
         this.entries.delete(key);
     }
 
@@ -49,7 +55,7 @@ export class HighlightCache {
         return `${lang}\n${code}`;
     }
 
-    private static weight(key: string, value: string | null): number {
-        return key.length + (value?.length ?? 0);
+    private static weight(key: string, value: unknown): number {
+        return key.length + (typeof value === 'string' ? value.length : 0);
     }
 }

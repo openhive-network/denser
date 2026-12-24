@@ -1,7 +1,7 @@
 import sanitize from 'sanitize-html';
 import {Log} from '../../../Log';
 import type {RendererPlugin} from './RendererPlugin';
-import {HighlightBudget} from './syntax-highlight/HighlightBudget';
+import {type Clock, HighlightBudget} from './syntax-highlight/HighlightBudget';
 import {HighlightCache} from './syntax-highlight/HighlightCache';
 import {type AsyncCodeHighlighter, type CodeHighlighter, getSyntaxHighlighter, isHighlightStoppedError} from './syntax-highlight/SyntaxHighlighterLoader';
 import {resolveHighlightLanguage} from './syntax-highlight/SyntaxHighlightLanguages';
@@ -37,6 +37,18 @@ const MAX_COLD_STOPPED_CODE_UNITS = 1024 * 1024;
 /** The blocks remembered as cached plain after a stop, and their size. */
 const MAX_STOPPED_BLOCKS = 256;
 const MAX_STOPPED_CODE_UNITS = 2 * 1024 * 1024;
+
+/**
+ * A block whose time ran out in this many renders, on a warm grammar (CodeHighlighter.isWarm), is
+ * left plain for DEFERRED_TIMED_OUT_MILLISECONDS without highlighting, then tried again once: so it
+ * does not take a render's whole budget each time. One such render may be a pause or contention.
+ */
+const MAX_WARM_TIMEOUTS = 2;
+const DEFERRED_TIMED_OUT_MILLISECONDS = 5 * 60 * 1000;
+
+/** The blocks remembered as having run out of time, and their size. */
+const MAX_TIMED_OUT_BLOCKS = 256;
+const MAX_TIMED_OUT_CODE_UNITS = 2 * 1024 * 1024;
 
 const BLOCK_MARKER = '<pre><code class="language-';
 
@@ -102,6 +114,12 @@ const SHIKI_OUTPUT_SANITIZE_CONFIG: sanitize.IOptions = {
     },
     allowedSchemes: []
 };
+
+/** How often a block's time ran out on a warm grammar, and until when it is left plain since. */
+interface TimedOutBlock {
+    warmTimeouts: number;
+    deferredUntil: number;
+}
 
 interface CodeBlock {
     lang: string;
@@ -206,6 +224,9 @@ export interface AsyncHighlightTime {
  * cached plain after a stop is served plain taking nothing, counted as refused (recordRefused), so
  * that the caller can leave it to a highlighter that can end a stalling block (a browser's worker);
  * a block cached plain for good (its highlighting failed, or grew too large) counts as nothing.
+ * A block whose time ran out in MAX_WARM_TIMEOUTS renders on a warm grammar is left plain,
+ * uncached, for DEFERRED_TIMED_OUT_MILLISECONDS, taking nothing and counted as refused, then tried
+ * again: its time running out once more leaves it so for as long again.
  *
  * Without a highlighter in its thread (a browser), cacheHighlighted fills the cache with an
  * AsyncCodeHighlighter, and a render afterwards serves those blocks.
@@ -221,10 +242,19 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
     /** The blocks cached plain after a stop, null for each. */
     private readonly stopped = new HighlightCache(MAX_STOPPED_BLOCKS, MAX_STOPPED_CODE_UNITS);
 
+    /** The blocks whose time ran out on a warm grammar, not since highlighted or cached plain. */
+    private readonly timedOut = new HighlightCache<TimedOutBlock>(MAX_TIMED_OUT_BLOCKS, MAX_TIMED_OUT_CODE_UNITS);
+
     private budget: HighlightBudget | undefined;
 
-    /** @param getHighlighter - the highlighter to use, undefined while it is not loaded */
-    public constructor(private readonly getHighlighter: () => CodeHighlighter | undefined = getSyntaxHighlighter) {}
+    /**
+     * @param getHighlighter - the highlighter to use, undefined while it is not loaded
+     * @param clock - the clock a timed out block's deferral is read from
+     */
+    public constructor(
+        private readonly getHighlighter: () => CodeHighlighter | undefined = getSyntaxHighlighter,
+        private readonly clock: Clock = () => performance.now()
+    ) {}
 
     // An arrow function: DefaultRenderer calls plugin phases unbound.
     public postProcess = (html: string): string => {
@@ -291,7 +321,7 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
             return null;
         }
         if (cached !== undefined) return budget.takeHighlighted(utf8Bytes) ? cached : null;
-        if (!highlighter?.hasLanguage(lang)) {
+        if (!highlighter?.hasLanguage(lang) || this.isDeferred(lang, code)) {
             budget.recordRefused();
             return null;
         }
@@ -299,9 +329,23 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
         return this.highlight(highlighter, block, budget) ?? null;
     }
 
+    /** Whether the block is left plain for now, its time having run out too often (MAX_WARM_TIMEOUTS). */
+    private isDeferred(lang: string, code: string): boolean {
+        const timedOut = this.timedOut.get(lang, code);
+        return timedOut !== undefined && this.clock() < timedOut.deferredUntil;
+    }
+
+    private recordTimedOut(lang: string, code: string, warm: boolean): void {
+        if (!warm) return;
+        const warmTimeouts = (this.timedOut.get(lang, code)?.warmTimeouts ?? 0) + 1;
+        const deferredUntil = warmTimeouts >= MAX_WARM_TIMEOUTS ? this.clock() + DEFERRED_TIMED_OUT_MILLISECONDS : -Infinity;
+        this.timedOut.set(lang, code, {warmTimeouts, deferredUntil});
+    }
+
     /** The block's highlighted HTML, null when it stays plain, undefined when its time ran out. */
     private highlight(highlighter: CodeHighlighter, block: CodeBlock, budget: HighlightBudget): string | null | undefined {
         const {lang, code} = block;
+        const warm = highlighter.isWarm?.(lang) ?? true;
         let highlighted: string | null;
         try {
             const finished = budget.spend(() => {
@@ -311,6 +355,7 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
             // Not cached: with more time left, a later render may highlight it.
             if (finished === undefined) {
                 budget.recordTimedOut();
+                this.recordTimedOut(lang, code, warm);
                 return undefined;
             }
             highlighted = finished;
@@ -326,6 +371,7 @@ export class SyntaxHighlightPlugin implements RendererPlugin {
             }
             highlighted = null;
         }
+        this.timedOut.delete(lang, code);
         this.cache.set(lang, code, highlighted);
         return highlighted;
     }
