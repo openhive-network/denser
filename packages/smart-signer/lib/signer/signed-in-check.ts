@@ -31,6 +31,14 @@ export async function askWhileSignedIn<T>(username: string, askUser: () => Promi
 }
 
 /**
+ * A check that throws `SignedOutError` once `username`, the signed-in user now, no longer is. For a
+ * sign-in, before the user is stored, it checks nothing.
+ */
+export function signedInCheckIfSo(username: string): () => void {
+  return isStoredUser(username) ? () => requireStillSignedInAs(username) : () => {};
+}
+
+/**
  * What `askUser` resolves with, checked as `askWhileSignedIn` does when `username` was the
  * signed-in user as the dialog opened. A dialog opened by a sign-in, before the user is stored, is
  * not checked.
@@ -38,6 +46,8 @@ export async function askWhileSignedIn<T>(username: string, askUser: () => Promi
  * @throws {SignedOutError} when `username`, signed in as asked, is no longer the signed-in user
  */
 export async function askWhileSignedInIfSo<T>(username: string, askUser: () => Promise<T>): Promise<T> {
-  if (!isStoredUser(username)) return askUser();
-  return askWhileSignedIn(username, askUser);
+  const requireSession = signedInCheckIfSo(username);
+  const answer = await askUser();
+  requireSession();
+  return answer;
 }

@@ -9,7 +9,8 @@ const h = {
   challenges: [] as string[],
   challengeFailure: undefined as Error | undefined,
   login: [] as unknown[],
-  loginAnswer: { isLoggedIn: true, username: 'alice' } as { isLoggedIn: boolean; username: string }
+  loginAnswer: { isLoggedIn: true, username: 'alice' } as { isLoggedIn: boolean; username: string },
+  storedUser: { isLoggedIn: true, username: 'alice' }
 };
 Object.assign(globalThis, {
   googleDriveSessionHarness: h,
@@ -51,6 +52,10 @@ const MODULES: Record<string, string> = {
   '@smart-signer/types/common': harness(
     'export const KeyType = { posting: "posting", active: "active" }; export const LoginType = { google: "google" };'
   ),
+  '@smart-signer/lib/auth/user-localstore': harness('export const getUser = () => h.storedUser;'),
+  '@smart-signer/lib/utils': harness('export const isStorageAvailable = () => true;'),
+  '@smart-signer/lib/signer/signed-in-check': new URL('./signed-in-check.ts', import.meta.url).href,
+  '@transaction/lib/signed-out': new URL('../../../transaction/lib/signed-out.ts', import.meta.url).href,
   '@smart-signer/lib/signer/google-drive-session-ended': new URL('./google-drive-session-ended.ts', import.meta.url).href,
   '@smart-signer/lib/wrong-safe-storage-password': new URL('../wrong-safe-storage-password.ts', import.meta.url).href
 };
@@ -65,6 +70,7 @@ registerHooks({
 const { exchangeGoogleDriveCode, GoogleDriveTokenRefusedError, refreshGoogleDriveAccessToken, signInAgainWithGoogleDrive } =
   await import('./google-drive-session.ts');
 const { GoogleDriveSessionEndedError } = await import('./google-drive-session-ended.ts');
+const { SignedOutError } = await import('../../../transaction/lib/signed-out.ts');
 const { KeyType } = await import('@smart-signer/types/common');
 
 const TOKENS = { accessToken: 'access', refreshToken: 'refresh' };
@@ -77,6 +83,7 @@ beforeEach(() => {
   h.challengeFailure = undefined;
   h.login = [];
   h.loginAnswer = { isLoggedIn: true, username: 'alice' };
+  h.storedUser = { isLoggedIn: true, username: 'alice' };
 });
 
 describe('refreshGoogleDriveAccessToken', () => {
@@ -172,6 +179,31 @@ describe('signInAgainWithGoogleDrive', () => {
       authenticateOnBackend: true
     });
   });
+
+  for (const [name, storedUser] of [
+    ['signed out', { isLoggedIn: false, username: '' }],
+    ['switched account', { isLoggedIn: true, username: 'bob' }]
+  ] as const) {
+    it(`sends no login request for a user who ${name} while the challenge was signed`, async () => {
+      const signingOut = {
+        async signTransaction(transaction: { transaction: { signatures: string[] } }) {
+          await signer.signTransaction(transaction);
+          h.storedUser = storedUser;
+        }
+      };
+      await assert.rejects(
+        signInAgainWithGoogleDrive({
+          username: 'alice',
+          keyType: KeyType.posting,
+          loginChallenge: 'challenge-1',
+          pack: 1,
+          signer: signingOut
+        }),
+        SignedOutError
+      );
+      assert.deepEqual(h.login, []);
+    });
+  }
 
   it('rejects a session made for another account', async () => {
     h.loginAnswer = { isLoggedIn: true, username: 'bob' };

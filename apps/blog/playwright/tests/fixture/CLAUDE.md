@@ -666,7 +666,8 @@ idle-time check sets the user's session time choice (`safe-storage-session-time`
 `page.clock.fastForward`s past it. A refresh token the session's own code exchange got
 is played by adding `googleDriveTokens` to the sealed session cookie
 (`googleDriveTokensAfterExchange`): the fixture build has no Google client, so the
-refresh route then answers 500 rather than 200.
+refresh route then answers 500 rather than 200. The checks that need a refreshed access
+token, or a sign-out while it is awaited, route `**/api/google-drive/refresh` themselves.
 The GSI script loads on demand (`lib/google-identity-script.ts`): when the form
 shows its Google option, or when the signer needs it. An init-script
 `window.google` makes the loader skip the request. `loginPageGoogleScript.spec.ts`

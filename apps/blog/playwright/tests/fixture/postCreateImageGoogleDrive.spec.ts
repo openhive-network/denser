@@ -12,6 +12,7 @@ import { LoginForm } from '../support/pages/loginForm';
 import { PostEditorPage } from '../support/pages/postEditorPage';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { POST_AUTHOR, gotoSubmitLoggedIn } from '../support/postCreationContext';
+import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
 import { LoginType, type IronSessionData } from '@smart-signer/types/common';
 import { googleDriveTokensAfterExchange } from '@smart-signer/lib/google-drive-token-request';
 
@@ -20,11 +21,12 @@ import { googleDriveTokensAfterExchange } from '@smart-signer/lib/google-drive-t
  * from the Drive wallet, asking for its password, and keeps it in the tab; the next upload signs
  * with it without asking, until the key sits unused for the idle time. The refresh route serves
  * only a refresh token the session's own code exchange got, and signing out drops the stored
- * refresh token without asking Google to revoke it.
+ * refresh token without asking Google to revoke it. Each wallet read gets its own access token, a
+ * sign-out during a refresh leaves no refresh token, and a key the wallet lacks is told in a dialog.
  *
  * Google is stubbed: Identity Services hands the code to the signer, the code exchange is answered
  * by the test, and the Drive API serves a wallet file encrypted here with the wallet password, as
- * Hive Bridge writes it. The refresh route is the app's own.
+ * Hive Bridge writes it. The refresh route is the app's own, but where a test answers it.
  *
  * Fixtures: reuses `postCreateImage` (read-only on replay), as postCreateImageKeyPrompt.spec.ts.
  *
@@ -45,12 +47,13 @@ const REFRESH_TOKEN = 'refresh-token-from-the-stubbed-exchange';
 // The upload loads the signing stack (wax, Beekeeper) first
 const SIGN_TIMEOUT_MS = 30_000;
 const FORBIDDEN = 403;
+const REFRESH_TOKEN_KEY = `google_refresh_token.${POST_AUTHOR}`;
 /** The shortest idle time the user may choose, chosen here so the test does not depend on the deployment's */
 const IDLE_SECONDS = 5 * 60;
 const SESSION_TIME_CHOICE_KEY = 'safe-storage-session-time';
 
-/** The wallet file Hive Bridge saves: the data encrypted with the key wax derives from the password */
-async function encryptedWalletFile(): Promise<string> {
+/** The wallet file Hive Bridge saves, holding a `role` key: the data encrypted with the key wax derives from the password */
+async function encryptedWalletFile(role: string): Promise<string> {
   // ES modules only, which Playwright's CommonJS spec loading cannot require
   const { createWaxFoundation } = await import('@hiveio/wax');
   const { withEphemeralWallet } = await import('@smart-signer/lib/ephemeral-beekeeper');
@@ -58,7 +61,7 @@ async function encryptedWalletFile(): Promise<string> {
   const { wifPrivateKey } = wax.getPrivateKeyFromPassword('dummyaccount', 'posting', WALLET_PASSWORD);
   const walletData = {
     version: '3.0.0',
-    hive: { accounts: { [POST_AUTHOR]: { roleDefinitions: { posting: { privateKey: FIXTURE_POSTING_WIF } } } } }
+    hive: { accounts: { [POST_AUTHOR]: { roleDefinitions: { [role]: { privateKey: FIXTURE_POSTING_WIF } } } } }
   };
   return withEphemeralWallet('drive-wallet-file', async (wallet) => {
     const publicKey = await wallet.importKey(wifPrivateKey);
@@ -69,13 +72,16 @@ async function encryptedWalletFile(): Promise<string> {
 interface GoogleTraffic {
   /** Wallet file downloads from the Drive API */
   fileReads: () => number;
+  /** Authorization codes exchanged, each after a consent given to Google */
+  exchanges: () => number;
   /** Requests to any Google host asking to revoke a token */
   revocations: string[];
 }
 
-async function stubGoogle(page: Page): Promise<GoogleTraffic> {
-  const walletFile = await encryptedWalletFile();
+async function stubGoogle(page: Page, walletRole = 'posting'): Promise<GoogleTraffic> {
+  const walletFile = await encryptedWalletFile(walletRole);
   let fileReads = 0;
+  let exchanges = 0;
   const revocations: string[] = [];
   page.on('request', (request) => {
     if (/revoke/i.test(request.url())) revocations.push(request.url());
@@ -89,9 +95,10 @@ async function stubGoogle(page: Page): Promise<GoogleTraffic> {
     });
   });
   await page.route('https://accounts.google.com/**', (route) => route.fulfill({ contentType: 'text/javascript', body: '' }));
-  await page.route('**/api/google-drive/auth', (route) =>
-    route.fulfill({ json: { accessToken: 'access-token', refreshToken: REFRESH_TOKEN } })
-  );
+  await page.route('**/api/google-drive/auth', (route) => {
+    exchanges += 1;
+    return route.fulfill({ json: { accessToken: 'access-token', refreshToken: REFRESH_TOKEN } });
+  });
   await page.route('https://www.googleapis.com/drive/v3/files**', (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname.endsWith(`/files/${WALLET_FILE_ID}`)) {
@@ -118,7 +125,7 @@ async function stubGoogle(page: Page): Promise<GoogleTraffic> {
     },
     { key: SESSION_TIME_CHOICE_KEY, seconds: IDLE_SECONDS }
   );
-  return { fileReads: () => fileReads, revocations };
+  return { fileReads: () => fileReads, exchanges: () => exchanges, revocations };
 }
 
 async function uploadImage(editor: PostEditorPage): Promise<void> {
@@ -132,6 +139,9 @@ async function answerPasswordPrompt(loginForm: LoginForm): Promise<void> {
   await loginForm.passwordToUnlockKeySubmitButton.click();
   await expect(loginForm.enterYourPasswordForm).toHaveCount(0, { timeout: SIGN_TIMEOUT_MS });
 }
+
+const storedRefreshToken = (page: Page): Promise<string | null> =>
+  page.evaluate((key) => window.localStorage.getItem(key), REFRESH_TOKEN_KEY);
 
 /** Adds to the server session the record of a code exchange that got `refreshToken` for the signed-in user */
 async function recordOwnRefreshToken(context: BrowserContext, refreshToken: string): Promise<void> {
@@ -192,9 +202,8 @@ test.describe('Google Drive sign-in — the kept key and the refresh token', () 
 
     await uploadImage(editor);
     await answerPasswordPrompt(new LoginForm(page));
-    const refreshTokenKey = `google_refresh_token.${POST_AUTHOR}`;
     await expect
-      .poll(() => page.evaluate((key) => window.localStorage.getItem(key), refreshTokenKey), { timeout: SIGN_TIMEOUT_MS })
+      .poll(() => storedRefreshToken(page), { timeout: SIGN_TIMEOUT_MS })
       .toBe(REFRESH_TOKEN);
 
     // The test answered that code exchange, so the session never got this token
@@ -209,9 +218,79 @@ test.describe('Google Drive sign-in — the kept key and the refresh token', () 
     const loggedOut = page.waitForResponse('**/api/auth/logout');
     await new ProfileUserMenu(page).logoutLink.click();
     expect((await loggedOut).ok()).toBe(true);
-    await expect
-      .poll(() => page.evaluate((key) => window.localStorage.getItem(key), refreshTokenKey))
-      .toBeNull();
+    await expect.poll(() => storedRefreshToken(page)).toBeNull();
     expect(google.revocations).toEqual([]);
+  });
+
+  test('GDRIVE-KEY-03 — a second wallet read gets a new access token without a new consent', async ({ page }) => {
+    const google = await stubGoogle(page);
+    let refreshes = 0;
+    await page.route('**/api/google-drive/refresh', (route) => {
+      refreshes += 1;
+      return route.fulfill({ json: { accessToken: 'refreshed-access-token' } });
+    });
+    const uploads = await installImageUploadStub(page);
+    await page.clock.install();
+    await gotoSubmitLoggedIn(page);
+    const editor = new PostEditorPage(page);
+    await editor.validateDefaultPostEditorIsLoaded();
+    const loginForm = new LoginForm(page);
+
+    await uploadImage(editor);
+    await answerPasswordPrompt(loginForm);
+    await expect.poll(() => uploads.count(), { timeout: SIGN_TIMEOUT_MS }).toBe(1);
+    expect(google.exchanges(), 'no refresh token yet: Google asks for consent').toBe(1);
+    expect(refreshes).toBe(0);
+
+    await page.clock.fastForward(IDLE_SECONDS * 1000);
+    await uploadImage(editor);
+    await answerPasswordPrompt(loginForm);
+    await expect.poll(() => uploads.count(), { timeout: SIGN_TIMEOUT_MS }).toBe(2);
+    expect(refreshes, 'the first read kept no access token').toBe(1);
+    expect(google.exchanges()).toBe(1);
+  });
+
+  test('GDRIVE-KEY-04 — a sign-out while the access token is refreshed leaves no refresh token', async ({ page }) => {
+    await stubGoogle(page);
+    let answerRefresh = () => {};
+    const refreshHeld = new Promise<void>((resolve) => {
+      answerRefresh = resolve;
+    });
+    await page.route('**/api/google-drive/refresh', async (route) => {
+      await refreshHeld;
+      await route.fulfill({ json: { accessToken: 'refreshed-access-token' } });
+    });
+    await gotoSubmitLoggedIn(page);
+    const editor = new PostEditorPage(page);
+    await editor.validateDefaultPostEditorIsLoaded();
+    await page.evaluate(([key, token]) => window.localStorage.setItem(key, token), [REFRESH_TOKEN_KEY, REFRESH_TOKEN]);
+
+    const refreshRequested = page.waitForRequest('**/api/google-drive/refresh', { timeout: SIGN_TIMEOUT_MS });
+    await uploadImage(editor);
+    await refreshRequested;
+    await new HomePage(page).profileAvatarButton.click();
+    await new ProfileUserMenu(page).logoutLink.click();
+    await expect.poll(() => storedRefreshToken(page)).toBeNull();
+
+    // The signer goes on to Drive only once it is done with the refresh's answer
+    const driveRequested = page.waitForRequest('https://www.googleapis.com/drive/v3/files**');
+    answerRefresh();
+    await driveRequested;
+    expect(await storedRefreshToken(page)).toBeNull();
+  });
+
+  test('GDRIVE-KEY-05 — a wallet without the posting key shows the missing-key dialog and signs nothing', async ({ page }) => {
+    await stubGoogle(page, 'active');
+    const uploads = await installImageUploadStub(page);
+    await gotoSubmitLoggedIn(page);
+    const editor = new PostEditorPage(page);
+    await editor.validateDefaultPostEditorIsLoaded();
+
+    await uploadImage(editor);
+    await answerPasswordPrompt(new LoginForm(page));
+    await expect(page.getByRole('dialog', { name: enSmartSigner.google_drive_error.key_not_found_title })).toBeVisible({
+      timeout: SIGN_TIMEOUT_MS
+    });
+    expect(uploads.count()).toBe(0);
   });
 });

@@ -15,6 +15,20 @@ interface IdleKey {
 const wifKeys = new Map<string, string>();
 const driveKeys = new Map<string, IdleKey>();
 
+/** How often the secrets of one account, and those of every account, were forgotten */
+const forgottenOfAccount = new Map<string, number>();
+let forgottenOfAll = 0;
+
+/**
+ * A token of the times `username`'s tab secrets were forgotten: taken before reading or asking for
+ * a secret and compared before keeping it, it tells whether a sign-out or an account switch came in
+ * between. A key replaced, one expired after its idle time, and WIF keys forgotten alone
+ * (`forgetTabWifKeys`) leave it unchanged.
+ */
+export function credentialEpoch(username: string): number {
+  return forgottenOfAll + (forgottenOfAccount.get(username) ?? 0);
+}
+
 const wifEntry = (username: string, keyType: string) => `${username}@${keyType}`;
 
 /** Keep `wif` as `username`'s key of each of `keyTypes` for the life of the tab. */
@@ -55,14 +69,23 @@ function scheduleDriveKeyExpiry(entry: string, key: IdleKey): void {
 
 /**
  * Keep `wif`, read from the Google Drive wallet, as `username`'s `keyType` key until `idleSeconds`
- * pass without `getDriveKey` asking for it.
+ * pass without `getDriveKey` asking for it. Keeps nothing when `username`'s secrets were forgotten
+ * since `epoch`, their `credentialEpoch` before the wallet was read. Returns whether it is kept.
  */
-export function rememberDriveKey(username: string, keyType: string, wif: string, idleSeconds: number): void {
+export function rememberDriveKey(
+  username: string,
+  keyType: string,
+  wif: string,
+  idleSeconds: number,
+  epoch: number
+): boolean {
+  if (credentialEpoch(username) !== epoch) return false;
   const entry = wifEntry(username, keyType);
   forgetDriveKey(entry);
   const key: IdleKey = { wif, idleMs: idleSeconds * 1000, lastUse: Date.now(), cancelExpiry: () => {} };
   driveKeys.set(entry, key);
   scheduleDriveKeyExpiry(entry, key);
+  return true;
 }
 
 /**
@@ -87,6 +110,7 @@ export function getDriveKey(username: string, keyType: string): string | null {
 
 /** Forget the keys of every role read from the Google Drive wallet and kept for `username`. */
 export function forgetDriveKeys(username: string): void {
+  forgottenOfAccount.set(username, (forgottenOfAccount.get(username) ?? 0) + 1);
   const prefix = wifEntry(username, '');
   for (const entry of [...driveKeys.keys()]) {
     if (entry.startsWith(prefix)) forgetDriveKey(entry);
@@ -109,6 +133,7 @@ export function forgetTabCredentials(username: string): void {
 
 /** Forget the secrets of every account kept in this tab. */
 export function forgetAllTabCredentials(): void {
+  forgottenOfAll += 1;
   wifKeys.clear();
   for (const entry of [...driveKeys.keys()]) forgetDriveKey(entry);
 }

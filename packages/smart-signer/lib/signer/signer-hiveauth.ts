@@ -7,6 +7,7 @@ import {
 } from '@smart-signer/lib/signer/signer';
 import { StorageMixin } from '@smart-signer/lib/storage-mixin';
 import { TTransactionPackType, type transaction } from '@hiveio/wax';
+import { credentialEpoch } from '@smart-signer/lib/signer/tab-credentials';
 import { getChain } from '@transaction/lib/chain';
 import { MissingAuthorityError } from '@transaction/lib/missing-authority';
 import { HiveAuthDialogModalPromise } from '@smart-signer/components/hiveauth-dialog';
@@ -110,12 +111,14 @@ export class SignerHiveauth extends StorageMixin(Signer) implements Broadcasting
     return session;
   }
 
+  /** A new HAS session the user approves, kept unless the account signed out or was switched away from meanwhile */
   private async openSession(prompt: HiveAuthPrompt, challenge: string): Promise<HiveAuthSignIn> {
+    const epoch = credentialEpoch(this.username);
     const signIn = await getHiveAuthChannel().authenticate(this.username, hiveAuthKeyType(this.keyType), challenge, {
       signal: prompt.signal,
       onAuthUri: (uri) => prompt.showAuthUri(uri)
     });
-    writeHiveAuthSession(this.storage, signIn.session);
+    if (credentialEpoch(this.username) === epoch) writeHiveAuthSession(this.storage, signIn.session);
     return signIn;
   }
 
