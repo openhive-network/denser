@@ -83,3 +83,12 @@ export async function loginAndOpenEditor(page: Page) {
 export function hasEditorCredentials(): boolean {
   return !!process.env.CI_TEST_USER && !!process.env.CI_TEST_USER_WIF_POSTING;
 }
+
+/** The variables that configure the live test account: its name and its posting key. */
+type TestAccountVariable = 'CI_TEST_USER' | 'CI_TEST_USER_WIF_POSTING';
+
+/** Skips the running test when one of the test account variables it uses is not set, naming those missing. */
+export function skipWithoutTestAccount(...required: TestAccountVariable[]): void {
+  const missing = required.filter((name) => !process.env[name]);
+  test.skip(missing.length > 0, `No test account configured, missing: ${missing.join(', ')}`);
+}

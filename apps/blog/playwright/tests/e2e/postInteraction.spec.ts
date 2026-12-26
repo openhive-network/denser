@@ -1,4 +1,5 @@
-import { expect, Locator, Page, Request, test } from '@playwright/test';
+import { expect, Locator, Page, test } from '@playwright/test';
+import { HomePage } from '../support/pages/homePage';
 import { PostPage } from '../support/pages/postPage';
 import { TIMEOUTS } from '../support/constants';
 import { chromiumOnly, assertDefined } from '../support/testHelpers';
@@ -123,68 +124,49 @@ test.describe('Clicking image inside external link in comment regression (issue 
     permlink: 're-1736330799406'
   };
   // hivechain.app is on the good-domains list, so its links open without the leave-page dialog.
-  // The browser gets the comment with a host on no list instead; the replacement keeps the
-  // length so the byte-counted text rows of the inline RSC payload stay valid.
+  // The page gets the link with a host on no list instead.
   const listedHost = 'engage.hivechain.app';
   const unlistedHost = 'engage.unlisted.test';
-  const commentPagePath = `/@${worldmappinComment.author}/${worldmappinComment.permlink}`;
-  const commentApiCall = /"method"\s*:\s*"(bridge|condenser_api)\./;
 
-  // Only the post page document and the API reads that return the comment are rewritten; every
-  // other request (hivesense-api, images, scripts) goes on untouched.
-  const canCarryComment = (request: Request) => {
-    switch (request.resourceType()) {
-      case 'document':
-        return new URL(request.url()).pathname.includes(commentPagePath);
-      case 'fetch':
-      case 'xhr':
-        return commentApiCall.test(request.postData() ?? '') || request.url().includes('/hivemind-api/');
-      default:
-        return false;
-    }
-  };
-
-  const serveCommentWithUnlistedLinkHost = async (page: Page) => {
-    await page.route('**/*', async (route) => {
-      if (!canCarryComment(route.request())) return route.fallback();
-      const response = await route.fetch();
-      const body = await response.text();
-      if (!body.includes(listedHost)) return route.fulfill({ response });
-      // The fetched body is already decoded, so the encoding and length headers no longer apply.
-      const { 'content-encoding': _encoding, 'content-length': _length, ...headers } = response.headers();
-      await route.fulfill({ response, headers, body: body.replaceAll(listedHost, unlistedHost) });
-    });
-  };
+  // The link is changed in the page as it is parsed, before the app hydrates and reads it. The
+  // document must not be answered by page.route: Chromium counts a page that came from no network
+  // address as public and, on a plain http origin at a private address, blocks all its scripts.
+  const pointCommentLinkAtUnlistedHost = (page: Page) =>
+    page.addInitScript(
+      ({ from, to }) => {
+        const rewriteLinks = () =>
+          document.querySelectorAll<HTMLAnchorElement>('a.link-external').forEach((link) => {
+            if (link.hostname === from) link.hostname = to;
+          });
+        new MutationObserver(rewriteLinks).observe(document, { childList: true, subtree: true });
+      },
+      { from: listedHost, to: unlistedHost }
+    );
 
   let postPage: PostPage;
+  let externalLink: Locator;
 
-  test.beforeEach(async ({ page }) => {
-    postPage = new PostPage(page);
-  });
-
-  // A rewritten request still in flight when the test ends would reject in route.fetch and fail it.
-  test.afterEach(async ({ page }) => {
-    await page.unrouteAll({ behavior: 'ignoreErrors' });
-  });
-
-  test('clicking image inside external link opens leave-page dialog instead of crashing', async ({
-    page,
-    browserName
-  }) => {
+  test.beforeEach(async ({ page, browserName }) => {
     chromiumOnly(browserName);
-    await serveCommentWithUnlistedLinkHost(page);
+    postPage = new PostPage(page);
+    externalLink = postPage.articleBody.locator('a.link-external');
 
+    await pointCommentLinkAtUnlistedHost(page);
     await postPage.gotoPostPage(
       worldmappinComment.community,
       worldmappinComment.author,
       worldmappinComment.permlink
     );
     await expect(postPage.articleBody).toBeVisible({ timeout: TIMEOUTS.PAGE_LOAD });
+    // The comment is server-rendered, the login button is not: once it shows, the app runs in the page.
+    await expect(new HomePage(page).loginBtn).toBeVisible();
+    await expect(externalLink, 'The one external link should lead to the unlisted host').toHaveAttribute(
+      'href',
+      `https://${unlistedHost}/`
+    );
+  });
 
-    // Find the image inside the external link in the comment body
-    const externalLink = postPage.articleBody.locator('a.link-external');
-    await expect(externalLink, 'External link should exist in the comment').toHaveCount(1);
-
+  test('clicking image inside external link opens leave-page dialog instead of crashing', async ({ page }) => {
     const imageInLink = externalLink.locator('img');
     await expect(imageInLink, 'Image inside external link should be visible').toBeVisible();
 
@@ -200,21 +182,8 @@ test.describe('Clicking image inside external link in comment regression (issue 
     await expect(targetUrl, 'Dialog should show the external URL').toBeVisible();
   });
 
-  test('page does not show error after clicking image in external link', async ({
-    page,
-    browserName
-  }) => {
-    chromiumOnly(browserName);
-    await serveCommentWithUnlistedLinkHost(page);
-
-    await postPage.gotoPostPage(
-      worldmappinComment.community,
-      worldmappinComment.author,
-      worldmappinComment.permlink
-    );
-    await expect(postPage.articleBody).toBeVisible({ timeout: TIMEOUTS.PAGE_LOAD });
-
-    const imageInLink = postPage.articleBody.locator('a.link-external img');
+  test('page does not show error after clicking image in external link', async ({ page }) => {
+    const imageInLink = externalLink.locator('img');
     await expect(imageInLink).toBeVisible();
 
     await imageInLink.click();

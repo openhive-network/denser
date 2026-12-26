@@ -3,6 +3,7 @@ import { HomePage } from '../support/pages/homePage';
 import { LoginForm } from '../support/pages/loginForm';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { locatorSelector } from '../support/locatorSelector';
+import { skipWithoutTestAccount } from '../support/testHelpers';
 
 test.describe('Login and Sign Up tests', () =>{
   let homePage: HomePage;
@@ -80,6 +81,7 @@ test.describe('Login and Sign Up tests', () =>{
 
   // -- Happy path for Sign in, Logout and Login
   test('Sign In to the Denser App', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginFormDefaut = new LoginForm(page);
     const profileMenu = new ProfileUserMenu(page);
 
@@ -99,6 +101,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Sign In and Logout to the Denser App', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginFormDefaut = new LoginForm(page);
     const profileMenu = new ProfileUserMenu(page);
 
@@ -123,6 +126,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Unlock user with password in the Denser App', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginForm = new LoginForm(page);
     const profileMenu = new ProfileUserMenu(page);
 
@@ -159,6 +163,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Sign in with WIF', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginForm = new LoginForm(page);
     const profileMenu = new ProfileUserMenu(page);
 
@@ -199,6 +204,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate the other sign in options form with username is loaded', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -212,6 +218,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate the other sign in options for wif is loaded', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -260,6 +267,7 @@ test.describe('Login and Sign Up tests', () =>{
   // WIF should not be empty. - Wrong WIF (needs username)
   // Invalid WIF key. - Wrong WIF (needs username)
   test('Validate the error message for wrong WIF format', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -277,6 +285,7 @@ test.describe('Login and Sign Up tests', () =>{
 
   // Closing the WIF dialog is the user's cancel - no error toast
   test('Validate closing the WIF dialog in the other sign in options form shows no error', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -297,6 +306,7 @@ test.describe('Login and Sign Up tests', () =>{
 
   // Invalid WIF key. - in Enter your WIF key
   test('Validate Invalid WIF checksum in the Enter your WIF form', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -470,6 +480,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate styles in the error message for wrong WIF format in the light mode', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -518,6 +529,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate styles in the error message for wrong WIF format in the dark mode', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER');
     const loginForm = new LoginForm(page);
 
     await homePage.changeThemeMode('Dark');
@@ -537,6 +549,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate styles of the Invalid WIF checksum in the Enter your WIF form in the light mode', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -561,6 +574,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate styles during Unlock user with password in the Denser App in the light mode', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginForm = new LoginForm(page);
 
     await homePage.loginBtn.click()
@@ -577,6 +591,7 @@ test.describe('Login and Sign Up tests', () =>{
   });
 
   test('Validate styles during Unlock user with password in the Denser App in the dark mode', async ({page}) =>{
+    skipWithoutTestAccount('CI_TEST_USER', 'CI_TEST_USER_WIF_POSTING');
     const loginForm = new LoginForm(page);
 
     await homePage.changeThemeMode('Dark');
