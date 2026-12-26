@@ -3,6 +3,7 @@ import { timed } from '../../../../../../playwright/support/timeouts';
 import { PostPage } from './postPage';
 import { ProfilePage } from './profilePage';
 import { locatorSelector } from '../locatorSelector';
+import { waitForFocusReturn } from '../uiPrimitives';
 
 /**
  * Common viewport sizes for responsive testing
@@ -501,7 +502,7 @@ export class HomePage {
   async changeThemeMode(thememode: string) {
     await this.getThemeModeButton.click();
     await this.getThemeModeItem.locator(`span:text(\"${thememode}\")`).click();
-    await this.page.waitForLoadState('domcontentloaded');
+    await waitForFocusReturn(this.page.getByRole('menu'), this.getThemeModeButton);
   }
 
   async validateThemeModeIsLight() {

@@ -1,7 +1,7 @@
 import { Locator, Page, expect } from '@playwright/test';
 import { HomePage } from './homePage';
 import { locatorSelector } from '../locatorSelector';
-import { clickSubmenuItem } from '../uiPrimitives';
+import { clickSubmenuItem, waitForFocusReturn } from '../uiPrimitives';
 
 export class ProfileUserMenu {
     readonly page: Page;
@@ -74,5 +74,6 @@ export class ProfileUserMenu {
       await this.themeModeButton.click();
       // Click Dark theme
       await clickSubmenuItem(this.page, this.themeModeItem.filter({ hasText: thememode }));
+      await waitForFocusReturn(this.profileMenuContent, this.homePage.profileAvatarButton);
     }
 }

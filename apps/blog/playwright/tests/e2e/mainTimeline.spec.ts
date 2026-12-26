@@ -6,6 +6,7 @@ import { ProfilePage } from '../support/pages/profilePage';
 import { PostPage } from '../support/pages/postPage';
 import { ApiHelper } from '../support/apiHelper';
 import { locatorSelector } from '../support/locatorSelector';
+import { waitForFocusReturn } from '../support/uiPrimitives';
 
 interface IPostReply {
   author: string;
@@ -391,20 +392,22 @@ test.describe('Home page tests', () => {
 
   test('move to the test trending page for searching by tags', async ({ page }) => {
     await homePage.goto();
+    const modeTrigger = page.getByRole('banner').getByRole('combobox');
     // Opening the mode menu starts the live HiveSense health check, whose answer can switch the still
     // untouched box to AI search while the menu is open; a click before hydration opens nothing.
     // Pick the tag mode again until it holds.
     await expect(async () => {
       if (!(await homePage.getNavSearchTagsInput.isVisible())) {
         await page.keyboard.press('Escape');
-        await page.getByRole('banner').getByRole('combobox').click();
+        await modeTrigger.click();
         await page.getByTestId('search-mode-tag').click({ timeout: 5000 });
       }
       await expect(homePage.getNavSearchTagsInput).toBeVisible({ timeout: 2000 });
     }).toPass({ timeout: 30000 });
+    await waitForFocusReturn(page.getByRole('listbox'), modeTrigger);
     await homePage.getNavSearchTagsInput.fill('test');
     // Enter searches only from the focused tag box holding the text; a page-level Enter goes to
-    // whatever has focus, and closing the mode menu hands it back to the menu's trigger.
+    // whatever has focus.
     await expect(homePage.getNavSearchTagsInput).toHaveValue('test');
     await expect(homePage.getNavSearchTagsInput).toBeFocused();
     await homePage.getNavSearchTagsInput.press('Enter');
