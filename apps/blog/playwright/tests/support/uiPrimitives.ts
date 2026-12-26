@@ -66,6 +66,16 @@ export async function pressUntilOpen(trigger: Locator, key: string, opened: Loca
   }).toPass({ timeout: TIMEOUTS.HYDRATION });
 }
 
+/**
+ * Waits until `popup`, a Radix dropdown menu or select list an item was just picked from, is gone and
+ * focus is back on `trigger`. Radix hands focus back in a timer after it removes the popup, so a step
+ * taken as soon as the popup is hidden can still lose focus to the trigger.
+ */
+export async function waitForFocusReturn(popup: Locator, trigger: Locator): Promise<void> {
+  await expect(popup).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
 const focusIsInside = (container: Locator) =>
   container.evaluate((element) => element.contains(document.activeElement));
 

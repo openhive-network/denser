@@ -1,6 +1,7 @@
 import { type Locator, type Page } from '@playwright/test';
 import { timed } from '../../../../../../playwright/support/timeouts';
 import { TIMEOUTS } from '../constants';
+import { waitForFocusReturn } from '../uiPrimitives';
 
 export class SearchPage {
   readonly page: Page;
@@ -111,6 +112,7 @@ export class SearchPage {
     await timed('select-options-hidden', 5000, (timeout) =>
       this.page.locator('[role="option"]').first().waitFor({ state: 'hidden', timeout })
     );
+    await waitForFocusReturn(this.page.getByRole('listbox'), this.modeSelectTrigger);
   }
 
   async performSearch(query: string) {
