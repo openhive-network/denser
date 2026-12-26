@@ -111,10 +111,10 @@ const SiteHeader: FC = () => {
             ) : null}
             {isClient && user?.isLoggedIn && (
               <div className="mr-2 flex min-w-0 items-center gap-x-3 text-sm md:mr-4 md:text-base">
-                <Link href="/proposals" className="min-w-0 truncate">
+                <Link href="/proposals" className="min-w-0 truncate" title={t('global.proposals')}>
                   {t('global.proposals')}
                 </Link>
-                <Link href="/~witnesses" className="min-w-0 truncate">
+                <Link href="/~witnesses" className="min-w-0 truncate" title={t('global.witnesses')}>
                   {t('global.witnesses')}
                 </Link>
               </div>

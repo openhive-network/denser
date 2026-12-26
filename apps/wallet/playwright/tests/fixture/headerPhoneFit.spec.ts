@@ -6,8 +6,9 @@ import { STUB_ACCOUNT, logInAsStubAccount, startWalletApiStub } from '../support
 /**
  * At 360 px a logged-in reader's header (the Proposals and Witnesses links, the avatar and the menu
  * button) fits the viewport in the longer locales: the links truncate rather than push the menu
- * button out and scroll the page sideways. The test image has only one narrow sans font, so the
- * header is also measured with extra letter spacing, standing in for wider system fonts (DejaVu Sans).
+ * button out and scroll the page sideways, and their title gives the full text. The test image has
+ * only one narrow sans font, so the header is also measured with extra letter spacing, standing in
+ * for wider system fonts (DejaVu Sans).
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -50,6 +51,12 @@ for (const lang of ['pl', 'ru', 'fr', 'en'] as const) {
     const header = page.locator('header').first();
     await expect(header.locator(`a[href$="/~witnesses"]`)).toBeVisible({ timeout: HYDRATION_TIMEOUT });
     await expect(page.getByTestId('profile-avatar-button')).toBeVisible();
+
+    for (const path of ['/proposals', '/~witnesses']) {
+      const link = header.locator(`a[href$="${path}"]`);
+      await expect(link).toHaveText(/\S/);
+      await expect(link).toHaveAttribute('title', (await link.textContent()) ?? '');
+    }
 
     await page.addStyleTag({ content: `header { letter-spacing: ${WIDER_FONT_LETTER_SPACING}; }` });
 
