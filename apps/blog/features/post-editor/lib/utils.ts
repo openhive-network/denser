@@ -1,5 +1,6 @@
 import { getRenderer, getPreviewRenderer } from '@/blog/features/post-rendering/lib/renderer';
 import type { LoadSigner } from '@smart-signer/lib/use-lazy-signer';
+import { sameSessionCheck, type SessionCheck } from '@smart-signer/lib/signer/same-session-check';
 import { configuredImagesEndpoint } from '@ui/config/public-vars';
 import { toast } from '@ui/components/hooks/use-toast';
 import { handleError } from '@ui/lib/handle-error';
@@ -131,14 +132,21 @@ export function maxAcceptedPayout(customValue: number | string | undefined, maxP
 /**
  * Uploads image to Imagehoster, see
  * https://gitlab.syncad.com/hive/imagehoster. Function returns url to
- * image on server or empty string in case of any error.
+ * image on server or empty string in case of any error, among them `requireSession` throwing
+ * before the signature is asked for or the image is sent.
  *
  * @param {File} file
  * @param {string} username
  * @param {LoadSigner} loadSigner
+ * @param {SessionCheck} requireSession
  * @returns {Promise<string>}
  */
-const uploadImg = async (file: File, username: string, loadSigner: LoadSigner): Promise<string> => {
+const uploadImg = async (
+  file: File,
+  username: string,
+  loadSigner: LoadSigner,
+  requireSession: SessionCheck
+): Promise<string> => {
   try {
     if (!file)
       throw new Error("No file provided");
@@ -168,10 +176,12 @@ const uploadImg = async (file: File, username: string, loadSigner: LoadSigner): 
     buf.set(fileData, prefix.length);
 
     const signer = await loadSigner();
+    requireSession();
     const sig = await signer.signChallenge({
       message: buf,
       password: ''
     });
+    requireSession();
 
     const imageOwner = signer.authorityUsername || signer.username;
 
@@ -205,10 +215,11 @@ export const onImageUpload = async (
   cursorPos?: number,
   processingOptions?: ProcessingOptions
 ) => {
+  const requireSession = sameSessionCheck(username);
   setUploading?.(true);
   try {
     const result = await processImageForUpload(file, processingOptions);
-    const url = await uploadImg(result.file, username, loadSigner);
+    const url = await uploadImg(result.file, username, loadSigner, requireSession);
     const name = result.file.name;
     insertText(` ${imageMarkdown(name, url)} `, cursorPos);
   } catch (error) {
@@ -239,13 +250,14 @@ export const onImageDrop = async (
     return;
   }
 
+  const requireSession = sameSessionCheck(username);
   // Multiple files: block format with empty lines, sequential for mobile memory
   setUploading?.(true);
   let insertOffset = 0;
   for (const file of files) {
     try {
       const result = await processImageForUpload(file, processingOptions);
-      const url = await uploadImg(result.file, username, loadSigner);
+      const url = await uploadImg(result.file, username, loadSigner, requireSession);
       const name = result.file.name;
       const markdown = `${imageMarkdown(name, url)}\n\n`;
       const adjustedPos = cursorPos !== undefined ? cursorPos + insertOffset : undefined;
@@ -287,13 +299,14 @@ export const onImagePaste = async (
     return true;
   }
 
+  const requireSession = sameSessionCheck(username);
   // Multiple files: block format with empty lines, sequential for mobile memory
   setUploading?.(true);
   let insertOffset = 0;
   for (const file of files) {
     try {
       const result = await processImageForUpload(file, processingOptions);
-      const url = await uploadImg(result.file, username, loadSigner);
+      const url = await uploadImg(result.file, username, loadSigner, requireSession);
       const name = result.file.name;
       const markdown = `${imageMarkdown(name, url)}\n\n`;
       const adjustedPos = cursorPos !== undefined ? cursorPos + insertOffset : undefined;
@@ -331,6 +344,7 @@ export const onBatchImageUpload = async (
   cursorPos?: number,
   processingOptions?: ProcessingOptions
 ) => {
+  const requireSession = sameSessionCheck(username);
   let insertOffset = 0;
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -340,7 +354,7 @@ export const onBatchImageUpload = async (
       const result = await processImageForUpload(file, processingOptions);
 
       callbacks.onFileProgress(i, 'uploading');
-      const url = await uploadImg(result.file, username, loadSigner);
+      const url = await uploadImg(result.file, username, loadSigner, requireSession);
       const name = result.file.name;
 
       if (url) {

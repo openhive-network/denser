@@ -230,4 +230,32 @@ test.describe('Account switching safety', () => {
       expect.arrayContaining([`wif.${CURRENT.username}@posting`, `wif.${OTHER.username}@active`])
     );
   });
+
+  test('ACCOUNT-SWITCH-16: signing out while a switch is under way stays signed out', async ({ page, context }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER]);
+    let releaseSwitch = () => {};
+    const switchReleased = new Promise<void>((resolve) => (releaseSwitch = resolve));
+    // The server switched, but its answer reaches the page only once released
+    await page.route('**/api/auth/switch', async (route) => {
+      const response = await route.fetch();
+      await switchReleased;
+      await route.fulfill({ response });
+    });
+    await page.goto(PAGE_WITH_HEADER);
+    const switching = page.waitForRequest('**/api/auth/switch');
+    await (await openUserMenu(page)).accountSwitcherItems.click();
+    await switching;
+
+    const profileMenu = await openUserMenu(page);
+    const loggedOut = page.waitForResponse('**/api/auth/logout');
+    await profileMenu.logoutLink.click();
+    await loggedOut;
+    const lateSessionEnded = page.waitForResponse('**/api/auth/logout');
+    releaseSwitch();
+    await lateSessionEnded;
+
+    await expect(new HomePage(page).loginBtn).toBeVisible();
+    expect(await readStoredUsername(page)).toBe('');
+    expect((await readServerUser(context)).isLoggedIn).toBe(false);
+  });
 });

@@ -4,6 +4,7 @@ import { KeyType, LoginType } from '@smart-signer/types/common';
 import { useSignIn } from '@smart-signer/lib/auth/use-sign-in';
 import { fetchLoginChallenge } from '@smart-signer/lib/auth/login-challenge';
 import { Signatures, PostLoginSchema } from '@smart-signer/lib/auth/utils';
+import type { SessionCheck } from '@smart-signer/lib/signer/same-session-check';
 import type { SignerOptions } from '@smart-signer/lib/signer/signer';
 import { useSigner } from '@smart-signer/lib/use-signer';
 import type { operation } from '@hiveio/wax';
@@ -34,7 +35,8 @@ export const useProcessAuth = (authenticateOnBackend: boolean) => {
   const { signerOptions } = useSigner();
   const signIn = useSignIn();
 
-  const signAuth = async (data: LoginFormSchema): Promise<void> => {
+  /** `requireSession`, given for a sign-in the app starts by itself, stops it by throwing before it asks or signs */
+  const signAuth = async (data: LoginFormSchema, requireSession?: SessionCheck): Promise<void> => {
     logger.debug('onSubmit form data: %o', data);
     const { loginType, username, keyType } = data;
     const signatures: Signatures = { posting: '', active: '' };
@@ -69,6 +71,7 @@ export const useProcessAuth = (authenticateOnBackend: boolean) => {
 
         const signer = getSigner(loginSignerOptions);
         const pack = signer.pack;
+        requireSession?.();
         const signature = await signer.signTransaction({
           digest: txBuilder.sigDigest,
           transaction: tx
@@ -106,11 +109,12 @@ export const useProcessAuth = (authenticateOnBackend: boolean) => {
     return Promise.resolve();
   };
 
-  const submitAuth = async () => {
+  /** `requireSession` as `signAuth`'s: once it throws, the sign-in stores nothing */
+  const submitAuth = async (requireSession?: SessionCheck) => {
     try {
       if (authDataRef.current) {
         // TODO:
-        await signIn.mutateAsync({ data: authDataRef.current });
+        await signIn.mutateAsync({ data: authDataRef.current, requireSession });
       } else {
         throw new Error('Unexpected error while processing authorization');
       }

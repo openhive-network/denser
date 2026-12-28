@@ -10,7 +10,12 @@ const h = {
   challengeFailure: undefined as Error | undefined,
   login: [] as unknown[],
   loginAnswer: { isLoggedIn: true, username: 'alice' } as { isLoggedIn: boolean; username: string },
-  storedUser: { isLoggedIn: true, username: 'alice' }
+  storedUser: { isLoggedIn: true, username: 'alice' },
+  signOutEpoch: null as string | null,
+  /** Runs while the login's answer is on its way */
+  beforeLoginAnswer: () => {},
+  /** What was asked of the server session after a late login: 'logout', or the account it switched to */
+  takenBack: [] as string[]
 };
 Object.assign(globalThis, {
   googleDriveSessionHarness: h,
@@ -41,8 +46,16 @@ const MODULES: Record<string, string> = {
       ' return { username, keyType, challenge, loginType }; }'
   ),
   '@smart-signer/lib/fetch-json': harness(
-    'export async function fetchJson(url, init) { h.login.push({ url, body: JSON.parse(init.body) }); return h.loginAnswer; }'
+    'export async function fetchJson(url, init) { h.login.push({ url, body: JSON.parse(init.body) }); h.beforeLoginAnswer(); return h.loginAnswer; }'
   ),
+  '@smart-signer/lib/auth/session-requests': harness(
+    'export const isSessionMissingAccount = () => false, signOutBackend = async () => { h.takenBack.push("logout"); },' +
+      ' switchAccountBackend = async ({ username }) => { h.takenBack.push(username); };'
+  ),
+  '@smart-signer/lib/auth/late-session': new URL('../auth/late-session.ts', import.meta.url).href,
+  '@smart-signer/lib/signer/same-session-check': new URL('./same-session-check.ts', import.meta.url).href,
+  '@hive/common-hiveio-packages/sign-out-epoch': harness('export const getSignOutEpoch = () => h.signOutEpoch;'),
+  '@ui/lib/logging': harness('export const getLogger = () => ({ error() {} });'),
   '@transaction/lib/chain': harness(
     'export async function getChain() { return { async createTransaction() { const operations = [];' +
       ' const transaction = { signatures: [] }; return { transaction, pushOperation: (op) => operations.push(op),' +
@@ -84,6 +97,9 @@ beforeEach(() => {
   h.login = [];
   h.loginAnswer = { isLoggedIn: true, username: 'alice' };
   h.storedUser = { isLoggedIn: true, username: 'alice' };
+  h.signOutEpoch = null;
+  h.beforeLoginAnswer = () => {};
+  h.takenBack = [];
 });
 
 describe('refreshGoogleDriveAccessToken', () => {
@@ -202,6 +218,24 @@ describe('signInAgainWithGoogleDrive', () => {
         SignedOutError
       );
       assert.deepEqual(h.login, []);
+    });
+  }
+
+  for (const [name, storedUser, takenBack] of [
+    ['ends the session it opened for a user who signed out', { isLoggedIn: false, username: '' }, 'logout'],
+    ['has the session act as bob for a user who switched to that account', { isLoggedIn: true, username: 'bob' }, 'bob'],
+    ['keeps the newer session of a user who signed in again', { isLoggedIn: true, username: 'alice' }, 'alice']
+  ] as const) {
+    it(`${name} before the login was answered`, async () => {
+      h.beforeLoginAnswer = () => {
+        h.signOutEpoch = 'signed out';
+        h.storedUser = storedUser;
+      };
+      await assert.rejects(
+        signInAgainWithGoogleDrive({ username: 'alice', keyType: KeyType.posting, loginChallenge: 'challenge-1', pack: 1, signer }),
+        SignedOutError
+      );
+      assert.deepEqual(h.takenBack, [takenBack]);
     });
   }
 

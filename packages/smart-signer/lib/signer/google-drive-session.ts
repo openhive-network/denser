@@ -6,7 +6,8 @@ import { getOperationForLogin } from '@smart-signer/lib/login-operation';
 import { fetchJson } from '@smart-signer/lib/fetch-json';
 import { getChain } from '@transaction/lib/chain';
 import { GoogleDriveSessionEndedError } from '@smart-signer/lib/signer/google-drive-session-ended';
-import { requireStillSignedInAs } from '@smart-signer/lib/signer/signed-in-check';
+import { sameSessionCheck } from '@smart-signer/lib/signer/same-session-check';
+import { requestInSameSession } from '@smart-signer/lib/auth/late-session';
 import { appApiPath } from '@ui/lib/app-api-path';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 import type { User } from '@smart-signer/types/common';
@@ -87,7 +88,8 @@ export interface GoogleDriveLoginSigner {
  * Creates the server session as a Google Drive sign-in does: signs the login transaction of
  * `loginChallenge` for `username` with `keyType` through `signer`, and sends it to the login route.
  * Rejects when signing or the login fails, or the session it made is not `username`'s, and with
- * SignedOutError, sending nothing, when `username` signed out before the login is sent.
+ * SignedOutError when `username` signed out or was switched away from meanwhile: sending nothing, or,
+ * once the login was sent, taking back the server session it opened.
  */
 export async function signInAgainWithGoogleDrive({
   username,
@@ -102,6 +104,7 @@ export async function signInAgainWithGoogleDrive({
   pack: TTransactionPackType;
   signer: GoogleDriveLoginSigner;
 }): Promise<void> {
+  const requireSession = sameSessionCheck(username);
   const chain = await getChain();
   const operation = await getOperationForLogin(username, keyType, loginChallenge, LoginType.google);
   const expiration = new Date();
@@ -110,25 +113,26 @@ export async function signInAgainWithGoogleDrive({
   transaction.pushOperation(operation);
   transaction.validate();
   await signer.signTransaction(transaction);
-  requireStillSignedInAs(username);
 
   const signatures = { posting: '', active: '', [keyType]: transaction.transaction.signatures[0] };
-  const user = await fetchJson<User>(appApiPath('/api/auth/login'), {
-    method: 'POST',
-    headers: [
-      ['content-type', 'application/json'],
-      [csrfHeaderName, '1']
-    ],
-    body: JSON.stringify({
-      username,
-      loginType: LoginType.google,
-      keyType,
-      txJSON: transaction.toApi(),
-      pack,
-      signatures,
-      authenticateOnBackend: true
+  const user = await requestInSameSession(requireSession, () =>
+    fetchJson<User>(appApiPath('/api/auth/login'), {
+      method: 'POST',
+      headers: [
+        ['content-type', 'application/json'],
+        [csrfHeaderName, '1']
+      ],
+      body: JSON.stringify({
+        username,
+        loginType: LoginType.google,
+        keyType,
+        txJSON: transaction.toApi(),
+        pack,
+        signatures,
+        authenticateOnBackend: true
+      })
     })
-  });
+  );
   if (!user.isLoggedIn || user.username !== username) {
     throw new Error(`The login route signed in ${user.username || 'no one'} instead of ${username}`);
   }

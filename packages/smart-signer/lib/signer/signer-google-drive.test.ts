@@ -140,6 +140,12 @@ const MODULES: Record<string, string> = {
   '@smart-signer/lib/fetch-json': harness(
     'export const fetchJson = async () => { h.events.push("login"); return { isLoggedIn: true, username: "alice" }; };'
   ),
+  '@smart-signer/lib/auth/session-requests': harness(
+    'export let isSessionMissingAccount, switchAccountBackend; export const signOutBackend = async () => { h.events.push("logout"); };'
+  ),
+  '@smart-signer/lib/auth/late-session': file('../auth/late-session.ts'),
+  '@hive/common-hiveio-packages/sign-out-epoch': harness('export const getSignOutEpoch = () => null;'),
+  '@ui/lib/logging': harness('export const getLogger = () => ({ error() {} });'),
   '@ui/lib/app-api-path': harness('export const appApiPath = (path) => path;'),
   '@ui/lib/user-cancelled': file('../../../ui/lib/user-cancelled.ts'),
   '@transaction/lib/signed-out': file('../../../transaction/lib/signed-out.ts'),
@@ -160,6 +166,7 @@ registerHooks({
 
 const { SignerGoogleDrive } = await import('./signer-google-drive.ts');
 const { forgetAllTabCredentials, forgetTabCredentials, getDriveKey } = await import('./tab-credentials.ts');
+const { sameSessionCheck } = await import('./same-session-check.ts');
 const { findAuthFailureKey } = await import('../auth-failure.ts');
 const { isUserCancelled } = await import('../../../ui/lib/user-cancelled.ts');
 const { WaxExternalSignatureProviderError } = await import('@hiveio/wax-signers-external');
@@ -242,6 +249,49 @@ describe('the key read from the Google Drive wallet', () => {
     assert.equal(getDriveKey('alice', 'posting'), 'posting-wif');
     assert.equal(storage.get(REFRESH_TOKEN_KEY), 'exchanged');
     assert.equal(countEvents('consent'), 1);
+  });
+});
+
+describe('a challenge signed with the Google Drive wallet', () => {
+  const switchAccount = () => {
+    forgetTabCredentials('alice');
+    h.storedUser = { ...ALICE, username: 'bob' };
+  };
+  const signLeavingWhile = {
+    'the challenge was hashed': (leave: () => void) => {
+      const signing = createSigner().signChallenge({ message: 'image' });
+      leave();
+      return signing;
+    },
+    'the access token was refreshed': (leave: () => void) => {
+      h.refresh = during(leave, { accessToken: 'access' });
+      return createSigner().signChallenge({ message: 'image' });
+    }
+  };
+  for (const [name, leave] of [
+    ['signed out', signOut],
+    ['switched account', switchAccount]
+  ] as const) {
+    for (const [step, sign] of Object.entries(signLeavingWhile)) {
+      it(`asks for no password and keeps no key once the user ${name} while ${step}`, async () => {
+        await assert.rejects(sign(leave), SignedOutError);
+
+        // At most the refresh under way as the user left
+        assert.deepEqual(h.events, step === 'the challenge was hashed' ? [] : ['refresh']);
+        assert.equal(getDriveKey('alice', 'posting'), null);
+      });
+    }
+  }
+
+  it('is signed after a new Google consent when the refresh token was refused', async () => {
+    h.refresh = async () => FORBIDDEN;
+    const requireSession = sameSessionCheck('alice');
+    assert.equal(await createSigner().signChallenge({ message: 'image' }), 'signature');
+
+    // What the uploads check before they send: the signer dropped its credentials, but nobody signed out
+    assert.doesNotThrow(requireSession);
+    assert.equal(countEvents('consent'), 1);
+    assert.equal(countEvents('password'), 1);
   });
 });
 
