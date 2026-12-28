@@ -332,7 +332,8 @@
     "account_not_found_description": "لا تحتوي محفظة Google Drive الخاصة بك على مفاتيح للحساب @{{username}}. أضفها باستخدام Hive Bridge أو استخدم طريقة أخرى لتسجيل الدخول.",
     "bridge_info": "يتيح لك Hive Bridge حفظ مفاتيح Hive بأمان في Google Drive.",
     "go_to_bridge": "الانتقال إلى Hive Bridge",
-    "wrong_password": "كلمة مرور المحفظة خاطئة. حاول مرة أخرى."
+    "wrong_password": "كلمة مرور المحفظة خاطئة. حاول مرة أخرى.",
+    "popup_blocked": "حظر المتصفح نافذة تسجيل الدخول إلى Google. اسمح بالنوافذ المنبثقة لهذا الموقع وحاول مرة أخرى."
   },
   "session_time": {
     "choose_label": "القفل بعد خمول لمدة",

@@ -8,6 +8,8 @@ import { GoogleDriveSignInCancelledError } from './google-drive-sign-in-cancelle
 const MODULES: Record<string, string> = {
   '@ui/lib/user-cancelled': new URL('../../../ui/lib/user-cancelled.ts', import.meta.url).href,
   '@smart-signer/lib/signer/google-drive-session-ended': new URL('./google-drive-session-ended.ts', import.meta.url).href,
+  '@smart-signer/lib/signer/google-drive-consent-errors': new URL('./google-drive-consent-errors.ts', import.meta.url).href,
+  '@smart-signer/lib/auth-failure': new URL('../auth-failure.ts', import.meta.url).href,
   '@transaction/lib/signed-out': new URL('../../../transaction/lib/signed-out.ts', import.meta.url).href,
   '@smart-signer/lib/wrong-safe-storage-password': new URL('../wrong-safe-storage-password.ts', import.meta.url).href,
   '@smart-signer/types/common': `data:text/javascript,${encodeURIComponent('export const KeyType = { posting: "posting", active: "active" };')}`
@@ -23,6 +25,7 @@ registerHooks({
 const { isWalletDecryptionFailure, needsGoogleSignInAgain, retryAfterGoogleSignIn, trackAccessToken } = await import('./google-drive-wallet-errors.ts');
 const { GoogleDriveSessionEndedError } = await import('./google-drive-session-ended.ts');
 const { SignedOutError } = await import('../../../transaction/lib/signed-out.ts');
+const { googleConsentWindowError } = await import('./google-drive-consent-errors.ts');
 const { KeyType } = await import('@smart-signer/types/common');
 
 const decryptionFailure = new WaxExternalSignatureProviderError(
@@ -60,6 +63,12 @@ describe('needsGoogleSignInAgain', () => {
 
   it('does not when the site sign-in ended and was not made again, which a new Google consent cannot fix', () => {
     assert.equal(needsGoogleSignInAgain(new GoogleDriveSessionEndedError('guest4test1', KeyType.posting)), false);
+  });
+
+  it('does not when the browser blocked or the user closed the Google window', () => {
+    assert.equal(needsGoogleSignInAgain(googleConsentWindowError('popup_failed_to_open')), false);
+    assert.equal(needsGoogleSignInAgain(googleConsentWindowError('popup_closed')), false);
+    assert.equal(needsGoogleSignInAgain(googleConsentWindowError('unknown')), true);
   });
 
   it('does not when the user signed out meanwhile', () => {

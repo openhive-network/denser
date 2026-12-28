@@ -331,7 +331,8 @@
     "account_not_found_description": "В кошельке в Google Drive нет ключей для @{{username}}. Добавьте их с помощью Hive Bridge или используйте другой способ входа.",
     "bridge_info": "Hive Bridge позволяет безопасно хранить ключи Hive в Google Drive.",
     "go_to_bridge": "Перейти в Hive Bridge",
-    "wrong_password": "Неверный пароль кошелька. Попробуйте ещё раз."
+    "wrong_password": "Неверный пароль кошелька. Попробуйте ещё раз.",
+    "popup_blocked": "Браузер заблокировал окно входа Google. Разрешите всплывающие окна для этого сайта и повторите попытку."
   },
   "session_time": {
     "choose_label": "Блокировать при бездействии",

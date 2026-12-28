@@ -12,6 +12,7 @@ import { LoginForm } from '../support/pages/loginForm';
 import { PostEditorPage } from '../support/pages/postEditorPage';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { POST_AUTHOR, gotoSubmitLoggedIn } from '../support/postCreationContext';
+import { toastRegion } from '../support/toasts';
 import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
 import { LoginType, type IronSessionData } from '@smart-signer/types/common';
 import { googleDriveTokensAfterExchange } from '@smart-signer/lib/google-drive-token-request';
@@ -23,6 +24,8 @@ import { googleDriveTokensAfterExchange } from '@smart-signer/lib/google-drive-t
  * only a refresh token the session's own code exchange got, and signing out drops the stored
  * refresh token without asking Google to revoke it. Each wallet read gets its own access token, a
  * sign-out during a refresh leaves no refresh token, and a key the wallet lacks is told in a dialog.
+ * A Google window the user closed ends the upload quietly, one the browser blocked with a message,
+ * and the next upload asks Google again.
  *
  * Google is stubbed: Identity Services hands the code to the signer, the code exchange is answered
  * by the test, and the Drive API serves a wallet file encrypted here with the wallet password, as
@@ -51,6 +54,9 @@ const REFRESH_TOKEN_KEY = `google_refresh_token.${POST_AUTHOR}`;
 /** The shortest idle time the user may choose, chosen here so the test does not depend on the deployment's */
 const IDLE_SECONDS = 5 * 60;
 const SESSION_TIME_CHOICE_KEY = 'safe-storage-session-time';
+/** Left in the text in place of an image that was not uploaded */
+const FAILED_UPLOAD_TEXT = 'UPLOAD FAILED';
+const CONSENT_REQUESTS_GLOBAL = '__googleConsentRequests';
 
 /** The wallet file Hive Bridge saves, holding a `role` key: the data encrypted with the key wax derives from the password */
 async function encryptedWalletFile(role: string): Promise<string> {
@@ -127,6 +133,36 @@ async function stubGoogle(page: Page, walletRole = 'posting'): Promise<GoogleTra
   );
   return { fileReads: () => fileReads, exchanges: () => exchanges, revocations };
 }
+
+/** After `stubGoogle`: the first request for consent ends with Google's `error_callback` of `type`, the later ones with a code */
+async function failFirstConsent(page: Page, type: 'popup_closed' | 'popup_failed_to_open'): Promise<void> {
+  await page.addInitScript(
+    ({ requestsGlobal, failureType }) => {
+      Reflect.set(window, requestsGlobal, 0);
+      Reflect.set(window, 'google', {
+        accounts: {
+          oauth2: {
+            initCodeClient: (config: {
+              callback: (response: { code: string }) => void;
+              error_callback?: (error: { type: string }) => void;
+            }) => ({
+              requestCode: () => {
+                const requests = Reflect.get(window, requestsGlobal) + 1;
+                Reflect.set(window, requestsGlobal, requests);
+                if (requests === 1) config.error_callback?.({ type: failureType });
+                else config.callback({ code: 'authorization-code' });
+              }
+            })
+          }
+        }
+      });
+    },
+    { requestsGlobal: CONSENT_REQUESTS_GLOBAL, failureType: type }
+  );
+}
+
+const consentRequests = (page: Page): Promise<number> =>
+  page.evaluate((requestsGlobal) => Reflect.get(window, requestsGlobal), CONSENT_REQUESTS_GLOBAL);
 
 async function uploadImage(editor: PostEditorPage): Promise<void> {
   await editor.getImageFileInput.setInputFiles({ name: 'tiny.png', mimeType: 'image/png', buffer: TINY_PNG });
@@ -292,5 +328,48 @@ test.describe('Google Drive sign-in — the kept key and the refresh token', () 
       timeout: SIGN_TIMEOUT_MS
     });
     expect(uploads.count()).toBe(0);
+  });
+
+  test('GDRIVE-KEY-06 — closing the Google window ends the upload quietly, and the next one asks Google again', async ({
+    page
+  }) => {
+    await stubGoogle(page);
+    await failFirstConsent(page, 'popup_closed');
+    const uploads = await installImageUploadStub(page);
+    await gotoSubmitLoggedIn(page);
+    const editor = new PostEditorPage(page);
+    await editor.validateDefaultPostEditorIsLoaded();
+    const loginForm = new LoginForm(page);
+
+    await uploadImage(editor);
+    await expect(editor.getEditorContent).toContainText(FAILED_UPLOAD_TEXT, { timeout: SIGN_TIMEOUT_MS });
+    await expect(toastRegion(page).getByRole('listitem')).toHaveCount(0);
+    await expect(loginForm.enterYourPasswordForm).toHaveCount(0);
+    expect(await consentRequests(page)).toBe(1);
+
+    await uploadImage(editor);
+    await answerPasswordPrompt(loginForm);
+    await expect.poll(() => uploads.count(), { timeout: SIGN_TIMEOUT_MS }).toBe(1);
+    expect(await consentRequests(page)).toBe(2);
+  });
+
+  test('GDRIVE-KEY-07 — a blocked Google window says so once, and the next upload asks Google again', async ({ page }) => {
+    await stubGoogle(page);
+    await failFirstConsent(page, 'popup_failed_to_open');
+    const uploads = await installImageUploadStub(page);
+    await gotoSubmitLoggedIn(page);
+    const editor = new PostEditorPage(page);
+    await editor.validateDefaultPostEditorIsLoaded();
+
+    await uploadImage(editor);
+    await expect(page.getByTestId('auth-failure-message')).toHaveText(enSmartSigner.google_drive_error.popup_blocked, {
+      timeout: SIGN_TIMEOUT_MS
+    });
+    expect(await consentRequests(page)).toBe(1);
+
+    await uploadImage(editor);
+    await answerPasswordPrompt(new LoginForm(page));
+    await expect.poll(() => uploads.count(), { timeout: SIGN_TIMEOUT_MS }).toBe(1);
+    expect(await consentRequests(page)).toBe(2);
   });
 });

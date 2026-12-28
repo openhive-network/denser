@@ -10,7 +10,13 @@ const h = {
   storedUser: {} as Record<string, unknown>,
   walletKeys: {} as Record<string, string>,
   onFileRead: (): void | Promise<void> => {},
-  passwordTyped: async () => {},
+  /** The Drive request reading the file to check the password at the prompt */
+  onPasswordCheck: async (): Promise<void> => {},
+  /** The user at the password prompt; `check` is the prompt's check of the password */
+  passwordTyped: async (_check: () => Promise<string | null>): Promise<void> => {},
+  /** Google's answer to a request for consent: an authorization code, or the `error_callback` type */
+  consent: async (): Promise<{ code: string } | { type: string }> => ({ code: 'code' }),
+  usesRedirect: false,
   /** The app's token routes: the tokens, or the status of a refusal */
   refresh: async (): Promise<Record<string, string> | number> => ({ accessToken: 'access' }),
   exchange: async (): Promise<Record<string, string> | number> => ({ accessToken: 'access', refreshToken: 'exchanged' }),
@@ -29,7 +35,7 @@ async function answerTokenRoute(path: string) {
 Object.assign(globalThis, {
   driveSignerHarness: h,
   window: globalThis,
-  location: { origin: 'https://blog.example' },
+  location: { origin: 'https://blog.example', href: 'https://blog.example/' },
   fetch: answerTokenRoute,
   localStorage: {
     getItem: (key: string) => storage.get(key) ?? null,
@@ -40,10 +46,15 @@ Object.assign(globalThis, {
   google: {
     accounts: {
       oauth2: {
-        initCodeClient: (config: { callback: (response: { code: string }) => void }) => ({
-          requestCode: () => {
+        initCodeClient: (config: {
+          callback: (response: { code: string }) => void;
+          error_callback?: (error: { type: string }) => void;
+        }) => ({
+          requestCode: async () => {
             h.events.push('consent');
-            config.callback({ code: 'code' });
+            const answer = await h.consent();
+            if ('code' in answer) config.callback(answer);
+            else config.error_callback?.(answer);
           }
         })
       }
@@ -65,7 +76,7 @@ const MODULES: Record<string, string> = {
   '@hive/ui/config/site': harness(
     'export const siteConfig = { googleDrive: { clientId: "id", scopes: "", walletFileName: "wallet" } };'
   ),
-  '@hive/ui/lib/browser-detect': harness('export const hasOAuthPopupIssues = () => false;'),
+  '@hive/ui/lib/browser-detect': harness('export const hasOAuthPopupIssues = () => h.usesRedirect;'),
   '@hive/ui/lib/logging': harness(
     'const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop, debug: noop });'
   ),
@@ -83,7 +94,8 @@ const MODULES: Record<string, string> = {
       ' constructor(message, cause, code) { super(message, { cause }); this.code = code; } }' +
       ' export async function createExternalWallet(_chain, getToken, getPassword) { let missing = false;' +
       ' try { await getToken(); } catch { missing = true; } await getPassword(missing);' +
-      ' return { async reloadStorageFile() { await getToken(); await h.onFileRead(); const roleDefinitions = {};' +
+      ' return { async enumStoredAccounts() { await getToken(); await h.onPasswordCheck(); return ["alice"]; },' +
+      ' async reloadStorageFile() { await getToken(); await h.onFileRead(); const roleDefinitions = {};' +
       ' for (const [role, privateKey] of Object.entries(h.walletKeys)) roleDefinitions[role] = { privateKey };' +
       ' return { hive: { accounts: { alice: { roleDefinitions } } } }; }, async close() { h.events.push("close"); } }; }'
   ),
@@ -91,8 +103,8 @@ const MODULES: Record<string, string> = {
     'export const PasswordFormMode = { HBAUTH: 1 }; export let PasswordFormOptions;'
   ),
   '@smart-signer/components/password-dialog': harness(
-    'export const PasswordDialogModalPromise = async () => { h.events.push("password");' +
-      ' await h.passwordTyped(); return { password: "password" }; };'
+    'export const PasswordDialogModalPromise = async ({ passwordFormOptions }) => { h.events.push("password");' +
+      ' await h.passwordTyped(() => passwordFormOptions.validatePassword("password")); return { password: "password" }; };'
   ),
   '@smart-signer/components/google-drive-error-dialog': harness(
     'export const GoogleDriveErrorDialogPromise = async ({ errorType }) => {' +
@@ -131,6 +143,7 @@ const MODULES: Record<string, string> = {
   '@ui/lib/app-api-path': harness('export const appApiPath = (path) => path;'),
   '@ui/lib/user-cancelled': file('../../../ui/lib/user-cancelled.ts'),
   '@transaction/lib/signed-out': file('../../../transaction/lib/signed-out.ts'),
+  '@smart-signer/lib/auth-failure': file('../auth-failure.ts'),
   '@smart-signer/lib/wrong-safe-storage-password': file('../wrong-safe-storage-password.ts')
 };
 const SIGNER_MODULES = '@smart-signer/lib/signer/';
@@ -147,6 +160,9 @@ registerHooks({
 
 const { SignerGoogleDrive } = await import('./signer-google-drive.ts');
 const { forgetAllTabCredentials, forgetTabCredentials, getDriveKey } = await import('./tab-credentials.ts');
+const { findAuthFailureKey } = await import('../auth-failure.ts');
+const { isUserCancelled } = await import('../../../ui/lib/user-cancelled.ts');
+const { WaxExternalSignatureProviderError } = await import('@hiveio/wax-signers-external');
 const { SignedOutError } = await import('../../../transaction/lib/signed-out.ts');
 
 const REFRESH_TOKEN_KEY = 'google_refresh_token.alice';
@@ -177,7 +193,10 @@ beforeEach(() => {
   h.storedUser = ALICE;
   h.walletKeys = { posting: 'posting-wif' };
   h.onFileRead = () => {};
+  h.onPasswordCheck = async () => {};
   h.passwordTyped = async () => {};
+  h.consent = async () => ({ code: 'code' });
+  h.usesRedirect = false;
   h.refresh = async () => ({ accessToken: 'access' });
   h.exchange = async () => ({ accessToken: 'access', refreshToken: 'exchanged' });
   h.verifyAuthority = async () => {};
@@ -337,4 +356,172 @@ describe('signing in again', () => {
       });
     }
   }
+});
+
+describe("Google's consent window", () => {
+  beforeEach(() => storage.clear());
+
+  const failures = {
+    popup_closed: (error: unknown) => isUserCancelled(error) && !(error instanceof Error && error.name === 'GoogleDriveSignInCancelledError'),
+    popup_failed_to_open: (error: unknown) =>
+      !isUserCancelled(error) && findAuthFailureKey(error) === 'google_drive_error.popup_blocked'
+  };
+  for (const [type, isExpected] of Object.entries(failures)) {
+    it(`ends the operation once on ${type}, and the next one on the same signer asks again`, async () => {
+      const signer = createSigner();
+      h.consent = async () => ({ type });
+      await assert.rejects(signer.signChallenge({ message: 'image' }), isExpected);
+      assert.deepEqual(h.events, ['consent']);
+
+      h.consent = async () => ({ code: 'code' });
+      assert.equal(await signer.signChallenge({ message: 'image' }), 'signature');
+      assert.equal(countEvents('consent'), 2);
+    });
+
+    it(`ends the operation once on ${type} of the sign-in a password check started`, async () => {
+      h.refresh = async () => (countEvents('refresh') === 1 ? { accessToken: 'stale' } : FORBIDDEN);
+      storage.set(REFRESH_TOKEN_KEY, 'refresh-token');
+      h.onPasswordCheck = async () => {
+        throw new Error('Google Drive API error: 401');
+      };
+      h.passwordTyped = async (check) => {
+        assert.equal(await check(), null);
+      };
+      h.consent = async () => ({ type });
+      await assert.rejects(signTransaction(createSigner()), isExpected);
+
+      assert.equal(countEvents('consent'), 1);
+      assert.equal(countEvents('password'), 1);
+    });
+  }
+});
+
+describe('the check of the password at the prompt', () => {
+  const EXPIRED = new Error('Google Drive API error: 401');
+  /** A step that waits, telling once it is reached, until released */
+  function heldStep() {
+    let reach = () => {};
+    let release = () => {};
+    const reached = new Promise<void>((resolve) => (reach = resolve));
+    const released = new Promise<void>((resolve) => (release = resolve));
+    return { reached, release, wait: () => (reach(), released) };
+  }
+  /** Signs, cancelling the prompt once the check reached `step`, which then goes on; resolves as the check ended */
+  async function cancelDuring(step: ReturnType<typeof heldStep>) {
+    let checking: Promise<string | null> | undefined;
+    h.passwordTyped = async (check) => {
+      checking = check();
+      await step.reached;
+      throw 'rejected';
+    };
+    await assert.rejects(signTransaction(createSigner()), isUserCancelled);
+    const eventsAtCancel = [...h.events];
+    step.release();
+    await checking;
+    return eventsAtCancel;
+  }
+
+  for (const [flow, usesRedirect] of [['popup', false], ['redirect', true]] as const) {
+    for (const [start, refreshToken] of [['with', true], ['without', false]] as const) {
+      it(`asks Google for nothing (${flow}, ${start} a refresh token) once cancelled during its file request`, async () => {
+        if (!refreshToken) storage.clear();
+        const fileRequest = heldStep();
+        h.onPasswordCheck = async () => {
+          // The first token came with consent; only a second one may take the redirect
+          h.usesRedirect = usesRedirect;
+          await fileRequest.wait();
+          throw EXPIRED;
+        };
+        const eventsAtCancel = await cancelDuring(fileRequest);
+
+        assert.deepEqual(h.events.filter((event) => event !== 'close'), eventsAtCancel);
+      });
+    }
+
+    it(`asks for no consent (${flow}) once cancelled while it refreshes an expired token`, async () => {
+      const refresh = heldStep();
+      h.usesRedirect = usesRedirect;
+      h.refresh = async () => {
+        if (countEvents('refresh') === 1) return { accessToken: 'stale' };
+        await refresh.wait();
+        return FORBIDDEN;
+      };
+      h.onPasswordCheck = async () => {
+        throw EXPIRED;
+      };
+      await cancelDuring(refresh);
+
+      assert.equal(countEvents('refresh'), 2);
+      assert.equal(countEvents('consent'), 0);
+    });
+  }
+
+  it('exchanges no code of a Google window left open by the cancelled prompt', async () => {
+    const consent = heldStep();
+    h.refresh = async () => (countEvents('refresh') === 1 ? { accessToken: 'stale' } : FORBIDDEN);
+    h.consent = async () => {
+      await consent.wait();
+      return { code: 'code' };
+    };
+    h.onPasswordCheck = async () => {
+      throw EXPIRED;
+    };
+    await cancelDuring(consent);
+
+    assert.equal(countEvents('consent'), 1);
+    assert.equal(countEvents('auth'), 0);
+  });
+
+  it('keeps the prompt open for a wrong password', async () => {
+    const answers: (string | null)[] = [];
+    h.onPasswordCheck = async () => {
+      if (answers.length === 0) throw new WaxExternalSignatureProviderError('Failed to decrypt', undefined, 'DECRYPTION_FAILED');
+    };
+    h.passwordTyped = async (check) => {
+      answers.push(await check());
+      answers.push(await check());
+    };
+    assert.equal(await signTransaction(createSigner()), 'signature');
+
+    assert.deepEqual(answers, ['google_drive_error.wrong_password', null]);
+    assert.equal(countEvents('refresh'), 1);
+  });
+
+  it('signs in to Google again once when the session expired, without another prompt', async () => {
+    let checks = 0;
+    h.refresh = async () => (countEvents('refresh') === 1 ? { accessToken: 'stale' } : FORBIDDEN);
+    h.onPasswordCheck = async () => {
+      checks += 1;
+      if (checks === 1) throw EXPIRED;
+    };
+    h.passwordTyped = async (check) => {
+      assert.equal(await check(), null);
+    };
+    assert.equal(await signTransaction(createSigner()), 'signature');
+
+    assert.equal(checks, 2);
+    assert.equal(countEvents('consent'), 1);
+    assert.equal(countEvents('password'), 1);
+  });
+
+  it('leaves the token to an overlapping read when another one is cancelled', async () => {
+    const signer = createSigner();
+    h.walletKeys = { posting: 'posting-wif', active: 'active-wif' };
+    const fileRead = heldStep();
+    h.onFileRead = fileRead.wait;
+    const reading = signTransaction(signer);
+    await fileRead.reached;
+
+    h.passwordTyped = async () => {
+      throw 'rejected';
+    };
+    await assert.rejects(signTransaction(signer, 'active'), isUserCancelled);
+    h.passwordTyped = async () => {};
+    const overlapping = signTransaction(signer, 'active');
+    fileRead.release();
+
+    assert.deepEqual(await Promise.all([reading, overlapping]), ['signature', 'signature']);
+    assert.equal(countEvents('refresh'), 1);
+    assert.equal(countEvents('consent'), 0);
+  });
 });

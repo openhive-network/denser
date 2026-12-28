@@ -48,6 +48,7 @@ translate the terms below. Status values and how to use this file:
 | passkey | unreviewed | |
 | biometric unlock | unreviewed | Safe storage unlocked with a passkey (`login_form.passkey_prompt.*`). |
 | This device | unreviewed | The settings section of a sign-in kept in this browser, for this site only (`this_device.*`, #2063): the lock state, the active-key question, biometric unlock and the key the session lacks. |
+| pop-ups | unreviewed | The windows a browser may block, in the blocked-window messages (`login_form.passkey.*`, `google_drive_error.popup_blocked`). |
 | check before active-key operations | unreviewed | The safe-storage setting asking for the password or passkey before every operation that needs the active or owner key (`active_check.*`, #1513). |
 | This session (key badge) | unreviewed | Marks the keys the signed-in session signs with. |
 | recovery account | unreviewed | |
