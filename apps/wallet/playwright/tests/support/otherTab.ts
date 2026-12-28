@@ -28,17 +28,18 @@ export const signOutInTab = (otherTab: Page) =>
   );
 
 /**
- * Signs STUB_ACCOUNT in with its active key in `otherTab`: it stores the user, as a sign-in does, and
- * tells `page` on the `denser-accounts` channel (smart-signer's account-sync.ts) once `page` reads
- * that user: a tab's localStorage can follow another tab's write later than the channel's message.
+ * Signs `username` in with its active key in `otherTab`, also over another account signed in: it
+ * stores the user, as a sign-in or an account switch does, and tells `page` on the `denser-accounts`
+ * channel (smart-signer's account-sync.ts) once `page` reads that user: a tab's localStorage can
+ * follow another tab's write later than the channel's message.
  */
-export const signInInTab = async (otherTab: Page, page: Page) => {
-  await otherTab.evaluate((username) => {
+export const signInInTab = async (otherTab: Page, page: Page, username = STUB_ACCOUNT) => {
+  await otherTab.evaluate((signedInUsername) => {
     window.localStorage.setItem(
       'user',
       JSON.stringify({
         isLoggedIn: true,
-        username,
+        username: signedInUsername,
         avatarUrl: '',
         loginType: 'wif',
         keyType: 'active',
@@ -48,10 +49,10 @@ export const signInInTab = async (otherTab: Page, page: Page) => {
         strict: false
       })
     );
-  }, STUB_ACCOUNT);
+  }, username);
   await expect
-    .poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('user') ?? '{}').isLoggedIn))
-    .toBe(true);
+    .poll(() => page.evaluate(() => JSON.parse(window.localStorage.getItem('user') ?? '{}').username))
+    .toBe(username);
   // Left open, as a tab's is: a channel closed at once may drop the message before it is delivered
   await otherTab.evaluate(() => new BroadcastChannel('denser-accounts').postMessage({ type: 'accounts-changed' }));
 };

@@ -50,6 +50,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | post / comment / reply | 帖子 / 评论 / 回复 | unreviewed | 帖子 in 65 of 114 strings, 文章 in 27. |
 | wallet | 钱包 | unreviewed | |
 | log in / log out | 登录 / 退出登录 | unreviewed | |
+| sign-in (noun) | 登录 | unreviewed | State: "登录状态" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | 忘记已保存的密钥 | unreviewed | As the existing "会将其遗忘": "忘记并退出登录" (#1703). |
 | password | 密码 | unreviewed | |
 | passkey | 通行密钥 | unreviewed | |

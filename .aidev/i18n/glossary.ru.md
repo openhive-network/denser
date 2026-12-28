@@ -49,6 +49,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | post / comment / reply | пост / комментарий / ответ | unreviewed | "пост" in 92 of 114 strings. |
 | wallet | кошелёк | unreviewed | |
 | log in / log out | Войти / Выйти | unreviewed | |
+| sign-in (noun) | вход | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | забыть сохранённый ключ | unreviewed | As the existing "он будет забыт": "Забыть и выйти" (#1703). |
 | password | пароль | unreviewed | |
 | passkey | ключ доступа | unreviewed | |

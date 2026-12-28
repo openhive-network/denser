@@ -19,12 +19,14 @@ import { InsufficientBalanceTitle } from '@smart-signer/components/insufficient-
 import { ErrorToastTitle } from '@smart-signer/components/error-toast-title';
 import { MissingAuthorityMessage } from '@smart-signer/components/missing-authority-message';
 import { SafeStorageMissingMessage } from '@smart-signer/components/safe-storage-missing-message';
+import { SignInChangedMessage } from '@smart-signer/components/sign-in-changed-message';
 import { SignedOutMessage } from '@smart-signer/components/signed-out-message';
 import { GoogleDriveSessionEndedMessage } from '@smart-signer/components/google-drive-session-ended-message';
 import { SignInAgainToastAction } from '@smart-signer/components/sign-in-again-toast-action';
 import { findGoogleDriveSessionEnded } from '@smart-signer/lib/signer/google-drive-session-ended';
 import { SupersededKeyWriteMessage } from '@smart-signer/components/superseded-key-write-message';
 import { findSupersededKeyWrite } from '@smart-signer/lib/superseded-key-write';
+import { getUser } from '@smart-signer/lib/auth/user-localstore';
 import { performDesyncLogout } from '@smart-signer/lib/auth/desync-logout';
 import { NotEnoughRcMessage } from '@smart-signer/components/not-enough-rc-message';
 import { RequestNetworkErrorMessage } from '@smart-signer/components/request-network-error-message';
@@ -100,11 +102,13 @@ export function handleError<T>(error: unknown, ctx?: { method: string; params: T
     return;
   }
 
-  // Signed out, here or in another tab, before the operation was signed: nothing was signed or sent
+  // Signed out or switched account, here or in another tab, before the operation was done: nothing was sent.
+  // The stored user is read once, here, so a later sign-in does not change the message on screen
   if (error instanceof SignedOutError) {
-    logger.info('Signed out before signing in %s — asking to sign in', ctx?.method);
+    const isSignedIn = getUser().isLoggedIn;
+    logger.info('The session of %s ended before it was done; a user is signed in now: %s', ctx?.method, isSignedIn);
     toast({
-      description: <SignedOutMessage />,
+      description: isSignedIn ? <SignInChangedMessage /> : <SignedOutMessage />,
       variant: 'destructive',
       ...toastOptions
     });

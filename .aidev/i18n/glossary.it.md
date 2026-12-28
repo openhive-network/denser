@@ -49,6 +49,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | post / comment / reply | post / commento / risposta | unreviewed | "post" in 93 of 114 strings. |
 | wallet | portafoglio | unreviewed | 24 strings; 18 keep "wallet". |
 | log in / log out | Accedi / Esci | unreviewed | |
+| sign-in (noun) | accesso | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | dimenticare la chiave salvata | unreviewed | "Dimentica la chiave salvata", "Dimenticala ed esci" (#1703). |
 | password | password | unreviewed | |
 | passkey | passkey | unreviewed | Kept as the product term. |

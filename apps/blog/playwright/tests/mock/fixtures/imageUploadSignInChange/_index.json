@@ -1,0 +1,12 @@
+{
+  "testName": "imageUploadSignInChange",
+  "base": "accountSwitchSafety",
+  "additive": true,
+  "overlayFiles": [
+    "0007-condenser_api.get_following.json",
+    "0008-condenser_api.get_following.json",
+    "0009-condenser_api.get_following.json",
+    "0010-condenser_api.get_following.json"
+  ],
+  "note": "accountSwitchSafety plus the follow and mute lists both accounts' profile settings read: guest4test's copied verbatim from socialFollow 0007/0010, gtg's from notifications 0008/0009; `additive: true` because their keys are new to the base."
+}

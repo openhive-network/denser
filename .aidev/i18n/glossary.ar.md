@@ -39,6 +39,7 @@ Arabic string yet; add them here when the first one is written.
 | post / comment / reply | مشاركة / تعليق / رد | unreviewed | مشاركة in 66 of 110 strings, منشور in 30. |
 | wallet | المحفظة | unreviewed | |
 | log in / log out | تسجيل الدخول / تسجيل الخروج | unreviewed | |
+| sign-in (noun) | تسجيل الدخول | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | password | كلمة المرور | unreviewed | |
 | passkey | مفتاح المرور | unreviewed | |
 | notification / notifications | إشعار / الإشعارات | unreviewed | Toast announcement label "إشعار", region "الإشعارات ({hotkey})" (#1739). |
