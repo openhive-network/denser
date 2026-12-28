@@ -53,6 +53,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | passkey signer (signer site) | 署名サービス | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 生体認証によるロック解除 | unreviewed | As in `login_form.passkey_prompt.*`. |
 | this device | このデバイス | unreviewed | The settings section of a sign-in kept in this browser (`this_device.title`, #2063), as "on this device" in `passkey_unlock.*`. |
+| pop-ups | ポップアップ | unreviewed | The windows a browser may block, in the blocked-window messages (`login_form.passkey.*`, `google_drive_error.popup_blocked`). |
 | password manager | パスワードマネージャー | unreviewed | `passkey_unlock.turn_off_description` (#1774). Turning biometric unlock off: 「生体認証によるロック解除をオフにする」. |
 | show password / show key (eye button) | パスワードを表示 / キーを表示 | unreviewed | The button's accessible name, unchanged while pressed: `aria-pressed` tells whether the value shows (#1831). |
 | choose account (account list button) | アカウントを選択 | unreviewed | Accessible name of the chevron opening the stored accounts (#1831). |

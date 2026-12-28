@@ -331,7 +331,8 @@
     "account_not_found_description": "Tu billetera de Google Drive no tiene claves de @{{username}}. Añádelas con Hive Bridge o usa otro método de inicio de sesión.",
     "bridge_info": "Hive Bridge te permite guardar de forma segura tus claves de Hive en Google Drive.",
     "go_to_bridge": "Ir a Hive Bridge",
-    "wrong_password": "Contraseña de la billetera incorrecta. Inténtalo de nuevo."
+    "wrong_password": "Contraseña de la billetera incorrecta. Inténtalo de nuevo.",
+    "popup_blocked": "El navegador bloqueó la ventana de inicio de sesión de Google. Permite las ventanas emergentes para este sitio e inténtalo de nuevo."
   },
   "session_time": {
     "choose_label": "Bloquear tras inactividad de",

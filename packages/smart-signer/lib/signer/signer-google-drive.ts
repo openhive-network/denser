@@ -15,6 +15,7 @@ import type { GoogleDriveErrorDialogProps } from '@smart-signer/components/googl
 import { missingKeyDialogProps } from '@smart-signer/lib/signer/google-drive-missing-key';
 import { GoogleDriveSignInCancelledError } from '@smart-signer/lib/signer/google-drive-sign-in-cancelled';
 import { GoogleDriveSessionEndedError } from '@smart-signer/lib/signer/google-drive-session-ended';
+import { GoogleDriveConsentCancelledError, googleConsentWindowError } from '@smart-signer/lib/signer/google-drive-consent-errors';
 import {
   exchangeGoogleDriveCode,
   refreshGoogleDriveAccessToken,
@@ -133,6 +134,13 @@ interface WalletKeys {
   signInWif?: string;
 }
 
+/** What a password prompt and the check of its password tell each other */
+interface PasswordPromptState {
+  isCancelled: boolean;
+  /** Google's consent, asked for by the check, was not given: the reads waiting for the prompt end with it */
+  consentFailure?: { error: unknown };
+}
+
 declare global {
   interface Window {
     google: {
@@ -146,6 +154,8 @@ declare global {
             state?: string;
             include_granted_scopes?: boolean;
             callback: (response: { code?: string; error?: string }) => void;
+            /** Called instead of `callback` when the popup did not open or was closed */
+            error_callback?: (error: { type: string }) => void;
           }): {
             requestCode: (options: { prompt: 'consent' | 'none' }) => void;
           }
@@ -190,6 +200,26 @@ export class SignerGoogleDrive extends Signer {
     return data.accessToken;
   }
 
+  /** The stored refresh token, for a signed-in user */
+  private savedRefreshToken(): string | null {
+    // The refresh route refuses a request without a signed-in session, so a sign-in, which has none
+    // yet, asks Google for a code within the user's click instead
+    if (!userLocalStorage.getUser().isLoggedIn) return null;
+    return readCredential(localStorage, googleRefreshTokenCredentialKey(this.username), () =>
+      ownsLegacyCredentials(this.username)
+    );
+  }
+
+  /** Shares `request` with the reads that overlap until it fails, so that the next one asks again */
+  private shareAccessToken(request: Promise<string>): Promise<string> {
+    this._accessToken = request;
+    request.catch(() => {
+      // A newer request that replaced this one stays
+      if (this._accessToken === request) this._accessToken = undefined;
+    });
+    return request;
+  }
+
   private getAccessToken(): Promise<string> {
     if (this._accessToken)
       return this._accessToken;
@@ -198,16 +228,13 @@ export class SignerGoogleDrive extends Signer {
       throw new Error('Google Drive Signer is not properly configured.');
     }
 
-    // Check for saved refresh token first. The refresh route refuses a request without a signed-in
-    // session, so a sign-in, which has none yet, asks Google for a code within the user's click instead
-    const savedRefresh = userLocalStorage.getUser().isLoggedIn
-      ? readCredential(localStorage, googleRefreshTokenCredentialKey(this.username), () =>
-          ownsLegacyCredentials(this.username)
-        )
-      : null;
+    const savedRefresh = this.savedRefreshToken();
     if (savedRefresh) {
-      this._accessToken = this.getAccessTokenForRefreshToken(savedRefresh).catch((err) => {
+      const refreshing: Promise<string> = this.getAccessTokenForRefreshToken(savedRefresh).catch((err) => {
         logger.error('Error refreshing Google Drive access token: %s', err instanceof Error ? err.message : String(err));
+
+        // A newer request answers for the credentials now
+        if (this._accessToken && this._accessToken !== refreshing) throw err;
 
         localStorage.removeItem(googleRefreshTokenCredentialKey(this.username).key);
 
@@ -216,7 +243,7 @@ export class SignerGoogleDrive extends Signer {
         throw err;
       });
 
-      return this._accessToken!;
+      return this.shareAccessToken(refreshing);
     }
 
     // Check if we have a pending OAuth code from redirect flow (Safari)
@@ -232,8 +259,7 @@ export class SignerGoogleDrive extends Signer {
       // We have a code from redirect - exchange it
       clearOAuthData();
 
-      this._accessToken = this.exchangeCodeForTokens(pendingCode, true, credentialEpoch(this.username));
-      return this._accessToken;
+      return this.shareAccessToken(this.exchangeCodeForTokens(pendingCode, true, credentialEpoch(this.username)));
     }
 
     // Determine which OAuth flow to use based on browser
@@ -257,6 +283,7 @@ export class SignerGoogleDrive extends Signer {
    */
   private async initiateRedirectFlow(): Promise<string> {
     await loadGoogleIdentityServices();
+    if (this.openReads === 0) throw new GoogleDriveConsentCancelledError('no wallet read waits for it');
 
     // Generate CSRF nonce and store it for validation on callback
     const nonce = generateOAuthNonce();
@@ -293,40 +320,41 @@ export class SignerGoogleDrive extends Signer {
   }
 
   /**
-   * Initiates OAuth via popup (for Chrome, Firefox, etc.).
+   * Initiates OAuth via popup (for Chrome, Firefox, etc.). Asks Google for nothing more once the
+   * request is no longer shared: the user ended the reads waiting for it.
    */
   private initiatePopupFlow(): Promise<string> {
     // Already loaded when the form offered Google: the popup has to open within the user's click
     const epoch = credentialEpoch(this.username);
-    this._accessToken = loadGoogleIdentityServices().then(() => this.requestCodeInPopup(epoch));
-    return this._accessToken;
+    const requireWanted = () => {
+      if (this._accessToken !== request) throw new GoogleDriveConsentCancelledError('no wallet read waits for it');
+    };
+    const request: Promise<string> = loadGoogleIdentityServices()
+      .then(() => {
+        requireWanted();
+        return this.requestCodeInPopup();
+      })
+      .then((code) => {
+        requireWanted();
+        return this.exchangeCodeForTokens(code, false, epoch);
+      });
+    return this.shareAccessToken(request);
   }
 
-  private requestCodeInPopup(epoch: number): Promise<string> {
+  /** The authorization code Google's popup gives; rejects with `googleConsentWindowError` when it was closed or blocked */
+  private requestCodeInPopup(): Promise<string> {
     return new Promise<string>((resolve, reject) => {
       const tokenClient = window.google.accounts.oauth2.initCodeClient({
         client_id: siteConfig.googleDrive.clientId,
         scope: siteConfig.googleDrive.scopes,
         ux_mode: 'popup',
         include_granted_scopes: false,
-        callback: async (response: { code?: string; error?: string }) => {
-          if (response.error) {
-            reject(new Error(`Google OAuth error: ${response.error}`));
-            return;
-          }
-
-          try {
-            if (!response.code) {
-              reject(new Error('No code received from Google Drive OAuth2'));
-              return;
-            }
-
-            const accessToken = await this.exchangeCodeForTokens(response.code, false, epoch);
-            resolve(accessToken);
-          } catch (error) {
-            reject(error);
-          }
-        }
+        callback: ({ code, error }) => {
+          if (error) reject(new Error(`Google OAuth error: ${error}`));
+          else if (!code) reject(new Error('No code received from Google Drive OAuth2'));
+          else resolve(code);
+        },
+        error_callback: ({ type }) => reject(googleConsentWindowError(type))
       });
 
       tokenClient.requestCode({ prompt: 'consent' });
@@ -374,44 +402,55 @@ export class SignerGoogleDrive extends Signer {
 
   /**
    * The wallet password the user enters, the prompt stating `operation` when given. Not kept: the
-   * next read of the wallet asks again.
+   * next read of the wallet asks again. Reads asking while the prompt is open share its end.
    */
-  private async askWalletPassword(operation?: OperationSummary): Promise<{ password: string }> {
+  private askWalletPassword(operation?: OperationSummary): Promise<{ password: string }> {
+    return this.passwordPrompt.ask(() => this.openPasswordPrompt(operation));
+  }
+
+  private async openPasswordPrompt(operation?: OperationSummary): Promise<{ password: string }> {
+    const prompt: PasswordPromptState = { isCancelled: false };
     const passwordFormOptions: PasswordFormOptions = {
       mode: PasswordFormMode.HBAUTH,
-      validatePassword: (password) => this.checkWalletPassword(password),
+      validatePassword: (password) => this.checkWalletPassword(password, prompt),
       i18nKeysForCaptions: {
         inputPasswordPlaceholder: 'password_form.google_drive_password_placeholder'
       },
       operation
     };
 
+    let answer: { password: string };
     try {
-      return await this.passwordPrompt.ask(() =>
-        PasswordDialogModalPromise({
-          isOpen: true,
-          passwordFormOptions
-        })
-      );
+      answer = await PasswordDialogModalPromise({
+        isOpen: true,
+        passwordFormOptions
+      });
     } catch (error) {
+      prompt.isCancelled = true;
       logger.error('Error in askWalletPassword: %s', error instanceof Error ? error.message : String(error));
       throw new Error('No password from user');
     }
+    if (prompt.consentFailure) throw prompt.consentFailure.error;
+    return answer;
   }
 
   /**
    * The password prompt's `validatePassword`: resolves with the wrong-password message key when
    * `password` does not decrypt the wallet file, keeping the prompt open for another one, else with
    * null, closing it. A Google session failure drops the session and reads the file once more, so a
-   * stale session does not let the prompt close on a password it did not check. Any other failure is
-   * left to the wallet read that follows the prompt.
+   * stale session does not let the prompt close on a password it did not check; when Google's
+   * consent is then not given, the prompt's reads end with that. Any other failure is left to the
+   * wallet read that follows the prompt. Once the prompt is cancelled it asks for no token.
    */
-  private async checkWalletPassword(password: string): Promise<string | null> {
+  private async checkWalletPassword(password: string, prompt: PasswordPromptState): Promise<string | null> {
     const requireSession = signedInCheckIfSo(this.username);
+    const getToken = () => this.getAccessTokenForCheck(prompt);
     try {
       await retryAfterGoogleSignIn(
-        () => this.readWalletWithPassword(password),
+        () => this.readWalletWithPassword(password, getToken),
         (error) => {
+          // The token may be another read's by now
+          if (prompt.isCancelled) throw error;
           requireSession();
           logger.debug('Google Drive wallet not read: %s Signing in to Google again', error instanceof Error ? error.message : String(error));
           this._accessToken = undefined;
@@ -425,11 +464,28 @@ export class SignerGoogleDrive extends Signer {
     }
   }
 
+  /**
+   * The access token for the check of `prompt`'s password: none once the prompt was cancelled, nor
+   * once Google's consent was not given, as wax asks for a token again after a failed one. A refused
+   * refresh is not final: the next call asks for consent.
+   */
+  private async getAccessTokenForCheck(prompt: PasswordPromptState): Promise<string> {
+    if (prompt.isCancelled) throw new GoogleDriveConsentCancelledError('the password prompt was closed');
+    if (prompt.consentFailure) throw prompt.consentFailure.error;
+    const isRefresh = this.savedRefreshToken() !== null;
+    try {
+      return await this.getAccessToken();
+    } catch (error) {
+      if (!isRefresh) prompt.consentFailure = { error };
+      throw error;
+    }
+  }
+
   /** Decrypts the wallet file with `password`, rejecting as wax does when it cannot */
-  private async readWalletWithPassword(password: string): Promise<void> {
+  private async readWalletWithPassword(password: string, getToken: () => Promise<string>): Promise<void> {
     const probe = await createExternalWallet(
       await getChain(),
-      () => this.getAccessToken(),
+      getToken,
       async () => ({ password }),
       siteConfig.googleDrive.walletFileName
     );
