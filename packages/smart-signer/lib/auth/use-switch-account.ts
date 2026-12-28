@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEY } from '@smart-signer/lib/query-keys';
 import { User } from '@smart-signer/types/common';
 import * as userLocalStorage from '@smart-signer/lib/auth/user-localstore';
 import { findAccount } from '@smart-signer/lib/auth/accounts';
@@ -40,6 +41,9 @@ interface SwitchAccountCallbacks {
 export function useSwitchAccount({ onSuccess, onError }: SwitchAccountCallbacks = {}) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [QUERY_KEY.accounts],
+    // Offline too: a paused mutation would keep the account menu's items disabled until back online
+    networkMode: 'always',
     mutationFn: (params: { username: string }) => switchAccount(params.username),
     onSuccess: (user) => {
       setActiveUser(queryClient, user);

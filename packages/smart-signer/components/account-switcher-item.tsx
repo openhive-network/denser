@@ -56,6 +56,7 @@ const AccountSwitcherItem = ({ account, disabled, onSwitch, onRemove, t }: Accou
         className="ml-2 flex h-8 w-8 shrink-0 items-center justify-center rounded opacity-70 hover:bg-background-tertiary hover:opacity-100 focus-visible:opacity-100"
         aria-label={removeLabel}
         title={removeLabel}
+        disabled={disabled}
         onClick={handleRemove}
         data-testid="account-switcher-remove"
       >

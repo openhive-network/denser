@@ -1,8 +1,10 @@
 import { useCallback } from 'react';
+import { useIsMutating } from '@tanstack/react-query';
 import { DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator } from '@ui/components/dropdown-menu';
 import { Icons } from '@ui/components/icons';
 import { toast } from '@ui/components/hooks/use-toast';
 import { User } from '@smart-signer/types/common';
+import { QUERY_KEY } from '@smart-signer/lib/query-keys';
 import { useAccounts } from '@smart-signer/lib/auth/use-accounts';
 import { useSwitchAccount } from '@smart-signer/lib/auth/use-switch-account';
 import { useRemoveAccount } from '@smart-signer/lib/auth/use-remove-account';
@@ -22,7 +24,7 @@ interface AccountSwitcherProps {
 /** User menu section listing the other signed-in accounts to switch to, and a way to add one. */
 const AccountSwitcher = ({ user, onAddAccount, onSwitched, t }: AccountSwitcherProps) => {
   const accounts = useAccounts();
-  const switchAccount = useSwitchAccount({
+  const { mutate: mutateSwitch } = useSwitchAccount({
     onSuccess: onSwitched,
     onError: (username) =>
       toast({
@@ -30,7 +32,7 @@ const AccountSwitcher = ({ user, onAddAccount, onSwitched, t }: AccountSwitcherP
         variant: 'destructive'
       })
   });
-  const removeAccount = useRemoveAccount({
+  const { mutate: mutateRemove } = useRemoveAccount({
     onError: (account) =>
       toast({
         title: t('navigation.user_menu.remove_account_failed', { username: account.username }),
@@ -38,13 +40,13 @@ const AccountSwitcher = ({ user, onAddAccount, onSwitched, t }: AccountSwitcherP
       })
   });
   const otherAccounts = accounts.filter((account) => account.username !== user.username);
-  const isPending = switchAccount.isPending || removeAccount.isPending;
+  // Closing the menu unmounts this component, and its own mutations start idle when it reopens: the
+  // query client still knows of the switch or removal under way
+  const isPending = useIsMutating({ mutationKey: [QUERY_KEY.accounts] }) > 0;
 
-  const { mutate: mutateSwitch } = switchAccount;
   const handleSwitch = useCallback((account: User) => mutateSwitch({ username: account.username }), [mutateSwitch]);
 
   const leaveSavedKeys = useLeaveSavedKeys();
-  const { mutate: mutateRemove } = removeAccount;
   // Removing an account forgets the keys saved for it, so the user settles them first
   const handleRemove = useCallback(
     (account: User) => {

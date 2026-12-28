@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { QUERY_KEY } from '@smart-signer/lib/query-keys';
 import { fetchJson } from '@smart-signer/lib/fetch-json';
 import { csrfHeaderName } from '@smart-signer/lib/csrf-protection';
 import { User } from '@smart-signer/types/common';
@@ -24,6 +25,9 @@ async function removeAccountBackend(data: PostAccountSchema): Promise<User[]> {
 export function useRemoveAccount({ onError }: { onError?: (account: User) => void } = {}) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [QUERY_KEY.accounts],
+    // Offline too: a paused mutation would keep the account menu's items disabled until back online
+    networkMode: 'always',
     mutationFn: async (params: { account: User }) => {
       const { account } = params;
       if (account.authenticateOnBackend) {
