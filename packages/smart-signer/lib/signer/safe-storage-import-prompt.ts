@@ -10,6 +10,7 @@ import {
 } from '@smart-signer/lib/signer/safe-storage-import';
 import { findWrongSafeStoragePassword } from '@smart-signer/lib/wrong-safe-storage-password';
 import { notifySafeStorageKeysChanged, requestPersistentKeyStorage } from '@smart-signer/lib/signer/safe-storage-keys';
+import { getSignOutEpoch } from '@hive/common-hiveio-packages/sign-out-epoch';
 import { credentialEpoch } from '@smart-signer/lib/signer/tab-credentials';
 import type { OperationSummary } from '@smart-signer/lib/signer/operation-summary';
 import { SignedOutError } from '@transaction/lib/signed-out';
@@ -50,8 +51,10 @@ export async function importWithSafeStoragePassword(
 ): Promise<boolean> {
   // Not the stored user: keys of an account other than the active one are imported too, before leaving it
   const epoch = credentialEpoch(username);
+  // Tells another tab's sign-out before this tab hears of it and forgets its credentials
+  const signOutEpoch = getSignOutEpoch();
   const requireSession = () => {
-    if (credentialEpoch(username) !== epoch) throw new SignedOutError();
+    if (credentialEpoch(username) !== epoch || getSignOutEpoch() !== signOutEpoch) throw new SignedOutError();
   };
   const check = await getKeyCheck();
   const isNewWallet = !(await hbauthService.withOnlineClient((client) => client.getRegisteredUserByUsername(username)));

@@ -1,34 +1,22 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchJson, FetchError } from '@smart-signer/lib/fetch-json';
-import { csrfHeaderName } from '@smart-signer/lib/csrf-protection';
 import { User } from '@smart-signer/types/common';
-import { PostSwitchSchema } from '@smart-signer/lib/auth/utils';
 import * as userLocalStorage from '@smart-signer/lib/auth/user-localstore';
 import { findAccount } from '@smart-signer/lib/auth/accounts';
 import { setActiveUser } from '@smart-signer/lib/auth/active-user';
 import { postAccountsChanged } from '@smart-signer/lib/auth/account-sync';
 import { forgetAccount } from '@smart-signer/lib/auth/forget-account';
+import { isSessionMissingAccount, switchAccountBackend } from '@smart-signer/lib/auth/session-requests';
+import { requestInSameSession } from '@smart-signer/lib/auth/late-session';
+import { sameSessionCheck } from '@smart-signer/lib/signer/same-session-check';
+import { SignedOutError } from '@transaction/lib/signed-out';
 import { getLogger } from '@ui/lib/logging';
-import { appApiPath } from '@ui/lib/app-api-path';
 
 const logger = getLogger('app');
 
-const HTTP_UNAUTHORIZED = 401;
-
-export async function switchAccountBackend(data: PostSwitchSchema): Promise<User> {
-  return await fetchJson(appApiPath('/api/auth/switch'), {
-    method: 'POST',
-    headers: [
-      ['content-type', 'application/json'],
-      [csrfHeaderName, '1']
-    ],
-    body: JSON.stringify(data)
-  });
-}
-
 /**
  * Every switch goes through the server, so its session follows the active account: it acts as an
- * account it holds, and as no one for an account signed in on the client only.
+ * account it holds, and as no one for an account signed in on the client only. Rejects with
+ * `SignedOutError` when the user stored as it started signed out or was switched away from meanwhile.
  */
 async function switchAccount(username: string): Promise<User> {
   const account = findAccount(userLocalStorage.getAccounts(), username);
@@ -36,12 +24,10 @@ async function switchAccount(username: string): Promise<User> {
     throw new Error(`Account ${username} is not signed in`);
   }
   const { authenticateOnBackend } = account;
-  const serverUser = await switchAccountBackend({ username, authenticateOnBackend });
+  const serverUser = await requestInSameSession(sameSessionCheck(userLocalStorage.getUser().username), () =>
+    switchAccountBackend({ username, authenticateOnBackend })
+  );
   return authenticateOnBackend ? serverUser : account;
-}
-
-function isSessionMissingAccount(error: unknown): boolean {
-  return error instanceof FetchError && error.response.status === HTTP_UNAUTHORIZED;
 }
 
 interface SwitchAccountCallbacks {
@@ -62,6 +48,10 @@ export function useSwitchAccount({ onSuccess, onError }: SwitchAccountCallbacks 
     },
     // Here rather than in `mutate`'s callbacks: those do not run once the caller unmounted
     onError: (error, { username }) => {
+      if (error instanceof SignedOutError) {
+        logger.info('Dropped the switch to account %s: the user signed out or switched meanwhile', username);
+        return;
+      }
       logger.error(error, 'Switching to account %s failed', username);
       // The server session no longer holds this account (e.g. it expired): stop offering it, and
       // end its signer session in every app, as no tab can switch to it any more

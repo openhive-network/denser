@@ -1,26 +1,14 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { fetchJson } from '@smart-signer/lib/fetch-json';
 import { QUERY_KEY } from '@smart-signer/lib/query-keys';
 import { User } from '@smart-signer/types/common';
-import { csrfHeaderName } from '@smart-signer/lib/csrf-protection';
 import { defaultUser } from '@smart-signer/lib/auth/default-user';
 import * as userLocalStorage from '@smart-signer/lib/auth/user-localstore';
 import { setAccounts } from '@smart-signer/lib/auth/active-user';
 import { getLogger } from '@ui/lib/logging';
-import { appApiPath } from '@ui/lib/app-api-path';
-import { beginSignOut, type SignOutAnswer } from '@smart-signer/lib/auth/chat-sign-out';
+import { signOutBackend } from '@smart-signer/lib/auth/session-requests';
+import { beginSignOut } from '@smart-signer/lib/auth/chat-sign-out';
 
 const logger = getLogger('app');
-
-async function signOutBackend(): Promise<SignOutAnswer> {
-  return await fetchJson(appApiPath('/api/auth/logout'), {
-    method: 'POST',
-    headers: [
-      ['content-type', 'application/json'],
-      [csrfHeaderName, '1']
-    ]
-  });
-}
 
 export function useSignOut() {
   const queryClient = useQueryClient();

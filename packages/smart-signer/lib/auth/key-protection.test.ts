@@ -103,6 +103,9 @@ class FakeSafeStorage {
   async lock() {
     this.unlocked = false;
   }
+  async logout() {
+    this.unlocked = false;
+  }
   async unlock(username: string, password: string) {
     await this.authenticate(username, password);
   }
@@ -176,6 +179,74 @@ describe('importKeysIntoSafeStorage', () => {
     await assert.rejects(importKeysIntoSafeStorage(safeStorage, USERNAME, PASSWORD, keys, KEY_CHECK, requireSession), signedOut);
 
     assert.deepEqual([...safeStorage.keys.keys()], ['posting']);
+  });
+
+  /** Adds the active key to a wallet holding the posting key; the user signs out as `step` is under way */
+  async function importSigningOutDuring(step: 'register' | 'authenticate' | 'sign') {
+    const safeStorage = new FakeSafeStorage();
+    safeStorage.password = PASSWORD;
+    safeStorage.keys.set('posting', 'posting-wif');
+    const signedOut = new Error('signed out');
+    let isSignedOut = false;
+    const original = safeStorage[step].bind(safeStorage) as (...args: string[]) => Promise<unknown>;
+    Object.assign(safeStorage, {
+      [step]: async (...args: string[]) => {
+        isSignedOut = true;
+        return original(...args);
+      }
+    });
+    const requireSession = () => {
+      if (isSignedOut) throw signedOut;
+    };
+    const keys: WifKey[] = [{ keyType: 'active', wif: 'active-wif' }];
+    await assert.rejects(importKeysIntoSafeStorage(safeStorage, USERNAME, PASSWORD, keys, KEY_CHECK, requireSession), signedOut);
+    return safeStorage;
+  }
+
+  for (const [step, when] of [
+    ['register', 'the last write'],
+    ['authenticate', 'the unlock'],
+    ['sign', 'the check of the keys']
+  ] as const) {
+    it(`leaves the wallet locked when the user signed out during ${when}`, async () => {
+      assert.equal((await importSigningOutDuring(step)).unlocked, false);
+    });
+  }
+
+  it('does not unlock again a wallet the sign-out locked after the last write', async () => {
+    const safeStorage = new FakeSafeStorage();
+    let unlocks = 0;
+    const write = safeStorage.register.bind(safeStorage);
+    Object.assign(safeStorage, {
+      register: async (...args: Parameters<typeof write>) => {
+        const status = await write(...args);
+        safeStorage.unlocked = false;
+        return status;
+      },
+      authenticate: async () => {
+        unlocks += 1;
+        return { ok: true };
+      }
+    });
+    const signedOut = new Error('signed out');
+    const requireSession = () => {
+      if (safeStorage.keys.size > 0) throw signedOut;
+    };
+    const keys: WifKey[] = [{ keyType: 'posting', wif: 'posting-wif' }];
+
+    await assert.rejects(importKeysIntoSafeStorage(safeStorage, USERNAME, PASSWORD, keys, KEY_CHECK, requireSession), signedOut);
+
+    assert.equal(unlocks, 0);
+    assert.equal(safeStorage.unlocked, false);
+  });
+
+  it('leaves the wallet unlocked while the user stays signed in', async () => {
+    const safeStorage = new FakeSafeStorage();
+    const keys: WifKey[] = [{ keyType: 'posting', wif: 'posting-wif' }];
+
+    await importKeysIntoSafeStorage(safeStorage, USERNAME, PASSWORD, keys, KEY_CHECK, () => {});
+
+    assert.equal(safeStorage.unlocked, true);
   });
 });
 

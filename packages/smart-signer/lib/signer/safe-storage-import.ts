@@ -9,7 +9,7 @@ import {
 
 /** What importing keys into safe storage, and checking it signs with them, needs of hb-auth's client */
 export type SafeStorageImportClient = SafeStorageUnlockClient &
-  Pick<OnlineClient, 'register' | 'sign' | 'signWithCheck' | 'getUserSettings'>;
+  Pick<OnlineClient, 'logout' | 'register' | 'sign' | 'signWithCheck' | 'getUserSettings'>;
 
 export interface WifKey {
   keyType: KeyAuthorityType;
@@ -89,18 +89,24 @@ export async function keysHeldInSafeStorage(
 }
 
 /**
- * Imports `keys` into the safe storage wallet of `username`, then checks that the wallet signs with
- * each of them. A wallet safe storage does not hold yet is created with `password`; an existing one
- * is unlocked with it before anything is written, so a wrong password writes nothing. A key type the
- * wallet already holds is not written over: the check then tells whether it holds the same key.
- * Keys get the Direct Authority Mode the wallet's other keys have, strict for a new wallet. Where
- * the wallet asks for the check before active-key operations, `password` checks those signatures.
- * `requireSession` is called right before each write, and stops the import by throwing.
- *
- * @throws {WrongSafeStoragePasswordError} when the existing wallet refused `password`
- * @throws {SafeStorageKeyMismatchError} when the wallet signs a key type with another key than given
+ * Rejects with `requireSession`'s error, the wallet of `username` locked, when it throws; with
+ * hb-auth's error when it could not be locked
  */
-export async function importKeysIntoSafeStorage(
+async function lockOnceSessionOver(
+  client: SafeStorageImportClient,
+  username: string,
+  requireSession: () => void
+): Promise<void> {
+  try {
+    requireSession();
+  } catch (error) {
+    await client.logout(username);
+    throw error;
+  }
+}
+
+/** The steps of `importKeysIntoSafeStorage`; may leave the wallet unlocked after a sign-out */
+async function writeAndCheckKeys(
   client: SafeStorageImportClient,
   username: string,
   password: string,
@@ -108,9 +114,11 @@ export async function importKeysIntoSafeStorage(
   check: KeyCheck,
   requireSession: () => void
 ): Promise<void> {
-  if (!keys.length) return;
   const registered = (await client.getRegisteredUserByUsername(username))?.registeredKeyTypes ?? [];
-  if (registered.length) await unlockBeforeKeyWrite(client, username, password, registered[0]);
+  if (registered.length) {
+    requireSession();
+    await unlockBeforeKeyWrite(client, username, password, registered[0]);
+  }
 
   for (const { keyType, wif } of keys) {
     if (registered.includes(keyType)) continue;
@@ -121,9 +129,41 @@ export async function importKeysIntoSafeStorage(
   }
 
   if (!(await client.getRegisteredUserByUsername(username))?.unlocked) {
+    requireSession();
     await authenticateStoredKey(client, username, password, keys[0].keyType);
   }
   for (const key of keys) {
     if (!(await signsWith(client, username, key, check, password))) throw new SafeStorageKeyMismatchError(key.keyType);
+  }
+}
+
+/**
+ * Imports `keys` into the safe storage wallet of `username`, then checks that the wallet signs with
+ * each of them. A wallet safe storage does not hold yet is created with `password`; an existing one
+ * is unlocked with it before anything is written, so a wrong password writes nothing. A key type the
+ * wallet already holds is not written over: the check then tells whether it holds the same key.
+ * Keys get the Direct Authority Mode the wallet's other keys have, strict for a new wallet. Where
+ * the wallet asks for the check before active-key operations, `password` checks those signatures.
+ * `requireSession` stops the import by throwing: it is called right before each write and unlock, and
+ * once more at the end. A wallet whose session is over is locked, as a sign-out may have locked it
+ * before a write or an unlock under way unlocked it again.
+ *
+ * @throws {WrongSafeStoragePasswordError} when the existing wallet refused `password`
+ * @throws {SafeStorageKeyMismatchError} when the wallet signs a key type with another key than given
+ * @throws `requireSession`'s error, once the wallet is locked
+ */
+export async function importKeysIntoSafeStorage(
+  client: SafeStorageImportClient,
+  username: string,
+  password: string,
+  keys: readonly WifKey[],
+  check: KeyCheck,
+  requireSession: () => void
+): Promise<void> {
+  if (!keys.length) return;
+  try {
+    await writeAndCheckKeys(client, username, password, keys, check, requireSession);
+  } finally {
+    await lockOnceSessionOver(client, username, requireSession);
   }
 }

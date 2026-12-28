@@ -12,7 +12,9 @@ import { addAccount, droppedAccounts } from '@smart-signer/lib/auth/accounts';
 import { setAccounts, setActiveUser } from '@smart-signer/lib/auth/active-user';
 import { postAccountsChanged } from '@smart-signer/lib/auth/account-sync';
 import { destroyAccountSigner } from '@smart-signer/lib/auth/destroy-signer';
-import { switchAccountBackend } from '@smart-signer/lib/auth/use-switch-account';
+import { switchAccountBackend } from '@smart-signer/lib/auth/session-requests';
+import { requestInSameSession } from '@smart-signer/lib/auth/late-session';
+import type { SessionCheck } from '@smart-signer/lib/signer/same-session-check';
 
 const logger = getLogger('app');
 
@@ -34,23 +36,32 @@ async function signInBackend(data: PostLoginSchema): Promise<User> {
   });
 }
 
-async function signIn(data: PostLoginSchema): Promise<User> {
+async function signIn(data: PostLoginSchema, requireSession: SessionCheck): Promise<User> {
   const { authenticateOnBackend } = data;
   if (authenticateOnBackend) {
     return signInBackend(data);
   }
   const user = await verifyLogin(data);
+  requireSession();
   // The session cannot hold this account: it must stop acting as one signed in before it
   await switchAccountBackend({ username: user.username, authenticateOnBackend: false });
   return user;
 }
 
+export interface SignInParams {
+  data: PostLoginSchema;
+  /**
+   * For a sign-in the app starts by itself: once it throws, nothing is stored and the server session
+   * the sign-in opened is taken back. A sign-in started by hand gives none, as no user need be stored.
+   */
+  requireSession?: SessionCheck;
+}
+
 export function useSignIn() {
   const queryClient = useQueryClient();
   const signInMutation = useMutation({
-    mutationFn: async (params: { data: PostLoginSchema; }) => {
-      const { data } = params;
-      const user = await signIn(data);
+    mutationFn: async ({ data, requireSession = () => {} }: SignInParams) => {
+      const user = await requestInSameSession(requireSession, () => signIn(data, requireSession));
       return ({ user });
     },
     onSuccess: (data) => {

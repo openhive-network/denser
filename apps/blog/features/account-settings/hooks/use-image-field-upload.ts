@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useSignerContext } from '@smart-signer/components/signer-provider';
+import { SignedOutError } from '@transaction/lib/signed-out';
+import { handleError } from '@ui/lib/handle-error';
 import { IMAGE_MAX_DIMENSION, processAndUploadImg } from '../lib/utils';
 
 export type ImageField = keyof typeof IMAGE_MAX_DIMENSION;
@@ -29,9 +31,10 @@ export function useImageFieldUpload(username: string, onUploaded: (field: ImageF
           onProgress: (percent) => setUpload({ field, percent })
         });
         onUploaded(field, url);
-      } catch {
+      } catch (error) {
         // processAndUploadImg has logged the error; the form shows the failure
-        setFailedField(field);
+        if (error instanceof SignedOutError) handleError(error);
+        else setFailedField(field);
       } finally {
         setUpload(null);
       }

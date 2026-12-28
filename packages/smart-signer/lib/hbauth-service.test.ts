@@ -22,15 +22,16 @@ export const logoutEveryoneFromStartedWorkers = () => record('started:everyone')
 const STUBS: Record<string, string> = {
   '@hive/common-hiveio-packages': FAKE_HB_AUTH_SERVICE,
   '@hive/common-hiveio-packages/sign-out-epoch':
-    "export const advanceSignOutEpoch = () => { globalThis.fakeHbAuthLogouts.push('epoch'); };",
+    "export const getSignOutEpoch = () => null; export const advanceSignOutEpoch = () => { globalThis.fakeHbAuthLogouts.push('epoch'); };",
   '@hive/common-hiveio-packages/safe-storage-lock': 'export const forgetSafeStorageLock = () => {};',
   '@ui/lib/logging': 'const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop, debug: noop });',
   '@ui/lib/app-api-path': 'export const appApiPath = (path) => path;',
   '@tanstack/react-query': 'export const useMutation = (options) => options; export const useQueryClient = () => ({});',
   '@smart-signer/types/common': 'export let User;',
-  '@smart-signer/lib/auth/utils': 'export let PostSwitchSchema;',
   '@smart-signer/lib/csrf-protection': "export const csrfHeaderName = 'x-csrf';",
-  '@smart-signer/lib/auth/user-localstore': 'export const getAccounts = () => globalThis.fakeStoredAccounts;',
+  '@smart-signer/lib/auth/user-localstore':
+    'export const getAccounts = () => globalThis.fakeStoredAccounts; export const getUser = () => ({ isLoggedIn: false });',
+  '@smart-signer/lib/utils': 'export const isStorageAvailable = () => true;',
   '@smart-signer/lib/auth/active-user':
     'export const setAccounts = (_queryClient, accounts) => { globalThis.fakeStoredAccounts = accounts; }; export const setActiveUser = () => {};',
   '@smart-signer/lib/auth/logout-done': 'export const clearLogoutDone = () => {}; export const announceLogoutDone = () => {};',
@@ -44,6 +45,11 @@ const MODULES: Record<string, string> = {
   '@smart-signer/lib/auth/account-sync': new URL('./auth/account-sync.ts', import.meta.url).href,
   '@smart-signer/lib/auth/accounts': new URL('./auth/accounts.ts', import.meta.url).href,
   '@smart-signer/lib/auth/forget-account': new URL('./auth/forget-account.ts', import.meta.url).href,
+  '@smart-signer/lib/auth/session-requests': new URL('./auth/session-requests.ts', import.meta.url).href,
+  '@smart-signer/lib/auth/late-session': new URL('./auth/late-session.ts', import.meta.url).href,
+  '@smart-signer/lib/signer/same-session-check': new URL('./signer/same-session-check.ts', import.meta.url).href,
+  '@smart-signer/lib/signer/signed-in-check': new URL('./signer/signed-in-check.ts', import.meta.url).href,
+  '@transaction/lib/signed-out': new URL('../../transaction/lib/signed-out.ts', import.meta.url).href,
   '@smart-signer/lib/fetch-json': new URL('./fetch-json.ts', import.meta.url).href,
   '@smart-signer/lib/auth/desync-logout': new URL('./auth/desync-logout.ts', import.meta.url).href
 };

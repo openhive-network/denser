@@ -26,6 +26,8 @@ import {
   hasSavedKeys
 } from '@smart-signer/lib/auth/key-protection-browser';
 import { isKeyProtectionSnoozed } from '@smart-signer/lib/auth/key-protection-reminder';
+import { sameSessionCheck } from '@smart-signer/lib/signer/same-session-check';
+import { SignedOutError } from '@transaction/lib/signed-out';
 import { recordSignInMethod } from '@smart-signer/lib/auth/last-safe-storage-user';
 
 const logger = getLogger('app');
@@ -60,24 +62,32 @@ export function useKeyProtection(user: User): KeyProtection {
   const isWifSession = isLoggedIn && loginType === LoginType.wif;
 
   const signInWithSafeStorage = useCallback(async () => {
+    const requireSession = sameSessionCheck(username);
     const heldKeyTypes = await getSafeStorageKeyTypes(username);
     const sessionKeyType = heldKeyTypes.find((held) => held === keyType) ?? heldKeyTypes[0];
     if (!sessionKeyType) return;
     const { signAuth, submitAuth } = processAuthRef.current;
-    await signAuth({
-      loginType: LoginType.hbauth,
-      username,
-      keyType: sessionKeyType === 'active' ? KeyType.active : KeyType.posting,
-      remember: false
-    });
-    await submitAuth();
+    await signAuth(
+      {
+        loginType: LoginType.hbauth,
+        username,
+        keyType: sessionKeyType === 'active' ? KeyType.active : KeyType.posting,
+        remember: false
+      },
+      requireSession
+    );
+    await submitAuth(requireSession);
     recordSignInMethod(username, LoginType.hbauth);
   }, [keyType, username]);
 
   const switchToSafeStorage = useCallback(() => {
-    signInWithSafeStorage().catch((error: unknown) =>
-      logger.error(error, 'Signing in %s through safe storage failed; the WIF session stays', username)
-    );
+    signInWithSafeStorage().catch((error: unknown) => {
+      if (error instanceof SignedOutError) {
+        logger.info('Dropped signing in %s through safe storage: the user signed out or switched meanwhile', username);
+        return;
+      }
+      logger.error(error, 'Signing in %s through safe storage failed; the WIF session stays', username);
+    });
   }, [signInWithSafeStorage, username]);
 
   const offer = useCallback(

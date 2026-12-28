@@ -1,4 +1,5 @@
 import type { LoadSigner } from '@smart-signer/lib/use-lazy-signer';
+import { sameSessionCheck, type SessionCheck } from '@smart-signer/lib/signer/same-session-check';
 import { TFunction } from 'i18next';
 import { configuredImagesEndpoint } from '@hive/ui/config/public-vars';
 import { getLogger } from '@ui/lib/logging';
@@ -122,12 +123,14 @@ export const IMAGE_MAX_DIMENSION: Record<'profile_image' | 'cover_image', number
  * Signs `file` with the user's key and uploads it to the imagehoster, reporting the
  * percentage sent through `onProgress`. Resolves to the uploaded image's URL.
  *
+ * @throws {SignedOutError} from `requireSession`, before asking for a signature or uploading
  * @throws ImageUploadError when the upload fails; signing errors propagate as thrown by the signer
  */
 const uploadImg = async (
   file: File,
   username: string,
   loadSigner: LoadSigner,
+  requireSession: SessionCheck,
   onProgress: (percent: number) => void
 ): Promise<string> => {
   const data = new Uint8Array(await file.arrayBuffer());
@@ -137,7 +140,9 @@ const uploadImg = async (
   challenge.set(data, prefix.length);
 
   const signer = await loadSigner();
+  requireSession();
   const sig = await signer.signChallenge({ message: challenge, password: '' });
+  requireSession();
 
   const formData = new FormData();
   formData.append('file', file);
@@ -146,7 +151,8 @@ const uploadImg = async (
 
 /**
  * Processes the image (converts HEIC, downscales to `maxDimension`, compresses), then uploads it.
- * Errors are logged and rethrown for the caller to show.
+ * Errors are logged and rethrown for the caller to show: a SignedOutError when `username` signed out
+ * or was switched away from before the upload.
  */
 export const processAndUploadImg = async (
   file: File,
@@ -154,9 +160,10 @@ export const processAndUploadImg = async (
   loadSigner: LoadSigner,
   { maxDimension, onProgress }: { maxDimension: number; onProgress: (percent: number) => void }
 ): Promise<string> => {
+  const requireSession = sameSessionCheck(username);
   try {
     const result = await processImageForUpload(file, { optimize: true, maxDimension });
-    return await uploadImg(result.file, username, loadSigner, onProgress);
+    return await uploadImg(result.file, username, loadSigner, requireSession, onProgress);
   } catch (error) {
     logger.error('Error when uploading file %s: %o', file.name, error);
     throw error;
