@@ -2,19 +2,23 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import { posix } from 'node:path';
 
+const require = createRequire(import.meta.url);
 type HeaderEntry = { key: string; value: string };
 const {
   BASELINE_SECURITY_HEADERS,
   BUNDLED_WORKER_CSP_HEADER,
-  BUNDLED_WORKER_REQUEST,
+  BUNDLED_WORKER_SCRIPT_SOURCE,
   HB_AUTH_WORKER_CSP_HEADER
 }: {
   BASELINE_SECURITY_HEADERS: HeaderEntry[];
   BUNDLED_WORKER_CSP_HEADER: HeaderEntry;
-  BUNDLED_WORKER_REQUEST: HeaderEntry & { type: string };
+  BUNDLED_WORKER_SCRIPT_SOURCE: string;
   HB_AUTH_WORKER_CSP_HEADER: HeaderEntry;
-} = createRequire(import.meta.url)('./baseline-headers.js');
+} = require('./baseline-headers.js');
+const { pathToRegexp }: { pathToRegexp: (source: string, keys: unknown[], options: object) => RegExp } =
+  require('next/dist/compiled/path-to-regexp');
 
 // The integration stack's caddy serves public/auth, public/smart-signer and /_next/static
 // without Next in follow mode, with its own copies of these headers.
@@ -70,16 +74,57 @@ test('caddy matches the worker scripts by the names next.config.js gives them th
   assert.match(caddyfile, /@notWorker \{\s*file\s*not path \/worker\.js \/releasable-worker\.js\s*\}/);
 });
 
-test('caddy sends the bundled-worker CSP on a /_next/static file requested as a worker', () => {
+const WORKER_SCRIPTS = ['turbopack-worker-1hrsqshz0gfey.js', 'turbopack-worker-0~a_b.c-d.js'];
+const OTHER_CHUNKS = [
+  '1hrsqshz0gfey.js',
+  'turbopack-1hrsqshz0gfey.js',
+  'x-turbopack-worker-1hrsqshz0gfey.js',
+  'turbopack-worker-1hrsqshz0gfey.js.map',
+  'turbopack-worker-1hrsqshz0gfey.css',
+  'turbopack-worker-dir/page.js',
+  'dir/turbopack-worker-1hrsqshz0gfey.js'
+];
+
+test('the blog gives the bundled-worker CSP by path alone, to the worker scripts and no other chunk', async () => {
+  type HeadersRule = { source: string; has?: unknown; missing?: unknown; headers: HeaderEntry[] };
+  const config: { headers: () => Promise<HeadersRule[]> } = require('../../apps/blog/next.config.js');
+  const rules = await config.headers();
+  assert.deepEqual(
+    rules.filter(({ has, missing }) => has || missing),
+    [],
+    'a rule conditional on the request'
+  );
+  // A later rule for the same key wins, as in Next.
+  const cspOf = (path: string) =>
+    rules
+      .filter(({ source }) => pathToRegexp(source, [], { strict: true, sensitive: false }).test(path))
+      .flatMap(({ headers }) => headers)
+      .findLast(({ key }) => key === 'Content-Security-Policy')?.value;
+
+  for (const name of WORKER_SCRIPTS) {
+    assert.equal(cspOf(`/_next/static/chunks/${name}`), BUNDLED_WORKER_CSP_HEADER.value, name);
+  }
+  for (const name of OTHER_CHUNKS) {
+    assert.equal(cspOf(`/_next/static/chunks/${name}`), baseline['Content-Security-Policy'], name);
+  }
+});
+
+test('caddy sends the bundled-worker CSP on the worker scripts, by the names next.config.js matches', () => {
   const fields = headerBlocks(caddyfile).get('bundledWorker');
   assert.ok(fields, 'no header @bundledWorker block');
   assert.equal(fields.get(BUNDLED_WORKER_CSP_HEADER.key), BUNDLED_WORKER_CSP_HEADER.value);
   assert.equal(fields.get('X-Frame-Options'), baseline['X-Frame-Options']);
-  assert.match(
-    caddyfile,
-    new RegExp(
-      `handle_path /\\{args\\[0\\]\\}/_next/static/\\* \\{(?:(?!handle_path)[^])*?@bundledWorker \\{\\s*file\\s*header ${BUNDLED_WORKER_REQUEST.key} ${BUNDLED_WORKER_REQUEST.value}\\s*\\}`,
-      'i'
-    )
-  );
+
+  // Exactly these two conditions, in the /_next/static block, whose handle_path strips that prefix.
+  const glob =
+    /handle_path \/\{args\[0\]\}\/_next\/static\/\* \{(?:(?!handle_path)[^])*?@bundledWorker \{\s*file\s*path (\S+)\s*\}/.exec(
+      caddyfile
+    )?.[1];
+  assert.ok(glob, 'no @bundledWorker matcher by file and path');
+  const nextRule = pathToRegexp(BUNDLED_WORKER_SCRIPT_SOURCE, [], { strict: true, sensitive: false });
+  for (const name of [...WORKER_SCRIPTS, ...OTHER_CHUNKS]) {
+    // caddy's `*` inside a path matches within one segment, as posix matchesGlob's does
+    const matchedByCaddy = posix.matchesGlob(`/chunks/${name}`, glob);
+    assert.equal(matchedByCaddy, nextRule.test(`/_next/static/chunks/${name}`), name);
+  }
 });
