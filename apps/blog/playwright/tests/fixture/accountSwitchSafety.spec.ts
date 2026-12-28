@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page, Route } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
@@ -22,6 +22,7 @@ import type { User } from '@smart-signer/types/common';
 
 const CURRENT: User = { ...DEFAULT_USER, authenticateOnBackend: true };
 const OTHER: User = { ...CURRENT, username: 'gtg' };
+const THIRD: User = { ...CURRENT, username: 'blocktrades' };
 const CLIENT_ONLY_OTHER: User = { ...OTHER, authenticateOnBackend: false };
 const CSRF_HEADERS = { 'x-csrf-token': '1', 'sec-fetch-site': 'same-origin' };
 // A page with the site header but no feed, to keep the recording small
@@ -85,6 +86,40 @@ async function openUserMenu(page: Page): Promise<ProfileUserMenu> {
   await homePage.profileAvatarButton.click();
   await profileMenu.validateUserProfileManuIsOpen();
   return profileMenu;
+}
+
+/** Holds the requests to `url` until released, then answers them with `answer`; `count` tells how many were sent. */
+async function holdRequests(page: Page, url: string, answer: (route: Route) => Promise<void>) {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => (release = resolve));
+  let sent = 0;
+  await page.route(url, async (route) => {
+    sent += 1;
+    await released;
+    await answer(route);
+  });
+  return { release, count: () => sent };
+}
+
+/** Neither switching to nor removing any of the menu's `count` accounts is on offer, nor does trying send a thing. */
+async function expectAccountsDisabled(profileMenu: ProfileUserMenu, count: number): Promise<void> {
+  await expect(profileMenu.accountSwitcherItems).toHaveCount(count);
+  for (let index = 0; index < count; index += 1) {
+    const item = profileMenu.accountSwitcherItems.nth(index);
+    await expect(item).toHaveAttribute('aria-disabled', 'true');
+    await expect(profileMenu.accountSwitcherRemoveButtons.nth(index)).toBeDisabled();
+    // Past the pointer-events the disabled item turns off, as assistive technology clicks
+    await profileMenu.accountSwitcherRemoveButtons.nth(index).dispatchEvent('click');
+    await item.dispatchEvent('click');
+  }
+}
+
+async function expectAccountsEnabled(profileMenu: ProfileUserMenu, count: number): Promise<void> {
+  await expect(profileMenu.accountSwitcherItems).toHaveCount(count);
+  for (let index = 0; index < count; index += 1) {
+    await expect(profileMenu.accountSwitcherItems.nth(index)).not.toHaveAttribute('aria-disabled', 'true');
+    await expect(profileMenu.accountSwitcherRemoveButtons.nth(index)).toBeEnabled();
+  }
 }
 
 test.describe('Account switching safety', () => {
@@ -257,5 +292,117 @@ test.describe('Account switching safety', () => {
     await expect(new HomePage(page).loginBtn).toBeVisible();
     expect(await readStoredUsername(page)).toBe('');
     expect((await readServerUser(context)).isLoggedIn).toBe(false);
+  });
+
+  test('ACCOUNT-SWITCH-17: while a switch is pending the reopened menu offers no other switch or removal', async ({
+    page,
+    context
+  }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER, THIRD]);
+    const switches = await holdRequests(page, '**/api/auth/switch', (route) => route.continue());
+    const removals = await holdRequests(page, '**/api/auth/remove-account', (route) => route.continue());
+    await page.goto(PAGE_WITH_HEADER);
+    await (await openUserMenu(page)).accountSwitcherItems.filter({ hasText: OTHER.username }).click();
+    await expect.poll(switches.count).toBe(1);
+
+    const profileMenu = await openUserMenu(page);
+    await expectAccountsDisabled(profileMenu, 2);
+    switches.release();
+
+    await expect.poll(() => readStoredUsername(page)).toBe(OTHER.username);
+    await expectAccountsEnabled(profileMenu, 2);
+    expect(switches.count()).toBe(1);
+    expect(removals.count()).toBe(0);
+    expect((await readServerUser(context)).username).toBe(OTHER.username);
+
+    await profileMenu.accountSwitcherItems.filter({ hasText: CURRENT.username }).click();
+    await expect.poll(() => readStoredUsername(page)).toBe(CURRENT.username);
+  });
+
+  test('ACCOUNT-SWITCH-18: after a failed switch the accounts can be used again', async ({ page, context }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER, THIRD]);
+    const switches = await holdRequests(page, '**/api/auth/switch', (route) =>
+      route.fulfill({ status: 500, contentType: 'application/json', body: '{}' })
+    );
+    await page.goto(PAGE_WITH_HEADER);
+    await (await openUserMenu(page)).accountSwitcherItems.filter({ hasText: OTHER.username }).click();
+    await expect.poll(switches.count).toBe(1);
+
+    const profileMenu = await openUserMenu(page);
+    await expectAccountsDisabled(profileMenu, 2);
+    switches.release();
+
+    await expect(page.getByText(`Could not switch to ${OTHER.username}. Please sign in again.`, { exact: true })).toBeVisible();
+    await expectAccountsEnabled(profileMenu, 2);
+    expect(await readStoredUsername(page)).toBe(CURRENT.username);
+  });
+
+  test('ACCOUNT-SWITCH-19: while a removal is pending the reopened menu offers no switch or other removal', async ({
+    page,
+    context
+  }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER, THIRD]);
+    const switches = await holdRequests(page, '**/api/auth/switch', (route) => route.continue());
+    const removals = await holdRequests(page, '**/api/auth/remove-account', (route) => route.continue());
+    await page.goto(PAGE_WITH_HEADER);
+    const profileMenu = await openUserMenu(page);
+    await profileMenu.accountSwitcherItems
+      .filter({ hasText: THIRD.username })
+      .getByTestId('account-switcher-remove')
+      .click();
+    await expect.poll(removals.count).toBe(1);
+
+    await page.keyboard.press('Escape');
+    await expect(profileMenu.profileMenuContent).toBeHidden();
+    await openUserMenu(page);
+    await expectAccountsDisabled(profileMenu, 2);
+    removals.release();
+
+    await expectAccountsEnabled(profileMenu, 1);
+    await expect(profileMenu.accountSwitcherItems).toContainText(OTHER.username);
+    expect(removals.count()).toBe(1);
+    expect(switches.count()).toBe(0);
+  });
+
+  test('ACCOUNT-SWITCH-20: a switch chosen while offline fails at once', async ({ page, context }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER]);
+    await page.goto(PAGE_WITH_HEADER);
+    const profileMenu = await openUserMenu(page);
+    await context.setOffline(true);
+    await profileMenu.accountSwitcherItems.click();
+
+    await expect(page.getByText(`Could not switch to ${OTHER.username}. Please sign in again.`, { exact: true })).toBeVisible();
+    await context.setOffline(false);
+    await expectAccountsEnabled(await openUserMenu(page), 1);
+  });
+
+  test('ACCOUNT-SWITCH-21: once a sign-out dropped the pending switch, the accounts can be used again', async ({
+    page,
+    context
+  }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER, THIRD]);
+    const switches = await holdRequests(page, '**/api/auth/switch', (route) => route.fulfill({ json: OTHER }));
+    await page.goto(PAGE_WITH_HEADER);
+    await (await openUserMenu(page)).accountSwitcherItems.filter({ hasText: OTHER.username }).click();
+    await expect.poll(switches.count).toBe(1);
+    const loggedOut = page.waitForResponse('**/api/auth/logout');
+    await (await openUserMenu(page)).logoutLink.click();
+    await loggedOut;
+    await expect(new HomePage(page).loginBtn).toBeVisible();
+
+    // Signed in again in another tab, which this one follows without a reload
+    await page.evaluate((accounts) => {
+      window.localStorage.setItem('accounts', JSON.stringify(accounts));
+      window.localStorage.setItem('user', JSON.stringify(accounts[0]));
+      const otherTab = new BroadcastChannel('denser-accounts');
+      otherTab.postMessage({ type: 'accounts-changed' });
+      otherTab.close();
+    }, [CURRENT, OTHER, THIRD]);
+    const profileMenu = await openUserMenu(page);
+    await expectAccountsDisabled(profileMenu, 2);
+    switches.release();
+
+    await expectAccountsEnabled(profileMenu, 2);
+    expect(await readStoredUsername(page)).toBe(CURRENT.username);
   });
 });
