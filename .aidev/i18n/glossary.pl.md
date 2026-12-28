@@ -64,6 +64,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | log out | Wyloguj | agreed (#1188) | Never „Wylogowuj”. |
 | forget a saved key | zapomnieć zapisany klucz | unreviewed | „Zapomnij zapisany klucz”, „Zapomnij go i wyloguj” (#1703). |
 | log in | Zaloguj się | unreviewed | |
+| sign-in (noun) | logowanie | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | password / master password | hasło / hasło główne | agreed (#1188) | |
 | passkey | klucz dostępu | unreviewed | |
 | passkey signer (signer site) | serwis podpisujący | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |

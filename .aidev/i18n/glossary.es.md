@@ -48,6 +48,7 @@ most as of 2026-11-19.
 | post / comment / reply | publicación / comentario / respuesta | unreviewed | "publicación" in 95 of 114 strings. |
 | wallet | billetera | unreviewed | Feminine: "tu billetera", "Billetera no encontrada" (#1698). |
 | log in / log out | Iniciar sesión / Cerrar sesión | unreviewed | |
+| sign-in (noun) | inicio de sesión | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | olvidar la clave guardada | unreviewed | "Olvidar la clave guardada", "Olvidarla y cerrar sesión" (#1703). |
 | password | contraseña | unreviewed | |
 | passkey | passkey | unreviewed | Kept as the product term. |

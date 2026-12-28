@@ -44,6 +44,7 @@ translate the terms below. Status values and how to use this file:
 | community subscribers | unreviewed | "{{value}} subscribers", plural keys `communities.subscribers_count_*` (#1717). |
 | post / comment / reply | unreviewed | |
 | log in / log out | unreviewed | Labels: "Login", "Logout". |
+| sign-in (noun) | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | unreviewed | Removes a key saved in this browser without signing out: "Forget saved key", "Forget it and sign out" (#1703). |
 | passkey | unreviewed | |
 | biometric unlock | unreviewed | Safe storage unlocked with a passkey (`login_form.passkey_prompt.*`). |

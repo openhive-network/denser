@@ -13,7 +13,7 @@ import {
   stubRcAccountsWith
 } from '../support/walletApiStub';
 import { expectTransferOperation, naiAsset } from '../support/walletOperations';
-import { openOtherTab, signOutInTab } from '../support/otherTab';
+import { openOtherTab, signInInTab, signOutInTab } from '../support/otherTab';
 
 /**
  * Where the blog and the wallet share one origin they share the session, so the wallet can find a
@@ -24,7 +24,8 @@ import { openOtherTab, signOutInTab } from '../support/otherTab';
  * without asking, stored nowhere, until a reload. A broadcast the node rejects for a missing
  * authority reads as a message naming the key, not as the node's answer. A sign-out in another tab
  * closes the prompt, and a key entered after one, the active key or the session's own one, is neither
- * used nor kept. Reads come from the stub node (support/walletApiStub.ts).
+ * used nor kept. An account switch in another tab closes the prompt too, and the message says the
+ * sign-in changed. Reads come from the stub node (support/walletApiStub.ts).
  */
 
 const HYDRATION_TIMEOUT = 30_000;
@@ -35,6 +36,7 @@ const ACTIVE_WIF = '5Jp5Ei5K5Yg8BpALHRsS1bnfsWu7oLUAUk77CinpCbHDsCTeJrR';
 const POSTING_WIF = '5JSTSDF5nUcChE6SeyWG28ktUevv1Bg6rUnmueRQw2cxyGqE4oT';
 
 const ACTIVE_KEY_PROMPT = 'Enter your active key';
+const SIGN_IN_CHANGED = 'Your sign-in changed before this was done. Try again.';
 const DELEGATE_RC = 'Delegate RC';
 /** The transfer dialog's labels and the expected message, in each locale checked. */
 const LOCALES = [
@@ -403,6 +405,26 @@ test.describe('A posting-key session on the wallet', () => {
     });
     expect(broadcasts.calls).toEqual([]);
     expect(await storedWifKeys(page)).toEqual([]);
+  });
+
+  test('WALLET-POSTING-SESSION-11 — an account switch in another tab closes the active key prompt and says the sign-in changed; nothing is sent', async ({
+    page
+  }) => {
+    const broadcasts = await installBroadcastInterceptor(page);
+    await logInAsStubAccount(page, 'posting');
+    await storeStubAccountKey(page, 'posting', POSTING_WIF);
+    await page.goto(ownTransfersPage);
+    await submitTransfer(page, EN_LABELS);
+
+    const prompt = activeKeyPrompt(page);
+    await expect(prompt).toBeVisible({ timeout: HYDRATION_TIMEOUT });
+    await signInInTab(await openOtherTab(page), page, STUB_FOLLOWED);
+
+    await expect(prompt).toHaveCount(0);
+    await expect(page.getByTestId('sign-in-changed-message')).toHaveText(SIGN_IN_CHANGED);
+    await expect(page.getByTestId('signed-out-message')).toHaveCount(0);
+    expect(broadcasts.calls).toEqual([]);
+    expect(await storedActiveKey(page)).toBeNull();
   });
 });
 
