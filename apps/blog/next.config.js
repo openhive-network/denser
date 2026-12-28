@@ -3,7 +3,7 @@ const { waxSignersZodCoreAlias } = require('@hive/smart-signer/wax-signers-zod')
 const {
   BASELINE_SECURITY_HEADERS,
   BUNDLED_WORKER_CSP_HEADER,
-  BUNDLED_WORKER_REQUEST,
+  BUNDLED_WORKER_SCRIPT_SOURCE,
   HB_AUTH_WORKER_CSP_HEADER
 } = require('@hive/middleware/baseline-headers');
 
@@ -79,8 +79,7 @@ const nextConfig = {
       },
       // The code highlighter's Web Worker (@hive/renderer), a bundle entry under /_next/static.
       {
-        source: '/_next/static/:path*',
-        has: [BUNDLED_WORKER_REQUEST],
+        source: BUNDLED_WORKER_SCRIPT_SOURCE,
         headers: [BUNDLED_WORKER_CSP_HEADER]
       },
       // hb-auth's dist/assets: Vite output named by content hash (worker.js refers to it).

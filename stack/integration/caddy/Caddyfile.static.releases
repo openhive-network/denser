@@ -3,10 +3,11 @@
 # follow.sh published (follow/follow.sh, _publish_static), with the .br/.zst
 # sidecars it wrote. A path no release published is a 404, not a request to Next.
 #
-# A file the browser fetches as a worker script (Sec-Fetch-Dest: worker; the blog's
-# code highlighter) gets the bundled-worker CSP next.config.js headers() gives it, a
-# copy of packages/middleware/baseline-headers.js that its test keeps in step. Other
-# requests get no CSP here, as before.
+# A bundled Web Worker's script (the blog's code highlighter) gets the bundled-worker
+# CSP next.config.js headers() gives it, matched by the name the bundler emits and not
+# by request headers, so a cache keyed by URL stores the right one. The name and the
+# CSP are copies of packages/middleware/baseline-headers.js that its test keeps in
+# step. Other files get no CSP here.
 #
 #   import Caddyfile.static.releases <app>
 handle_path /{args[0]}/_next/static/* {
@@ -17,7 +18,7 @@ handle_path /{args[0]}/_next/static/* {
 	header @published X-Content-Type-Options nosniff
 	@bundledWorker {
 		file
-		header Sec-Fetch-Dest worker
+		path /chunks/turbopack-worker-*.js
 	}
 	header @bundledWorker {
 		X-Frame-Options SAMEORIGIN

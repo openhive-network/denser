@@ -47,8 +47,11 @@ grammars proves nothing for the rest, and no bounded engine was at hand for both
   a page); the plugin caches the worker's sanitized HTML and the next render serves it.
 * The worker scripts are bundle entries (`new Worker(new URL(…, import.meta.url))`). As DR-012
   requires of a new worker, the blog gives the bundled worker scripts their own CSP
-  (`script-src 'self'`), only on requests with `Sec-Fetch-Dest: worker`, so a navigation to a
-  missing name under `/_next/static` keeps the no-script baseline.
+  (`script-src 'self'`), by the path the bundler emits them at
+  (`/_next/static/chunks/turbopack-worker-*.js`) and whatever the request's headers, so a cache
+  keyed by URL cannot keep a copy with the no-script baseline (#2089). A missing name there answers
+  a non-HTML 404 in a production build. A fixture spec checks the name a real build emits against
+  the rule.
 * `REACT_APP_CODE_HIGHLIGHTING_ENABLED=no` turns highlighting off without a code change: no fence
   language resolves to a grammar, the server starts no thread, the browser no worker.
 

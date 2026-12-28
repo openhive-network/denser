@@ -55,6 +55,10 @@ export const HB_AUTH_WORKER_CSP =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' data:; object-src 'none'; " +
   "base-uri 'none'; frame-ancestors 'self'";
 
+/** The CSP next.config.js serves the bundled Web Workers' scripts (the code highlighter's) with. */
+export const BUNDLED_WORKER_CSP =
+  "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'";
+
 /**
  * Missing names under every path pattern proxy.ts's matcher leaves out of the middleware (each
  * file extension, /_next/static/ and /_next/image): the app answers each with a 404, its not-found
