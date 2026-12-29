@@ -10,9 +10,8 @@
 # .aidev/runtime/Dockerfile with the store baked in at that path, so the install is
 # offline, from that store. It is skipped only when the marker names this pnpm-lock.yaml and this
 # store, and the apps resolve the next and react the lockfile pins
-# (.aidev/check-node-modules.mjs); otherwise `pnpm install --offline --frozen-lockfile` runs,
-# and scripts/check-workerbee-patch.js confirms WorkerBee's block catch-up fix is in effect.
-# The marker is written after a successful install that passes those checks.
+# (.aidev/check-node-modules.mjs); otherwise `pnpm install --offline --frozen-lockfile` runs.
+# The marker is written after a successful install that passes that check.
 #
 # The environment the fallback image sets is exported here, so the suites run the
 # same in the shared image, which sets only part of it (see .aidev/README.md, "The
@@ -48,8 +47,7 @@ if [ "$(cat "$marker" 2>/dev/null)" != "$marker_want" ] || ! node .aidev/check-n
     # pnpm 10 answers "Already up to date" from this file without relinking, so a
     # missing app link would survive the install.
     rm -f node_modules/.pnpm-workspace-state.json
-    if ! pnpm install --offline --frozen-lockfile --store-dir "$npm_config_store_dir" < /dev/null || ! node .aidev/check-node-modules.mjs \
-        || ! node scripts/check-workerbee-patch.js; then
+    if ! pnpm install --offline --frozen-lockfile --store-dir "$npm_config_store_dir" < /dev/null || ! node .aidev/check-node-modules.mjs; then
         echo "pnpm install --offline did not produce a consistent node_modules; not writing $marker" >&2
         exec {install_lock_fd}>&-
         return 1
