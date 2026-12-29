@@ -13,7 +13,10 @@ type TBuilderCallback = (builder: { pushOperation: (operation: unknown) => void 
 
 interface ITransactionServiceUnderTest {
   signerOptions: unknown;
-  processHiveAppOperation: (cb: TBuilderCallback, transactionOptions?: unknown) => Promise<{ transactionId: string }>;
+  processHiveAppOperation: (
+    cb: TBuilderCallback,
+    transactionOptions?: unknown
+  ) => Promise<{ transactionId: string; included?: Promise<boolean> }>;
 }
 
 const TRANSFER = { transfer_operation: { from: 'alice', to: 'bob', amount: '1.000 HIVE', memo: '' } };
@@ -30,15 +33,64 @@ class WaxChainApiError extends Error {
   }
 }
 
+/** WorkerBee's own error, which its `broadcast` rejects with when its listener expires */
+class WorkerBeeError extends Error {}
+
+/** wax's error for a request of `method` that got no answer in time */
+const requestTimeout = (method: string) =>
+  Object.assign(new Error('Request timed out'), {
+    name: 'WaxRequestTimeoutError',
+    request: { data: JSON.stringify({ method }) }
+  });
+
+const SHORT_INCLUSION_TIMEOUT_MS = 20;
+
+/**
+ * The session's block scanner: it sees the transaction in a block (`sees`), starts one block after the
+ * transaction's (`skips`), or fails, for an observed broadcast, with the error given.
+ */
+type TScanner = 'sees' | 'skips' | Error;
+
+function newBot(world: IWorld) {
+  return {
+    broadcast: async ({ id }: { id: string }) => {
+      world.broadcasts.push(id);
+      if (world.scanner instanceof Error) throw world.scanner;
+      if (world.scanner === 'skips') {
+        throw new WorkerBeeError(
+          `Transaction #${id} (legacy: #) broadcasted successfully, but listener has expired.\nBlocks analyzed: 102 - 103`
+        );
+      }
+    },
+    observe: {
+      onTransactionIds: (...ids: string[]) => ({
+        onBlock: () => ({
+          subscribe: ({ next }: { next: (block: transactionInclusion.IScannedBlock) => void }) => {
+            const timer = setTimeout(() => next({ transactions: world.scanner === 'sees' ? { [ids[0]]: {} } : {} }), 1);
+            return { unsubscribe: () => clearTimeout(timer) };
+          }
+        })
+      })
+    }
+  };
+}
+
 /** What the chain, the signer and the app's server are asked, shared by the pages of one test */
 interface IWorld {
   /** What `broadcast_transaction` answers next: nothing for an accepted transaction */
   broadcastAnswer: () => Promise<void>;
   /** What the app's server answers about a recorded transaction */
   outcome: TransactionOutcome;
+  /** Runs before the app's server answers: throws for a failed lookup */
+  onStatusLookup: () => void;
+  scanner: TScanner;
+  /** Whether the user signed out, or in as another account, since the broadcast */
+  sessionOver: boolean;
   broadcasts: string[];
   signatures: number;
   statusLookups: number;
+  /** The ids each status lookup asked about */
+  lookedUpIds: (readonly string[])[];
   built: number;
   /** Local storage: what every page of the app sees */
   store: Map<string, readonly unconfirmedBroadcasts.IUnconfirmedBroadcast[]>;
@@ -48,9 +100,13 @@ function newWorld(): IWorld {
   return {
     broadcastAnswer: async () => undefined,
     outcome: 'may_still_apply',
+    onStatusLookup: () => undefined,
+    scanner: 'sees',
+    sessionOver: false,
     broadcasts: [],
     signatures: 0,
     statusLookups: 0,
+    lookedUpIds: [],
     built: 0,
     store: new Map()
   };
@@ -105,10 +161,15 @@ function loadPage(world: IWorld): ITransactionServiceUnderTest {
   }
   const stubs: Record<string, unknown> = {
     '@hiveio/wax': { WaxPrivateKeyLeakDetectedException },
-    '@hiveio/workerbee': {},
+    '@hiveio/workerbee': { WorkerBeeError },
     '@smart-signer/lib/signer/get-signer': { getSigner: () => signer },
     '@smart-signer/lib/signer/signer': { isBroadcastingSigner: () => false },
     '@smart-signer/lib/signer/signed-in-check': { requireStillSignedInAs: () => undefined },
+    '@smart-signer/lib/signer/same-session-check': {
+      sameSessionCheck: () => () => {
+        if (world.sessionOver) throw new Error('No user is signed in to sign the transaction');
+      }
+    },
     '@hive/ui/lib/logging': { getLogger: () => ({ info() {}, warn() {}, error() {}, debug() {} }) },
     './lib/utils': {},
     './lib/chain': { getChain: async () => chain },
@@ -121,12 +182,18 @@ function loadPage(world: IWorld): ITransactionServiceUnderTest {
     './lib/comment-metadata': {},
     './lib/required-key-type': { resolveRequiredKeyType: () => 'active' },
     './lib/operation-names': { getOperationNames: () => [] },
-    './lib/workerbee-session': { WorkerBeeSession: class {} },
-    './lib/transaction-inclusion': transactionInclusion,
+    './lib/workerbee-session': {
+      WorkerBeeSession: class {
+        use = async (task: (bot: unknown) => Promise<unknown>) => task(newBot(world));
+      }
+    },
+    './lib/transaction-inclusion': { ...transactionInclusion, INCLUSION_TIMEOUT_MS: SHORT_INCLUSION_TIMEOUT_MS },
     './lib/broadcast-failure': broadcastFailure,
     './lib/server-transaction-status': {
-      lookUpTransactionStatus: async () => {
+      lookUpTransactionStatus: async (transactionIds: readonly string[]) => {
         world.statusLookups += 1;
+        world.lookedUpIds.push(transactionIds);
+        world.onStatusLookup();
         return world.outcome;
       }
     },
@@ -284,6 +351,123 @@ describe('TransactionService resending a transaction that may still apply', () =
     page.signerOptions = { username: 'bob', loginType: 'wif', keyType: 'active', storageType: 'localStorage' };
     world.broadcastAnswer = async () => undefined;
     expect(await page.processHiveAppOperation(transfer)).to.deep.equal({ transactionId: 'hf26-2' });
+    expect(world.statusLookups).to.equal(0);
+  });
+});
+
+const BOTH_IDS = ['hf26-1', 'legacy-1'];
+
+/** Worlds whose lookup does not bring back a success, by what happens to it */
+const FRUITLESS_LOOKUPS: Record<string, (world: IWorld) => void> = {
+  'finds it in no block': () => undefined,
+  fails: (world) => {
+    world.onStatusLookup = () => {
+      throw new Error('server unreachable');
+    };
+  },
+  'finds it after the user signed out or switched account': (world) => {
+    world.outcome = 'applied';
+    world.onStatusLookup = () => {
+      world.sessionOver = true;
+    };
+  }
+};
+
+describe('TransactionService observing a transaction whose block the scanner skipped', () => {
+  const observe = { observe: true };
+
+  it('resolves and drops the record when the server finds it in a block', async () => {
+    const world = newWorld();
+    Object.assign(world, { scanner: 'skips', outcome: 'applied' });
+
+    expect(await loadPage(world).processHiveAppOperation(transfer, observe)).to.deep.equal({ transactionId: 'hf26-1' });
+    expect(world.lookedUpIds).to.deep.equal([BOTH_IDS]);
+    expect(world.store.get('alice')).to.deep.equal([]);
+  });
+
+  it('resolves when a read of the scanner timed out and the server finds it in a block', async () => {
+    const world = newWorld();
+    Object.assign(world, { scanner: requestTimeout('block_api.get_block'), outcome: 'applied' });
+
+    expect(await loadPage(world).processHiveAppOperation(transfer, observe)).to.deep.equal({ transactionId: 'hf26-1' });
+  });
+
+  for (const [kind, prepare] of Object.entries(FRUITLESS_LOOKUPS)) {
+    it(`rejects as not confirmed and keeps the record when the lookup ${kind}`, async () => {
+      const world = newWorld();
+      world.scanner = 'skips';
+      prepare(world);
+
+      const error = await rejectionOf(loadPage(world).processHiveAppOperation(transfer, observe));
+
+      expect(error).to.be.instanceOf(transactionInclusion.TransactionNotConfirmedError);
+      expect(error).to.have.property('transactionId', 'hf26-1');
+      expect(world.statusLookups).to.equal(1);
+      expect(world.store.get('alice')).to.have.length(1);
+    });
+  }
+
+  it('makes no lookup when the scanner saw it', async () => {
+    const world = newWorld();
+
+    expect(await loadPage(world).processHiveAppOperation(transfer, observe)).to.deep.equal({ transactionId: 'hf26-1' });
+    expect(world.statusLookups).to.equal(0);
+  });
+
+  for (const [kind, failure] of Object.entries({
+    'a signature mismatch': new WorkerBeeError(
+      'Transaction broadcast error: Signatures mismatch in broadcast result at index: 0'
+    ),
+    'a signature count mismatch': new WorkerBeeError(
+      'Transaction broadcast error: Signatures length mismatch in broadcast result'
+    ),
+    'a timeout of the broadcast request': requestTimeout('network_broadcast_api.broadcast_transaction'),
+    "the node's refusal": new WaxChainApiError('Assert Exception: insufficient funds')
+  })) {
+    it(`stays an error, without a lookup, after ${kind}`, async () => {
+      const world = newWorld();
+      Object.assign(world, { scanner: failure, outcome: 'applied' });
+
+      const error = await rejectionOf(loadPage(world).processHiveAppOperation(transfer, observe));
+
+      expect(error).to.have.property('cause', failure);
+      expect(world.statusLookups).to.equal(0);
+      expect(world.store.get('alice')).to.have.length(1);
+    });
+  }
+});
+
+describe('TransactionService confirming in the background a transaction whose block the scanner skipped', () => {
+  async function confirm(world: IWorld): Promise<boolean | undefined> {
+    const { included } = await loadPage(world).processHiveAppOperation(transfer, { confirmInBackground: true });
+    return included;
+  }
+
+  it('reports it included and drops the record when the server finds it in a block', async () => {
+    const world = newWorld();
+    Object.assign(world, { scanner: 'skips', outcome: 'applied' });
+
+    expect(await confirm(world)).to.equal(true);
+    expect(world.lookedUpIds).to.deep.equal([BOTH_IDS]);
+    expect(world.store.get('alice')).to.deep.equal([]);
+  });
+
+  for (const [kind, prepare] of Object.entries(FRUITLESS_LOOKUPS)) {
+    it(`reports it not included and keeps the record when the lookup ${kind}`, async () => {
+      const world = newWorld();
+      world.scanner = 'skips';
+      prepare(world);
+
+      expect(await confirm(world)).to.equal(false);
+      expect(world.statusLookups).to.equal(1);
+      expect(world.store.get('alice')).to.have.length(1);
+    });
+  }
+
+  it('makes no lookup when the scanner saw it', async () => {
+    const world = newWorld();
+
+    expect(await confirm(world)).to.equal(true);
     expect(world.statusLookups).to.equal(0);
   });
 });

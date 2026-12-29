@@ -110,10 +110,10 @@ export function inclusionLookupOf(lookUpStatus: TransactionStatusLookup): Inclus
 
 export interface IInclusionWatch {
   /**
-   * True once a block includes the transaction, false when `timeoutMs` passes first after the bot
-   * scanned at least one block, or the watch is cancelled. Rejects when no block was scanned in time,
-   * with the bot's last scanner error as `cause`. After a scanner error, the timeout's answer is the
-   * lookup's instead, rejecting when the lookup fails.
+   * True once a scanned block includes the transaction, or the lookup made when `timeoutMs` passes first
+   * finds it in one. Otherwise false when the bot scanned at least one block, or the watch is cancelled;
+   * rejects when no block was scanned in time. After a scanner error, the lookup's answer stands
+   * whatever was scanned, rejecting when the lookup fails.
    */
   readonly included: Promise<boolean>;
   cancel(): void;
@@ -139,11 +139,11 @@ export function recordedTransactionId(
 
 /**
  * Watches `bot`'s blocks for a transaction known by any of `transactionIds` (its HF26 and legacy ids);
- * subscribe before broadcasting so no block is missed. A scanner error is taken as transient: the
- * subscription stays and the next poll may still find the transaction. The poll may never scan the
- * block the error left out, though (WorkerBee's first poll after a failed first read of a fresh bot
- * starts from the new head, and a catch-up read stops one block short of it), so once one occurred,
- * `lookUpInclusion` answers at the timeout in place of the blocks scanned.
+ * subscribe before broadcasting. A scanner error is taken as transient: the subscription stays and the
+ * next poll may still find the transaction. The bot may never scan the transaction's block, though: a
+ * fresh bot starts from the head block of its first answer, which may be past it, with no error to tell,
+ * and the poll after an error may leave a block out. So at the timeout `lookUpInclusion` is asked once.
+ * Without a scanner error, its failure or "not in a block" leaves the answer to the blocks scanned.
  */
 export function watchInclusion(
   bot: ITransactionIdObserver,
@@ -173,16 +173,27 @@ export function watchInclusion(
         lastScanError = error;
       }
     });
-  const onTimeout = () => {
-    if (scanFailed && lookUpInclusion) {
-      lookUpInclusion(transactionIds).then(finish, (error: unknown) =>
-        fail(new Error('Cannot look up the transaction after a scanner error', { cause: error }))
-      );
-      return;
-    }
+  const settleFromScan = () => {
     // Without a scanned block the timeout says nothing about the transaction
     if (scannedBlock) finish(false);
     else fail(new Error(`No block scanned within ${timeoutMs} ms`, { cause: lastScanError }));
+  };
+  const onTimeout = () => {
+    if (!lookUpInclusion) {
+      settleFromScan();
+      return;
+    }
+    const lookupDecides = scanFailed;
+    lookUpInclusion(transactionIds).then(
+      (found) => {
+        if (found || lookupDecides) finish(found);
+        else settleFromScan();
+      },
+      (error: unknown) => {
+        if (lookupDecides) fail(new Error('Cannot look up the transaction after a scanner error', { cause: error }));
+        else settleFromScan();
+      }
+    );
   };
   const timer = setTimeout(onTimeout, timeoutMs);
   // The first outcome settles `included`; later reports from the bot or the timer are no-ops
@@ -229,6 +240,12 @@ export async function pollInclusion(
  * the bot scanned before `expireInMs` included it.
  */
 const LISTENER_EXPIRED_PATTERN = /broadcasted successfully, but listener has expired/;
+
+/** WorkerBee's `broadcast` rejects with this text when a block has the transaction with other signatures. */
+const SIGNATURE_MISMATCH_PATTERN = /^Transaction broadcast error: Signatures\b/;
+
+/** The JSON-RPC method that sends a transaction, of `network_broadcast_api` or `condenser_api`. */
+const BROADCAST_METHOD_PATTERN = /\.broadcast_transaction$/;
 
 /**
  * Wax's message for a request that got no answer in time (`WaxRequestTimeoutError`, though wax's bundle
@@ -385,4 +402,18 @@ export function toObservedBroadcastError(
   return isWorkerBeeError(error)
     ? new TransactionNotConfirmedError(transactionId, error, expiration)
     : toNotConfirmedError(error, transactionId, expiration);
+}
+
+/**
+ * True for a rejection of WorkerBee's `broadcast` that `toObservedBroadcastError` takes as not confirmed
+ * because the block scanner did not see the transaction, so a block may have it all the same. False for a
+ * failure of the broadcast request itself, and for a signature mismatch, which the scanner did see.
+ */
+export function isMissedConfirmation(error: unknown, isWorkerBeeError: (error: unknown) => boolean): boolean {
+  return (
+    error instanceof Error &&
+    !SIGNATURE_MISMATCH_PATTERN.test(error.message) &&
+    !BROADCAST_METHOD_PATTERN.test(jsonRpcMethodOf(error) ?? '') &&
+    toObservedBroadcastError(error, '', isWorkerBeeError) instanceof TransactionNotConfirmedError
+  );
 }

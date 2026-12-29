@@ -26,6 +26,7 @@ const STUBS: Record<string, unknown> = {
   '@smart-signer/lib/signer/get-signer': {},
   '@smart-signer/lib/signer/signer': {},
   '@smart-signer/lib/signer/signed-in-check': {},
+  '@smart-signer/lib/signer/same-session-check': {},
   '@hive/ui/lib/logging': { getLogger: () => ({}) },
   './lib/utils': { getAsset: async (value: string, token: string) => ({ value, token }) },
   './lib/chain': {
