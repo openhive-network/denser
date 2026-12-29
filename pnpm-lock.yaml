@@ -82,11 +82,6 @@ catalogs:
 overrides:
   '@hiveio/beekeeper': 1.28.10
 
-patchedDependencies:
-  '@hiveio/workerbee':
-    hash: 06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de
-    path: patches/@hiveio__workerbee.patch
-
 importers:
 
   .:
@@ -847,7 +842,7 @@ importers:
         version: 2.1.0
       '@hiveio/workerbee':
         specifier: catalog:hiveio-toolset
-        version: 1.28.11(patch_hash=06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de)(@hiveio/wax@2.1.0)
+        version: 1.28.11(@hiveio/wax@2.1.0)
       bs58:
         specifier: 6.0.0
         version: 6.0.0
@@ -11943,7 +11938,7 @@ snapshots:
     dependencies:
       events: 3.3.0
 
-  '@hiveio/workerbee@1.28.11(patch_hash=06f29e2ae26c9930ae2f4fe0c3cf8262a5cab1f5ea592450955356fce744d8de)(@hiveio/wax@2.1.0)':
+  '@hiveio/workerbee@1.28.11(@hiveio/wax@2.1.0)':
     dependencies:
       '@hiveio/wax': 2.1.0
 

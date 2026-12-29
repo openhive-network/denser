@@ -57,7 +57,6 @@ test_group() {
         scripts/ci/*) echo ci-scripts ;;
         .aidev/*) echo aidev ;;
         scripts/check-beekeeper-lockfile.test.*) echo beekeeper-lockfile ;;
-        scripts/check-workerbee-patch.test.*) echo workerbee-patch ;;
         scripts/check-playwright-test-ids.test.*) echo playwright-test-ids ;;
         scripts/*translation*.test.*) echo translations ;;
         scripts/*/*) ;;
@@ -74,7 +73,7 @@ test_group() {
 }
 
 NODE_TEST_GROUPS=(ci-helpers ci-scripts aidev translations eslint-config-custom beekeeper-lockfile
-    workerbee-patch playwright-test-ids scripts playwright-support ui smart-signer
+    playwright-test-ids scripts playwright-support ui smart-signer
     common-hiveio-packages middleware blog wallet)
 
 declare -A group_files=()

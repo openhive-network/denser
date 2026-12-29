@@ -53,10 +53,7 @@
       "@sentry/cli",
       "core-js",
       "core-js-pure"
-    ],
-    "patchedDependencies": {
-      "@hiveio/workerbee": "patches/@hiveio__workerbee.patch"
-    }
+    ]
   },
   "dependencies": {
     "@beam-australia/react-env": "3.1.1"
