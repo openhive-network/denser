@@ -91,6 +91,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | Balance API | API sald | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | kanał Dla Ciebie | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node states (/healthchecker) | dostępny, nieobsługiwany, niedostępny, nieznany, zdegradowany | unreviewed | #1725: masculine, agreeing with „węzeł”. Heading „Serwery API według rodziny API”; „Wybór automatyczny”, „Domyślny”, „W użyciu”. |
+| no backend; health check (reason beside a node, /healthchecker) | brak serwera obsługującego API; nieoczekiwana odpowiedź podczas sprawdzania węzła | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | flagged account | oznaczone konto | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing kept as „phishing”. |
 | weight threshold (authority) | próg | unreviewed | As the Authorities page: „Próg: 2”, „próg musi być liczbą całkowitą” (#1862). |
 | weight (of a key or account in an authority) | waga | unreviewed | „Waga: 1” (#1862). Not „waga głosu”, the vote weight. |

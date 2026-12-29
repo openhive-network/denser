@@ -993,6 +993,16 @@
       "use_everywhere": "Użyj do wszystkiego, co obsługuje",
       "remove_node": "Usuń {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "adres URL innej rodziny API",
+      "not_fyp_url": "to nie jest adres URL API kanału Dla Ciebie",
+      "no_backend": "{{answer}}, brak serwera obsługującego API",
+      "method_not_found": "HTTP 404: nie znaleziono metody",
+      "api_not_found": "nie znaleziono API",
+      "calls_failed": "zapytania do węzła nie powiodły się",
+      "not_probed_before": "nie udało się połączyć z węzłem; następne sprawdzenie nie wcześniej niż {{time}}",
+      "check_failed": "nieoczekiwana odpowiedź podczas sprawdzania węzła: {{request}}"
+    },
     "catalog_only": "Można wybrać tylko węzły z listy: strona nie może łączyć się z innymi.",
     "title": "Przełącznik API i kontrola węzłów",
     "checks": {

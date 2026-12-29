@@ -12,6 +12,7 @@ import { createApiSetRouting } from './call-routing';
 import { createApiSetEngine } from './definitions';
 import { createEngineView } from './engine-view';
 import { probeAnswerOf } from './probe-answers';
+import { nodeReason } from './reasons';
 import { bootstrapOf, provideApiSetView } from './router';
 
 const FYP_URL = 'https://api.syncad.com/haf-fyp-api';
@@ -45,7 +46,7 @@ describe('the For You API set', () => {
     );
     expect(states[FYP_URL]).to.deep.equal({ state: 'eligible', reason: undefined });
     for (const node of SELECTABLE_API_NODES) {
-      expect(states[node], node).to.deep.equal({ state: 'unsupported', reason: 'not a For You API URL' });
+      expect(states[node], node).to.deep.equal({ state: 'unsupported', reason: nodeReason('not_fyp_url') });
     }
     expect(engine.bestNode('fyp')).to.equal(FYP_URL);
     expect(engine.fallbackOrder('fyp')).to.deep.equal([FYP_URL]);

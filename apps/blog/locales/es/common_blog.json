@@ -1521,6 +1521,16 @@
       "use_everywhere": "Usar para todo lo que sirve",
       "remove_node": "Eliminar {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "la URL de otra familia de APIs",
+      "not_fyp_url": "no es una URL de la API del feed Para ti",
+      "no_backend": "{{answer}}, ningún servidor atiende la API",
+      "method_not_found": "HTTP 404: método no encontrado",
+      "api_not_found": "API no encontrada",
+      "calls_failed": "las llamadas al nodo fallaron",
+      "not_probed_before": "no se pudo conectar con el nodo; próxima comprobación no antes de: {{time}}",
+      "check_failed": "respuesta inesperada en una comprobación de estado: {{request}}"
+    },
     "catalog_only": "Solo se pueden elegir los nodos de la lista: el sitio no puede llamar a otros.",
     "title": "Selector de API y comprobador de estado",
     "checks": {

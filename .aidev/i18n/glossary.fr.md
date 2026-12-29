@@ -74,6 +74,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | Balance API | API des soldes | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | fil Pour vous | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | nœud (d'API) ; famille d'API | unreviewed | /healthchecker (#1725) : « Serveurs d'API par famille d'API », node states « éligible », « non pris en charge », « hors service », « inconnu », « dégradé » ; « Choix automatique », « Par défaut », « Utilisé ». |
+| no backend; health check (reason beside a node, /healthchecker) | aucun serveur ne fournit l'API; réponse inattendue lors d'une vérification d'état | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | flagged account | compte signalé | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing kept as « phishing ». |
 | weight threshold (authority) | seuil | unreviewed | As the Authorities page: „Seuil : 2”, „le seuil doit être un nombre entier” (#1862). |
 | weight (of a key or account in an authority) | poids | unreviewed | „Poids : 1” (#1862). |

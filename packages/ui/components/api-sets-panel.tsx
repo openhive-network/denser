@@ -1,12 +1,13 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ApiSetsComponent, type ApiSetsLabels } from '@hiveio/healthchecker-component';
 import type { ApiSetEngine } from '@hiveio/healthchecker-component/engine';
 import { getBrowserApiSetEngine } from '@transaction/lib/api-sets/browser';
 import { getBrowserConnectivity } from '@transaction/lib/connectivity';
 import type { TApiSetChecks } from '@transaction/lib/api-sets/definitions';
 import { getBrowserApiSetsConfig } from '@ui/config/browser-api-sets';
+import { withTranslatedReasons } from '@ui/lib/api-sets-reasons';
 import { createApiSetsSelectionStorage } from '@ui/lib/api-sets-storage';
 import type { TApiSetTitles } from '@ui/lib/api-set-titles';
 import { Button } from '@ui/components/button';
@@ -24,6 +25,8 @@ interface IApiSetsPanelProps {
   labels: Partial<ApiSetsLabels>;
   /** The tab titles in the app's language (`translateApiSetTitles`). */
   setTitles: TApiSetTitles;
+  /** A node's `reason` in the app's language (`translateNodeReason`). */
+  translateReason: (reason: string) => string;
 }
 
 /**
@@ -50,7 +53,8 @@ export function ApiSetsPanel({
   stopLabel,
   catalogOnlyNote,
   labels,
-  setTitles
+  setTitles,
+  translateReason
 }: IApiSetsPanelProps) {
   const [engine, setEngine] = useState<ApiSetEngine>();
   const [checking, setChecking] = useState(false);
@@ -89,7 +93,12 @@ export function ApiSetsPanel({
     setChecking(!checking);
   }, [engine, checking]);
 
-  if (!engine) return null;
+  const shownEngine = useMemo(
+    () => engine && withTranslatedReasons(engine, translateReason),
+    [engine, translateReason]
+  );
+
+  if (!shownEngine) return null;
   return (
     <div className="flex flex-col gap-2">
       <Button className="self-center" onClick={toggleChecking} data-testid="api-sets-check-toggle">
@@ -98,7 +107,7 @@ export function ApiSetsPanel({
       <div data-testid="api-sets-component">
         <ApiSetsComponent
           className={`m-4 ${HIDE_CUSTOM_NODE_FORM} ${WRAP_BUTTON_TEXT}`}
-          engine={engine}
+          engine={shownEngine}
           labels={labels}
           setTitles={setTitles}
         />

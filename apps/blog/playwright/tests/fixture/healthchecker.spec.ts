@@ -1,5 +1,6 @@
 import { test, expect, isRecordMode } from '../support/fixture-proxy-test';
 import { API_SET_TAB, HealthcheckerPage } from '../support/pages/healthcheckerPage';
+import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
  * /healthchecker renders the per-API-set node switch from @hiveio/healthchecker-component.
@@ -14,6 +15,8 @@ import { API_SET_TAB, HealthcheckerPage } from '../support/pages/healthcheckerPa
  *
  * HC-02: the component always renders its "Add Custom Node" form, which the app hides (the
  * browser engine refuses custom nodes); the sets' ranked nodes stay visible.
+ *
+ * HC-03: a node's reason is in the page's language, except the node's own text.
  *
  * Record:  FIXTURE_MODE=record pnpm exec playwright test --config=playwright.fixture.config.ts healthchecker
  * Replay:  pnpm --filter @hive/blog test:fixture -- healthchecker
@@ -64,5 +67,34 @@ test.describe('Healthchecker page — renders under the app React', () => {
       await expect(healthcheckerPage.customNodeInput).toHaveCount(1);
       await expect(healthcheckerPage.customNodeInput).toBeHidden();
     }
+  });
+
+  test('HC-03 — an unsupported node gives its reason in Polish, and its own text as it came', async ({
+    page,
+    baseURL
+  }) => {
+    const notFoundNode = 'https://anyx.io';
+    const apiLessNode = 'https://techcoderx.com';
+    const nodeText = 'Could not find API database_api';
+    const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    await page.route(
+      // Every node, the fixture proxy included: it has no recording of the probes and checks.
+      (url) => url.origin !== new URL(baseURL ?? '').origin,
+      (route) =>
+        new URL(route.request().url()).origin === apiLessNode
+          ? route.fulfill({
+              headers,
+              json: { jsonrpc: '2.0', id: 1, error: { code: -32601, message: nodeText } }
+            })
+          : route.fulfill({ status: 404, headers, body: 'nothing here' })
+    );
+    await setUiLocale(page.context(), 'pl', baseURL);
+    const healthcheckerPage = new HealthcheckerPage(page);
+
+    await page.goto('/healthchecker');
+    await healthcheckerPage.checkToggle.click();
+
+    await expect(healthcheckerPage.nodeCard(notFoundNode)).toContainText('HTTP 404: nie znaleziono metody');
+    await expect(healthcheckerPage.nodeCard(apiLessNode)).toContainText(nodeText);
   });
 });

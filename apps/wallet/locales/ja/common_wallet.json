@@ -945,6 +945,16 @@
       "use_everywhere": "提供するすべてに使用",
       "remove_node": "{{node}} を削除"
     },
+    "reasons": {
+      "other_api_set_url": "別の API ファミリーの URL です",
+      "not_fyp_url": "おすすめフィードの API の URL ではありません",
+      "no_backend": "{{answer}}、API を提供するサーバーがありません",
+      "method_not_found": "HTTP 404: メソッドが見つかりません",
+      "api_not_found": "API が見つかりません",
+      "calls_failed": "ノードへの呼び出しに失敗しました",
+      "not_probed_before": "ノードに接続できませんでした。次の確認は {{time}} 以降です",
+      "check_failed": "ヘルスチェックで予期しない応答がありました: {{request}}"
+    },
     "catalog_only": "選択できるのは一覧のノードだけです。サイトは他のノードに接続できません。",
     "title": "API 切り替えとヘルスチェッカー",
     "checks": {

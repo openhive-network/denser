@@ -1511,6 +1511,16 @@
       "use_everywhere": "Use for everything it serves",
       "remove_node": "Remove {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "the URL of another API set",
+      "not_fyp_url": "not a For You API URL",
+      "no_backend": "{{answer}}, no backend",
+      "method_not_found": "HTTP 404: method not found",
+      "api_not_found": "API not found",
+      "calls_failed": "calls to the node failed",
+      "not_probed_before": "the node could not be reached; next check no earlier than {{time}}",
+      "check_failed": "unexpected answer to a health check: {{request}}"
+    },
     "catalog_only": "Only the listed nodes can be chosen: the site may call no others.",
     "title": "API switch and HealthChecker",
     "checks": {
