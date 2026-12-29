@@ -55,6 +55,7 @@ function loadTransactionService(walletTransactionId: string, found: boolean) {
       isBroadcastingSigner: (candidate: object) => 'broadcastTransaction' in candidate
     },
     '@smart-signer/lib/signer/signed-in-check': {},
+    '@smart-signer/lib/signer/same-session-check': {},
     '@hive/ui/lib/logging': { getLogger: () => ({}) },
     './lib/utils': {},
     './lib/chain': { getChain: async () => ({ createTransaction: async () => txBuilder }) },

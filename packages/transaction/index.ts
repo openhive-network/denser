@@ -36,6 +36,7 @@ import { getPostCategory } from './lib/post-category';
 import { subscribeToSignerOptions } from './lib/signer-options';
 import { requireSignedIn, requireStillSignedInAs } from './lib/signed-out';
 import { requireStillSignedInAs as requireStoredUser } from '@smart-signer/lib/signer/signed-in-check';
+import { sameSessionCheck } from '@smart-signer/lib/signer/same-session-check';
 import { mergePostingJsonMetadata, type ProfileMetadataUpdate } from './lib/profile-metadata';
 import { buildCommentJsonMetadata, type CommentBodyMetadata } from './lib/comment-metadata';
 import { resolveRequiredKeyType } from './lib/required-key-type';
@@ -44,7 +45,9 @@ import { WorkerBeeSession } from './lib/workerbee-session';
 import {
   type IInclusionWatch,
   INCLUSION_TIMEOUT_MS,
+  type InclusionLookup,
   inclusionLookupOf,
+  isMissedConfirmation,
   isPreBroadcastReadFailure,
   pollInclusion,
   recordedTransactionId,
@@ -75,6 +78,8 @@ export type { ProfileMetadataUpdate } from './lib/profile-metadata';
 
 const logger = getLogger('app');
 
+const isWorkerBeeError = (error: unknown): boolean => error instanceof WorkerBeeError;
+
 // Asked of the app's server, which reads the operator's nodes: the browser's node may be the one a broadcast failed on
 const lookUpTransactionInclusion = inclusionLookupOf(lookUpTransactionStatus);
 
@@ -93,10 +98,9 @@ export interface TransactionOptions {
 export interface TransactionBroadcastResult {
   transactionId: string;
   /**
-   * With `confirmInBackground`: true once a block includes the transaction, false when none of the
-   * blocks scanned within `INCLUSION_TIMEOUT_MS` did; rejects when no block could be scanned. After a
-   * scanner error, the node's `transaction_status_api` answers at the timeout instead, and a failed
-   * lookup rejects.
+   * With `confirmInBackground`: true once a block includes the transaction, as scanned within
+   * `INCLUSION_TIMEOUT_MS` or as the app's server answers when asked then; else false, or a rejection
+   * when no block could be scanned, or when the server could not tell after a scanner error.
    */
   included?: Promise<boolean>;
   /** With `included`: the transaction's expiration, until which a block may still include it. */
@@ -409,8 +413,10 @@ export class TransactionService {
    * into Hive blockchain, then resolve. The bot stays running for further
    * observed broadcasts and is stopped after a minute without any. The
    * transaction is recorded before the bot sends it, and dropped once a
-   * block includes it. When the node accepted the transaction but the bot
-   * doesn't find it in a block in time, or a request timed out or failed on
+   * block includes it. When the bot did not see the transaction, the app's
+   * server is asked once whether a block has it, which is a success too
+   * (`isInBlockUnseen`). Otherwise, when the node accepted the transaction but
+   * no block is found to have it in time, or a request timed out or failed on
    * the network (the broadcast itself or a read of the bot watching for it),
    * or the bot failed with WorkerBee's own error, it rejects with
    * `TransactionNotConfirmedError`; when the node answered with an error,
@@ -427,6 +433,7 @@ export class TransactionService {
     transactionId = txBuilder.id
   ): Promise<TransactionBroadcastResult> {
     let attempt: IBroadcastAttempt | undefined;
+    const lookUpInclusion = this.sameSessionInclusionLookup();
     try {
       return await this.workerBeeSession.use(async (bot) => {
         logger.info('Broadcasting transaction id: %s', transactionId);
@@ -442,7 +449,15 @@ export class TransactionService {
     } catch (caught) {
       // The bot could not be set up: nothing was sent
       if (!attempt) throw caught;
-      const error = this.failedBroadcast(attempt, caught, txBuilder, transactionId, (e) => e instanceof WorkerBeeError);
+      if (
+        isMissedConfirmation(caught, isWorkerBeeError) &&
+        (await this.isInBlockUnseen(lookUpInclusion, txBuilder))
+      ) {
+        logger.info('Transaction %s is in a block the scanner did not see', transactionId);
+        attempt.succeeded();
+        return { transactionId };
+      }
+      const error = this.failedBroadcast(attempt, caught, txBuilder, transactionId, isWorkerBeeError);
       const operationNames = getOperationNames(txBuilder.transaction.operations).join(', ');
       if (error instanceof TransactionNotConfirmedError) {
         logger.warn(
@@ -465,13 +480,41 @@ export class TransactionService {
   }
 
   /**
+   * `lookUpTransactionInclusion` for a broadcast of the user signed in now: rejects with `SignedOutError`
+   * instead of finding the transaction once that user signed out or switched account, in any tab. Logs
+   * its failure, which the callers take as not told.
+   */
+  private sameSessionInclusionLookup(): InclusionLookup {
+    const { username } = this.signerOptions;
+    const requireSameSession = sameSessionCheck(username);
+    return async (transactionIds) => {
+      try {
+        const included = await lookUpTransactionInclusion(transactionIds);
+        if (included) {
+          requireStillSignedInAs(this.signerOptions, username);
+          requireSameSession();
+        }
+        return included;
+      } catch (error) {
+        logger.warn(error, 'Cannot tell whether a block has transaction %s', transactionIds[0]);
+        throw error;
+      }
+    };
+  }
+
+  /** Whether a block has the transaction the bot did not see; false when that cannot be told. */
+  private isInBlockUnseen(lookUpInclusion: InclusionLookup, txBuilder: ITransaction): Promise<boolean> {
+    return lookUpInclusion([txBuilder.id, txBuilder.legacy_id]).catch(() => false);
+  }
+
+  /**
    * Broadcast transaction like `broadcastTransaction`, resolving after
    * sending it, with `included` reporting whether the session's bot saw
    * it in a block under its HF26 or legacy id. The bot watches from
-   * before the broadcast, so the transaction cannot land in a block it
-   * skipped. When the bot cannot be set up, the transaction is broadcast
-   * without `included`. It stays recorded until a block was seen to
-   * include it: when `included` is false or rejects, it may still apply,
+   * before the broadcast; when it did not see the transaction in time, the
+   * app's server is asked once whether a block has it. When the bot
+   * cannot be set up, the transaction is broadcast without `included`. It
+   * stays recorded until a block was found to include it: when `included` is false or rejects, it may still apply,
    * and is followed until the chain tells how it settled.
    *
    * @param {ITransaction} txBuilder
@@ -508,10 +551,11 @@ export class TransactionService {
 
   /** Subscribes the session's bot to `transactionIds`, holding the bot until the watch settles. */
   private watchTransactionInclusion(transactionIds: readonly string[]): Promise<IInclusionWatch> {
+    const lookUpInclusion = this.sameSessionInclusionLookup();
     return new Promise((resolve, reject) => {
       this.workerBeeSession
         .use(async (bot) => {
-          const watch = watchInclusion(bot, transactionIds, INCLUSION_TIMEOUT_MS, lookUpTransactionInclusion);
+          const watch = watchInclusion(bot, transactionIds, INCLUSION_TIMEOUT_MS, lookUpInclusion);
           resolve(watch);
           await watch.included;
         })

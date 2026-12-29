@@ -13,6 +13,7 @@ import {
   startWalletApiStub,
   storeStubAccountKey
 } from '../support/walletApiStub';
+import enWallet from '../../../locales/en/common_wallet.json';
 import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 import { testTimeout } from '../../../../../playwright/support/timeouts';
 
@@ -402,5 +403,21 @@ test.describe('Transfer broadcast', () => {
     await expect(confirmDialog(page)).toBeHidden();
     expect(rejected.calls).toHaveLength(2);
     expect(rejected.calls[1].params).toEqual(rejected.calls[0].params);
+  });
+
+  test('WALLET-TX-TRANSFER-13 — a transfer in a block the page did not read is a success', async ({ page }) => {
+    // As on a fresh page whose block scanner starts past the transaction's block: only the lookup finds it
+    const broadcasts = await installBroadcastInterceptor(page);
+    await withholdBlocks(page);
+    chain.findStatus = 'within_reversible_block';
+    const dialog = await openTransferDialog(page, 'wallet-hive-value');
+    await fillTransfer(dialog, '1.5', MEMO);
+    await confirmDialog(page).getByRole('button', { name: 'OK' }).click();
+    await broadcasts.waitForCount(1);
+
+    await expect(page.getByText(enWallet.transfers_page.transaction_success, { exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('transaction-not-confirmed-message')).toHaveCount(0);
+    await expect(confirmDialog(page)).toBeHidden();
+    expect(broadcasts.calls).toHaveLength(1);
   });
 });

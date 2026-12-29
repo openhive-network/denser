@@ -240,15 +240,67 @@ describe('watchInclusion after a scanner error', () => {
 
     expect(await watch.included).to.equal(true);
   });
+});
 
-  it('does not look up the transaction when no scanner error occurred', async () => {
+describe('watchInclusion when the bot scanned without an error but did not see the transaction', () => {
+  const failingLookup: InclusionLookup = async () => {
+    throw new Error('server unreachable');
+  };
+  const outcomeOf = (included: Promise<boolean>) =>
+    included.then(
+      (value) => value,
+      (reason: Error) => reason.message
+    );
+
+  it("resolves true when the lookup finds it in a block before the bot's first one", async () => {
     const bot = new FakeBot();
-    const { asked, lookUpInclusion } = lookUp(Promise.resolve(true));
-    const watch = watchInclusion(bot, IDS, SHORT_TIMEOUT_MS, lookUpInclusion);
-    bot.scanBlock();
+    const asked: (readonly string[])[] = [];
+    const watch = watchInclusion(bot, IDS, SHORT_TIMEOUT_MS, async (transactionIds) => {
+      asked.push(transactionIds);
+      return true;
+    });
+    bot.scanBlock('someone-else');
 
-    expect(await watch.included).to.equal(false);
-    expect(asked).to.deep.equal([]);
+    expect(await watch.included).to.equal(true);
+    expect(asked).to.deep.equal([IDS]);
+    expect(bot.unsubscribes).to.equal(1);
+  });
+
+  for (const [kind, lookUpInclusion] of Object.entries({
+    'does not find it': async () => false,
+    fails: failingLookup
+  })) {
+    it(`resolves false when the lookup ${kind}`, async () => {
+      const bot = new FakeBot();
+      const watch = watchInclusion(bot, IDS, SHORT_TIMEOUT_MS, lookUpInclusion);
+      bot.scanBlock();
+
+      expect(await outcomeOf(watch.included)).to.equal(false);
+    });
+
+    it(`rejects when no block was scanned and the lookup ${kind}`, async () => {
+      const watch = watchInclusion(new FakeBot(), IDS, SHORT_TIMEOUT_MS, lookUpInclusion);
+
+      expect(await outcomeOf(watch.included)).to.match(/^No block scanned/);
+    });
+  }
+
+  it('makes no lookup when the bot saw the transaction, or the watch was cancelled', async () => {
+    let lookups = 0;
+    const lookUpInclusion = async () => {
+      lookups += 1;
+      return true;
+    };
+    const seen = new FakeBot();
+    const seenWatch = watchInclusion(seen, IDS, SHORT_TIMEOUT_MS, lookUpInclusion);
+    seen.scanBlock('abc123');
+    const cancelledWatch = watchInclusion(new FakeBot(), IDS, SHORT_TIMEOUT_MS, lookUpInclusion);
+    cancelledWatch.cancel();
+    await new Promise((resolve) => setTimeout(resolve, SHORT_TIMEOUT_MS * 2));
+
+    expect(await seenWatch.included).to.equal(true);
+    expect(await cancelledWatch.included).to.equal(false);
+    expect(lookups).to.equal(0);
   });
 });
 
