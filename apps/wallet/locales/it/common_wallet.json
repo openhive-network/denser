@@ -976,6 +976,16 @@
       "use_everywhere": "Usa per tutto ciò che serve",
       "remove_node": "Rimuovi {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "l'URL di un'altra famiglia di API",
+      "not_fyp_url": "non è un URL dell'API del feed Per te",
+      "no_backend": "{{answer}}, nessun server fornisce l'API",
+      "method_not_found": "HTTP 404: metodo non trovato",
+      "api_not_found": "API non trovata",
+      "calls_failed": "le chiamate al nodo non sono riuscite",
+      "not_probed_before": "impossibile raggiungere il nodo; prossimo controllo non prima di: {{time}}",
+      "check_failed": "risposta inattesa a un controllo dello stato: {{request}}"
+    },
     "catalog_only": "Si possono scegliere solo i nodi elencati: il sito non può contattarne altri.",
     "title": "Selettore API e controllo dei nodi",
     "checks": {

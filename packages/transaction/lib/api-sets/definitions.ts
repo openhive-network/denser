@@ -21,6 +21,7 @@ import {
 } from '@ui/config/api-sets';
 import { getLogger } from '@ui/lib/logging';
 import { recordProbeAnswer, recordProbeFailure } from './probe-answers';
+import { nodeReason, type TNodeReasonCode } from './reasons';
 
 const logger = getLogger('app');
 
@@ -93,8 +94,8 @@ const isFeatureUrl = (node: string): boolean => new URL(node).pathname !== '/';
  * Sets served only at a feature URL, with why an API node is none of their nodes: their calls go to
  * `<feature URL>/<path>`, which an API node does not serve at its root.
  */
-const FEATURE_URL_ONLY_SETS: Partial<Record<TApiSetId, string>> = {
-  fyp: 'not a For You API URL'
+const FEATURE_URL_ONLY_SETS: Partial<Record<TApiSetId, TNodeReasonCode>> = {
+  fyp: 'not_fyp_url'
 };
 
 /** `probe` of `setId`, logging each outcome at debug level. */
@@ -128,13 +129,11 @@ function probeOf(config: IApiSetsConfig, setId: TApiSetId, now: () => number): A
   return async (context) => {
     const { node } = context;
     if (preferred.has(node)) return probe(context);
-    if (isFeatureUrl(node)) return { supported: false, reason: 'the URL of another API set' };
-    if (notAFeatureUrl) return { supported: false, reason: notAFeatureUrl };
+    if (isFeatureUrl(node)) return { supported: false, reason: nodeReason('other_api_set_url') };
+    if (notAFeatureUrl) return { supported: false, reason: nodeReason(notAFeatureUrl) };
     const backoff = backoffs.get(node);
     if (backoff && now() < backoff.until) {
-      throw new Error(
-        `${node} could not be reached; not probed again before ${new Date(backoff.until).toISOString()}`
-      );
+      throw new Error(nodeReason('not_probed_before', new Date(backoff.until).toISOString()));
     }
     try {
       const result = await probe(context);

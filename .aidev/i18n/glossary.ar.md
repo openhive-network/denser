@@ -50,6 +50,7 @@ Arabic string yet; add them here when the first one is written.
 | Balance API | واجهة الأرصدة البرمجية | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | موجز «لك» | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | عقدة؛ عائلة واجهات API | unreviewed | /healthchecker (#1725): "خوادم API حسب عائلة API"، node states "مؤهلة"، "غير مدعومة"، "متوقفة"، "غير معروفة"، "متدهورة" (feminine, agreeing with عقدة)؛ "الاختيار التلقائي"، "افتراضية"، "قيد الاستخدام". List separator "، ". |
+| no backend; health check (reason beside a node, /healthchecker) | لا يوجد خادم يقدّم واجهة API; استجابة غير متوقعة أثناء فحص العقدة | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | this site's server | خادم هذا الموقع | unreviewed | The app's own server, as against the API node the user picked: "تعذّر على خادم هذا الموقع تحميل هذا التعليق" (#1975). |
 | flagged account | حساب مُبلَّغ عنه | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing التصيد الاحتيالي. |
 | private key / owner key | المفتاح الخاص / مفتاح المالك | unreviewed | Smart-signer (#1832). "WIF" stays Latin: "مفتاح WIF". The `{{keyType}}` value stays English: "مفتاح {{keyType}}". |

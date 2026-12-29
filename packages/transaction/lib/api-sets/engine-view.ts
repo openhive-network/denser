@@ -1,5 +1,15 @@
 import { preferredNodes, type IApiSetsConfig, type TApiSetId } from '@ui/config/api-sets';
-import { OPTIONAL_API_SETS, type IApiSetEngine, type IApiSetView } from './router';
+import { nodeReason } from './reasons';
+import { OPTIONAL_API_SETS, type IApiSetEngine, type IApiSetView, type TApiSetOutcome } from './router';
+
+/** `outcome` with the reason the engine keeps for the node; without one it words its own in English. */
+const withReason = (outcome: TApiSetOutcome): TApiSetOutcome =>
+  'error' in outcome && outcome.message === undefined
+    ? {
+        ...outcome,
+        message: nodeReason(outcome.error === 'apiNotFound' ? 'api_not_found' : 'calls_failed')
+      }
+    : outcome;
 
 /**
  * An engine's routes: its `fallbackOrder`, the node /healthchecker shows as active first, then the
@@ -36,7 +46,7 @@ export function createEngineView(engine: IApiSetEngine, config: IApiSetsConfig):
     },
     selectedNode,
     report: (setId, node, outcome) => {
-      engine.report(setId, node, outcome);
+      engine.report(setId, node, withReason(outcome));
     }
   };
 }

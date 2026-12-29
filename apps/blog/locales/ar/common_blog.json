@@ -1551,6 +1551,16 @@
       "use_everywhere": "استخدمها لكل ما تخدمه",
       "remove_node": "إزالة {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "عنوان URL لعائلة واجهات API أخرى",
+      "not_fyp_url": "ليس عنوان URL لواجهة API الخاصة بموجز «لك»",
+      "no_backend": "{{answer}}، لا يوجد خادم يقدّم واجهة API",
+      "method_not_found": "HTTP 404: لم يتم العثور على الطريقة",
+      "api_not_found": "لم يتم العثور على واجهة API",
+      "calls_failed": "فشلت الاستدعاءات إلى العقدة",
+      "not_probed_before": "تعذّر الوصول إلى العقدة؛ الفحص التالي ليس قبل {{time}}",
+      "check_failed": "استجابة غير متوقعة أثناء فحص العقدة: {{request}}"
+    },
     "catalog_only": "يمكن اختيار العُقد المدرجة فقط: لا يتصل الموقع بغيرها.",
     "title": "تبديل API وفحص الحالة",
     "checks": {

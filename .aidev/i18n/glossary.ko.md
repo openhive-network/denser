@@ -73,6 +73,7 @@ markup and plural keys, not their wording.
 | Balance API | 잔액 API | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | 추천 피드 | unreviewed | As in the For You feed strings; API-set title (#1747). |
 | API node / API set panel | 노드; API 계열 | unreviewed | /healthchecker (#1725): "API 계열별 API 서버", node states "사용 가능", "지원 안 함", "다운", "알 수 없음", "성능 저하"; "자동 선택", "기본값", "사용 중". |
+| no backend; health check (reason beside a node, /healthchecker) | API를 제공하는 서버 없음; 상태 점검에서 예상치 못한 응답 | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | flagged account | 신고된 계정 | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing 피싱, scam 사기. |
 | weight threshold (authority) | 임계값 | unreviewed | As the Authorities page: „임계값: 2”, „임계값은 …까지의 정수” (#1862). |
 | weight (of a key or account in an authority) | 가중치 | unreviewed | „가중치: 1” (#1862). |

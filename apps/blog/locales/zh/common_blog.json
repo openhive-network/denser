@@ -1501,6 +1501,16 @@
       "use_everywhere": "用于其提供的所有服务",
       "remove_node": "删除 {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "其他 API 类别的 URL",
+      "not_fyp_url": "不是推荐内容 API 的 URL",
+      "no_backend": "{{answer}}，没有提供该 API 的服务器",
+      "method_not_found": "HTTP 404：未找到方法",
+      "api_not_found": "未找到 API",
+      "calls_failed": "对该节点的调用失败",
+      "not_probed_before": "无法连接该节点；下次检查不早于 {{time}}",
+      "check_failed": "健康检查收到意外的响应：{{request}}"
+    },
     "catalog_only": "只能选择列出的节点：本站无法连接其他节点。",
     "title": "API 切换与节点健康检查",
     "checks": {

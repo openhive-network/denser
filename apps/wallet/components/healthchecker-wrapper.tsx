@@ -5,6 +5,7 @@ import type { TApiSetChecks } from '@transaction/lib/api-sets/definitions';
 import { isJsonObject } from '@transaction/lib/json-object';
 import { ApiSetsPanel } from '@ui/components/api-sets-panel';
 import { translateApiSetsLabels } from '@ui/lib/api-sets-labels';
+import { translateNodeReason } from '@ui/lib/api-sets-reasons';
 import { translateApiSetTitles } from '@ui/lib/api-set-titles';
 import { useCallback, useMemo } from 'react';
 import type { TFunction } from 'i18next';
@@ -47,9 +48,13 @@ const createWalletChecks = async (t: TFunction<'common_wallet'>): Promise<TApiSe
 };
 
 const HealthCheckerWrapper = ({ snapshot }: { snapshot: unknown }) => {
-  const { t } = useTranslation('common_wallet');
+  const { t, i18n } = useTranslation('common_wallet');
   const labels = useMemo(() => translateApiSetsLabels(t), [t]);
   const setTitles = useMemo(() => translateApiSetTitles(t), [t]);
+  const translateReason = useCallback(
+    (reason: string) => translateNodeReason(t, i18n.language, reason),
+    [t, i18n.language]
+  );
   const createChecks = useCallback(() => createWalletChecks(t), [t]);
   return (
     <div className="p4 lg:px-48">
@@ -65,6 +70,7 @@ const HealthCheckerWrapper = ({ snapshot }: { snapshot: unknown }) => {
         catalogOnlyNote={t('api_sets.catalog_only')}
         labels={labels}
         setTitles={setTitles}
+        translateReason={translateReason}
       />
     </div>
   );

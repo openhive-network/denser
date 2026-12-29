@@ -976,6 +976,16 @@
       "use_everywhere": "Utiliser pour tout ce qu'il sert",
       "remove_node": "Supprimer {{node}}"
     },
+    "reasons": {
+      "other_api_set_url": "l'URL d'une autre famille d'API",
+      "not_fyp_url": "ce n'est pas une URL de l'API du fil Pour vous",
+      "no_backend": "{{answer}}, aucun serveur ne fournit l'API",
+      "method_not_found": "HTTP 404 : méthode introuvable",
+      "api_not_found": "API introuvable",
+      "calls_failed": "les appels au nœud ont échoué",
+      "not_probed_before": "impossible de joindre le nœud ; prochaine vérification au plus tôt : {{time}}",
+      "check_failed": "réponse inattendue lors d'une vérification d'état : {{request}}"
+    },
     "catalog_only": "Seuls les nœuds listés peuvent être choisis : le site ne peut en appeler aucun autre.",
     "title": "Sélecteur d'API et vérificateur d'état",
     "checks": {
