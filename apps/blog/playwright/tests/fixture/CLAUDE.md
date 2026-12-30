@@ -1484,6 +1484,10 @@ Three sibling specs extend the SSR coverage beyond "what renders":
   renderer chunk. Replay-only: `communityDescription` overlays `ssrSeoGuard`,
   giving hive-139531 a description with links, an image, code, a table and
   embeds (see its `_index.json`); `initialChunksTag.spec.ts` uses it too.
+- **`listedAccountReply.spec.ts`** — the server leaves the body of an account on
+  the compromised-accounts list out of the rendered HTML; the browser renders it
+  when the reply is revealed. Replay-only reuse of `liteSocial`, whose swarmpost
+  discussion holds a real scam reply by hellene8 (on the in-repo list).
 - **`syntaxHighlight{Post,Editor,Comment}.spec.ts`** — fenced code blocks
   tagged with a language are highlighted by Shiki (`pre.shiki`; helpers in
   `support/syntaxHighlightContext.ts`). `Post` reuses `communityModeratePostFeed`

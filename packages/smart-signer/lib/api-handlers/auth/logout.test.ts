@@ -34,6 +34,7 @@ const STUBS: Record<string, string> = {
   '@smart-signer/lib/event-logging': stub(
     'export const logLogoutEvent = () => {}; export const getClientIpFromApiRequest = () => "";'
   ),
+  '@smart-signer/lib/session-uid-cookie': stub('export const readSessionUid = () => undefined;'),
   '@smart-signer/lib/account-info-cookie': stub('export const clearAccountInfoCookie = () => {};'),
   '@ui/lib/logging': stub(
     'export const getLogger = () => ({ info() {}, error: (...args) => h.errors.push(args) });'

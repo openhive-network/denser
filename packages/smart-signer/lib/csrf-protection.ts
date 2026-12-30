@@ -24,12 +24,12 @@ export const checkCsrfHeader = (req: NextApiRequest): boolean => {
   if (!Object.hasOwn(req.headers, csrfHeaderName)) {
     const errorMessage = `Missing ${csrfHeaderName} header`;
     logger.error(errorMessage);
-    throw new createHttpError.BadRequest(errorMessage);
+    throw createHttpError(400, errorMessage, { logReason: 'no_csrf_header' });
   }
   if (!isSameOriginRequest(req.headers)) {
     const errorMessage = 'Cross-origin request';
     logger.error(errorMessage);
-    throw new createHttpError.Forbidden(errorMessage);
+    throw createHttpError(403, errorMessage, { logReason: 'cross_origin' });
   }
   return true;
 };
