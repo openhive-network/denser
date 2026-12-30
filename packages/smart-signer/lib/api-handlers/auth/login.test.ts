@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { sealData } from 'iron-session';
@@ -8,6 +8,7 @@ import type { User } from '@smart-signer/types/common';
 /**
  * `POST /api/auth/login` with the real challenge route, iron-session and proof checks. The chain
  * (account lookup, `verify_authority`), the key checks, the chat server and the logger are stood in.
+ * The event lines are read from the console.
  */
 
 const SITE = 'https://denser.example.org';
@@ -20,6 +21,8 @@ interface Harness {
   apiCalls: string[];
   /** Every argument of every log line, at any level */
   logged: unknown[];
+  /** What the account lookup throws, if anything */
+  accountError?: Error;
   /** What `verify_authority` throws, if anything */
   verifyError?: Error;
   hiveAuth: boolean;
@@ -38,15 +41,21 @@ export const getLogger = () => ({ trace: log, debug: log, info: log, warn: log, 
 const STUBS: Record<string, string> = {
   next: stub('export const NextApiHandler = undefined;'),
   '@smart-signer/types/common': stub(
-    'export const User = undefined, IronSessionData = undefined, LoginType = { hiveauth: "hiveauth" };'
+    `export const User = undefined, IronSessionData = undefined, KeyType = { posting: 'posting', active: 'active' };
+    export const LoginType = Object.fromEntries(
+      ['hbauth', 'keychain', 'peakvault', 'metamask', 'google', 'hiveauth', 'wif', 'passkey'].map((name) => [name, name])
+    );`
   ),
-  '@smart-signer/lib/auth/utils': stub(
-    'export const postLoginSchema = { parseAsync: async (body) => body }, PostLoginSchema = undefined;'
+  '@hiveio/wax': stub("export const TTransactionPackType = { HF_26: 'hf26', LEGACY: 'legacy' };"),
+  '@smart-signer/lib/validators/validate-hive-account-name': stub(
+    `import { checkAccountNameFormat } from '${new URL('../../../../ui/lib/account-name-rules.ts', import.meta.url).href}';
+    export const validateHiveAccountName = checkAccountNameFormat;`
   ),
-  '@smart-signer/lib/csrf-protection': stub('export const checkCsrfHeader = () => {};'),
+  '@transaction/lib/wax-errors': stub("export const isTransportError = (error) => error?.name === 'WaxRequestError';"),
   '@transaction/lib/hive-api': stub(
     `export const getAccount = async (name) => {
       h.apiCalls.push('getAccount ' + name);
+      if (h.accountError) throw h.accountError;
       return name === 'nobody' ? undefined : { name, profile: { profile_image: 'https://images.example.org/' + name } };
     };`
   ),
@@ -79,13 +88,18 @@ const STUBS: Record<string, string> = {
   '@smart-signer/lib/rocket-chat': stub(
     'export const getChatAuthToken = async (name) => ({ success: true, data: { authToken: "rc-" + name } });'
   ),
-  '@smart-signer/lib/event-logging': stub('export const logLoginEvent = () => {}, getClientIpFromApiRequest = () => "";'),
   '@smart-signer/lib/auth/chat-session-ender': stub(
     'export const chatSessionEnder = () => ({ sessionOf: () => undefined, end: async () => true });'
   )
 };
 const REAL: Record<string, string> = {
   '@smart-signer/lib/session': '../../session.ts',
+  '@smart-signer/lib/auth/utils': '../../auth/utils.ts',
+  '@smart-signer/lib/auth/login-refusal': '../../auth/login-refusal.ts',
+  '@smart-signer/lib/csrf-protection': '../../csrf-protection.ts',
+  '@smart-signer/lib/same-origin-request': '../../same-origin-request.ts',
+  '@smart-signer/lib/event-logging': '../../event-logging.ts',
+  '@ui/lib/account-name-rules': '../../../../ui/lib/account-name-rules.ts',
   '@smart-signer/lib/set-cookie': '../../set-cookie.ts',
   '@smart-signer/lib/account-info-cookie': '../../account-info-cookie.ts',
   '@smart-signer/lib/session-uid-cookie': '../../session-uid-cookie.ts',
@@ -122,10 +136,20 @@ interface Answer {
   setCookies: string[];
 }
 
-async function call(handler: NextApiHandler, cookies: Record<string, string>, body?: unknown): Promise<Answer> {
+const SAME_ORIGIN: Record<string, string> = { 'x-csrf-token': '1', 'sec-fetch-site': 'same-origin' };
+
+async function call(
+  handler: NextApiHandler,
+  cookies: Record<string, string>,
+  body?: unknown,
+  requestHeaders = SAME_ORIGIN
+): Promise<Answer> {
   const req = {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; ') },
+    headers: {
+      ...requestHeaders,
+      cookie: Object.entries(cookies).map(([name, value]) => `${name}=${value}`).join('; ')
+    },
     cookies,
     socket: {},
     body
@@ -218,9 +242,15 @@ async function signIn(browser: Browser, change: (tx: ReturnType<typeof loginTran
 
 const customJson = (tx: ReturnType<typeof loginTransaction>) => tx.operations[0].value;
 
+/** The event lines the route printed, each argument of `console.log` as one */
+let eventLines: string[] = [];
+
 beforeEach(() => {
+  eventLines = [];
+  mock.method(console, 'log', (line: unknown) => eventLines.push(String(line)));
   harness.apiCalls = [];
   harness.logged = [];
+  harness.accountError = undefined;
   harness.verifyError = undefined;
   harness.hiveAuth = true;
   harness.chatProvider = 'matrix';
@@ -228,6 +258,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  mock.restoreAll();
   delete process.env.DENSER_SERVER_LOGIN_MESSAGE_PROOF;
   delete process.env.DENSER_SERVER_LOGIN_TYPES;
 });
@@ -412,5 +443,137 @@ describe('logging', () => {
       assert.ok(!String(arg).includes(browser.challenge), `logged: ${String(arg)}`);
     }
     assert.ok(harness.logged.includes('WaxRequestError: fetch failed'));
+  });
+});
+
+describe('the event line of a login', () => {
+  const IP = '203.0.113.7';
+  const UID = '0b6f2c1e-6a53-4c8e-9d2f-3f1f6f0e7a11';
+  /** Shaped like a private key, and none */
+  const PASTED_KEY = `5J${'Example'.repeat(7)}`;
+  const HEADERS = { ...SAME_ORIGIN, 'x-forwarded-for': `${IP}, 10.0.0.1` };
+  const refusedLine = (status: number, reason: string, account = 'alice', loginType = 'keychain') =>
+    `ip=${IP} account=${account} login_type=${loginType} uuid=${UID} status=${status} reason=${reason} LOGIN_REFUSED`;
+
+  /** The status and event lines of a login with `body`, made from the login transaction of a new challenge */
+  async function login(body: (browser: Browser) => unknown, headers: Record<string, string> = HEADERS, uid = UID) {
+    const browser = await browserWithChallenge();
+    const { status } = await call(loginUser, { ...browser.cookies, session_uid: uid }, body(browser), headers);
+    return { status, lines: eventLines };
+  }
+  const validBody = ({ challenge }: Browser) => loginBody(loginTransaction({ challenge }));
+  const changedBody = (change: Record<string, unknown>) => (browser: Browser) => ({ ...validBody(browser), ...change });
+
+  it('is the LOGIN line alone for a login that opens a session', async () => {
+    assert.deepEqual(await login(validBody), {
+      status: 200,
+      lines: [`ip=${IP} account=alice login_type=keychain uuid=${UID} LOGIN`]
+    });
+  });
+
+  it('names a request refused before its challenge is read', async () => {
+    const { 'x-csrf-token': _token, ...withoutCsrf } = HEADERS;
+    assert.deepEqual(await login(validBody, withoutCsrf), { status: 400, lines: [refusedLine(400, 'no_csrf_header')] });
+    eventLines = [];
+    const crossOrigin = { ...HEADERS, 'sec-fetch-site': 'cross-site' };
+    assert.deepEqual(await login(validBody, crossOrigin), { status: 403, lines: [refusedLine(403, 'cross_origin')] });
+  });
+
+  it('names a missing challenge, whatever the body is', async () => {
+    const bodies: [unknown, string, string][] = [
+      [loginBody({}), 'alice', 'keychain'],
+      [{ username: PASTED_KEY, loginType: PASTED_KEY }, 'n/a', 'n/a'],
+      [{ username: ['alice'], loginType: { name: 'wif' } }, 'n/a', 'n/a'],
+      [PASTED_KEY, 'n/a', 'n/a'],
+      [null, 'n/a', 'n/a'],
+      ['', 'n/a', 'n/a']
+    ];
+    for (const [body, account, loginType] of bodies) {
+      eventLines = [];
+      assert.equal((await call(loginUser, { session_uid: UID }, body, HEADERS)).status, 401);
+      assert.deepEqual(eventLines, [refusedLine(401, 'no_challenge', account, loginType)]);
+    }
+  });
+
+  it('names the fields the schema refused, never their values', async () => {
+    const refused: [Record<string, unknown>, string][] = [
+      [{ username: PASTED_KEY }, refusedLine(400, 'invalid_fields:username', 'n/a')],
+      [{ loginType: PASTED_KEY }, refusedLine(400, 'invalid_fields:loginType', 'alice', 'n/a')],
+      [{ keyType: PASTED_KEY, pack: PASTED_KEY }, refusedLine(400, 'invalid_fields:keyType,pack')],
+      [{ signatures: { posting: 1 } }, refusedLine(400, 'invalid_fields:signatures')]
+    ];
+    for (const [change, line] of refused) {
+      eventLines = [];
+      // The route leaves the schema's error to apiHandler, which answers 400
+      await login(changedBody(change));
+      assert.deepEqual(eventLines, [line]);
+    }
+    eventLines = [];
+    await login(() => PASTED_KEY);
+    assert.deepEqual(eventLines, [refusedLine(400, 'invalid_body', 'n/a', 'n/a')]);
+  });
+
+  it('names what is wrong with the proof', async () => {
+    const withTx = (change: object) => (browser: Browser) =>
+      loginBody({ ...loginTransaction({ challenge: browser.challenge }), ...change });
+    const refused: [(browser: Browser) => unknown, number, string][] = [
+      [changedBody({ txJSON: '{not json' }), 400, 'tx_not_json'],
+      [changedBody({ txJSON: '' }), 403, 'no_transaction'],
+      [withTx({ operations: [] }), 401, 'wrong_transaction'],
+      [withTx({ expiration: chainTime(Date.now() + 25 * HOUR_MS) }), 401, 'wrong_clock']
+    ];
+    for (const [body, status, reason] of refused) {
+      eventLines = [];
+      assert.deepEqual(await login(body), { status, lines: [refusedLine(status, reason)] });
+    }
+  });
+
+  it('names a login type the deployment does not accept', async () => {
+    process.env.DENSER_SERVER_LOGIN_TYPES = 'hbauth';
+    assert.deepEqual(await login(validBody), { status: 403, lines: [refusedLine(403, 'login_type_not_accepted')] });
+  });
+
+  it('names an unknown account and a refused signature', async () => {
+    const nobody = ({ challenge }: Browser) =>
+      loginBody(loginTransaction({ username: 'nobody', challenge }), { username: 'nobody' });
+    assert.deepEqual(await login(nobody), { status: 404, lines: [refusedLine(404, 'no_such_account', 'nobody')] });
+
+    eventLines = [];
+    harness.verifyError = new Error('Missing Posting Authority alice');
+    assert.deepEqual(await login(validBody), { status: 401, lines: [refusedLine(401, 'signature_refused')] });
+  });
+
+  it('names a refused HiveAuth message signature', async () => {
+    process.env.DENSER_SERVER_LOGIN_MESSAGE_PROOF = 'yes';
+    const body = { ...loginBody('null', { loginType: 'hiveauth' }), signatures: { posting: 'bad', active: '' } };
+    assert.deepEqual(await login(() => body), {
+      status: 401,
+      lines: [refusedLine(401, 'signature_refused', 'alice', 'hiveauth')]
+    });
+  });
+
+  it('tells an API node outage from guessing', async () => {
+    const outage = Object.assign(new Error('fetch failed'), { name: 'WaxRequestError' });
+    harness.verifyError = outage;
+    assert.deepEqual(await login(validBody), { status: 401, lines: [refusedLine(401, 'api_unavailable')] });
+
+    eventLines = [];
+    harness.accountError = outage;
+    assert.deepEqual(await login(validBody), { status: 500, lines: [refusedLine(500, 'api_unavailable')] });
+
+    eventLines = [];
+    harness.accountError = new Error('anything else');
+    assert.deepEqual(await login(validBody), { status: 500, lines: [refusedLine(500, 'server_error')] });
+  });
+
+  it('prints neither a forged address nor a forged session id, refused or not', async () => {
+    const headers = { ...HEADERS, 'x-forwarded-for': '203.0.113.9 account=bob' };
+    const uid = `${UID}\nip=203.0.113.9 account=bob login_type=wif uuid=${UID} LOGIN`;
+    await login(changedBody({ txJSON: '' }), headers, uid);
+    await login(validBody, headers, uid);
+    assert.deepEqual(eventLines, [
+      'ip=unknown account=alice login_type=keychain uuid=n/a status=403 reason=no_transaction LOGIN_REFUSED',
+      'ip=unknown account=alice login_type=keychain uuid=n/a LOGIN'
+    ]);
   });
 });

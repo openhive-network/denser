@@ -7,6 +7,7 @@ import { checkCsrfHeader } from '@smart-signer/lib/csrf-protection';
 import { getLogger } from '@ui/lib/logging';
 import { oidc } from '@smart-signer/lib/oidc';
 import { logLogoutEvent, getClientIpFromApiRequest } from '@smart-signer/lib/event-logging';
+import { readSessionUid } from '@smart-signer/lib/session-uid-cookie';
 import { clearAccountInfoCookie } from '@smart-signer/lib/account-info-cookie';
 import { endAllChatSessions } from '@smart-signer/lib/auth/chat-session';
 import { chatSessionEnder } from '@smart-signer/lib/auth/chat-session-ender';
@@ -58,8 +59,7 @@ export const logoutUser: NextApiHandler<SignOutAnswer> = async (req, res) => {
       // Log logout event BEFORE destroying session (need user data for log)
       const username = session.user?.username || 'unknown';
       const loginType = session.user?.loginType || 'unknown';
-      const uid = req.cookies['session_uid'] || 'n/a';
-      logLogoutEvent(getClientIpFromApiRequest(req), username, loginType, uid);
+      logLogoutEvent(getClientIpFromApiRequest(req), username, loginType, readSessionUid(req));
 
       chatSessionsEnded = endAllChatSessions(session, chatSessionEnder());
       logger.info('Logout: destroying app session for user: %s', username);

@@ -37,6 +37,7 @@ const STUBS: Record<string, string> = {
   '@transaction/lib/chain': stub(
     'export const getChain = async () => ({ api: { database_api: { verify_authority: async () => ({}) } } });'
   ),
+  '@transaction/lib/wax-errors': stub('export const isTransportError = () => false;'),
   '@smart-signer/lib/verify-login-challenge': stub('export const verifyLoginChallenge = async () => null;'),
   '@smart-signer/lib/verify-login': stub('export const verifyLogin = async () => ({ isLoggedIn: true, strict: true });'),
   '@hive/ui/lib/logging': stub(LOGGER),
@@ -44,7 +45,7 @@ const STUBS: Record<string, string> = {
   '@hive/ui/config/site': stub('export const siteConfig = { chatProvider: "matrix" };'),
   '@smart-signer/lib/rocket-chat': stub('export const getChatAuthToken = async () => ({ success: false });'),
   '@smart-signer/lib/event-logging': stub(
-    'export const logLoginEvent = () => {}, logLogoutEvent = () => {}, getClientIpFromApiRequest = () => "";'
+    'export const logLoginEvent = () => {}, logLogoutEvent = () => {}, logLoginRefusedEvent = () => {}, getClientIpFromApiRequest = () => "";'
   ),
   '@smart-signer/lib/oidc': stub('export const oidc = undefined;'),
   '@smart-signer/lib/auth/default-user': stub('export const defaultUser = { isLoggedIn: false, username: "" };'),
@@ -62,6 +63,7 @@ const STUBS: Record<string, string> = {
 };
 const REAL: Record<string, string> = {
   '@smart-signer/lib/session': '../../session.ts',
+  '@smart-signer/lib/auth/login-refusal': '../../auth/login-refusal.ts',
   '@smart-signer/lib/set-cookie': '../../set-cookie.ts',
   '@smart-signer/lib/account-info-cookie': '../../account-info-cookie.ts',
   '@smart-signer/lib/session-uid-cookie': '../../session-uid-cookie.ts',

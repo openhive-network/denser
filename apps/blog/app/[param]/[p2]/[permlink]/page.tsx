@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import PostContent from './content';
 import { getPostCached } from '@/blog/lib/cached-api';
+import { getOnChainCompromisedAccounts } from '@/blog/lib/onchain-compromised-accounts';
 import { postCanonicalUrl } from '@/blog/lib/canonical-url';
 import { postSeo } from '@/blog/lib/post-seo';
 import { articleJsonLd, postBreadcrumbJsonLd } from '@/blog/lib/structured-data';
@@ -163,7 +164,9 @@ const PostPage = async (
       // Prefetch the user's muted list so comments are filtered from the first render
       isLoggedIn ? getFollowList(observer, 'muted') : Promise.resolve(null),
       isCommunity(community) ? getCommunity(community, observer) : Promise.resolve(null),
-      isCommunity(community) ? getListCommunityRoles(community) : Promise.resolve(null)
+      isCommunity(community) ? getListCommunityRoles(community) : Promise.resolve(null),
+      // Read by renderDiscussionBodies below: the layout, which loads it too, renders alongside this page
+      getOnChainCompromisedAccounts()
     ]);
 
     if (postResult.status === 'fulfilled') {
