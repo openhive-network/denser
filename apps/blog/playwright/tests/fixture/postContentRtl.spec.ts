@@ -1,6 +1,7 @@
 import type { Locator } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
 import { PostPage } from '../support/pages/postPage';
+import { waitForFocusReturn } from '../support/uiPrimitives';
 import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
@@ -55,12 +56,14 @@ test.describe('An English post in the Arabic UI', () => {
 
   test('POST-RTL-03: popover amounts are kept left to right', async ({ page }) => {
     const footerStats = page.locator('[data-testid="author-data-post-footer"]');
-    await footerStats.getByRole('button', { name: /148\.90/ }).focus();
+    const payoutTrigger = footerStats.getByRole('button', { name: /148\.90/ });
+    await payoutTrigger.focus();
     await page.keyboard.press('Enter');
     const pastPayout = postPage.footerPayoutsTooltip.locator('bdi[dir="ltr"]').first();
     await expect(pastPayout).toContainText('148.90');
     await expect(pastPayout).toContainText('US$');
     await page.keyboard.press('Escape');
+    await waitForFocusReturn(postPage.footerPayoutsTooltip, payoutTrigger);
 
     await postPage.postFooterVotes.focus();
     await page.keyboard.press('Enter');
