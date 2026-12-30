@@ -100,6 +100,7 @@ const REAL: Record<string, string> = {
   '@smart-signer/lib/same-origin-request': '../../same-origin-request.ts',
   '@smart-signer/lib/event-logging': '../../event-logging.ts',
   '@ui/lib/account-name-rules': '../../../../ui/lib/account-name-rules.ts',
+  '@ui/lib/log-fields': '../../../../ui/lib/log-fields.ts',
   '@smart-signer/lib/set-cookie': '../../set-cookie.ts',
   '@smart-signer/lib/account-info-cookie': '../../account-info-cookie.ts',
   '@smart-signer/lib/session-uid-cookie': '../../session-uid-cookie.ts',
