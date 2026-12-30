@@ -123,6 +123,39 @@ accompanying [.env file](docker/.env)
 
 To stop and delete the containers use command `docker compose down`.
 
+#### Several processes per container
+
+One Node process renders pages on about one CPU core. `DENSER_WORKERS` runs several in one
+container, sharing its port (`docker/cluster.mjs`, the command of both images). Set it in the
+container's environment or in the mounted `.env` file; the environment wins.
+
+| `DENSER_WORKERS` | Processes |
+|---|---|
+| unset, empty or `1` | one, with no process added around it |
+| a number N above 1 | a small primary and N workers |
+| `auto` | N is the container's CPU limit (cgroup v2 `cpu.max`, e.g. `--cpus 2`), rounded up and no more than the CPUs it is pinned to; without a limit, every CPU it may use |
+
+Any other value logs a warning and runs one process. The primary logs each worker's start and exit
+with its pid, replaces a worker that exits (after 1 s, up to 30 s while they keep exiting early),
+and on `SIGTERM` or `SIGINT` stops them all, then exits. `/api/health` is answered by any one worker.
+
+What grows with N:
+
+- **Memory**: about 300-400 MB per blog worker under load. `NODE_OPTIONS` applies to each worker, so
+  with the image's `--max-old-space-size=1536` the heaps alone may reach N x 1536 MB. Give the
+  container a memory limit that allows for it, or lower the heap limit.
+- **API calls**: every worker has its own caches, so fewer reads hit them. These are the anonymous
+  feed, community and profile caches (30 s fresh by default), the cache of which accounts have lists
+  of their own (`DENSER_FEED_CACHE_MAX_MB`, the budget they all share, is per worker too), the
+  on-chain compromised-accounts list, the API nodes' health and back-off, and the lite gateway's
+  health.
+
+Keep one process when `DENSER_SERVER_OIDC_CLIENTS` registers clients: the OIDC provider (`/oidc`)
+keeps its sessions, grants and codes in one process's memory, so a sign-in fails when its next
+request reaches another worker. The primary logs a warning when `DENSER_SERVER_OIDC_ENABLED=yes`
+meets several workers. The site's own sign-in and `/api/oauth` keep no such state.
+`/api/debug/mem` describes whichever worker answers.
+
 ### HAF API stack
 
 #### Quickstart

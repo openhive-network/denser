@@ -47,8 +47,10 @@ export default {
     fixturePort: Number(process.env.DENSER_FIXTURE_WORKER_PORT || 8200),
     feedCacheBaseURL: process.env.DENSER_FEED_CACHE_BLOG_URL,
     hivemindRestBaseURL: process.env.DENSER_HIVEMIND_REST_BLOG_URL,
-    // A stack has no standalone build to start a server with lite accounts off from.
+    // A stack has no standalone build to start a server with lite accounts off, or several workers, from.
     liteOffServer: undefined,
-    liteOffBaseURL: undefined
+    liteOffBaseURL: undefined,
+    clusterServer: undefined,
+    clusterBaseURL: undefined
   }
 };

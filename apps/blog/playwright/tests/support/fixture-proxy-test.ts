@@ -57,6 +57,10 @@ export type FixtureProxyWorkerFixtures = {
   liteOffServer: IBlogServerSpec | undefined;
   /** Where `liteOffServer` serves the blog. */
   liteOffBaseURL: string | undefined;
+  /** The blog run with several workers, which clusterLauncher.spec.ts starts (support/apiSetsNodes.ts); unset when none can run. */
+  clusterServer: IBlogServerSpec | undefined;
+  /** Where `clusterServer` serves the blog. */
+  clusterBaseURL: string | undefined;
 };
 
 export type FixtureAuthTestFixtures = {
@@ -113,6 +117,8 @@ export const test = base.extend<FixtureAuthTestFixtures, FixtureProxyWorkerFixtu
   apiSetsServer: [undefined, { option: true, scope: 'worker' }],
   liteOffServer: [undefined, { option: true, scope: 'worker' }],
   liteOffBaseURL: [undefined, { option: true, scope: 'worker' }],
+  clusterServer: [undefined, { option: true, scope: 'worker' }],
+  clusterBaseURL: [undefined, { option: true, scope: 'worker' }],
 
   fixtureProxy: [
     async ({ fixtureTestName, fixturePort }, use) => {

@@ -16,6 +16,8 @@ export const API_SETS_BLOG_PORT = 3003;
 export const API_SETS_PROBING_BLOG_PORT = 3004;
 /** The blog server with lite accounts off (`REACT_APP_LITE_ENABLED=no`) that liteOff.spec.ts starts. */
 export const LITE_OFF_BLOG_PORT = 3005;
+/** The blog run by the images' launcher with several workers, which clusterLauncher.spec.ts starts. */
+export const CLUSTER_BLOG_PORT = 3006;
 
 export interface ILiteLessNode {
   /** The JSON-RPC methods the node was asked, in order. */
@@ -111,13 +113,17 @@ export async function startLiteLessNode(fixtureProxyUrl: string): Promise<ILiteL
 export interface IBlogServerSpec {
   /** The standalone build's `server.js`, whose static files are in place. */
   serverJs: string;
+  /** The script that runs `serverJs`, given as its argument, instead of node itself. */
+  launcher?: string;
   env: Record<string, string>;
   /** Answers once the server is ready. */
   readyUrl: string;
 }
 
 export interface IBlogServer {
-  close(): Promise<void>;
+  readonly pid: number | undefined;
+  /** Stops the server with SIGTERM, unless it has ended, and resolves to its exit code (null: ended by a signal). */
+  close(): Promise<number | null>;
 }
 
 /** The most server output a failed start reports. */
@@ -132,7 +138,7 @@ const isReady = (url: string): Promise<boolean> =>
 
 /** Starts `spec`'s server and resolves once it answers its ready URL; rejects when it exits first. */
 export async function startBlogServer(spec: IBlogServerSpec): Promise<IBlogServer> {
-  const server = spawn(process.execPath, [spec.serverJs], {
+  const server = spawn(process.execPath, spec.launcher ? [spec.launcher, spec.serverJs] : [spec.serverJs], {
     env: { ...process.env, ...spec.env },
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -143,15 +149,15 @@ export async function startBlogServer(spec: IBlogServerSpec): Promise<IBlogServe
   server.stdout.on('data', keep);
   server.stderr.on('data', keep);
   let exitCode: number | null | undefined;
-  const exited = new Promise<void>((resolve) =>
+  const exited = new Promise<number | null>((resolve) =>
     server.once('exit', (code) => {
       exitCode = code;
-      resolve();
+      resolve(code);
     })
   );
   const close = async () => {
     if (exitCode === undefined) server.kill('SIGTERM');
-    await exited;
+    return exited;
   };
 
   try {
@@ -168,5 +174,5 @@ export async function startBlogServer(spec: IBlogServerSpec): Promise<IBlogServe
     const reason = error instanceof Error ? error.message : String(error);
     throw new Error(`The blog server at ${spec.readyUrl} ${reason}; its output:\n${output}`);
   }
-  return { close };
+  return { pid: server.pid, close };
 }

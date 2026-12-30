@@ -27,6 +27,7 @@ import {
 import {
   API_SETS_BLOG_PORT,
   API_SETS_PROBING_BLOG_PORT,
+  CLUSTER_BLOG_PORT,
   LITE_LESS_NODE_URL,
   LITE_OFF_BLOG_PORT,
   type IBlogServerSpec
@@ -236,6 +237,22 @@ const liteOffServer: IBlogServerSpec = {
   }
 };
 
+/**
+ * The blog as the images run it with DENSER_WORKERS=3: docker/cluster.mjs in front of server.js.
+ * Every answer names the process that gave it (server-pid-header.cjs).
+ */
+const clusterServer: IBlogServerSpec = {
+  ...liteOffServer,
+  launcher: path.join(__dirname, '../../docker/cluster.mjs'),
+  readyUrl: `http://127.0.0.1:${CLUSTER_BLOG_PORT}${BASE_PATH}/api/health`,
+  env: {
+    ...liteOffServer.env,
+    PORT: String(CLUSTER_BLOG_PORT),
+    DENSER_WORKERS: '3',
+    NODE_OPTIONS: `--require ${path.join(__dirname, 'playwright/tests/support/server-pid-header.cjs')}`
+  }
+};
+
 export default defineConfig<FixtureAuthTestFixtures, FixtureProxyWorkerFixtures>({
   ...baseConfig(),
   testDir: './playwright/tests/fixture',
@@ -274,7 +291,9 @@ export default defineConfig<FixtureAuthTestFixtures, FixtureProxyWorkerFixtures>
     hivemindRestBaseURL: `http://localhost:${HIVEMIND_REST_BLOG_PORT}`,
     apiSetsBaseURL: `http://localhost:${API_SETS_BLOG_PORT}`,
     liteOffServer,
-    liteOffBaseURL: `http://localhost:${LITE_OFF_BLOG_PORT}${BASE_PATH}`
+    liteOffBaseURL: `http://localhost:${LITE_OFF_BLOG_PORT}${BASE_PATH}`,
+    clusterServer,
+    clusterBaseURL: `http://localhost:${CLUSTER_BLOG_PORT}${BASE_PATH}`
   },
   projects: [
     {
