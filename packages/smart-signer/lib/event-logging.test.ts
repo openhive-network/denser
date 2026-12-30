@@ -4,6 +4,7 @@ import { registerHooks } from 'node:module';
 
 const REAL: Record<string, string> = {
   '@ui/lib/account-name-rules': new URL('../../ui/lib/account-name-rules.ts', import.meta.url).href,
+  '@ui/lib/log-fields': new URL('../../ui/lib/log-fields.ts', import.meta.url).href,
   // Node's type stripping loads no enum
   '@smart-signer/types/common': "data:text/javascript,export const LoginType = { keychain: 'keychain' };"
 };

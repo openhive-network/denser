@@ -1,18 +1,25 @@
 import type { NextRequest } from 'next/server';
+import type { LoginType } from '@smart-signer/types/common';
 import { getLogger } from '@ui/lib/logging';
+import { loggedIp, loggedSessionId } from '@ui/lib/log-fields';
 import { getClientIp } from './common-utils';
 
 const logger = getLogger('page-visit-logger');
 
 /**
- * Valid LoginType values from @smart-signer/types/common.ts.
- * Duplicated here to avoid importing Node.js-heavy smart-signer
- * modules into Edge Runtime middleware. Keep in sync manually.
+ * The values of `LoginType`, whose type alone is imported: smart-signer's Node.js modules must
+ * stay out of the Edge runtime. A missing or a retired type here is a type error.
  */
-const VALID_LOGIN_TYPES = new Set([
-  'hbauth', 'keychain', 'peakvault', 'metamask',
-  'google', 'hiveauth', 'wif'
-]);
+const LOGIN_TYPES: Record<`${LoginType}`, true> = {
+  hbauth: true,
+  keychain: true,
+  peakvault: true,
+  metamask: true,
+  google: true,
+  hiveauth: true,
+  wif: true,
+  passkey: true
+};
 
 /** Hive account name: lowercase alphanumeric + dots/dashes, 1-16 chars */
 const ACCOUNT_NAME_PATTERN = /^[a-z0-9.-]{1,16}$/;
@@ -32,7 +39,7 @@ function parseAccountInfo(raw: string | undefined): { account: string; loginType
   const loginType = raw.slice(colonIndex + 1);
 
   if (!ACCOUNT_NAME_PATTERN.test(account)) return fallback;
-  if (!VALID_LOGIN_TYPES.has(loginType)) return fallback;
+  if (!Object.hasOwn(LOGIN_TYPES, loginType)) return fallback;
 
   return { account, loginType };
 }
@@ -46,8 +53,8 @@ export function logPageVisit(req: NextRequest, pathname: string): void {
     if (!pathname || typeof pathname !== 'string') return;
     if (shouldSkipPageVisitLogging(pathname)) return;
 
-    const ip = getClientIp(req);
-    const uid = req.cookies.get('session_uid')?.value || 'n/a';
+    const ip = loggedIp(getClientIp(req));
+    const uid = loggedSessionId(req.cookies.get('session_uid')?.value);
     const { account, loginType } = parseAccountInfo(
       req.cookies.get('account_info')?.value
     );

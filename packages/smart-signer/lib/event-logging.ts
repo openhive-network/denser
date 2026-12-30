@@ -1,14 +1,9 @@
-import { isIP } from 'node:net';
 import type { NextApiRequest } from 'next';
 import { LoginType } from '@smart-signer/types/common';
 import { checkAccountNameFormat } from '@ui/lib/account-name-rules';
+import { loggedIp, loggedSessionId, NOT_PRINTED, UNKNOWN_IP } from '@ui/lib/log-fields';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOGIN_TYPES: ReadonlySet<unknown> = new Set(Object.values(LoginType));
-
-const UNKNOWN_IP = 'unknown';
-/** Printed for a value that is missing or has not its field's form; no account can have this name */
-const NOT_PRINTED = 'n/a';
 
 /**
  * Extract client IP from a Next.js API request (Node.js runtime).
@@ -26,9 +21,7 @@ export function getClientIpFromApiRequest(req: NextApiRequest): string {
  * can add a field or a line.
  */
 function eventFields(ip: string | undefined, account: string, loginType: string, uuid: string | undefined): string {
-  const address = ip && isIP(ip) ? ip : UNKNOWN_IP;
-  const sessionId = uuid && UUID_PATTERN.test(uuid) ? uuid : NOT_PRINTED;
-  return `ip=${address} account=${account} login_type=${loginType} uuid=${sessionId}`;
+  return `ip=${loggedIp(ip)} account=${account} login_type=${loginType} uuid=${loggedSessionId(uuid)}`;
 }
 
 /**
