@@ -25,11 +25,21 @@ interface Harness {
   accountError?: Error;
   /** What `verify_authority` throws, if anything */
   verifyError?: Error;
+  /** What the keys of the login transaction tell */
+  loginKeys: { strict: boolean; signInPublicKey?: string; signingKeys: string[] };
   hiveAuth: boolean;
   chatProvider: string;
   allowedUsers: string[];
 }
-const harness: Harness = { apiCalls: [], logged: [], hiveAuth: true, chatProvider: 'matrix', allowedUsers: [] };
+const OWN_KEY = { strict: true, signInPublicKey: 'STM-posting-key', signingKeys: ['STM-posting-key'] };
+const harness: Harness = {
+  apiCalls: [],
+  logged: [],
+  loginKeys: OWN_KEY,
+  hiveAuth: true,
+  chatProvider: 'matrix',
+  allowedUsers: []
+};
 Object.assign(globalThis, { loginTestHarness: harness });
 
 function stub(source: string): string {
@@ -69,9 +79,7 @@ const STUBS: Record<string, string> = {
   '@smart-signer/lib/verify-login-challenge': stub(
     'export const verifyLoginChallenge = async (account, signatures) => (signatures.posting === "good" ? "STM-hiveauth-key" : null);'
   ),
-  '@smart-signer/lib/verify-login': stub(
-    'export const verifyLogin = async () => ({ isLoggedIn: true, strict: true, signInPublicKey: "STM-posting-key" });'
-  ),
+  '@smart-signer/lib/auth/strict-login': stub('export const readLoginKeys = async () => h.loginKeys;'),
   '@smart-signer/lib/auth/known-login-type': stub(
     'export const isLoginTypeOffered = (loginType) => loginType !== "hiveauth" || h.hiveAuth;'
   ),
@@ -253,6 +261,7 @@ beforeEach(() => {
   harness.logged = [];
   harness.accountError = undefined;
   harness.verifyError = undefined;
+  harness.loginKeys = OWN_KEY;
   harness.hiveAuth = true;
   harness.chatProvider = 'matrix';
   harness.allowedUsers = [];
@@ -468,8 +477,17 @@ describe('the event line of a login', () => {
   it('is the LOGIN line alone for a login that opens a session', async () => {
     assert.deepEqual(await login(validBody), {
       status: 200,
-      lines: [`ip=${IP} account=alice login_type=keychain uuid=${UID} LOGIN`]
+      lines: [`ip=${IP} account=alice login_type=keychain uuid=${UID} key=posting signer=own pubkey=STM-posting-key LOGIN`]
     });
+  });
+
+  it('tells a login signed with a key of an account the account grants its authority to', async () => {
+    const lineOf = (signature: string) => `ip=${IP} account=alice login_type=keychain uuid=${UID} key=posting ${signature} LOGIN`;
+    harness.loginKeys = { strict: false, signingKeys: ['STM-app-key'] };
+    assert.deepEqual((await login(validBody)).lines, [lineOf('signer=granted pubkey=STM-app-key')]);
+    eventLines = [];
+    harness.loginKeys = { strict: false, signingKeys: [] };
+    assert.deepEqual((await login(validBody)).lines, [lineOf('signer=unknown pubkey=n/a')]);
   });
 
   it('names a request refused before its challenge is read', async () => {
@@ -572,9 +590,24 @@ describe('the event line of a login', () => {
     const uid = `${UID}\nip=203.0.113.9 account=bob login_type=wif uuid=${UID} LOGIN`;
     await login(changedBody({ txJSON: '' }), headers, uid);
     await login(validBody, headers, uid);
-    assert.deepEqual(eventLines, [
-      'ip=unknown account=alice login_type=keychain uuid=n/a status=403 reason=no_transaction LOGIN_REFUSED',
-      'ip=unknown account=alice login_type=keychain uuid=n/a LOGIN'
-    ]);
+    const [refused, signedIn, ...others] = eventLines;
+    assert.equal(refused, 'ip=unknown account=alice login_type=keychain uuid=n/a status=403 reason=no_transaction LOGIN_REFUSED');
+    // The sign-in gives the browser an id of its own in place of the one no line prints
+    assert.match(
+      signedIn,
+      /^ip=unknown account=alice login_type=keychain uuid=[0-9a-f-]{36} key=posting signer=own pubkey=STM-posting-key LOGIN$/
+    );
+    assert.ok(!signedIn.includes(UID));
+    assert.deepEqual(others, []);
+  });
+
+  it('a session id that is no UUID is replaced at sign-in, a UUID is kept', async () => {
+    const newIds = async (uid: string) => {
+      const browser = await browserWithChallenge();
+      const { setCookies } = await call(loginUser, { ...browser.cookies, session_uid: uid }, validBody(browser), HEADERS);
+      return setCookies.filter((cookie) => /^session_uid=[0-9a-f-]{36};/.test(cookie)).length;
+    };
+    assert.equal(await newIds('made up'), 1);
+    assert.equal(await newIds(UID), 0);
   });
 });

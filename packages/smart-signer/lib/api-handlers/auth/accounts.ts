@@ -1,5 +1,5 @@
 import createHttpError from 'http-errors';
-import { NextApiHandler } from 'next';
+import type { NextApiHandler, NextApiRequest } from 'next';
 import { getIronSession } from 'iron-session';
 import { sessionOptions } from '@smart-signer/lib/session';
 import { User, IronSessionData } from '@smart-signer/types/common';
@@ -11,8 +11,22 @@ import { clearAccountInfoCookie, setAccountInfoCookie } from '@smart-signer/lib/
 import { getLogger } from '@hive/ui/lib/logging';
 import { endCurrentChatSession } from '@smart-signer/lib/auth/chat-session';
 import { chatSessionEnder } from '@smart-signer/lib/auth/chat-session-ender';
+import { getClientIpFromApiRequest, logSwitchEvent } from '@smart-signer/lib/event-logging';
+import { readSessionUid } from '@smart-signer/lib/session-uid-cookie';
+import { NOT_PRINTED } from '@ui/lib/log-fields';
 
 const logger = getLogger('app');
+
+/** Logs that the session's user became `to`, or none of its accounts, after `from` */
+function logSwitch(req: NextApiRequest, from: User | undefined, to?: User): void {
+  logSwitchEvent(
+    getClientIpFromApiRequest(req),
+    to?.username ?? NOT_PRINTED,
+    to?.loginType ?? NOT_PRINTED,
+    readSessionUid(req),
+    from?.username ?? NOT_PRINTED
+  );
+}
 
 /**
  * Make an account signed in earlier in this session the current user, without signing in again.
@@ -31,8 +45,10 @@ export const switchAccount: NextApiHandler<User> = async (req, res) => {
   if (!authenticateOnBackend) {
     logger.info('Switching account from %s to client-only %s', session.user?.username, username);
     endPreviousChatSession();
+    const previous = session.user;
     delete session.user;
     await session.save();
+    logSwitch(req, previous);
     clearAccountInfoCookie(res);
     res.json(defaultUser);
     return;
@@ -45,8 +61,10 @@ export const switchAccount: NextApiHandler<User> = async (req, res) => {
 
   logger.info('Switching account from %s to %s', session.user?.username, username);
   endPreviousChatSession();
+  const previous = session.user;
   setSessionUser(session, account);
   await session.save();
+  logSwitch(req, previous, account);
   setAccountInfoCookie(res, account.username, account.loginType);
 
   res.json({ ...account, isLoggedIn: true });

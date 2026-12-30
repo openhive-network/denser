@@ -201,7 +201,7 @@ export function createMiddleware(config: MiddlewareConfig = {}) {
         request.headers.get('sec-purpose')?.includes('prefetch');
 
       if (!isPrefetch) {
-        logPageVisit(request, pathname);
+        await logPageVisit(request, pathname);
       }
     }
 

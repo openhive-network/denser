@@ -12,12 +12,17 @@ import { LoginType, User } from '@smart-signer/types/common';
 import { IronSessionData } from '@smart-signer/types/common';
 import { checkCsrfHeader } from '@smart-signer/lib/csrf-protection';
 import { verifyLoginChallenge } from '@smart-signer/lib/verify-login-challenge';
-import { verifyLogin } from '@smart-signer/lib/verify-login';
 import { hiveAuthLoginMessage } from '@smart-signer/lib/hiveauth/login-message';
 import { getLogger } from '@hive/ui/lib/logging';
 import { siteConfig } from '@hive/ui/config/site';
 import { getChatAuthToken } from '@smart-signer/lib/rocket-chat';
-import { logLoginEvent, logLoginRefusedEvent, getClientIpFromApiRequest } from '@smart-signer/lib/event-logging';
+import {
+  logLoginEvent,
+  logLoginRefusedEvent,
+  getClientIpFromApiRequest,
+  type LoginSignature
+} from '@smart-signer/lib/event-logging';
+import { readLoginKeys } from '@smart-signer/lib/auth/strict-login';
 import { setAccountInfoCookie } from '@smart-signer/lib/account-info-cookie';
 import { addAccount, setSessionUser } from '@smart-signer/lib/auth/accounts';
 import { endCurrentChatSession } from '@smart-signer/lib/auth/chat-session';
@@ -44,7 +49,7 @@ function checkFailureReason(error: unknown, reason: string): string {
   return isTransportError(error) ? 'api_unavailable' : reason;
 }
 
-interface IVerifiedProof {
+interface IVerifiedProof extends Omit<LoginSignature, 'keyType'> {
   strict: boolean;
   signInPublicKey?: string;
 }
@@ -77,13 +82,9 @@ async function verifyLoginTransaction(data: PostLoginSchema, chainAccount: FullA
     logger.error('Signature verification failed for user %s: %s', data.username, errorNameAndMessage(verifyError));
     throw refusal(401, 'Signature verification failed', checkFailureReason(verifyError, 'signature_refused'));
   }
-  try {
-    const { strict, signInPublicKey } = await verifyLogin(data, chainAccount);
-    return { strict, signInPublicKey };
-  } catch (error) {
-    logger.error('Failed to create user object for %s: %s', data.username, errorNameAndMessage(error));
-    throw refusal(401, 'Invalid username or password', checkFailureReason(error, 'key_check_failed'));
-  }
+  const keys = await readLoginKeys(data, chainAccount);
+  const signer = keys.strict ? 'own' : keys.signingKeys.length > 0 ? 'granted' : 'unknown';
+  return { ...keys, signer };
 }
 
 /** Checks the HiveAuth signature of the challenge message; 401 when it is not the account's */
@@ -95,7 +96,7 @@ async function verifyLoginMessage(
   const message = hiveAuthLoginMessage(loginChallenge);
   const challengeKey = await verifyLoginChallenge(chainAccount, data.signatures, message, data.keyType);
   if (challengeKey === null) throw refusal(401, 'Invalid username or password', 'signature_refused');
-  return { strict: false, signInPublicKey: challengeKey };
+  return { strict: false, signInPublicKey: challengeKey, signer: 'own', signingKeys: [challengeKey] };
 }
 
 /** The Rocket.Chat token and OAuth consent a sign-in of `username` gets, when the chat rules let it chat */
@@ -153,7 +154,7 @@ const openLoginSession: NextApiHandler<User> = async (req, res) => {
   }
 
   const chainAccount = await readChainAccount(username);
-  const { strict, signInPublicKey } = tx
+  const { strict, signInPublicKey, signer, signingKeys } = tx
     ? await verifyLoginTransaction(data, chainAccount)
     : await verifyLoginMessage(data, chainAccount, loginChallenge);
 
@@ -180,7 +181,7 @@ const openLoginSession: NextApiHandler<User> = async (req, res) => {
 
   // Log login event atomically with session creation
   const uid = ensureSessionUid(req, res);
-  logLoginEvent(getClientIpFromApiRequest(req), username, loginType, uid);
+  logLoginEvent(getClientIpFromApiRequest(req), username, loginType, uid, { keyType, signer, signingKeys });
 
   res.json(user);
 };

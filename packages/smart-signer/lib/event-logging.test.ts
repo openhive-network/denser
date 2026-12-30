@@ -15,7 +15,7 @@ registerHooks({
   }
 });
 
-const { logLogoutEvent } = await import('./event-logging.ts');
+const { logLogoutEvent, logSwitchEvent } = await import('./event-logging.ts');
 
 const UID = '0b6f2c1e-6a53-4c8e-9d2f-3f1f6f0e7a11';
 
@@ -40,5 +40,16 @@ describe('the LOGOUT line', () => {
     logLogoutEvent(undefined, 'alice', 'keychain', undefined);
     logLogoutEvent('10.0.0.1 account=bob', 'alice', 'keychain', `${UID}\nip=10.0.0.1 account=bob LOGIN`);
     assert.deepEqual(lines, [placeholders, placeholders]);
+  });
+});
+
+describe('the SWITCH line', () => {
+  afterEach(() => mock.restoreAll());
+
+  it('names the account switched to and the one before it', () => {
+    const lines: string[] = [];
+    mock.method(console, 'log', (line: unknown) => lines.push(String(line)));
+    logSwitchEvent('203.0.113.7', 'bob', 'hbauth', UID, 'alice');
+    assert.deepEqual(lines, [`ip=203.0.113.7 account=bob login_type=hbauth uuid=${UID} from=alice SWITCH`]);
   });
 });

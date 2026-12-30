@@ -25,6 +25,20 @@ function eventFields(ip: string | undefined, account: string, loginType: string,
 }
 
 /**
+ * Whose keys signed a login: the account's own alone, also those of an account it grants its
+ * authority to, or `unknown` when the signing keys could not be read.
+ */
+export type LoginSigner = 'own' | 'granted' | 'unknown';
+
+/** What a verified login was signed with */
+export interface LoginSignature {
+  keyType: string;
+  signer: LoginSigner;
+  /** The public keys that signed */
+  signingKeys: readonly string[];
+}
+
+/**
  * Log a login event in structured plain-text format.
  * Called from the loginUser handler after session creation.
  */
@@ -32,9 +46,25 @@ export function logLoginEvent(
   ip: string | undefined,
   username: string,
   loginType: string,
-  uuid: string
+  uuid: string,
+  { keyType, signer, signingKeys }: LoginSignature
 ) {
-  console.log(`${eventFields(ip, username, loginType, uuid)} LOGIN`);
+  const signature = `key=${keyType} signer=${signer} pubkey=${signingKeys.join(',') || NOT_PRINTED}`;
+  console.log(`${eventFields(ip, username, loginType, uuid)} ${signature} LOGIN`);
+}
+
+/**
+ * Log a switch to another account of the session; both accounts are the session's own, each signed
+ * in with its key. `username` is `n/a` for a switch to an account the session does not hold.
+ */
+export function logSwitchEvent(
+  ip: string | undefined,
+  username: string,
+  loginType: string,
+  uuid: string | undefined,
+  from: string
+) {
+  console.log(`${eventFields(ip, username, loginType, uuid)} from=${from} SWITCH`);
 }
 
 /**
