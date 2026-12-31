@@ -22,7 +22,7 @@ cd "$(git rev-parse --show-toplevel)"
 INPUTS=(
   Dockerfile docker-bake.hcl .dockerignore
   package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json .npmrc
-  docker/docker-entrypoint.sh scripts/precompress-static.mjs
+  docker/docker-entrypoint.sh docker/cluster.mjs scripts/precompress-static.mjs
   scripts/build_instance.sh
   scripts/ci-helpers/docker-build-template-script.sh
   scripts/ci-helpers/image-input-hash.sh

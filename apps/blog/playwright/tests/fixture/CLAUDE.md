@@ -45,7 +45,7 @@ apps/blog/
             └── generate-voted-variants.mjs                # fixture-dir post-processor
 ```
 
-Config uses eight ports:
+Config uses nine ports:
 
 - `:3000` — the blog app (standalone Next.js server), server-side feed cache
   off (`DENSER_FEED_CACHE_TTL_S=0`), and the API node's `lite.get_info` asked
@@ -67,6 +67,9 @@ Config uses eight ports:
   started by `liteOff.spec.ts` only when it runs (`liteOffServer`, `liteOffBaseURL`;
   unset in the AIDEV stack config). It serves the `__ENV.js` `:3000` wrote, so the
   spec turns the browser's setting off in that file as well
+- `:3006` — the `:3005` server run by the images' launcher (`docker/cluster.mjs`)
+  with `DENSER_WORKERS=3`, started by `clusterLauncher.spec.ts` only when it runs
+  (`clusterServer`, `clusterBaseURL`; unset in the AIDEV stack config)
 - `:8200` — the fixture proxy (record → mainnet; replay → committed JSON)
 - `:8201` — the hivemind REST stub (`support/hivemindRestStub.ts`), started by
   `hivemindRest*.spec.ts` (`support/hivemindRestSpec.ts`): it answers each REST path with the JSON-RPC call it

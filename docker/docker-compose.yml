@@ -6,7 +6,7 @@ services:
     environment:
       PORT: 3000
     # HOSTNAME=0.0.0.0 ensures the app binds to all interfaces, required for Docker networking
-    command: ["sh", "-c", "HOSTNAME=0.0.0.0 node ./apps/blog/server.js"]
+    command: ["sh", "-c", "HOSTNAME=0.0.0.0 node ./cluster.mjs ./apps/blog/server.js"]
     volumes:
       - ${BLOG_ENV_FILE:?BLOG_ENV_FILE must be set}:/app/apps/.env:ro
     deploy:
@@ -33,7 +33,7 @@ services:
     environment:
       PORT: 3000
     # HOSTNAME=0.0.0.0 ensures the app binds to all interfaces, required for Docker networking
-    command: ["sh", "-c", "HOSTNAME=0.0.0.0 node ./apps/wallet/server.js"]
+    command: ["sh", "-c", "HOSTNAME=0.0.0.0 node ./cluster.mjs ./apps/wallet/server.js"]
     volumes:
       - ${WALLET_ENV_FILE:?WALLET_ENV_FILE must be set}:/app/apps/.env:ro
     deploy:

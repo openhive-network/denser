@@ -56,6 +56,7 @@ test_group() {
         scripts/ci-helpers/*) echo ci-helpers ;;
         scripts/ci/*) echo ci-scripts ;;
         .aidev/*) echo aidev ;;
+        docker/*) echo docker ;;
         scripts/check-beekeeper-lockfile.test.*) echo beekeeper-lockfile ;;
         scripts/check-playwright-test-ids.test.*) echo playwright-test-ids ;;
         scripts/*translation*.test.*) echo translations ;;
@@ -72,7 +73,7 @@ test_group() {
     esac
 }
 
-NODE_TEST_GROUPS=(ci-helpers ci-scripts aidev translations eslint-config-custom beekeeper-lockfile
+NODE_TEST_GROUPS=(ci-helpers ci-scripts aidev docker translations eslint-config-custom beekeeper-lockfile
     playwright-test-ids scripts playwright-support ui smart-signer
     common-hiveio-packages middleware blog wallet)
 

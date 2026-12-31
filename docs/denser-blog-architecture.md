@@ -121,7 +121,7 @@ The first page of a ranked feed (trending/hot/created/payout/muted, tag and comm
 | `DENSER_FEED_CACHE_STALE_S` | 30 | Seconds past the TTL it is still served while reloaded in the background |
 | `DENSER_FEED_CACHE_MAX_MB` | 32 | Memory cap of all the server caches together (feed, profile and community), in UTF-8 bytes of the cached JSON; least recently used entries of any of them are dropped first |
 
-A failed fetch is never stored. While a background reload fails the stale feed keeps being served (logged as a warning); past the stale window a failed fetch answers 503 as before. The cache is per process, so every server replica keeps its own. The pages themselves may be stored by a shared cache only as described under *Anonymous Page Responses* below.
+A failed fetch is never stored. While a background reload fails the stale feed keeps being served (logged as a warning); past the stale window a failed fetch answers 503 as before. The cache is per process, so every server replica, and every worker of a container running several (`DENSER_WORKERS`, see the README), keeps its own. The pages themselves may be stored by a shared cache only as described under *Anonymous Page Responses* below.
 
 ### Anonymous Profile Cache (`lib/profile-cache.ts`)
 

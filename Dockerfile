@@ -108,8 +108,9 @@ RUN apk add --no-cache tini && \
 COPY --from=installer /opt/react-env /opt/react-env
 ENV PATH="/opt/react-env/bin:$PATH"
 
-# LAYER 2: Static entrypoint script (rarely changes)
+# LAYER 2: Static entrypoint script and process launcher (rarely change)
 COPY --from=builder /app/docker/docker-entrypoint.sh .
+COPY --from=builder /app/docker/cluster.mjs .
 
 # LAYER 3: Config files (change occasionally)
 COPY --from=installer /app${TURBO_APP_PATH}/next.config.js .
@@ -165,4 +166,5 @@ LABEL io.hive.image.commit.date="$GIT_LAST_COMMIT_DATE"
 ENV REACT_APP_GIT_COMMIT_SHA=${GIT_COMMIT_SHA}
 
 ENTRYPOINT ["/sbin/tini", "--", "/app/docker-entrypoint.sh"]
-CMD ["sh", "-c", "node .${TURBO_APP_PATH}/server.js"]
+# One server process, or several sharing the port: DENSER_WORKERS (docker/cluster.mjs)
+CMD ["sh", "-c", "node ./cluster.mjs .${TURBO_APP_PATH}/server.js"]

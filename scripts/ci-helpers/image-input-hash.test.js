@@ -87,6 +87,7 @@ test('every input the script lists exists in the checkout', () => {
 test('the Dockerfile copies the files the image build runs from the checkout', () => {
   const copied = copiedPaths();
   assert.ok(copied.includes('docker/docker-entrypoint.sh'), copied.join(', '));
+  assert.ok(copied.includes('docker/cluster.mjs'), copied.join(', '));
   assert.ok(copied.includes('scripts/precompress-static.mjs'), copied.join(', '));
 });
 
