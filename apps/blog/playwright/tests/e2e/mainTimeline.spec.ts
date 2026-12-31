@@ -6,6 +6,7 @@ import { ProfilePage } from '../support/pages/profilePage';
 import { PostPage } from '../support/pages/postPage';
 import { ApiHelper } from '../support/apiHelper';
 import { locatorSelector } from '../support/locatorSelector';
+import { parseShownPayout } from '../support/payout';
 import { waitForFocusReturn } from '../support/uiPrimitives';
 
 interface IPostReply {
@@ -73,8 +74,7 @@ async function expectFirstTitledCardToShowItsPost(page: Page, cards: Locator) {
   await expect(cardTitle).toHaveText(post.title);
 
   const payoutText = await card.getByTestId('post-payout').innerText();
-  expect(payoutText).toMatch(/^\$[\d,]+\.\d{2}$/);
-  const shownPayoutCents = Math.round(parseFloat(payoutText.slice(1).replace(/,/g, '')) * 100);
+  const shownPayoutCents = Math.round(parseShownPayout(payoutText) * 100);
   const readPayoutCents = Math.round(post.payout * 100);
   const maxPayoutDriftCents = Math.max(
     MAX_PAYOUT_DRIFT_CENTS,
