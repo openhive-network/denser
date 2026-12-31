@@ -5,6 +5,7 @@ import env from '@beam-australia/react-env';
 import { addI18nFormatters, I18N_INTERPOLATION } from '@ui/lib/i18n-interpolation';
 import { withPseudoLocaleLoader } from '@ui/lib/pseudo-locale';
 import { reportFallbacks } from '@ui/lib/i18n-fallback-report';
+import { cacheLookups } from '@ui/lib/i18n-lookup-cache';
 import { reportFallbackToSentry } from '@ui/lib/i18n-fallback-sentry';
 
 /** The app's `i18n/settings` module. */
@@ -48,6 +49,7 @@ export function createI18nServer(
         })
         .then(() => {
           addI18nFormatters(instance);
+          cacheLookups(instance);
           return instance.getFixedT(lng, ns);
         });
       instances.set(cacheKey, pending);

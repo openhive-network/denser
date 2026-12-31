@@ -10,6 +10,7 @@ import { readLocaleCookie } from '@ui/lib/locale-cookie';
 import { addI18nFormatters, I18N_INTERPOLATION } from '@ui/lib/i18n-interpolation';
 import { withPseudoLocaleLoader } from '@ui/lib/pseudo-locale';
 import { reportFallbacks } from '@ui/lib/i18n-fallback-report';
+import { cacheLookups } from '@ui/lib/i18n-lookup-cache';
 import { reportFallbackToSentry } from '@ui/lib/i18n-fallback-sentry';
 import env from '@beam-australia/react-env';
 
@@ -87,6 +88,8 @@ export function createI18nClient(
       preload: isServer ? languages : false
     });
   addI18nFormatters(i18next);
+  // A server process renders the same texts for every request; a browser renders few of them again
+  if (isServer) cacheLookups(i18next);
 
   function useTranslation(ns: string, options?: Parameters<typeof useTranslationOrg>[1]) {
     const { locale } = useLocale();
