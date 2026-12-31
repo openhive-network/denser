@@ -91,7 +91,7 @@ The dev stack is for fast feedback; `next dev` is not the production build. The 
 - **@hookform/resolvers**: Zod integration
 
 ### Internationalization
-- **i18next** + **next-i18next**: translations in `locales/` directory
+- **i18next** + **react-i18next**: translations in `locales/` directory
 
 ### Blockchain
 - **@hiveio/wax**: Hive blockchain operations

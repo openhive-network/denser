@@ -79,3 +79,6 @@ overrides:
   # BEGIN common-ci-configuration overrides (pnpm-catalog-sync.py rewrites this region from the ccc submodule; do not edit)
   "@hiveio/beekeeper": "catalog:hiveio-toolset"
   # END common-ci-configuration overrides
+  # Security floors for packages other packages pull in
+  "lodash": "^4.18.0"
+  "sanitize-html>postcss": "^8.5.18"
