@@ -126,20 +126,21 @@ export const createAuthorizationCode = (
 };
 
 /**
- * Create an access token (longer-lived JWT).
+ * Create an access token (longer-lived JWT), valid for `lifetime` seconds.
  */
 export const createAccessToken = (
   issuer: string,
   username: string,
   clientId: string,
-  scope: string
+  scope: string,
+  lifetime: number = TOKEN_LIFETIME.ACCESS_TOKEN
 ): string => {
   const now = Math.floor(Date.now() / 1000);
   return signJwt({
     sub: username,
     iss: issuer,
     aud: clientId,
-    exp: now + TOKEN_LIFETIME.ACCESS_TOKEN,
+    exp: now + lifetime,
     type: 'access',
     scope,
   });

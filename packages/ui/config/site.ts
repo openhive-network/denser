@@ -68,6 +68,8 @@ export const siteConfig = {
   openhiveChatUri,
   openhiveChatIframeIntegrationEnable: env('OPENHIVE_CHAT_IFRAME_INTEGRATION_ENABLE') === 'yes',
   openhiveChatIframeVisible: (env('OPENHIVE_CHAT_IFRAME_VISIBLE') || 'yes') === 'yes',
+  // The chat window signed in through denser's OAuth server, in place of the iframe integration
+  openhiveChatWindowEnable: env('OPENHIVE_CHAT_WINDOW_ENABLE') === 'yes',
   openhiveChatAllowNonStrictLogin: env('OPENHIVE_CHAT_ALLOW_NON_STRICT_LOGIN')
     && env('OPENHIVE_CHAT_ALLOW_NON_STRICT_LOGIN') === 'yes' ? true : false,
   openhiveChatIframeCreateUsers: process.env[`${SERVER_VAR_PREFIX}OPENHIVE_CHAT_IFRAME_CREATE_USERS`] || 'no',
