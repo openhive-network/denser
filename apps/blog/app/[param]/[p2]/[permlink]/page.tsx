@@ -45,18 +45,25 @@ const FALLBACK_METADATA: Metadata = {
 // A post the GDPR, legal or DMCA lists hide shows crawlers none of its content.
 const LISTED_POST_METADATA: Metadata = { ...FALLBACK_METADATA, robots: NOINDEX_ROBOTS };
 
+interface IPostPageProps {
+  params: Promise<{ param: string; p2: string; permlink: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}
+
 // generateMetadata lives on the PAGE (not the layout) on purpose: it resolves before
 // the route's loading boundary starts streaming, so notFound() here still controls the
 // HTTP status. Once streaming begins, the page body can no longer change it - that is
 // the soft-404 mechanism behind #930. Pages (unlike layouts) also receive searchParams,
 // which the ?pending post-creation escape needs. The post fetch is request-deduplicated
 // with the page body via getPostCached (React cache()).
-export async function generateMetadata(
-  props: {
-    params: Promise<{ param: string; p2: string; permlink: string }>;
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-  }
-): Promise<Metadata> {
+export async function generateMetadata(props: IPostPageProps): Promise<Metadata> {
+  const metadata = await getPostMetadata(props);
+  const { sort } = await props.searchParams;
+  // The same thread in another comment order: a duplicate, whatever the value (an empty one too).
+  return sort === undefined ? metadata : { ...metadata, robots: NOINDEX_ROBOTS };
+}
+
+async function getPostMetadata(props: IPostPageProps): Promise<Metadata> {
   const searchParams = await props.searchParams;
   const params = await props.params;
   const author = isValidUserParam(params?.p2) ? postAuthorFromParam(params.p2) : null;
@@ -117,12 +124,7 @@ export async function generateMetadata(
   };
 }
 
-const PostPage = async (
-  props: {
-    params: Promise<{ param: string; p2: string; permlink: string }>;
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-  }
-) => {
+const PostPage = async (props: IPostPageProps) => {
   const searchParams = await props.searchParams;
   const params = await props.params;
 

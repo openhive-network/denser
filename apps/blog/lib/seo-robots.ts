@@ -23,6 +23,9 @@ const USER_SPECIFIC_PAGES = [
 
 const USER_SPECIFIC_PREFIXES = ['/api/'];
 
+// A post page in another comment order (`?sort=votes`): the same thread, at the cost of another server render.
+const COMMENT_SORT_VARIANTS = ['/*?sort=', '/*&sort='];
+
 export interface IRobotsOptions {
   /** `SEO_ALLOW_INDEXING`: off, the site asks every crawler to stay out. */
   allowIndexing: boolean;
@@ -36,7 +39,7 @@ export function buildRobots({ allowIndexing, siteUrl, basePath }: IRobotsOptions
   if (!allowIndexing) return { rules: { userAgent: '*', disallow: '/' } };
   const disallow = [
     ...USER_SPECIFIC_PAGES.flatMap((page) => [`${basePath}${page}$`, `${basePath}${page}?`]),
-    ...USER_SPECIFIC_PREFIXES.map((prefix) => `${basePath}${prefix}`)
+    ...[...USER_SPECIFIC_PREFIXES, ...COMMENT_SORT_VARIANTS].map((rule) => `${basePath}${rule}`)
   ];
   return {
     rules: { userAgent: '*', allow: `${basePath}/`, disallow },
