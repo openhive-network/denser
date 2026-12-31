@@ -214,7 +214,7 @@ test.describe('Witness vote broadcast', () => {
     const broadcasts = await openWitnessesPage(page, { storeKey: false });
 
     await removeVote(page);
-    const keyInput = page.getByPlaceholder('Your active private key');
+    const keyInput = page.getByPlaceholder('Active key or master password');
     await expect(keyInput).toBeVisible();
     await expect(page.getByTestId('password-form-operation')).toHaveText(
       `Sign: remove witness vote for @${VOTED_WITNESS}`

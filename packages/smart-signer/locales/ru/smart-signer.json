@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "Ваш приватный ключ {{keyType}}",
+    "active_key_or_master_password": "Активный ключ или основной пароль",
     "active_private_key_placeholder": "Активный приватный ключ",
     "cancel_button": "Отмена",
     "keep_me_logged_in": "Оставаться в системе",
@@ -147,7 +148,9 @@
       "other_account_posting_key": "Этот ключ принадлежит @{{owner}}, а не @{{account}}. Введите ключ публикации @{{account}}",
       "password_identical_characters": "Пароль не может состоять из одного повторяющегося символа.",
       "password_too_long": "Пароль должен содержать не более 512 символов.",
-      "password_is_private_key": "Это приватный ключ. Выберите другой пароль."
+      "password_is_private_key": "Это приватный ключ. Выберите другой пароль.",
+      "password_is_master_password": "Это ваш основной пароль. Выберите другой пароль.",
+      "neither_active_key_nor_master_password": "Это не ваш приватный активный ключ и не ваш основной пароль."
     },
     "signin_with_keychain": "Расширение Hive Keychain",
     "signin_with_wif": "Войти с WIF (устаревший)",

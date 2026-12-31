@@ -10,6 +10,7 @@ import {
 } from '@smart-signer/lib/signer/safe-storage-import';
 import { findWrongSafeStoragePassword } from '@smart-signer/lib/wrong-safe-storage-password';
 import { savedLoginName } from '@smart-signer/lib/saved-login-name';
+import { isMasterPassword } from '@smart-signer/lib/master-password';
 import { notifySafeStorageKeysChanged, requestPersistentKeyStorage } from '@smart-signer/lib/signer/safe-storage-keys';
 import { getSignOutEpoch } from '@hive/common-hiveio-packages/sign-out-epoch';
 import { credentialEpoch } from '@smart-signer/lib/signer/tab-credentials';
@@ -20,6 +21,7 @@ import { getLogger } from '@ui/lib/logging';
 const logger = getLogger('app');
 
 const WRONG_PASSWORD_KEY = 'broadcast_error.wrong_safe_storage_password';
+const MASTER_PASSWORD_KEY = 'login_form.zod_error.password_is_master_password';
 
 async function getKeyCheck(): Promise<KeyCheck> {
   const chain = await getChain();
@@ -38,7 +40,8 @@ export async function findKeysHeldInSafeStorage(username: string, keys: readonly
 /**
  * Asks for the safe storage password of `username`, a new one when safe storage does not know the
  * account, and imports `keys` into safe storage with it, as `importKeysIntoSafeStorage` does, from
- * within the prompt: a wrong password keeps it open. Leaves the wallet unlocked.
+ * within the prompt: a wrong password, or the master password for a new one, keeps it open. Leaves the
+ * wallet unlocked.
  *
  * Resolves true once imported and checked, false when the prompt was closed.
  *
@@ -60,7 +63,13 @@ export async function importWithSafeStoragePassword(
   const check = await getKeyCheck();
   const isNewWallet = !(await hbauthService.withOnlineClient((client) => client.getRegisteredUserByUsername(username)));
   let failure: { error: unknown } | undefined;
+  /** Whether `password` is the account's master password, which one of `keys` derives from */
+  const derivesKeys = async (password: string) => {
+    const derived = keys.map(({ keyType, wif }) => isMasterPassword(username, keyType, wif, password));
+    return (await Promise.all(derived)).includes(true);
+  };
   const validatePassword = async (password: string): Promise<string | null> => {
+    if (isNewWallet && (await derivesKeys(password))) return MASTER_PASSWORD_KEY;
     try {
       await hbauthService.withOnlineClient((client) =>
         importKeysIntoSafeStorage(client, username, password, keys, check, requireSession)

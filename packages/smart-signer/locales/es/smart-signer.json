@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "Tu clave privada {{keyType}}",
+    "active_key_or_master_password": "Clave activa o contraseña maestra",
     "active_private_key_placeholder": "Clave privada activa",
     "cancel_button": "Cancelar",
     "keep_me_logged_in": "Mantenerme conectado",
@@ -147,7 +148,9 @@
       "other_account_posting_key": "Esta clave pertenece a @{{owner}}, no a @{{account}}. Introduce la clave de publicación de @{{account}}",
       "password_identical_characters": "La contraseña no puede consistir en un solo carácter repetido.",
       "password_too_long": "La contraseña puede tener como máximo 512 caracteres.",
-      "password_is_private_key": "Esto es una clave privada. Elige otra contraseña."
+      "password_is_private_key": "Esto es una clave privada. Elige otra contraseña.",
+      "password_is_master_password": "Esta es tu contraseña maestra. Elige otra contraseña.",
+      "neither_active_key_nor_master_password": "Esto no es ni tu clave privada activa ni tu contraseña maestra."
     },
     "signin_with_keychain": "Extensión Hive Keychain",
     "signin_with_wif": "Iniciar sesión con WIF (Legacy)",

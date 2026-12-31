@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { validateWifKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { validateTypedKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { typedPrivateKey } from '@smart-signer/lib/master-password';
 import { withTranslatedErrors } from '@smart-signer/lib/validators/translated-errors';
 import { newPasswordSchema } from '@smart-signer/lib/validators/validate-password';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
@@ -42,18 +43,19 @@ export const passwordFormDefaultValuesHbauth = {
 
 // Wif password
 
-export const passwordWif = z.string().superRefine(async (val, ctx) => {
-  const result = await validateWifKey(val);
-  if (result) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: result,
-      fatal: true
-    });
-    return z.NEVER;
-  }
-  return true;
-});
+const passwordWif = (keyType: KeyType) =>
+  z.string().superRefine(async (val, ctx) => {
+    const result = await validateTypedKey(keyType, val);
+    if (result) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: result,
+        fatal: true
+      });
+      return z.NEVER;
+    }
+    return true;
+  });
 
 /**
  * How long an entered WIF key is kept: not at all (''), in this tab's memory ('tab'), or on this
@@ -61,11 +63,12 @@ export const passwordWif = z.string().superRefine(async (val, ctx) => {
  */
 export type RememberKey = '' | 'tab' | 'device';
 
-const passwordFormSchemaWif = z.object({
-  password: passwordWif,
-  rememberKey: z.enum(['', 'tab', 'device'])
-});
-export type PasswordFormSchemaWif = z.infer<typeof passwordFormSchemaWif>;
+const passwordFormSchemaWif = (keyType: KeyType) =>
+  z.object({
+    password: passwordWif(keyType),
+    rememberKey: z.enum(['', 'tab', 'device'])
+  });
+export type PasswordFormSchemaWif = z.infer<ReturnType<typeof passwordFormSchemaWif>>;
 
 export const passwordFormDefaultValuesWif: PasswordFormSchemaWif = {
   password: '',
@@ -102,6 +105,7 @@ export interface PasswordFormOptions {
    * The account and key type the entered WIF key must sign as; WIF mode only. The key is checked
    * as safe storage's forms check theirs (`useSafeStorageKeyCheck`), with Direct Authority Mode off:
    * when its field loses focus, and on submit, which a refused key keeps open with the key kept.
+   * `onSubmit` gets the key, also where the master password was entered for it.
    */
   keyAuthority?: { username: string; keyType: KeyType };
   i18nKeysForCaptions?: PasswordFormI18nKeysForCaptions;
@@ -173,7 +177,7 @@ export function PasswordForm({
     resolver = isNewPassword ? passwordFormSchemaNewHbauth : passwordFormSchemaHbauth;
     passwordFormDefaultValues = passwordFormDefaultValuesHbauth;
   } else if (mode === PasswordFormMode.WIF) {
-    resolver = passwordFormSchemaWif;
+    resolver = passwordFormSchemaWif(keyAuthority?.keyType ?? KeyType.posting);
     passwordFormDefaultValues = passwordFormDefaultValuesWif;
   } else {
     throw new Error('Invalid mode');
@@ -235,7 +239,10 @@ export function PasswordForm({
       setError('password', { message: t(errorKey) });
       return;
     }
-    return onSubmit(data);
+    if (!keyAuthority) return onSubmit(data);
+    // The field keeps the text entered: the browser would take a key put there for a new password to save
+    const { username, keyType } = keyAuthority;
+    return onSubmit({ ...data, password: await typedPrivateKey(username, keyType, data.password) });
   };
 
   return (

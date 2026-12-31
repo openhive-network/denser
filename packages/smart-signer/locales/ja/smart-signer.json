@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "あなたの{{keyType}}プライベートキー",
+    "active_key_or_master_password": "アクティブキーまたはマスターパスワード",
     "active_private_key_placeholder": "アクティブプライベートキー",
     "cancel_button": "キャンセル",
     "keep_me_logged_in": "ログイン状態を保持する",
@@ -147,7 +148,9 @@
       "other_account_posting_key": "このキーは @{{account}} ではなく @{{owner}} のものです。@{{account}} の投稿キーを入力してください",
       "password_identical_characters": "パスワードを同じ文字の繰り返しだけにすることはできません。",
       "password_too_long": "パスワードは512文字以内である必要があります。",
-      "password_is_private_key": "これはプライベートキーです。別のパスワードを決めてください。"
+      "password_is_private_key": "これはプライベートキーです。別のパスワードを決めてください。",
+      "password_is_master_password": "これはあなたのマスターパスワードです。別のパスワードを決めてください。",
+      "neither_active_key_nor_master_password": "これはあなたのアクティブキーでもマスターパスワードでもありません。"
     },
     "signin_with_keychain": "Hive Keychain拡張機能",
     "signin_with_wif": "WIFでサインイン（レガシー）",

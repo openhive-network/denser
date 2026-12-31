@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "{{keyType}}私钥",
+    "active_key_or_master_password": "Active 密钥或主密码",
     "active_private_key_placeholder": "活跃私钥",
     "cancel_button": "取消",
     "keep_me_logged_in": "保持登录状态",
@@ -147,7 +148,9 @@
       "other_account_posting_key": "此密钥属于 @{{owner}}，而不是 @{{account}}。请输入 @{{account}} 的 Posting 密钥",
       "password_identical_characters": "密码不能只由同一个字符重复组成。",
       "password_too_long": "密码长度不能超过 512 个字符。",
-      "password_is_private_key": "这是私钥。请选择其他密码。"
+      "password_is_private_key": "这是私钥。请选择其他密码。",
+      "password_is_master_password": "这是您的主密码。请选择其他密码。",
+      "neither_active_key_nor_master_password": "这既不是您的 Active 私钥，也不是您的主密码。"
     },
     "signin_with_keychain": "Hive密钥链扩展",
     "signin_with_wif": "使用WIF登录（传统）",

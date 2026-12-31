@@ -44,11 +44,12 @@ import MethodInfo from '../method-info';
 import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { Steps } from '../form';
 import { KeyType, LoginType } from '@smart-signer/types/common';
-import { validateWifKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { validateTypedKey } from '@smart-signer/lib/validators/validate-wif-key';
 import { withTranslatedErrors } from '@smart-signer/lib/validators/translated-errors';
 import { describeRefusedKey } from '@smart-signer/lib/validators/validate-key-authority';
 import { findRegistrationKeyRoleHint } from '@smart-signer/lib/validators/key-role-hint';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
+import { isMasterPassword, typedKeyPlaceholder, typedPrivateKey } from '@smart-signer/lib/master-password';
 import { readLoginName, savedLoginName, type SavedSecret } from '@smart-signer/lib/saved-login-name';
 import { SavedLoginField } from '@smart-signer/components/saved-login-field';
 import { newPasswordSchema, passwordSchema } from '@smart-signer/lib/validators/validate-password';
@@ -81,6 +82,8 @@ import { getLogger } from '@ui/lib/logging';
 
 const logger = getLogger('app');
 
+const WIF_PLACEHOLDER = 'login_form.signin_safe_storage.placeholder_wif';
+
 /** How long a browser may take to fill in the fields of a saved login: some ask their store for the password in between */
 const SAVED_LOGIN_FILL_MS = 150;
 
@@ -104,7 +107,7 @@ function getFormSchema() {
         for (const { message } of newPasswordSchema.safeParse(val.password).error?.issues ?? []) {
           ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['password'] });
         }
-        const result = await validateWifKey(val.wif);
+        const result = await validateTypedKey(val.keyType, val.wif);
         if (result) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
@@ -113,6 +116,10 @@ function getFormSchema() {
             fatal: true
           });
           return z.NEVER;
+        }
+        if (await isMasterPassword(val.username, val.keyType, val.wif, val.password)) {
+          const message = 'login_form.zod_error.password_is_master_password';
+          ctx.addIssue({ code: z.ZodIssueCode.custom, message, path: ['password'] });
         }
       }
       return true;
@@ -299,6 +306,15 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
       return () => clearTimeout(timer);
     }, [filledSecret]);
 
+    /**
+     * Checks the key once its field, or the account's, is left; and the new password, which the key and
+     * the account tell from the master password
+     */
+    function checkNewWallet() {
+      keyCheck.checkEnteredKey();
+      if (form.getValues().password) form.trigger('password');
+    }
+
     // The field picked from went with its form
     useEffect(() => {
       if (!focusKeyField.current) return;
@@ -365,14 +381,15 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
     }
 
     async function onSave(values: SafeStorageForm) {
-      const { username, password, wif, keyType, strict, requireActiveCheck } = values;
+      const { username, password, wif: typed, keyType, strict, requireActiveCheck } = values;
       try {
         setLoading(true);
         setError(null);
-        if (!(await keyCheck.checkKey({ username, keyType, wif, strict }))) {
+        if (!(await keyCheck.checkKey({ username, keyType, wif: typed, strict }))) {
           setLoading(false);
           return;
         }
+        const wif = await typedPrivateKey(username, keyType, typed);
         storePickedSessionTime();
         try {
           await hbauthService.withOnlineClient((client) =>
@@ -673,7 +690,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                             field.onBlur();
                             passkeyUnlock.onAccountFieldBlur(event);
                             // A stored account signs in with the key safe storage holds: the key field is hidden
-                            if (!form.getValues().userFound) keyCheck.checkEnteredKey();
+                            if (!form.getValues().userFound) checkNewWallet();
                           }}
                           onKeyDown={passkeyUnlock.onAccountFieldKeyDown}
                         />
@@ -747,7 +764,9 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                       <FormControl>
                         <div className="relative">
                           <Input
-                            placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
+                            placeholder={t(typedKeyPlaceholder(form.getValues().keyType, WIF_PLACEHOLDER), {
+                              keyType: form.getValues().keyType
+                            })}
                             type={show.wif ? 'text' : 'password'}
                             className="pe-10"
                             autoComplete="current-password"
@@ -755,7 +774,7 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                             {...field}
                             onBlur={() => {
                               field.onBlur();
-                              keyCheck.checkEnteredKey();
+                              checkNewWallet();
                             }}
                           />
                           <ShowValueToggle

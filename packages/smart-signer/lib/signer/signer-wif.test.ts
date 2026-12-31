@@ -41,6 +41,8 @@ const MODULES: Record<string, string> = {
     'export let OperationSummary; export const summarizeOperations = () => ({});'
   ),
   '@smart-signer/lib/saved-login-name': file('../saved-login-name.ts'),
+  '@smart-signer/lib/master-password': file('../master-password.ts'),
+  '@smart-signer/lib/master-password-policy': file('../master-password-policy.ts'),
   '@smart-signer/lib/signer/pending-prompt': file('./pending-prompt.ts'),
   '@smart-signer/lib/signer/credential-storage': file('./credential-storage.ts'),
   '@smart-signer/lib/signer/tab-credentials': file('./tab-credentials.ts')

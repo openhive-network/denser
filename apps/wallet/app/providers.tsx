@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes';
 import { SignerProviderClient } from '@smart-signer/components/signer-provider-client';
 import { LazyGoogleOAuthRedirectHandler } from '@smart-signer/components/lazy-google-oauth-redirect-handler';
 import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
+import { takeMasterPassword } from '@smart-signer/lib/master-password-policy';
 import { LoginType } from '@smart-signer/types/common';
 import { siteConfig } from '@ui/config/site';
 import { getQueryClient } from '@/wallet/lib/react-query';
@@ -21,6 +22,9 @@ import { TailwindIndicator } from '@/wallet/components/tailwind-indicator';
 // Importing the module initializes i18next for client components; it must happen before any
 // component calls useTranslation
 import { useTranslation } from '@/wallet/i18n/client';
+
+// Before any sign-in form or key prompt: the wallet takes the master password for the active key
+takeMasterPassword();
 
 // As the sign-in form's check (methods.tsx), without the Drive signer's module, which loads wax
 const isGoogleSignInOffered = () => isLoginTypeOffered(LoginType.google) && !!siteConfig.googleDrive.clientId;

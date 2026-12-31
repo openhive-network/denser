@@ -50,6 +50,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | sign-in (noun) | ログイン | unreviewed | State: 「ログイン状態」 (`broadcast_error.sign_in_changed`). |
 | forget a saved key | 保存されたキーを消去 | unreviewed | As the existing "…消去されます": "消去してログアウト" (#1703). |
 | password | パスワード | unreviewed | |
+| master password | マスターパスワード | unreviewed | |
 | passkey | パスキー | unreviewed | |
 | passkey signer (signer site) | 署名サービス | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 生体認証によるロック解除 | unreviewed | As in `login_form.passkey_prompt.*`. |

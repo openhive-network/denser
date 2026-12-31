@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "مفتاح {{keyType}} الخاص بك",
+    "active_key_or_master_password": "المفتاح النشط أو كلمة المرور الرئيسية",
     "active_private_key_placeholder": "المفتاح النشط الخاص",
     "cancel_button": "إلغاء",
     "keep_me_logged_in": "إبقائي مسجلاً الدخول",
@@ -156,7 +157,9 @@
       "other_account_posting_key": "هذا المفتاح يخص @{{owner}}، وليس @{{account}}. أدخل مفتاح النشر للحساب @{{account}}",
       "password_identical_characters": "يجب ألا تتكون كلمة المرور من حرف واحد مكرر.",
       "password_too_long": "يجب ألا تزيد كلمة المرور على 512 حرفاً.",
-      "password_is_private_key": "هذا مفتاح خاص. اختر كلمة مرور أخرى."
+      "password_is_private_key": "هذا مفتاح خاص. اختر كلمة مرور أخرى.",
+      "password_is_master_password": "هذه كلمة مرورك الرئيسية. اختر كلمة مرور أخرى.",
+      "neither_active_key_nor_master_password": "هذا ليس مفتاحك النشط ولا كلمة مرورك الرئيسية."
     },
     "signin_with_keychain": "إضافة Hive Keychain",
     "signin_with_peakvault": "إضافة PeakVault",

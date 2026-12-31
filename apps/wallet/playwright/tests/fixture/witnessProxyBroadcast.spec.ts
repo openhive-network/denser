@@ -134,7 +134,7 @@ test.describe('Witness proxy broadcast: clearing', () => {
     const broadcasts = await openWitnessesPage(page, { storeKey: false });
 
     await clearProxy(page);
-    const keyInput = page.getByPlaceholder('Your active private key');
+    const keyInput = page.getByPlaceholder('Active key or master password');
     await expect(keyInput).toBeVisible();
     await page.keyboard.press('Escape');
 

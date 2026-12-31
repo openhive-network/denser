@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "Your {{keyType}} private key",
+    "active_key_or_master_password": "Active key or master password",
     "active_private_key_placeholder": "Active private key",
     "cancel_button": "Cancel",
     "keep_me_logged_in": "Keep me logged in",
@@ -155,7 +156,9 @@
       "other_account_posting_key": "This key belongs to @{{owner}}, not @{{account}}. Enter the posting key of @{{account}}",
       "password_identical_characters": "Password must not consist of one repeated character.",
       "password_too_long": "Password must be at most 512 characters long.",
-      "password_is_private_key": "This is a private key. Choose a different password."
+      "password_is_private_key": "This is a private key. Choose a different password.",
+      "password_is_master_password": "This is your master password. Choose a different password.",
+      "neither_active_key_nor_master_password": "This is neither your active private key nor your master password."
     },
     "signin_with_keychain": "Hive Keychain extension",
     "signin_with_peakvault": "PeakVault extension",

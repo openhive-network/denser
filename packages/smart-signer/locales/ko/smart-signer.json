@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "귀하의 {{keyType}} 개인 키",
+    "active_key_or_master_password": "액티브 키 또는 마스터 비밀번호",
     "active_private_key_placeholder": "활성 개인 키",
     "cancel_button": "취소",
     "keep_me_logged_in": "로그인 상태 유지",
@@ -155,7 +156,9 @@
       "other_account_posting_key": "이 키는 @{{account}}가 아닌 @{{owner}}의 키입니다. @{{account}}의 포스팅 키를 입력하세요",
       "password_identical_characters": "비밀번호는 같은 문자의 반복만으로 이루어질 수 없습니다.",
       "password_too_long": "비밀번호는 512자 이하여야 합니다.",
-      "password_is_private_key": "개인 키입니다. 다른 비밀번호를 정하세요."
+      "password_is_private_key": "개인 키입니다. 다른 비밀번호를 정하세요.",
+      "password_is_master_password": "마스터 비밀번호입니다. 다른 비밀번호를 정하세요.",
+      "neither_active_key_nor_master_password": "액티브 키도 마스터 비밀번호도 아닙니다."
     },
     "signin_with_keychain": "Hive Keychain 확장",
     "signin_with_peakvault": "PeakVault 확장",
