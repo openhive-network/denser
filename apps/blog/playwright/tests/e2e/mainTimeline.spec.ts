@@ -7,6 +7,7 @@ import { PostPage } from '../support/pages/postPage';
 import { ApiHelper } from '../support/apiHelper';
 import { locatorSelector } from '../support/locatorSelector';
 import { parseShownPayout } from '../support/payout';
+import { expectShownReputationToSettle } from '../support/reputation';
 import { waitForFocusReturn } from '../support/uiPrimitives';
 
 interface IPostReply {
@@ -23,6 +24,12 @@ const POST_READ_TIMEOUT_MS = 30000;
 // and a share of it
 const MAX_PAYOUT_DRIFT_CENTS = 5;
 const MAX_PAYOUT_DRIFT_SHARE = 0.05;
+// The server renders a feed from its cache for 30 s, then once more while it loads a new one
+// (DENSER_FEED_CACHE_TTL_S), so the reloads after a reputation mismatch span more than that
+const REPUTATION_RELOAD_DELAY_MS = 10000;
+const MAX_REPUTATION_RELOADS = 5;
+/** Added to the test's timeout for each reload: the delay, the page load and the post reads. */
+const REPUTATION_RELOAD_BUDGET_MS = REPUTATION_RELOAD_DELAY_MS + 15000;
 
 async function readPost(apiHelper: ApiHelper, author: string, permlink: string): Promise<IPostReply> {
   const reply: { post?: IPostReply } = {};
@@ -36,22 +43,26 @@ async function readPost(apiHelper: ApiHelper, author: string, permlink: string):
   return reply.post;
 }
 
+const titleLinkSelector = (postHref: string | null) => `h3 a[href="${postHref}"]`;
+
 /**
- * Checks the first card of `cards` that shows a title against the post it links to. The head of a
- * live feed moves (and the server may render a feed cached a little while), so the card is compared
- * with a read of that same post, not with a second read of the feed. NSFW-tagged cards hide their
- * title behind a warning, so they are passed over.
+ * Reads the card of `titledCards` that links to `preferredHref`, or the first one when none does,
+ * and the post it links to, and checks the card's author.
  */
-async function expectFirstTitledCardToShowItsPost(page: Page, cards: Locator) {
+async function readTitledCard(page: Page, titledCards: Locator, preferredHref: string | null) {
   const apiHelper = new ApiHelper(page);
-  const titledCards = cards.filter({ has: page.locator('h3 a') });
-  const postHref = await titledCards.first().locator('h3 a').getAttribute('href');
+  await titledCards.first().waitFor();
+  const isPreferredListed =
+    preferredHref !== null &&
+    (await titledCards.filter({ has: page.locator(titleLinkSelector(preferredHref)) }).count()) > 0;
+  const postHref = isPreferredListed
+    ? preferredHref
+    : await titledCards.first().locator('h3 a').getAttribute('href');
   const postLinkMatch = postHref?.match(/\/@([^/]+)\/([^/?#]+)/);
   expect(postLinkMatch, `post link href: ${postHref}`).toBeTruthy();
   const [, author, permlink] = postLinkMatch ?? [];
   // Pinned by its link, so a list re-rendered with a newer head cannot swap the card under the checks
-  const card = titledCards.filter({ has: page.locator(`h3 a[href="${postHref}"]`) }).first();
-  const cardTitle = card.locator('h3 a');
+  const card = titledCards.filter({ has: page.locator(titleLinkSelector(postHref)) }).first();
 
   const post = await readPost(apiHelper, author, permlink);
 
@@ -68,10 +79,39 @@ async function expectFirstTitledCardToShowItsPost(page: Page, cards: Locator) {
       : post;
 
   await expect(card.getByTestId('post-author')).toHaveText(shownAuthorEntry.author);
-  await expect(card.getByTestId('post-author-reputation')).toContainText(
-    '(' + Math.floor(shownAuthorEntry.author_reputation) + ')'
+  return {
+    postHref,
+    card,
+    post,
+    shownText: await card.getByTestId('post-author-reputation').innerText(),
+    apiReputation: shownAuthorEntry.author_reputation
+  };
+}
+
+/**
+ * Checks the first card of `cards` that shows a title against the post it links to. The head of a
+ * live feed moves (and the server may render a feed cached a little while), so the card is compared
+ * with a read of that same post, not with a second read of the feed. NSFW-tagged cards hide their
+ * title behind a warning, so they are passed over.
+ */
+async function expectFirstTitledCardToShowItsPost(page: Page, cards: Locator) {
+  const titledCards = cards.filter({ has: page.locator('h3 a') });
+  let checkedHref: string | null = null;
+  const { card, post } = await expectShownReputationToSettle(
+    async () => {
+      const reading = await readTitledCard(page, titledCards, checkedHref);
+      checkedHref = reading.postHref;
+      return reading;
+    },
+    async () => {
+      test.setTimeout(test.info().timeout + REPUTATION_RELOAD_BUDGET_MS);
+      await page.waitForTimeout(REPUTATION_RELOAD_DELAY_MS);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+    },
+    MAX_REPUTATION_RELOADS
   );
-  await expect(cardTitle).toHaveText(post.title);
+
+  await expect(card.locator('h3 a')).toHaveText(post.title);
 
   const payoutText = await card.getByTestId('post-payout').innerText();
   const shownPayoutCents = Math.round(parseShownPayout(payoutText) * 100);
