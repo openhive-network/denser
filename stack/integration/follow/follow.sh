@@ -9,8 +9,8 @@
 # Per app in FOLLOW_APPS ("<app>:<base path>" pairs):
 #   - The build key is Turbo's hash of the app's build task (the app's sources, the
 #     workspace packages it depends on, the lockfile's resolution of its externals,
-#     turbo.json, the NEXT_PUBLIC_* environment), plus the image and the root
-#     workspace files. A commit that touches nothing the app's build reads leaves its
+#     turbo.json, the NEXT_PUBLIC_* environment), plus the image, the root workspace
+#     files and the launcher (docker/cluster.mjs). A commit that touches nothing the app's build reads leaves its
 #     key, and its served release, as they are.
 #   - A new key: `next build` in the checkout (.next/cache stays there between
 #     builds), the standalone output copied into /releases/<app>/<release>, started
@@ -59,7 +59,7 @@ _build_key() {
     [ -n "$turbo_hash" ] || return 1
     # runtime_id (the image's pnpm store and node) comes from .aidev/pnpm-deps.sh.
     { printf '%s\n' "$FOLLOW_FORMAT" "$turbo_hash" "$runtime_id" "$base"
-      sha256sum package.json pnpm-workspace.yaml; } | sha256sum | cut -c1-16
+      sha256sum package.json pnpm-workspace.yaml docker/cluster.mjs; } | sha256sum | cut -c1-16
 }
 
 _release_key() { node -p 'require(process.argv[1]).key' "$1/release.json" 2>/dev/null || true; }
@@ -87,12 +87,12 @@ _record_failure() {
     echo "follow: $(basename "$dir"): $status — $stage failed for ${revision:-the tree} (key $key); log ${log#"$releases"/}${current:+; serving $current}" >&2
 }
 
-# Started the way serve.sh starts it, until the base path answers below 500.
+# Started the way serve.sh starts it (one process: DENSER_WORKERS is not set here), until the base path answers below 500.
 _smoke_start() {
     local release=$1 app=$2 base=$3 pid code="" deadline
     (cd "$release/apps/$app" \
         && PORT=$smoke_port HOSTNAME=127.0.0.1 REACT_APP_APP_NAME=$app REACT_APP_BASE_PATH=$base \
-            exec setsid "$src/apps/$app/node_modules/.bin/react-env" -- node server.js) &
+            exec setsid "$src/apps/$app/node_modules/.bin/react-env" -- node "$release/cluster.mjs" server.js) &
     pid=$!
     deadline=$((SECONDS + smoke_timeout))
     while [ $SECONDS -lt $deadline ] && kill -0 "$pid" 2>/dev/null; do
@@ -106,13 +106,15 @@ _smoke_start() {
     [ -n "$code" ] && echo "smoke: $base answered $code"
 }
 
-# The Dockerfile's runner stage, as a directory: standalone output, static assets
+# The Dockerfile's runner stage, as a directory: standalone output, the launcher
+# serve.sh starts it with (docker/cluster.mjs), static assets
 # and the public/ files copy:public generates (both with their .br/.zst sidecars),
 # public/ and lib/markdowns (read at run time, outside the standalone trace).
 _package() {
     local app=$1 out=$2
     rm -rf "$out" \
         && cp -a "apps/$app/.next/standalone" "$out" \
+        && cp docker/cluster.mjs "$out/cluster.mjs" \
         && cp -a "apps/$app/.next/static" "$out/apps/$app/.next/static" \
         && node scripts/precompress-static.mjs "$out/apps/$app/.next/static" \
         && rm -rf "$out/apps/$app/public" \

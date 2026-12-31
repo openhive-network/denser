@@ -15,6 +15,12 @@
 #     before anything is composed or applied; an unchanged one is not re-executed;
 #   - follow/serve.sh keeps its server running when serving.json can't be written,
 #     and writes it again on the next release once it can;
+#   - follow/serve.sh starts the release's own cluster.mjs (a primary and DENSER_WORKERS
+#     workers; one process when unset), or plain server.js in a release without one, and
+#     starts the next release, or exits, only once every process of the old one has
+#     ended, killing one that does not end;
+#   - follow/follow.sh puts docker/cluster.mjs in each release and makes a new release
+#     when it changes;
 #   - a failed `pnpm install` in follow/follow.sh is recorded in releases/install.json
 #     and status/deployed.json says ROLLED-BACK with its log while the apps serve an
 #     earlier commit; an install that succeeds clears it, and so do apps that serve
@@ -22,7 +28,7 @@
 #
 #   ./test-upkeep.sh
 #
-# Needs bash, python3 and setsid. Takes about 20 seconds. Prints "ok   NAME" or
+# Needs bash, node, python3 and setsid. Takes about 45 seconds. Prints "ok   NAME" or
 # "FAIL NAME" per check.
 #
 # Exit: 0 every check passed; 1 one failed.
@@ -298,6 +304,149 @@ holds "serve: serving.json written once it can be" test "$(json "$releases/blog/
 kill "$serve_pid"
 wait "$serve_pid" 2>/dev/null || true
 serve_pid=""
+
+# --- serve.sh with the launcher and DENSER_WORKERS ---
+# As the real react-env: runs the command as a child and ends at once on SIGTERM.
+printf '#!/usr/bin/env bash\nshift\n"$@"\nexit $?\n' > "$t/src/apps/blog/node_modules/.bin/react-env"
+cluster_releases=$t/cluster-releases
+# The stand-in server: answers with its release and pid. Each process appends a line to
+# $FAKE_STARTS as it starts: release, pid, parent pid, and how many processes of other
+# releases' lines still run. On SIGTERM it ends after $FAKE_LINGER_MS, but in the
+# release "stuck" the first worker never does.
+cat > "$t/server.js" <<'STUB'
+const fs = require('node:fs');
+const path = require('node:path');
+const release = path.basename(path.resolve(__dirname, '../..'));
+const starts = process.env.FAKE_STARTS;
+const running = (pid) => {
+  try {
+    return !/\) Z /.test(fs.readFileSync(`/proc/${pid}/stat`, 'utf8'));
+  } catch {
+    return false;
+  }
+};
+const earlier = fs.readFileSync(starts, 'utf8').split('\n').filter(Boolean).map((line) => line.split(' '));
+const left = new Set(earlier.filter(([name]) => name !== release).flatMap(([, pid, ppid]) => [pid, ppid]));
+fs.appendFileSync(starts, `${release} ${process.pid} ${process.ppid} ${[...left].filter(running).length}\n`);
+const stuck = release === 'stuck' && require('node:cluster').worker?.id === 1;
+const server = require('node:http').createServer((_req, res) => {
+  res.setHeader('connection', 'close');
+  res.end(`${release} ${process.pid}`);
+});
+server.listen(Number(process.env.PORT), '127.0.0.1');
+process.on('SIGTERM', () => {
+  if (stuck) return;
+  server.close();
+  setTimeout(() => process.exit(143), Number(process.env.FAKE_LINGER_MS));
+});
+STUB
+for release in plain first stuck last; do
+    mkdir -p "$cluster_releases/blog/$release/apps/blog"
+    echo '{"revision":"aaaa"}' > "$cluster_releases/blog/$release/release.json"
+    cp "$t/server.js" "$cluster_releases/blog/$release/apps/blog/"
+    [ "$release" = plain ] || cp ../../docker/cluster.mjs "$cluster_releases/blog/$release/"
+done
+starts=$t/starts
+port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+serve_cluster() { # serve_cluster RELEASE [NAME=VALUE...]: serve.sh in the background, on RELEASE
+    ln -sfn "$1" "$cluster_releases/blog/current"
+    : > "$starts"
+    env -u DENSER_WORKERS PORT="$port" FAKE_STARTS="$starts" FAKE_LINGER_MS=1500 "${@:2}" \
+        FOLLOW_RELEASES="$cluster_releases" FOLLOW_SOURCE_DIR="$t/src" bash follow/serve.sh blog > "$t/serve.log" 2>&1 &
+    serve_pid=$!
+}
+stop_serve() { kill "$serve_pid"; wait "$serve_pid" 2>/dev/null || true; serve_pid=""; }
+# The pids that answer 12 requests, once they are COUNT processes of RELEASE; nothing
+# after 20 s without.
+answering() { # answering RELEASE COUNT
+    python3 - "$port" "$1" "$2" <<'PY'
+import sys, time, urllib.request
+port, release, count = sys.argv[1], sys.argv[2], int(sys.argv[3])
+url = f"http://127.0.0.1:{port}/blog/api/health"
+deadline = time.time() + 20
+while time.time() < deadline:
+    try:
+        answers = {urllib.request.urlopen(url, timeout=5).read().decode() for _ in range(12)}
+    except OSError:
+        answers = set()
+    if len(answers) == count and all(a.startswith(release + " ") for a in answers):
+        print(*(a.split()[1] for a in answers))
+        break
+    time.sleep(0.2)
+PY
+}
+started() { awk -v r="$1" '$1 == r { print $2 }' "$starts" | paste -sd ' '; }
+parents() { awk -v r="$1" '$1 == r { print $3 }' "$starts" | sort -u; }
+none_left_before() { [ "$(awk -v r="$1" '$1 == r { print $4 }' "$starts" | sort -u)" = 0 ]; }
+command_line() { tr '\0' ' ' < "/proc/$1/cmdline"; }
+same_pids() { [ -n "$1" ] && [ "$(tr ' ' '\n' <<< "$1" | sort)" = "$(tr ' ' '\n' <<< "$2" | sort)" ]; }
+all_ended() { # every process $starts names and its parent
+    local pid
+    [ -s "$starts" ] || return 1
+    for pid in $(awk '{ print $2, $3 }' "$starts"); do
+        ! grep -qsv ') Z ' "/proc/$pid/stat" || return 1
+    done
+}
+
+serve_cluster plain DENSER_WORKERS=3
+holds "no launcher: one process answers" same_pids "$(answering plain 1)" "$(started plain)"
+holds "no launcher: says so" grep -q "plain has no cluster.mjs; running one process" "$t/serve.log"
+ln -sfn first "$cluster_releases/blog/current"
+holds "3 workers: three processes answer" same_pids "$(answering first 3)" "$(started first)"
+holds "3 workers: one primary, the release's own launcher" \
+    test "$(command_line "$(parents first)")" = "node $cluster_releases/blog/first/cluster.mjs server.js "
+holds "swap: the plain server ended before the next release started" none_left_before first
+ln -sfn stuck "$cluster_releases/blog/current"
+holds "swap: three new workers answer" same_pids "$(answering stuck 3)" "$(started stuck)"
+holds "swap: the old primary and workers, which outlive react-env, ended before the next release started" none_left_before stuck
+holds "swap: nothing killed that ends by itself" test "$(grep -c 'killing it' "$t/serve.log")" = 0
+ln -sfn last "$cluster_releases/blog/current"
+holds "stuck worker: the next release answers" same_pids "$(answering last 3)" "$(started last)"
+holds "stuck worker: killed before the next release started" none_left_before last
+holds "stuck worker: says so" grep -q "still running 5 s after SIGTERM; killing it" "$t/serve.log"
+stop_serve
+holds "stop: the primary and all workers ended" all_ended
+
+serve_cluster last
+holds "DENSER_WORKERS unset: one process answers" same_pids "$(answering last 1)" "$(started last)"
+holds "DENSER_WORKERS unset: react-env's own child, no primary" \
+    grep -q "/react-env -- node " <<< "$(command_line "$(parents last)")"
+stop_serve
+holds "DENSER_WORKERS unset: ended on stop" all_ended
+
+# --- follow.sh packages the launcher and keys on it ---
+package_src=$t/package-src
+package_releases=$t/package-releases
+mkdir -p "$package_src"/{.aidev,docker,scripts,node_modules/.bin,apps/blog/public,apps/blog/node_modules/.bin} "$t/package-bin"
+echo 'runtime_id=stand-in' > "$package_src/.aidev/pnpm-deps.sh"
+touch "$package_src/package.json" "$package_src/pnpm-workspace.yaml" "$package_src/scripts/precompress-static.mjs"
+cp ../../docker/cluster.mjs "$package_src/docker/"
+cat > "$package_src/node_modules/.bin/turbo" <<'STUB'
+#!/usr/bin/env bash
+echo '{"tasks":[{"taskId":"@hive/blog#build","hash":"same"}]}'
+STUB
+printf '#!/usr/bin/env bash\nexec sleep 60\n' > "$package_src/apps/blog/node_modules/.bin/react-env"
+# `pnpm build` in apps/blog, and the start probe's request.
+printf '#!/usr/bin/env bash\nmkdir -p .next/static .next/standalone/apps/blog/.next\n' > "$t/package-bin/pnpm"
+printf '#!/usr/bin/env bash\necho 200\n' > "$t/package-bin/curl"
+chmod +x "$package_src/node_modules/.bin/turbo" "$package_src/apps/blog/node_modules/.bin/react-env" "$t/package-bin/"*
+package_once() { # sets rc and release, the one it left current
+    rc=0
+    PATH=$t/package-bin:$PATH FOLLOW_APPS=blog:/blog FOLLOW_RELEASES=$package_releases FOLLOW_SOURCE_DIR=$package_src \
+        bash follow/follow.sh once > "$t/follow.log" 2>&1 < /dev/null || rc=$?
+    release=$(readlink "$package_releases/blog/current" || true)
+}
+package_once
+first_release=$release
+holds "launcher: packaged in the release" cmp -s "$package_src/docker/cluster.mjs" "$package_releases/blog/current/cluster.mjs"
+package_once
+holds "launcher unchanged: the same release" test "$rc $release" = "0 $first_release"
+echo '// changed' >> "$package_src/docker/cluster.mjs"
+package_once
+holds "launcher changed: a new release" test "$rc" = 0 -a "$release" != "$first_release"
+holds "launcher changed: the new release has it" cmp -s "$package_src/docker/cluster.mjs" "$package_releases/blog/current/cluster.mjs"
+holds "launcher changed: the release before keeps its own" \
+    cmp -s ../../docker/cluster.mjs "$package_releases/blog/$first_release/cluster.mjs"
 
 # --- follow.sh with a pnpm install that fails, then one that succeeds ---
 install_src=$t/install-src

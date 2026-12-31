@@ -21,6 +21,8 @@ x-app: &app
   environment: &app-env
     PORT: "80"
     HOSTNAME: 0.0.0.0
+    # Server processes per container: a number or auto (docker/cluster.mjs); see README.md, "Several processes per app"
+    DENSER_WORKERS: ${DENSER_WORKERS:-1}
     REACT_APP_SITE_DOMAIN: https://${SITE_HOST}/blog
     REACT_APP_BLOG_DOMAIN: https://${SITE_HOST}/blog
     REACT_APP_WALLET_ENDPOINT: https://${SITE_HOST}/wallet
@@ -97,7 +99,7 @@ services:
       DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET: ${DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET:?set it in .env (32+ random characters)}
       # Registers the `matrix` OAuth client (Synapse's "Continue with Hive (denser)"), with MATRIX_HOMESERVER_URL.
       DENSER_SERVER_OAUTH_MATRIX_SECRET: ${DENSER_SERVER_OAUTH_MATRIX_SECRET:-}
-    mem_limit: 4g
+    mem_limit: ${DENSER_BLOG_MEM_LIMIT:-4g}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch(process.argv[1],{redirect:'manual'}).then(r=>process.exit(r.status<400?0:1),()=>process.exit(1))", "http://127.0.0.1:80/blog"]
       interval: 30s
@@ -112,7 +114,7 @@ services:
       <<: *app-env
       REACT_APP_APP_NAME: wallet
       REACT_APP_BASE_PATH: /wallet
-    mem_limit: 2g
+    mem_limit: ${DENSER_WALLET_MEM_LIMIT:-2g}
     healthcheck:
       test: ["CMD", "node", "-e", "fetch(process.argv[1],{redirect:'manual'}).then(r=>process.exit(r.status<400?0:1),()=>process.exit(1))", "http://127.0.0.1:80/wallet"]
       interval: 30s

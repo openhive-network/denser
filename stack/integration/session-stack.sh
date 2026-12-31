@@ -19,6 +19,9 @@
 #   DENSER_SESSION_PROJECT  the compose project (default: one per checkout)
 #   DENSER_HTML_CACHE    varnish: put the shared HTML cache in front of the blog
 #                        (compose.cache.yml); off (default) leaves it out
+#   DENSER_WORKERS, DENSER_BLOG_MEM_LIMIT, DENSER_WALLET_MEM_LIMIT
+#                        server processes per app and the containers' memory limits, as in
+#                        .env (README.md, "Several processes per app")
 #   REACT_APP_SENTRY_DSN, REACT_APP_SENTRY_TRACES_SAMPLE_RATE, REACT_APP_SENTRY_ENVIRONMENT
 #                        Sentry error reporting, as in .env (README.md, "Error reporting")
 set -euo pipefail
