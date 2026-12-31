@@ -150,6 +150,7 @@ const MODULES: Record<string, string> = {
   '@ui/lib/user-cancelled': file('../../../ui/lib/user-cancelled.ts'),
   '@transaction/lib/signed-out': file('../../../transaction/lib/signed-out.ts'),
   '@smart-signer/lib/auth-failure': file('../auth-failure.ts'),
+  '@smart-signer/lib/saved-login-name': file('../saved-login-name.ts'),
   '@smart-signer/lib/wrong-safe-storage-password': file('../wrong-safe-storage-password.ts')
 };
 const SIGNER_MODULES = '@smart-signer/lib/signer/';

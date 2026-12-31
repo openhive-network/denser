@@ -1,66 +1,26 @@
 import type { NextRequest } from 'next/server';
-import type { LoginType } from '@smart-signer/types/common';
 import { getLogger } from '@ui/lib/logging';
-import { loggedIp, loggedSessionId } from '@ui/lib/log-fields';
+import { loggedIp, loggedSessionId, NOT_PRINTED } from '@ui/lib/log-fields';
+import { readSessionUser, SESSION_COOKIE } from '@smart-signer/lib/session-user';
 import { getClientIp } from './common-utils';
 
 const logger = getLogger('page-visit-logger');
 
 /**
- * The values of `LoginType`, whose type alone is imported: smart-signer's Node.js modules must
- * stay out of the Edge runtime. A missing or a retired type here is a type error.
+ * Log a page visit. The account is that of the server session, which only a verified login puts
+ * there; `n/a` without one. Called from middleware on non-API, non-static page requests.
  */
-const LOGIN_TYPES: Record<`${LoginType}`, true> = {
-  hbauth: true,
-  keychain: true,
-  peakvault: true,
-  metamask: true,
-  google: true,
-  hiveauth: true,
-  wif: true,
-  passkey: true
-};
-
-/** Hive account name: lowercase alphanumeric + dots/dashes, 1-16 chars */
-const ACCOUNT_NAME_PATTERN = /^[a-z0-9.-]{1,16}$/;
-
-/**
- * Parse and validate the account_info cookie value ("username:loginType").
- * Returns sanitized values, or 'n/a' for both if invalid/missing.
- */
-function parseAccountInfo(raw: string | undefined): { account: string; loginType: string } {
-  const fallback = { account: 'n/a', loginType: 'n/a' };
-  if (!raw) return fallback;
-
-  const colonIndex = raw.indexOf(':');
-  if (colonIndex === -1) return fallback;
-
-  const account = raw.slice(0, colonIndex);
-  const loginType = raw.slice(colonIndex + 1);
-
-  if (!ACCOUNT_NAME_PATTERN.test(account)) return fallback;
-  if (!Object.hasOwn(LOGIN_TYPES, loginType)) return fallback;
-
-  return { account, loginType };
-}
-
-/**
- * Log a page visit event using cookies set by auth handlers and middleware.
- * Called from middleware on non-API, non-static page requests.
- */
-export function logPageVisit(req: NextRequest, pathname: string): void {
+export async function logPageVisit(req: NextRequest, pathname: string): Promise<void> {
   try {
     if (!pathname || typeof pathname !== 'string') return;
     if (shouldSkipPageVisitLogging(pathname)) return;
 
     const ip = loggedIp(getClientIp(req));
     const uid = loggedSessionId(req.cookies.get('session_uid')?.value);
-    const { account, loginType } = parseAccountInfo(
-      req.cookies.get('account_info')?.value
-    );
+    const user = await readSessionUser(req.cookies.get(SESSION_COOKIE)?.value);
 
     console.log(
-      `ip=${ip} account=${account} login_type=${loginType} uuid=${uid} ${pathname}`
+      `ip=${ip} account=${user?.username ?? NOT_PRINTED} login_type=${user?.loginType ?? NOT_PRINTED} uuid=${uid} ${pathname}`
     );
   } catch (error) {
     logger.debug('Failed to log page visit: %o', error);

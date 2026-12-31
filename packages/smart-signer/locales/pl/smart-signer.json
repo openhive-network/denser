@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "Twój prywatny klucz {{keyType, capitalize}}",
+    "active_key_or_master_password": "Klucz Active lub hasło główne",
     "active_private_key_placeholder": "Prywatny klucz Active",
     "cancel_button": "Anuluj",
     "keep_me_logged_in": "Pozostań zalogowany",
@@ -146,7 +147,10 @@
       "other_account_active_key": "Ten klucz należy do konta @{{owner}}, a nie @{{account}}. Podaj klucz Active konta @{{account}}",
       "other_account_posting_key": "Ten klucz należy do konta @{{owner}}, a nie @{{account}}. Podaj klucz Posting konta @{{account}}",
       "password_identical_characters": "Hasło nie może składać się z jednego powtórzonego znaku.",
-      "password_too_long": "Hasło może mieć najwyżej 512 znaków."
+      "password_too_long": "Hasło może mieć najwyżej 512 znaków.",
+      "password_is_private_key": "To jest klucz prywatny. Wybierz inne hasło.",
+      "password_is_master_password": "To jest Twoje hasło główne. Wybierz inne hasło.",
+      "neither_active_key_nor_master_password": "To nie jest ani Twój prywatny klucz Active, ani Twoje hasło główne."
     },
     "signin_with_keychain": "Rozszerzenie Hive Keychain",
     "signin_with_wif": "Zaloguj się za pomocą WIF (Legacy)",
@@ -245,6 +249,7 @@
     "password_title": "Chroń swój klucz bezpiecznym magazynem",
     "password_description_new": "Wybierz hasło bezpiecznego magazynu dla @{{username}}. Podasz je, by podpisywać swoim kluczem na tym urządzeniu.",
     "password_description_existing": "Podaj hasło bezpiecznego magazynu @{{username}}, by dodać do niego swój klucz.",
+    "new_password_note": "To hasło chroni Twój klucz na tym urządzeniu. Nie zastępuje klucza: zachowaj jego kopię.",
     "protect_button": "Chroń klucz",
     "protected": "Twój klucz jest teraz w bezpiecznym magazynie.",
     "menu_notice": "Twój klucz jest zapisany bez ochrony w tej przeglądarce. Chroń go bezpiecznym magazynem. Wylogowanie go usuwa.",

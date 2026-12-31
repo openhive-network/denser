@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { validateWifKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { validateTypedKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { typedPrivateKey } from '@smart-signer/lib/master-password';
 import { withTranslatedErrors } from '@smart-signer/lib/validators/translated-errors';
 import { newPasswordSchema } from '@smart-signer/lib/validators/validate-password';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
@@ -15,6 +16,7 @@ import { KeyType } from '@smart-signer/types/common';
 import { useSafeStorageKeyCheck } from '@smart-signer/components/auth/methods/use-safe-storage-key-check';
 import { RememberKeyChoices } from '@smart-signer/components/remember-key-choices';
 import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
+import { SavedLoginField } from '@smart-signer/components/saved-login-field';
 
 const logger = getLogger('app');
 
@@ -41,18 +43,19 @@ export const passwordFormDefaultValuesHbauth = {
 
 // Wif password
 
-export const passwordWif = z.string().superRefine(async (val, ctx) => {
-  const result = await validateWifKey(val);
-  if (result) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message: result,
-      fatal: true
-    });
-    return z.NEVER;
-  }
-  return true;
-});
+const passwordWif = (keyType: KeyType) =>
+  z.string().superRefine(async (val, ctx) => {
+    const result = await validateTypedKey(keyType, val);
+    if (result) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: result,
+        fatal: true
+      });
+      return z.NEVER;
+    }
+    return true;
+  });
 
 /**
  * How long an entered WIF key is kept: not at all (''), in this tab's memory ('tab'), or on this
@@ -60,11 +63,12 @@ export const passwordWif = z.string().superRefine(async (val, ctx) => {
  */
 export type RememberKey = '' | 'tab' | 'device';
 
-const passwordFormSchemaWif = z.object({
-  password: passwordWif,
-  rememberKey: z.enum(['', 'tab', 'device'])
-});
-export type PasswordFormSchemaWif = z.infer<typeof passwordFormSchemaWif>;
+const passwordFormSchemaWif = (keyType: KeyType) =>
+  z.object({
+    password: passwordWif(keyType),
+    rememberKey: z.enum(['', 'tab', 'device'])
+  });
+export type PasswordFormSchemaWif = z.infer<ReturnType<typeof passwordFormSchemaWif>>;
 
 export const passwordFormDefaultValuesWif: PasswordFormSchemaWif = {
   password: '',
@@ -101,6 +105,7 @@ export interface PasswordFormOptions {
    * The account and key type the entered WIF key must sign as; WIF mode only. The key is checked
    * as safe storage's forms check theirs (`useSafeStorageKeyCheck`), with Direct Authority Mode off:
    * when its field loses focus, and on submit, which a refused key keeps open with the key kept.
+   * `onSubmit` gets the key, also where the master password was entered for it.
    */
   keyAuthority?: { username: string; keyType: KeyType };
   i18nKeysForCaptions?: PasswordFormI18nKeysForCaptions;
@@ -117,6 +122,12 @@ export interface PasswordFormOptions {
    * password, for a check that the user types in every time.
    */
   autoComplete?: 'current-password' | 'one-time-code';
+  /**
+   * The user name the browser saves the password or key entered under: the account's own for the key
+   * it signs in with, a `savedLoginName` for any other secret. Without it the browser fills in, and
+   * offers to replace, whichever it has saved for the site.
+   */
+  savedAs?: string;
   /**
    * Offers a passkey button in place of the password. Called first thing in the button's click, as
    * Face ID and Touch ID start only from a user's gesture; resolves as `validatePassword` does, and
@@ -140,6 +151,7 @@ export function PasswordForm({
   titleId,
   showSessionTime = false,
   autoComplete = 'current-password',
+  savedAs,
   checkPasskey
 }: PasswordFormOptions) {
   // Also rendered for transaction signing, where the namespace may not be loaded yet: don't suspend.
@@ -165,7 +177,7 @@ export function PasswordForm({
     resolver = isNewPassword ? passwordFormSchemaNewHbauth : passwordFormSchemaHbauth;
     passwordFormDefaultValues = passwordFormDefaultValuesHbauth;
   } else if (mode === PasswordFormMode.WIF) {
-    resolver = passwordFormSchemaWif;
+    resolver = passwordFormSchemaWif(keyAuthority?.keyType ?? KeyType.posting);
     passwordFormDefaultValues = passwordFormDefaultValuesWif;
   } else {
     throw new Error('Invalid mode');
@@ -227,7 +239,10 @@ export function PasswordForm({
       setError('password', { message: t(errorKey) });
       return;
     }
-    return onSubmit(data);
+    if (!keyAuthority) return onSubmit(data);
+    // The field keeps the text entered: the browser would take a key put there for a new password to save
+    const { username, keyType } = keyAuthority;
+    return onSubmit({ ...data, password: await typedPrivateKey(username, keyType, data.password) });
   };
 
   return (
@@ -245,13 +260,14 @@ export function PasswordForm({
         {captionKey.description && <p className="w-full">{caption(captionKey.description)}</p>}
         {showSessionTime && <SessionTimeNote className="w-full text-sm text-muted-foreground" />}
 
-        <form method="post" className="mt-6 w-full">
+        <form method="post" className="relative mt-6 w-full">
+          {savedAs && <SavedLoginField name={savedAs} />}
           <div className="relative mb-5">
             <input
               type="password"
               className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus:border-red-500 focus:outline-hidden focus:ring-red-500 dark:text-slate-300"
               placeholder={caption(captionKey.inputPasswordPlaceholder)}
-              autoComplete={autoComplete}
+              autoComplete={isNewPassword ? 'new-password' : autoComplete}
               {...passwordField}
               onBlur={(event) => {
                 passwordField.onBlur(event);
@@ -266,6 +282,11 @@ export function PasswordForm({
             )}
             {keyCheck.ownerChangeNotice && (
               <OwnerChangeNoticeView notice={keyCheck.ownerChangeNotice} className="mt-1" />
+            )}
+            {isNewPassword && (
+              <p className="mt-1 text-xs text-muted-foreground" data-testid="new-password-note">
+                {t('key_protection.new_password_note')}
+              </p>
             )}
           </div>
 

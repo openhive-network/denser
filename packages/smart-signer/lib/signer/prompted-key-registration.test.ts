@@ -29,6 +29,7 @@ describe('promptedKeyRegistration', () => {
     const entered: string[] = [];
     const registration = promptedKeyRegistration('active', async (wif) => {
       entered.push(wif);
+      return null;
     });
     assert.equal(await registration.validateKey(WIF), null);
     assert.deepEqual(entered, [WIF]);
@@ -45,9 +46,17 @@ describe('promptedKeyRegistration', () => {
     let attempt = 0;
     const registration = promptedKeyRegistration('active', async () => {
       if (attempt++ === 0) throw new Error('Invalid credentials');
+      return null;
     });
     assert.equal(await registration.validateKey(WIF), ACTIVE_HINT);
     assert.equal(await registration.validateKey(WIF), null);
+    assert.doesNotThrow(() => registration.throwFailure());
+  });
+
+  it('keeps the prompt open with the hint refusing what was entered before any registration', async () => {
+    const hint = 'login_form.zod_error.neither_active_key_nor_master_password';
+    const registration = promptedKeyRegistration('active', async () => hint);
+    assert.equal(await registration.validateKey('no key'), hint);
     assert.doesNotThrow(() => registration.throwFailure());
   });
 

@@ -19,6 +19,7 @@ export interface OAuthClient {
 export const TOKEN_LIFETIME = {
   AUTHORIZATION_CODE: 60, // 1 minute
   ACCESS_TOKEN: 3600, // 1 hour
+  CHAT_WINDOW_PASS: 60, // 1 minute
 } as const;
 
 // JWT configuration
@@ -38,6 +39,8 @@ export const getJwtSecret = (): string => {
 // OAuth2 clients configuration
 const OPENHIVE_CHAT_SECRET = process.env.DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET;
 
+/** Rocket.Chat's client id, and the name of its custom OAuth service for denser */
+export const ROCKET_CHAT_CLIENT_ID = 'denser';
 const MATRIX_CLIENT_ID = 'matrix';
 // Where Synapse's OIDC provider receives the authorization code
 const SYNAPSE_OIDC_CALLBACK_PATH = '/_synapse/client/oidc/callback';
@@ -67,7 +70,7 @@ export const getOAuthClients = (): OAuthClient[] => {
 
   if (OPENHIVE_CHAT_SECRET) {
     clients.push({
-      clientId: 'denser',
+      clientId: ROCKET_CHAT_CLIENT_ID,
       clientSecret: OPENHIVE_CHAT_SECRET,
       redirectUris: [
         'https://openhive.chat/_oauth/denser',

@@ -53,6 +53,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | sign-in (noun) | 登录 | unreviewed | State: "登录状态" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | 忘记已保存的密钥 | unreviewed | As the existing "会将其遗忘": "忘记并退出登录" (#1703). |
 | password | 密码 | unreviewed | |
+| master password | 主密码 | unreviewed | |
 | passkey | 通行密钥 | unreviewed | |
 | passkey signer (signer site) | 签名服务 | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | 生物识别解锁 | unreviewed | As in `login_form.passkey_prompt.*`. |

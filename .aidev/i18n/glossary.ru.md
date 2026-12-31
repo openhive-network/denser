@@ -52,6 +52,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | sign-in (noun) | вход | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | забыть сохранённый ключ | unreviewed | As the existing "он будет забыт": "Забыть и выйти" (#1703). |
 | password | пароль | unreviewed | |
+| master password | основной пароль | unreviewed | |
 | passkey | ключ доступа | unreviewed | |
 | passkey signer (signer site) | сервис подписи | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | биометрическая разблокировка | unreviewed | As in `login_form.passkey_prompt.*`. |

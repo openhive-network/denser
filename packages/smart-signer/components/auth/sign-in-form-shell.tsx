@@ -39,7 +39,7 @@ const InfoIcon: FC = () => (
   </span>
 );
 
-const SecretInput: FC<{ placeholder: string }> = ({ placeholder }) => (
+const SecretInput: FC<{ placeholder: string; note?: string }> = ({ placeholder, note }) => (
   <div className="space-y-2">
     <div className="relative">
       <Input placeholder={placeholder} type="password" className="pe-10" readOnly tabIndex={-1} />
@@ -52,6 +52,7 @@ const SecretInput: FC<{ placeholder: string }> = ({ placeholder }) => (
         <Icons.eye />
       </Button>
     </div>
+    {note && <p className="text-muted-foreground text-xs">{note}</p>}
   </div>
 );
 
@@ -95,8 +96,11 @@ const SignInFormShell: FC<SignInFormShellProps> = ({ t, locale }) => {
               />
             </div>
           </div>
-          <SecretInput placeholder={t('login_form.signin_safe_storage.placeholder_password')} />
           <SecretInput placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType })} />
+          <SecretInput
+            placeholder={t('login_form.signin_safe_storage.placeholder_password')}
+            note={t('key_protection.new_password_note')}
+          />
           <div className="flex items-center space-x-2">
             <span className="border-primary peer h-4 w-4 shrink-0 rounded-sm border" />
             <span className="text-sm leading-none">

@@ -13,6 +13,10 @@ export interface LoginKeys {
   strict: boolean;
   /** The account's own public key that signed the login transaction, when one did */
   signInPublicKey?: string;
+  /** Every public key that signed the login transaction, the account's own or not; none when they cannot be read */
+  signingKeys: string[];
+  /** The login transaction with its signatures in binary form, hex; none when it cannot be read */
+  signedTransaction?: string;
 }
 
 /**
@@ -24,19 +28,24 @@ export interface LoginKeys {
  * @param account the authorities of the account signing in, when the caller has read them already
  */
 export async function readLoginKeys(data: PostLoginSchema, account?: AccountAuthorities): Promise<LoginKeys> {
-  if (data.loginType === LoginType.hiveauth) return { strict: false };
+  if (data.loginType === LoginType.hiveauth) return { strict: false, signingKeys: [] };
+  let signedTransaction: string | undefined;
   try {
     const chain = await getChain();
     const tx = chain.createTransactionFromJson(data.txJSON);
+    // The signatures cover the same bytes in both packs: a custom_json holds no amount
+    signedTransaction = tx.toBinaryForm();
     const signingKeys = signatureKeysOf(tx, data.pack);
     const authorities = account ?? (await getAccount(data.username));
-    if (!authorities) return { strict: false };
+    if (!authorities) return { strict: false, signingKeys, signedTransaction };
     return {
       strict: areOwnKeys(authorities, signingKeys),
-      signInPublicKey: signingKeys.find((key) => findKeyRole(authorities, key) !== null)
+      signInPublicKey: signingKeys.find((key) => findKeyRole(authorities, key) !== null),
+      signingKeys,
+      signedTransaction
     };
   } catch (error) {
     logger.error(error, 'Cannot tell the keys signing the login of %s; the login counts as non-strict', data.username);
-    return { strict: false };
+    return { strict: false, signingKeys: [], signedTransaction };
   }
 }

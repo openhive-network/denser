@@ -142,6 +142,25 @@ export function matrixSessionPageUrl(
   return url.toString();
 }
 
+/**
+ * Page served from Rocket.Chat's origin (stack/rocketchat) that the chat window loads first: it
+ * signs the user in there with the pass in its fragment, which goes to no server, unless it holds
+ * their login already, then continues into Rocket.Chat. It keeps no login of anyone else.
+ */
+const ROCKET_CHAT_SESSION_PAGE_PATH = '/denser-session.html';
+
+/** What the session page posts to the page framing it, as `{ type }`, when it could not sign the user in */
+export const CHAT_SIGN_IN_FAILED = 'denser-chat-sign-in-failed';
+
+/** What the session page is asked to do: sign `user` in with `pass`, end `end`'s login, or say that no sign-in is possible */
+type RocketChatSessionRequest = { user: string; pass: string } | { end: string } | { failed: 'yes' };
+
+export function rocketChatSessionPageUrl(chatUrl: string, request: RocketChatSessionRequest): string {
+  const url = new URL(ROCKET_CHAT_SESSION_PAGE_PATH, chatUrl);
+  url.hash = new URLSearchParams(request).toString();
+  return url.toString();
+}
+
 /** The chat app the sidebars link to. */
 export function chatAppUrl(provider: ChatProvider, matrix: MatrixChatConfig, rocketChatUrl: string): string {
   return provider === 'matrix' && matrix.elementUrl ? matrix.elementUrl : rocketChatUrl;

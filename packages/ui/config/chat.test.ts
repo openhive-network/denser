@@ -6,7 +6,8 @@ import {
   matrixFrameOrigins,
   matrixSessionPageUrl,
   resolveChatProvider,
-  resolveMatrixChatConfig
+  resolveMatrixChatConfig,
+  rocketChatSessionPageUrl
 } from './chat.ts';
 
 const ROCKET_CHAT_URL = 'https://openhive.chat';
@@ -186,5 +187,18 @@ describe('chat app URL and frame origin', () => {
     assert.deepEqual(matrixClientOrigins('matrix', MATRIX_ELEMENT), []);
     assert.deepEqual(matrixClientOrigins('rocketchat', MATRIX), []);
     assert.deepEqual(matrixClientOrigins('matrix', { ...MATRIX, homeserverUrl: '' }), []);
+  });
+});
+
+describe('rocketChatSessionPageUrl', () => {
+  it("puts what the session page is to do in the fragment, which goes to no server", () => {
+    const requestOf = (address: string) => {
+      const url = new URL(address);
+      assert.equal(url.href.replace(url.hash, ''), 'https://chat.example.org/denser-session.html');
+      return Object.fromEntries(new URLSearchParams(url.hash.slice(1)));
+    };
+    const signIn = { user: 'alice.b-c', pass: 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhbGljZSJ9.c2ln_-' };
+    assert.deepEqual(requestOf(rocketChatSessionPageUrl('https://chat.example.org', signIn)), signIn);
+    assert.deepEqual(requestOf(rocketChatSessionPageUrl('https://chat.example.org/', { end: 'alice' })), { end: 'alice' });
   });
 });

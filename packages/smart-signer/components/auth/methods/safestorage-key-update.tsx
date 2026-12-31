@@ -27,9 +27,11 @@ import ShowValueToggle from './show-value-toggle';
 import { useSafeStorageKeyCheck } from './use-safe-storage-key-check';
 import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
 import { useWrongPasswordError } from './use-wrong-password-error';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
+import { SavedLoginField } from '@smart-signer/components/saved-login-field';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 
-import { validateWifKey } from '@smart-signer/lib/validators/validate-wif-key';
+import { validateTypedKey } from '@smart-signer/lib/validators/validate-wif-key';
 import { withTranslatedErrors } from '@smart-signer/lib/validators/translated-errors';
 import { describeRefusedKey } from '@smart-signer/lib/validators/validate-key-authority';
 import { findRegistrationKeyRoleHint } from '@smart-signer/lib/validators/key-role-hint';
@@ -39,6 +41,7 @@ import { toast } from '@ui/components/hooks/use-toast';
 import { handleAuthError } from '@smart-signer/lib/auth-error';
 import { findSupersededKeyWrite, SUPERSEDED_KEY_WRITE_MESSAGE } from '@smart-signer/lib/superseded-key-write';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
+import { typedKeyPlaceholder, typedPrivateKey } from '@smart-signer/lib/master-password';
 import { withSignInCheck } from '@smart-signer/lib/signer/sign-in-check';
 import {
   addedKeyStrictMode,
@@ -53,6 +56,8 @@ import { unlockBeforeKeyWrite } from '@smart-signer/lib/auth/safe-storage-unlock
 import { findWrongSafeStoragePassword } from '@smart-signer/lib/wrong-safe-storage-password';
 
 const logger = getLogger('app');
+
+const WIF_PLACEHOLDER = 'login_form.signin_safe_storage.placeholder_wif';
 
 export interface SafeStorageKeyUpdateProps {
   onSetStep: (step: Steps) => void;
@@ -84,7 +89,7 @@ function getFormSchema() {
       isStrict: z.boolean().default(true)
     })
     .superRefine(async (val, ctx) => {
-      const result = await validateWifKey(val.wif);
+      const result = await validateTypedKey(val.keyType, val.wif);
       if (result) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -225,7 +230,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
 
     // Handle key update
     async function onUpdateKey(values: SafeStorageKeyUpdateForm) {
-      const { username, password, wif, keyType, isStrict } = values;
+      const { username, password, wif: typed, keyType, isStrict } = values;
       try {
         setLoading(true);
         setError(null);
@@ -237,10 +242,11 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
           return;
         }
 
-        if (!(await keyCheck.checkKey({ username, keyType, wif, strict: isStrict }))) {
+        if (!(await keyCheck.checkKey({ username, keyType, wif: typed, strict: isStrict }))) {
           setLoading(false);
           return;
         }
+        const wif = await typedPrivateKey(username, keyType, typed);
 
         // Write through this app's current worker: the one held since mount may have been replaced
         const client = await hbauthService.getOnlineClient();
@@ -338,7 +344,8 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
         loading={loading}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onUpdateKey)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onUpdateKey)} className="relative space-y-4">
+            <SavedLoginField name={savedLoginName(username, 'safeStorage')} />
             <FormField
               control={form.control}
               name="username"
@@ -348,6 +355,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                     <Input
                       {...field}
                       disabled={true}
+                      autoComplete="off"
                       placeholder={t('login_form.username_placeholder')}
                       data-testid="login-form-username"
                     />
@@ -399,6 +407,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                         {...field}
                         type={showPassword ? 'text' : 'password'}
                         className="pe-10"
+                        autoComplete="current-password"
                         placeholder={t('login_form.signin_safe_storage.placeholder_password')}
                         disabled={!registeredUser}
                         data-testid="login-form-password"
@@ -433,7 +442,11 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                         }}
                         type={showWif ? 'text' : 'password'}
                         className="pe-10"
-                        placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
+                        // Not a login's password for the browser: it would offer to replace the one above with the key
+                        autoComplete="one-time-code"
+                        placeholder={t(typedKeyPlaceholder(form.getValues().keyType, WIF_PLACEHOLDER), {
+                          keyType: form.getValues().keyType
+                        })}
                         disabled={!registeredUser}
                         data-testid="login-form-wif"
                       />

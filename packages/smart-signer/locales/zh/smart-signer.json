@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "{{keyType}}私钥",
+    "active_key_or_master_password": "Active 密钥或主密码",
     "active_private_key_placeholder": "活跃私钥",
     "cancel_button": "取消",
     "keep_me_logged_in": "保持登录状态",
@@ -146,7 +147,10 @@
       "other_account_active_key": "此密钥属于 @{{owner}}，而不是 @{{account}}。请输入 @{{account}} 的 Active 密钥",
       "other_account_posting_key": "此密钥属于 @{{owner}}，而不是 @{{account}}。请输入 @{{account}} 的 Posting 密钥",
       "password_identical_characters": "密码不能只由同一个字符重复组成。",
-      "password_too_long": "密码长度不能超过 512 个字符。"
+      "password_too_long": "密码长度不能超过 512 个字符。",
+      "password_is_private_key": "这是私钥。请选择其他密码。",
+      "password_is_master_password": "这是您的主密码。请选择其他密码。",
+      "neither_active_key_nor_master_password": "这既不是您的 Active 私钥，也不是您的主密码。"
     },
     "signin_with_keychain": "Hive密钥链扩展",
     "signin_with_wif": "使用WIF登录（传统）",
@@ -245,6 +249,7 @@
     "password_title": "用安全存储保护您的密钥",
     "password_description_new": "为 @{{username}} 选择一个安全存储密码。在此设备上用密钥签名时需要输入它。",
     "password_description_existing": "输入 @{{username}} 的安全存储密码以将密钥添加进去。",
+    "new_password_note": "此密码用于保护此设备上的密钥。它不能代替密钥：请保留一份密钥副本。",
     "protect_button": "保护密钥",
     "protected": "您的密钥现已保存在安全存储中。",
     "menu_notice": "您的密钥未受保护地保存在此浏览器中。请用安全存储保护它。退出登录会将其遗忘。",

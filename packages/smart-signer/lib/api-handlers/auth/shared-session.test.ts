@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, it } from 'node:test';
+import { afterEach, beforeEach, describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import type { NextApiHandler, NextApiRequest, NextApiResponse } from 'next';
@@ -39,14 +39,11 @@ const STUBS: Record<string, string> = {
   ),
   '@transaction/lib/wax-errors': stub('export const isTransportError = () => false;'),
   '@smart-signer/lib/verify-login-challenge': stub('export const verifyLoginChallenge = async () => null;'),
-  '@smart-signer/lib/verify-login': stub('export const verifyLogin = async () => ({ isLoggedIn: true, strict: true });'),
+  '@smart-signer/lib/auth/strict-login': stub('export const readLoginKeys = async () => ({ strict: true, signingKeys: ["STM-key"] });'),
   '@hive/ui/lib/logging': stub(LOGGER),
   '@ui/lib/logging': stub(LOGGER),
   '@hive/ui/config/site': stub('export const siteConfig = { chatProvider: "matrix" };'),
   '@smart-signer/lib/rocket-chat': stub('export const getChatAuthToken = async () => ({ success: false });'),
-  '@smart-signer/lib/event-logging': stub(
-    'export const logLoginEvent = () => {}, logLogoutEvent = () => {}, logLoginRefusedEvent = () => {}, getClientIpFromApiRequest = () => "";'
-  ),
   '@smart-signer/lib/oidc': stub('export const oidc = undefined;'),
   '@smart-signer/lib/auth/default-user': stub('export const defaultUser = { isLoggedIn: false, username: "" };'),
   '@ui/config/public-vars': stub(
@@ -65,6 +62,9 @@ const REAL: Record<string, string> = {
   '@smart-signer/lib/session': '../../session.ts',
   '@smart-signer/lib/auth/login-refusal': '../../auth/login-refusal.ts',
   '@smart-signer/lib/set-cookie': '../../set-cookie.ts',
+  '@smart-signer/lib/event-logging': '../../event-logging.ts',
+  '@ui/lib/account-name-rules': '../../../../ui/lib/account-name-rules.ts',
+  '@ui/lib/log-fields': '../../../../ui/lib/log-fields.ts',
   '@smart-signer/lib/account-info-cookie': '../../account-info-cookie.ts',
   '@smart-signer/lib/session-uid-cookie': '../../session-uid-cookie.ts',
   '@smart-signer/lib/auth/accounts': '../../auth/accounts.ts',
@@ -149,7 +149,7 @@ async function call(jar: CookieJar, handler: NextApiHandler, body?: unknown): Pr
   const cookie = jar.header();
   const req = {
     method: body === undefined ? 'GET' : 'POST',
-    headers: { cookie },
+    headers: { cookie, 'x-forwarded-for': '192.0.2.7' },
     cookies: Object.fromEntries(cookie ? cookie.split('; ').map((pair) => pair.split(/=(.*)/s, 2)) : []),
     body
   };
@@ -213,13 +213,18 @@ const usernameOf = (answer: Answer) => (answer.body as User | undefined)?.userna
 
 describe('blog and wallet on one origin', () => {
   let jar: CookieJar;
+  /** The event lines the handlers print */
+  let lines: string[];
 
   beforeEach(() => {
     jar = new CookieJar();
     harness.ended = [];
+    lines = [];
+    mock.method(console, 'log', (line: unknown) => lines.push(String(line)));
   });
 
   afterEach(() => {
+    mock.restoreAll();
     delete process.env.REACT_APP_APP_NAME;
     delete process.env.DENSER_SERVER_SESSION_COOKIE_PREFIX;
     delete process.env.DENSER_SERVER_SECRET_COOKIE_PASSWORD;
@@ -266,6 +271,23 @@ describe('blog and wallet on one origin', () => {
       assert.equal(usernameOf(await call(jar, wallet.user)), 'bob');
       const backToAlice = await call(jar, wallet.switchAccount, { username: 'alice', authenticateOnBackend: true });
       assert.deepEqual([backToAlice.status, usernameOf(backToAlice)], [200, 'alice']);
+    });
+
+    it('a switch is logged with both accounts of the session, a refused one is not', async () => {
+      await signIn(jar, blog, 'alice');
+      await signIn(jar, blog, 'bob');
+      assert.equal((await call(jar, blog.switchAccount, { username: 'alice', authenticateOnBackend: true })).status, 200);
+      assert.equal((await call(jar, blog.switchAccount, { username: 'carol', authenticateOnBackend: true })).status, 401);
+      await call(jar, blog.logout, {});
+      const uid = / uuid=([0-9a-f-]{36}) /.exec(lines[0])?.[1];
+      const fields = (account: string) => `ip=192.0.2.7 account=${account} login_type=keychain uuid=${uid}`;
+      const signature = 'key=posting signer=own pubkey=STM-key tx=n/a';
+      assert.deepEqual(lines, [
+        `${fields('alice')} ${signature} LOGIN`,
+        `${fields('bob')} ${signature} LOGIN`,
+        `${fields('alice')} from=bob SWITCH`,
+        `${fields('alice')} LOGOUT`
+      ]);
     });
 
     it('a sign-out in either app ends the shared session and its chat sessions once', async () => {

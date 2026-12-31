@@ -137,6 +137,9 @@ export const ACCOUNT_FIELD_NOTE_ATTRIBUTE = 'data-account-field-note';
  */
 export const ACCOUNT_FIELD_ATTRIBUTE = 'data-account-field';
 
+/** Marks the element around a sign-in form's fields where they are in more than one `form` */
+export const SIGN_IN_FIELDS_ATTRIBUTE = 'data-sign-in-fields';
+
 /**
  * The passkey unlock a safe-storage sign-in starts with, one prompt at a time: starting another,
  * for an account the user changed to, aborts the one open; closing the form aborts it and asks no
@@ -213,7 +216,7 @@ export function useLinkedPasskeyUnlock() {
    */
   function onAccountFieldBlur(event: FocusEvent<HTMLInputElement | HTMLButtonElement>) {
     const next = event.relatedTarget;
-    const form = event.currentTarget.form;
+    const form = event.currentTarget.closest(`[${SIGN_IN_FIELDS_ATTRIBUTE}]`) ?? event.currentTarget.form;
     if (!(next instanceof Element)) {
       if (next === null && event.currentTarget.ownerDocument.hasFocus()) askSettledNow();
       return;

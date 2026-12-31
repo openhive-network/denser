@@ -51,6 +51,7 @@ most as of 2026-11-19.
 | sign-in (noun) | inicio de sesión | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | olvidar la clave guardada | unreviewed | "Olvidar la clave guardada", "Olvidarla y cerrar sesión" (#1703). |
 | password | contraseña | unreviewed | |
+| master password | contraseña maestra | unreviewed | |
 | passkey | passkey | unreviewed | Kept as the product term. |
 | passkey signer (signer site) | firmante | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | desbloqueo biométrico | unreviewed | As in `login_form.passkey_prompt.*`. |

@@ -88,7 +88,7 @@ const toggleVote = (page: Page) => {
 };
 
 /** The prompt for the active key that signing opens when no key is stored. */
-const activeKeyPrompt = (page: Page) => page.getByPlaceholder('Your active private key');
+const activeKeyPrompt = (page: Page) => page.getByPlaceholder('Active key or master password');
 
 /**
  * Checks the ended proposal's vote control is a disabled toggle named for the proposal whose

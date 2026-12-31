@@ -41,6 +41,7 @@ Arabic string yet; add them here when the first one is written.
 | log in / log out | تسجيل الدخول / تسجيل الخروج | unreviewed | |
 | sign-in (noun) | تسجيل الدخول | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | password | كلمة المرور | unreviewed | |
+| master password | كلمة المرور الرئيسية | unreviewed | |
 | passkey | مفتاح المرور | unreviewed | |
 | notification / notifications | إشعار / الإشعارات | unreviewed | Toast announcement label "إشعار", region "الإشعارات ({hotkey})" (#1739). |
 | Hive core (API set) | نواة Hive | unreviewed | API-set title (#1747); the API names in brackets (database, condenser, broadcast) stay English. |

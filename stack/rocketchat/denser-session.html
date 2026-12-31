@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  Served from Rocket.Chat's origin, where Rocket.Chat keeps its login, and only ever inside a frame
+  of denser (see README.md for the headers). denser's chat window loads it before Rocket.Chat; what
+  it is to do is in the address's fragment, which goes to no server and is dropped at once:
+  - #user=<name>&pass=<access token of denser's OAuth server>: sign that user in, unless this
+    browser holds their login already, and continue into Rocket.Chat. The login of anyone else is
+    ended first, with everything Rocket.Chat stored for it.
+  - #end=<name>: end that user's login (denser signed them out, or switched to another account).
+  - #failed=yes: denser has no user to sign in.
+  When it cannot sign the user in, it posts {type: 'denser-chat-sign-in-failed'} to the page
+  around it, which holds nothing secret.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Chat</title>
+</head>
+<body>
+<p id="status">…</p>
+<script>
+(async () => {
+  // Where Rocket.Chat's client (Meteor's accounts package) keeps its login
+  const USER_ID_KEY = 'Meteor.userId';
+  const TOKEN_KEY = 'Meteor.loginToken';
+  const TOKEN_EXPIRES_KEY = 'Meteor.loginTokenExpires';
+  // The client asks for a new login once this is over; the server ends the login by its own setting
+  const LOGIN_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
+  // Rocket.Chat's custom OAuth service for denser
+  const OAUTH_SERVICE = 'denser';
+  const CHAT_PATH = '/home';
+
+  const request = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname);
+  // Opened on its own it could be handed a login by any page that links here
+  if (window.top === window) {
+    location.replace('/');
+    return;
+  }
+
+  const heldLogin = () => ({
+    'X-User-Id': localStorage.getItem(USER_ID_KEY) || '',
+    'X-Auth-Token': localStorage.getItem(TOKEN_KEY) || ''
+  });
+
+  // The name of the user whose login this browser holds here, or '' for none that Rocket.Chat accepts
+  async function heldUser() {
+    if (!localStorage.getItem(TOKEN_KEY)) return '';
+    const response = await fetch('/api/v1/me', { headers: heldLogin(), cache: 'no-store' });
+    return response.ok ? (await response.json()).username.toLowerCase() : '';
+  }
+
+  // Forgets the held login and all Rocket.Chat stored with it, then ends it on the server
+  async function endHeldLogin() {
+    const headers = heldLogin();
+    localStorage.clear();
+    sessionStorage.clear();
+    const databases = indexedDB.databases ? await indexedDB.databases() : [];
+    databases.forEach(({ name }) => indexedDB.deleteDatabase(name));
+    if (headers['X-Auth-Token']) await fetch('/api/v1/logout', { method: 'POST', headers });
+  }
+
+  async function signIn(accessToken) {
+    const response = await fetch('/api/v1/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ serviceName: OAUTH_SERVICE, accessToken, expiresIn: 60 })
+    });
+    if (!response.ok) throw new Error(`Rocket.Chat answered ${response.status}`);
+    const { data } = await response.json();
+    localStorage.setItem(USER_ID_KEY, data.userId);
+    localStorage.setItem(TOKEN_KEY, data.authToken);
+    localStorage.setItem(TOKEN_EXPIRES_KEY, String(new Date(Date.now() + LOGIN_LIFETIME_MS)));
+  }
+
+  try {
+    const ended = request.get('end');
+    if (ended) {
+      if ((await heldUser()) === ended) await endHeldLogin();
+      return;
+    }
+    const user = request.get('user');
+    if (!user) throw new Error('No user to sign in');
+    if ((await heldUser()) !== user) {
+      await endHeldLogin();
+      await signIn(request.get('pass'));
+    }
+    location.replace(CHAT_PATH);
+  } catch (error) {
+    document.getElementById('status').textContent = `Chat sign-in failed. ${error}`;
+    window.parent.postMessage({ type: 'denser-chat-sign-in-failed' }, '*');
+  }
+})();
+</script>
+</body>
+</html>

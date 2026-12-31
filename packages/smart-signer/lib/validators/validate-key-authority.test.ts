@@ -1,4 +1,4 @@
-import { describe, it, beforeEach } from 'node:test';
+import { before, beforeEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
@@ -9,6 +9,8 @@ const CHAIN_MODULE =
 const MODULES: Record<string, string> = {
   '@hive/common-hiveio-packages': CHAIN_MODULE,
   '@ui/lib/logging': 'data:text/javascript,export const getLogger = () => ({ error: () => {} });',
+  '@smart-signer/lib/master-password': new URL('../master-password.ts', import.meta.url).href,
+  '@smart-signer/lib/master-password-policy': new URL('../master-password-policy.ts', import.meta.url).href,
   '@smart-signer/lib/validators/key-role': new URL('./key-role.ts', import.meta.url).href,
   '@smart-signer/lib/validators/key-role-hint': new URL('./key-role-hint.ts', import.meta.url).href
 };
@@ -21,7 +23,9 @@ registerHooks({
 });
 
 const { chain } = await import(CHAIN_MODULE);
-const { describeRefusedKey, validateSafeStorageKey } = await import('./validate-key-authority.ts');
+const { takeMasterPassword } = await import('../master-password-policy.ts');
+const { describeRefusedKey, findMasterPasswordRefusal, validateSafeStorageKey } =
+  await import('./validate-key-authority.ts');
 
 /** The hint `validateSafeStorageKey` refuses the key with, or null */
 async function hintOf(...args: Parameters<typeof validateSafeStorageKey>) {
@@ -64,8 +68,8 @@ let holderLookups = 0;
 let holderAccountsUnreadable = false;
 
 /** A chain where WIF's public key is `publicKey`, held by `holders`; the holder lookup fails for `holders` null */
-function useChain(publicKey: string, holders: string[] | null = []): void {
-  chain.current = {
+function chainOf(publicKey: string, holders: string[] | null = []) {
+  return {
     calculatePublicKey: () => publicKey,
     api: {
       database_api: {
@@ -83,6 +87,32 @@ function useChain(publicKey: string, holders: string[] | null = []): void {
         }
       }
     }
+  };
+}
+
+function useChain(...args: Parameters<typeof chainOf>): void {
+  chain.current = chainOf(...args);
+}
+
+const unreadableDatabase = {
+  find_accounts: async () => {
+    throw new Error('Unable to acquire database lock');
+  }
+};
+
+/**
+ * Sets a chain where text that is no private key derives, as the master password, the key whose public
+ * key is `publicKey`; `readable` false: its accounts cannot be read
+ */
+function deriveKeyOf(publicKey: string, readable = true): void {
+  const { api } = chainOf(publicKey);
+  chain.current = {
+    calculatePublicKey: (wif: string) => {
+      if (wif !== WIF) throw new Error('not a private key');
+      return publicKey;
+    },
+    getPrivateKeyFromPassword: () => ({ wifPrivateKey: WIF, associatedPublicKey: publicKey }),
+    api: { ...api, database_api: readable ? api.database_api : unreadableDatabase }
   };
 }
 
@@ -173,6 +203,43 @@ describe('validateSafeStorageKey', () => {
   it("accepts an authorised account's key with Direct Authority Mode off", async () => {
     useChain(OTHER_KEY, [AUTHORISED]);
     assert.equal(await hintOf(ACCOUNT, 'active', WIF, false), null);
+  });
+});
+
+describe('validateSafeStorageKey with the master password', () => {
+  before(takeMasterPassword);
+
+  const MASTER_PASSWORD = 'P5MasterPasswordOfTheStubAccount';
+  const NEITHER_HINT = 'login_form.zod_error.neither_active_key_nor_master_password';
+
+  it('accepts it where the active key is asked for', async () => {
+    deriveKeyOf(ACTIVE_KEY);
+    assert.equal(await validateSafeStorageKey(ACCOUNT, 'active', MASTER_PASSWORD, true), null);
+  });
+
+  it('refuses text deriving no active key of the account, asking no node about the key it derives', async () => {
+    for (const publicKey of [OTHER_KEY, POSTING_KEY]) {
+      deriveKeyOf(publicKey);
+      assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', MASTER_PASSWORD, false), {
+        hint: { key: NEITHER_HINT },
+        unheld: true
+      });
+    }
+    assert.equal(holderLookups, 0);
+  });
+
+  it('refuses it while the account cannot be read, as nothing else would tell before the key is used', async () => {
+    deriveKeyOf(ACTIVE_KEY, false);
+    assert.deepEqual(await validateSafeStorageKey(ACCOUNT, 'active', MASTER_PASSWORD, true), {
+      hint: { key: 'request_error.network' },
+      unheld: false
+    });
+  });
+
+  it('refuses it for an account the chain does not have', async () => {
+    deriveKeyOf(ACTIVE_KEY);
+    chain.current.api.database_api.find_accounts = async () => ({ accounts: [] });
+    assert.equal(await findMasterPasswordRefusal('nobody', 'active', WIF), NEITHER_HINT);
   });
 });
 

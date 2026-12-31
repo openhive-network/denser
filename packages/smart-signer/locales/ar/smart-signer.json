@@ -46,6 +46,7 @@
   },
   "login_form": {
     "private_key_placeholder": "مفتاح {{keyType}} الخاص بك",
+    "active_key_or_master_password": "المفتاح النشط أو كلمة المرور الرئيسية",
     "active_private_key_placeholder": "المفتاح النشط الخاص",
     "cancel_button": "إلغاء",
     "keep_me_logged_in": "إبقائي مسجلاً الدخول",
@@ -155,7 +156,10 @@
       "other_account_active_key": "هذا المفتاح يخص @{{owner}}، وليس @{{account}}. أدخل المفتاح النشط للحساب @{{account}}",
       "other_account_posting_key": "هذا المفتاح يخص @{{owner}}، وليس @{{account}}. أدخل مفتاح النشر للحساب @{{account}}",
       "password_identical_characters": "يجب ألا تتكون كلمة المرور من حرف واحد مكرر.",
-      "password_too_long": "يجب ألا تزيد كلمة المرور على 512 حرفاً."
+      "password_too_long": "يجب ألا تزيد كلمة المرور على 512 حرفاً.",
+      "password_is_private_key": "هذا مفتاح خاص. اختر كلمة مرور أخرى.",
+      "password_is_master_password": "هذه كلمة مرورك الرئيسية. اختر كلمة مرور أخرى.",
+      "neither_active_key_nor_master_password": "هذا ليس مفتاحك النشط ولا كلمة مرورك الرئيسية."
     },
     "signin_with_keychain": "إضافة Hive Keychain",
     "signin_with_peakvault": "إضافة PeakVault",
@@ -246,6 +250,7 @@
     "password_title": "احمِ مفتاحك بالتخزين الآمن",
     "password_description_new": "اختر كلمة مرور للتخزين الآمن للحساب @{{username}}. ستدخلها للتوقيع بمفتاحك على هذا الجهاز.",
     "password_description_existing": "أدخل كلمة مرور التخزين الآمن للحساب @{{username}} لإضافة مفتاحك إليه.",
+    "new_password_note": "تحمي كلمة المرور هذه مفتاحك على هذا الجهاز. وهي لا تحل محل المفتاح: احتفظ بنسخة منه.",
     "protect_button": "حماية المفتاح",
     "protected": "أصبح مفتاحك الآن في التخزين الآمن.",
     "menu_notice": "مفتاحك محفوظ دون حماية في هذا المتصفح. احمِه بالتخزين الآمن. تسجيل الخروج ينساه.",

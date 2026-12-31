@@ -83,6 +83,7 @@ export const PasswordDialog: FC<PasswordDialogProps & InstanceProps<unknown>> = 
 
   const {
     mode,
+    isNewPassword,
     showRememberKey,
     validatePassword,
     keyAuthority,
@@ -91,6 +92,7 @@ export const PasswordDialog: FC<PasswordDialogProps & InstanceProps<unknown>> = 
     operation,
     showSessionTime,
     autoComplete,
+    savedAs,
     checkPasskey
   } = passwordFormOptions;
 
@@ -107,6 +109,7 @@ export const PasswordDialog: FC<PasswordDialogProps & InstanceProps<unknown>> = 
           onCancel={onCancel}
           errorMessage={errorMsg}
           mode={mode}
+          isNewPassword={isNewPassword}
           showRememberKey={showRememberKey}
           validatePassword={validatePassword}
           keyAuthority={keyAuthority}
@@ -116,6 +119,7 @@ export const PasswordDialog: FC<PasswordDialogProps & InstanceProps<unknown>> = 
           titleId={titleId}
           showSessionTime={showSessionTime}
           autoComplete={autoComplete}
+          savedAs={savedAs}
           checkPasskey={checkPasskey}
         />
       </DialogContent>

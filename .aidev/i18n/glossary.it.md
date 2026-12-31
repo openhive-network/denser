@@ -52,6 +52,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | sign-in (noun) | accesso | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |
 | forget a saved key | dimenticare la chiave salvata | unreviewed | "Dimentica la chiave salvata", "Dimenticala ed esci" (#1703). |
 | password | password | unreviewed | |
+| master password | password principale | unreviewed | |
 | passkey | passkey | unreviewed | Kept as the product term. |
 | passkey signer (signer site) | firmatario | unreviewed | As the blog's `lite_account.passkey.*` signer strings (`pick_signer`, `signer_not_configured`, #1893). |
 | biometric unlock | sblocco biometrico | unreviewed | As in `login_form.passkey_prompt.*`. |

@@ -25,16 +25,58 @@ function eventFields(ip: string | undefined, account: string, loginType: string,
 }
 
 /**
- * Log a login event in structured plain-text format.
+ * Whose keys signed a login: the account's own alone, also those of an account it grants its
+ * authority to, or `unknown` when the signing keys could not be read.
+ */
+export type LoginSigner = 'own' | 'granted' | 'unknown';
+
+/** What a verified login was signed with */
+export interface LoginSignature {
+  keyType: string;
+  signer: LoginSigner;
+  /** The public keys that signed */
+  signingKeys: readonly string[];
+  /** The login transaction with its signatures in binary form, hex; none for a login that signed no transaction */
+  signedTransaction?: string;
+}
+
+/** Well over the 250 characters or so of the transaction denser's sign-in builds; a client may pad its own */
+const MAX_PRINTED_TRANSACTION = 1000;
+
+/** The transaction as a LOGIN line shows it, base64url. Converted here, on the server: a browser's Buffer cannot */
+function printedTransaction(binaryHex = ''): string {
+  const printed = Buffer.from(binaryHex, 'hex').toString('base64url');
+  return printed && printed.length <= MAX_PRINTED_TRANSACTION ? printed : NOT_PRINTED;
+}
+
+/**
+ * Log a login event in structured plain-text format. `tx` is what the signature can be checked again
+ * from at any later time: the signed transaction, whose public key `pubkey` names.
  * Called from the loginUser handler after session creation.
  */
 export function logLoginEvent(
   ip: string | undefined,
   username: string,
   loginType: string,
-  uuid: string
+  uuid: string,
+  { keyType, signer, signingKeys, signedTransaction }: LoginSignature
 ) {
-  console.log(`${eventFields(ip, username, loginType, uuid)} LOGIN`);
+  const signature = `key=${keyType} signer=${signer} pubkey=${signingKeys.join(',') || NOT_PRINTED}`;
+  console.log(`${eventFields(ip, username, loginType, uuid)} ${signature} tx=${printedTransaction(signedTransaction)} LOGIN`);
+}
+
+/**
+ * Log a switch to another account of the session; both accounts are the session's own, each signed
+ * in with its key. `username` is `n/a` for a switch to an account the session does not hold.
+ */
+export function logSwitchEvent(
+  ip: string | undefined,
+  username: string,
+  loginType: string,
+  uuid: string | undefined,
+  from: string
+) {
+  console.log(`${eventFields(ip, username, loginType, uuid)} from=${from} SWITCH`);
 }
 
 /**
