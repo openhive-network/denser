@@ -154,7 +154,8 @@
       "other_account_active_key": "This key belongs to @{{owner}}, not @{{account}}. Enter the active key of @{{account}}",
       "other_account_posting_key": "This key belongs to @{{owner}}, not @{{account}}. Enter the posting key of @{{account}}",
       "password_identical_characters": "Password must not consist of one repeated character.",
-      "password_too_long": "Password must be at most 512 characters long."
+      "password_too_long": "Password must be at most 512 characters long.",
+      "password_is_private_key": "This is a private key. Choose a different password."
     },
     "signin_with_keychain": "Hive Keychain extension",
     "signin_with_peakvault": "PeakVault extension",
@@ -245,6 +246,7 @@
     "password_title": "Protect your key with Safe Storage",
     "password_description_new": "Choose a Safe Storage password for @{{username}}. You will enter it to sign with your key on this device.",
     "password_description_existing": "Enter the Safe Storage password of @{{username}} to add your key to it.",
+    "new_password_note": "This password protects your key on this device. It does not replace the key: keep a copy of the key.",
     "protect_button": "Protect key",
     "protected": "Your key is now in Safe Storage.",
     "menu_notice": "Your key is saved unprotected in this browser. Protect it with Safe Storage. Signing out forgets it.",

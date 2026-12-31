@@ -27,6 +27,8 @@ import ShowValueToggle from './show-value-toggle';
 import { useSafeStorageKeyCheck } from './use-safe-storage-key-check';
 import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
 import { useWrongPasswordError } from './use-wrong-password-error';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
+import { SavedLoginField } from '@smart-signer/components/saved-login-field';
 import { KeyType, LoginType } from '@smart-signer/types/common';
 
 import { validateWifKey } from '@smart-signer/lib/validators/validate-wif-key';
@@ -338,7 +340,8 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
         loading={loading}
       >
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onUpdateKey)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onUpdateKey)} className="relative space-y-4">
+            <SavedLoginField name={savedLoginName(username, 'safeStorage')} />
             <FormField
               control={form.control}
               name="username"
@@ -348,6 +351,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                     <Input
                       {...field}
                       disabled={true}
+                      autoComplete="off"
                       placeholder={t('login_form.username_placeholder')}
                       data-testid="login-form-username"
                     />
@@ -399,6 +403,7 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                         {...field}
                         type={showPassword ? 'text' : 'password'}
                         className="pe-10"
+                        autoComplete="current-password"
                         placeholder={t('login_form.signin_safe_storage.placeholder_password')}
                         disabled={!registeredUser}
                         data-testid="login-form-password"
@@ -433,6 +438,8 @@ const SafeStorageKeyUpdate = forwardRef<SafeStorageKeyUpdateRef, SafeStorageKeyU
                         }}
                         type={showWif ? 'text' : 'password'}
                         className="pe-10"
+                        // Not a login's password for the browser: it would offer to replace the one above with the key
+                        autoComplete="one-time-code"
                         placeholder={t('login_form.signin_safe_storage.placeholder_wif', { keyType: form.getValues().keyType })}
                         disabled={!registeredUser}
                         data-testid="login-form-wif"

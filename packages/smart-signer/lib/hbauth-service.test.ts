@@ -52,6 +52,7 @@ const MODULES: Record<string, string> = {
   '@transaction/lib/signed-out': new URL('../../transaction/lib/signed-out.ts', import.meta.url).href,
   '@smart-signer/lib/fetch-json': new URL('./fetch-json.ts', import.meta.url).href,
   '@smart-signer/lib/query-keys': new URL('./query-keys.ts', import.meta.url).href,
+  '@smart-signer/lib/saved-login-name': new URL('./saved-login-name.ts', import.meta.url).href,
   '@smart-signer/lib/auth/desync-logout': new URL('./auth/desync-logout.ts', import.meta.url).href
 };
 registerHooks({

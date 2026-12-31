@@ -9,6 +9,7 @@ import {
   type WifKey
 } from '@smart-signer/lib/signer/safe-storage-import';
 import { findWrongSafeStoragePassword } from '@smart-signer/lib/wrong-safe-storage-password';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
 import { notifySafeStorageKeysChanged, requestPersistentKeyStorage } from '@smart-signer/lib/signer/safe-storage-keys';
 import { getSignOutEpoch } from '@hive/common-hiveio-packages/sign-out-epoch';
 import { credentialEpoch } from '@smart-signer/lib/signer/tab-credentials';
@@ -74,6 +75,7 @@ export async function importWithSafeStoragePassword(
   const passwordFormOptions: PasswordFormOptions = {
     mode: PasswordFormMode.HBAUTH,
     isNewPassword: isNewWallet,
+    savedAs: savedLoginName(username, 'safeStorage'),
     showRememberKey: false,
     validatePassword,
     i18nKeysForCaptions: {

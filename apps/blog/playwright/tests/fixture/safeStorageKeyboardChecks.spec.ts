@@ -60,8 +60,7 @@ test.describe('Safe-storage forms at the keyboard', () => {
     await expect(loginForm.wifInput).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     await typeInto(page, loginForm.usernameInput, ACCOUNT);
     await page.keyboard.press('Tab');
-    await page.keyboard.type(SAFE_STORAGE_PASSWORD, { delay: TYPING_DELAY_MS });
-    await typeInto(page, loginForm.wifInput, FIXTURE_POSTING_WIF);
+    await page.keyboard.type(FIXTURE_POSTING_WIF, { delay: TYPING_DELAY_MS });
     await page.keyboard.press('Tab');
 
     await expect(loginForm.wifInputErrorMessage).toHaveText(KEY_ERROR, { timeout: SIGN_IN_TIMEOUT_MS });
@@ -160,8 +159,7 @@ test.describe('Safe-storage forms at the keyboard', () => {
     const loginForm = await openAddAccountDialog(page);
     await expect(loginForm.wifInput).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     await typeInto(page, loginForm.usernameInput, ACCOUNT);
-    await page.keyboard.press('Tab');
-    await page.keyboard.type(SAFE_STORAGE_PASSWORD, { delay: TYPING_DELAY_MS });
+    await typeInto(page, loginForm.passwordInput, SAFE_STORAGE_PASSWORD);
     await expect(loginForm.passwordInput).toHaveValue(SAFE_STORAGE_PASSWORD);
 
     await typeInto(page, loginForm.usernameInput, OTHER_ACCOUNT);

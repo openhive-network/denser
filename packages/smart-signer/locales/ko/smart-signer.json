@@ -154,7 +154,8 @@
       "other_account_active_key": "이 키는 @{{account}}가 아닌 @{{owner}}의 키입니다. @{{account}}의 액티브 키를 입력하세요",
       "other_account_posting_key": "이 키는 @{{account}}가 아닌 @{{owner}}의 키입니다. @{{account}}의 포스팅 키를 입력하세요",
       "password_identical_characters": "비밀번호는 같은 문자의 반복만으로 이루어질 수 없습니다.",
-      "password_too_long": "비밀번호는 512자 이하여야 합니다."
+      "password_too_long": "비밀번호는 512자 이하여야 합니다.",
+      "password_is_private_key": "개인 키입니다. 다른 비밀번호를 정하세요."
     },
     "signin_with_keychain": "Hive Keychain 확장",
     "signin_with_peakvault": "PeakVault 확장",
@@ -245,6 +246,7 @@
     "password_title": "안전 저장소로 키 보호",
     "password_description_new": "@{{username}}의 안전 저장소 비밀번호를 정하세요. 이 기기에서 키로 서명할 때 입력합니다.",
     "password_description_existing": "키를 추가하려면 @{{username}}의 안전 저장소 비밀번호를 입력하세요.",
+    "new_password_note": "이 비밀번호는 이 기기에 있는 키를 보호합니다. 키를 대신하지 않으므로 키의 사본을 보관하세요.",
     "protect_button": "키 보호",
     "protected": "키가 이제 안전 저장소에 있습니다.",
     "menu_notice": "키가 이 브라우저에 보호 없이 저장되어 있습니다. 안전 저장소로 보호하세요. 로그아웃하면 지워집니다.",

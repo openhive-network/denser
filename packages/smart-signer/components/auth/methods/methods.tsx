@@ -30,6 +30,7 @@ import { loadGoogleIdentityServices } from '@smart-signer/lib/google-identity-sc
 import { logger } from '@ui/lib/logger';
 import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
+import { readLoginName } from '@smart-signer/lib/saved-login-name';
 import { withTranslatedErrors } from '@smart-signer/lib/validators/translated-errors';
 import { useInjectedExtensions } from './use-injected-extensions';
 import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
@@ -307,6 +308,7 @@ const Methods: FC<MethodsProps> = ({
                       type="text"
                       autoComplete="username"
                       {...field}
+                      onChange={(event) => field.onChange(readLoginName(event.target.value).account)}
                       data-testid="other-signin-options-username-input"
                     />
                   </div>

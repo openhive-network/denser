@@ -15,6 +15,7 @@ import { KeyType } from '@smart-signer/types/common';
 import { useSafeStorageKeyCheck } from '@smart-signer/components/auth/methods/use-safe-storage-key-check';
 import { RememberKeyChoices } from '@smart-signer/components/remember-key-choices';
 import { OwnerChangeNoticeView } from '@smart-signer/components/owner-change-notice';
+import { SavedLoginField } from '@smart-signer/components/saved-login-field';
 
 const logger = getLogger('app');
 
@@ -118,6 +119,12 @@ export interface PasswordFormOptions {
    */
   autoComplete?: 'current-password' | 'one-time-code';
   /**
+   * The user name the browser saves the password or key entered under: the account's own for the key
+   * it signs in with, a `savedLoginName` for any other secret. Without it the browser fills in, and
+   * offers to replace, whichever it has saved for the site.
+   */
+  savedAs?: string;
+  /**
    * Offers a passkey button in place of the password. Called first thing in the button's click, as
    * Face ID and Touch ID start only from a user's gesture; resolves as `validatePassword` does, and
    * submits the form, without a password, on null.
@@ -140,6 +147,7 @@ export function PasswordForm({
   titleId,
   showSessionTime = false,
   autoComplete = 'current-password',
+  savedAs,
   checkPasskey
 }: PasswordFormOptions) {
   // Also rendered for transaction signing, where the namespace may not be loaded yet: don't suspend.
@@ -245,13 +253,14 @@ export function PasswordForm({
         {captionKey.description && <p className="w-full">{caption(captionKey.description)}</p>}
         {showSessionTime && <SessionTimeNote className="w-full text-sm text-muted-foreground" />}
 
-        <form method="post" className="mt-6 w-full">
+        <form method="post" className="relative mt-6 w-full">
+          {savedAs && <SavedLoginField name={savedAs} />}
           <div className="relative mb-5">
             <input
               type="password"
               className="block w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm text-gray-900 focus:border-red-500 focus:outline-hidden focus:ring-red-500 dark:text-slate-300"
               placeholder={caption(captionKey.inputPasswordPlaceholder)}
-              autoComplete={autoComplete}
+              autoComplete={isNewPassword ? 'new-password' : autoComplete}
               {...passwordField}
               onBlur={(event) => {
                 passwordField.onBlur(event);
@@ -266,6 +275,11 @@ export function PasswordForm({
             )}
             {keyCheck.ownerChangeNotice && (
               <OwnerChangeNoticeView notice={keyCheck.ownerChangeNotice} className="mt-1" />
+            )}
+            {isNewPassword && (
+              <p className="mt-1 text-xs text-muted-foreground" data-testid="new-password-note">
+                {t('key_protection.new_password_note')}
+              </p>
             )}
           </div>
 

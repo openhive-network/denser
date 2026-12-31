@@ -28,6 +28,20 @@ describe('newPasswordSchema', () => {
   });
 });
 
+describe('a private key given as the password', () => {
+  // The well-known example key of the wallet import format's documentation, of no Hive account
+  const EXAMPLE_KEY = '5HueCGU8rMjxEXxiPuD5BDku4MkFqeZyd4dZ1jvhTVqvbTLvyTJ';
+
+  it('is refused for a new wallet, and still unlocks one that has it', () => {
+    assert.equal(messageOf(newPasswordSchema.safeParse(EXAMPLE_KEY)), 'login_form.zod_error.password_is_private_key');
+    assert.equal(messageOf(passwordSchema.safeParse(EXAMPLE_KEY)), null);
+  });
+
+  it('is told from a password as long', () => {
+    assert.equal(messageOf(newPasswordSchema.safeParse(`${EXAMPLE_KEY.slice(0, -1)}!`)), null);
+  });
+});
+
 describe('passwordSchema', () => {
   it("takes an existing wallet's password longer than the new-password maximum", () => {
     assert.equal(messageOf(passwordSchema.safeParse(longPassword(1140))), null);

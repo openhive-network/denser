@@ -1,4 +1,5 @@
 import { SignerOptions, SignTransaction } from '@smart-signer/lib/signer/signer';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
 import { SignerHbauth } from '@smart-signer/lib/signer/signer-hbauth';
 import { TTransactionPackType, THexString, transaction } from '@hiveio/wax';
 import { PasswordFormMode, PasswordFormOptions, type RememberKey } from '@smart-signer/components/password-form';
@@ -91,6 +92,7 @@ export class SignerWif extends SignerHbauth {
       mode: PasswordFormMode.WIF,
       showRememberKey: true,
       keyAuthority: { username, keyType: KeyType.active },
+      savedAs: savedLoginName(username, 'active'),
       i18nKeysForCaptions: {
         inputPasswordPlaceholder: 'login_form.private_key_placeholder',
         title: 'login_form.enter_key_title_active',
@@ -201,6 +203,8 @@ export class SignerWif extends SignerHbauth {
       mode: PasswordFormMode.WIF,
       showRememberKey: true,
       keyAuthority: { username, keyType },
+      // The key the account signs in with: its bare name, as Condenser's login form has it saved
+      savedAs: username,
       i18nKeysForCaptions: {
         inputPasswordPlaceholder: 'login_form.private_key_placeholder',
         title: `login_form.enter_key_title_${keyType}`,

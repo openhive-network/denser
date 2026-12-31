@@ -15,6 +15,7 @@ import { forgetSafeStorageLock } from '@hive/common-hiveio-packages/safe-storage
 import { getLogger } from '@ui/lib/logging';
 import { subscribeLogout } from '@smart-signer/lib/auth/logout-notice';
 import { subscribeAccountsChanged } from '@smart-signer/lib/auth/account-sync';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
 
 const logger = getLogger('app');
 
@@ -29,6 +30,7 @@ async function requestSafeStoragePassword(username: string): Promise<string> {
     isOpen: true,
     passwordFormOptions: {
       mode: PasswordFormMode.HBAUTH,
+      savedAs: savedLoginName(username, 'safeStorage'),
       showSessionTime: true,
       i18nKeysForCaptions: {
         description: 'password_form.safe_storage_recovery_description',

@@ -3,6 +3,7 @@ import type { AuthStatus, KeyAuthorityType, OfflineClient, OnlineClient } from '
 import { SignChallenge, SignTransaction, Signer, SignerOptions } from '@smart-signer/lib/signer/signer';
 import { THexString, TTransactionPackType } from '@hiveio/wax';
 import { PasswordDialogModalPromise } from '@smart-signer/components/password-dialog';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
 import { PasswordFormMode, PasswordFormOptions, type RememberKey } from '@smart-signer/components/password-form';
 import { getLogger } from '@ui/lib/logging';
 import { getChain } from '@transaction/lib/chain';
@@ -83,6 +84,7 @@ export class SignerHbauth extends Signer {
   async getPasswordFromUser(operation?: OperationSummary, relink = false): Promise<string> {
     const passwordFormOptions: PasswordFormOptions = {
       mode: PasswordFormMode.HBAUTH,
+      savedAs: savedLoginName(this.username, 'safeStorage'),
       showSessionTime: true,
       i18nKeysForCaptions: {
         inputPasswordPlaceholder: 'login_form.password_hbauth_placeholder',
@@ -258,6 +260,7 @@ export class SignerHbauth extends Signer {
     // Get password for single sign
     const passwordFormOptions: PasswordFormOptions = {
       mode: PasswordFormMode.HBAUTH,
+      savedAs: savedLoginName(username, singleSignKeyType),
       i18nKeysForCaptions: {
         title: `login_form.enter_key_title_${singleSignKeyType}`,
         description: `login_form.this_operation_requires_your_key_for_single_sign_${singleSignKeyType}`,
@@ -495,6 +498,7 @@ export class SignerHbauth extends Signer {
     });
     const passwordFormOptions: PasswordFormOptions = {
       mode: PasswordFormMode.HBAUTH,
+      savedAs: savedLoginName(this.username, keyType),
       validatePassword: registration.validateKey,
       i18nKeysForCaptions: {
         title: `login_form.this_operation_requires_your_${keyType}_key_enter_key_and_keep_it_in_safe_storage`,

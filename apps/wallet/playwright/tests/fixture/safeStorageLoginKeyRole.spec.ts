@@ -112,8 +112,6 @@ test.describe('Safe-storage sign-in with a key of the wrong role', () => {
     await page.keyboard.press('ControlOrMeta+A');
     await page.keyboard.type(STUB_ACCOUNT, { delay: 20 });
     await page.keyboard.press('Tab');
-    await page.keyboard.type(SAFE_STORAGE_PASSWORD, { delay: 20 });
-    await loginForm.wifInput.click();
     await page.keyboard.type(UNKNOWN_WIF, { delay: 20 });
     await page.keyboard.press('Tab');
 

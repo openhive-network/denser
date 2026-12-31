@@ -146,7 +146,8 @@
       "other_account_active_key": "Cette clé appartient à @{{owner}}, pas à @{{account}}. Saisissez la clé active de @{{account}}",
       "other_account_posting_key": "Cette clé appartient à @{{owner}}, pas à @{{account}}. Saisissez la clé de publication de @{{account}}",
       "password_identical_characters": "Le mot de passe ne doit pas être composé d'un seul caractère répété.",
-      "password_too_long": "Le mot de passe doit comporter au plus 512 caractères."
+      "password_too_long": "Le mot de passe doit comporter au plus 512 caractères.",
+      "password_is_private_key": "Ceci est une clé privée. Choisissez un autre mot de passe."
     },
     "signin_with_keychain": "Extension Hive Keychain",
     "signin_with_wif": "Se connecter avec WIF (Legacy)",
@@ -245,6 +246,7 @@
     "password_title": "Protégez votre clé avec le stockage sécurisé",
     "password_description_new": "Choisissez un mot de passe du stockage sécurisé pour @{{username}}. Vous le saisirez pour signer avec votre clé sur cet appareil.",
     "password_description_existing": "Saisissez le mot de passe du stockage sécurisé de @{{username}} pour y ajouter votre clé.",
+    "new_password_note": "Ce mot de passe protège votre clé sur cet appareil. Il ne remplace pas la clé : gardez-en une copie.",
     "protect_button": "Protéger la clé",
     "protected": "Votre clé est maintenant dans le stockage sécurisé.",
     "menu_notice": "Votre clé est enregistrée sans protection dans ce navigateur. Protégez-la avec le stockage sécurisé. La déconnexion l'oublie.",

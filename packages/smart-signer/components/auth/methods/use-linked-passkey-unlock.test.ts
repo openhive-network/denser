@@ -40,7 +40,8 @@ Object.assign(globalThis, {
   IS_REACT_ACT_ENVIRONMENT: true
 });
 const { createRoot } = await import('react-dom/client');
-const { useLinkedPasskeyUnlock, ACCOUNT_FIELD_ATTRIBUTE, ACCOUNT_FIELD_NOTE_ATTRIBUTE } = await import('./use-linked-passkey-unlock.ts');
+const { useLinkedPasskeyUnlock, ACCOUNT_FIELD_ATTRIBUTE, ACCOUNT_FIELD_NOTE_ATTRIBUTE, SIGN_IN_FIELDS_ATTRIBUTE } =
+  await import('./use-linked-passkey-unlock.ts');
 
 const ACCOUNT_SETTLE_MS = 1500;
 const KEYSTROKE_MS = 250;
@@ -53,7 +54,7 @@ describe('useLinkedPasskeyUnlock', () => {
   let asked: string[];
   let requests: { username: string; signal: AbortSignal }[];
 
-  function Probe() {
+  function Probe({ twoForms = false }: { twoForms?: boolean }) {
     hook = useLinkedPasskeyUnlock();
     // As a Radix dialog's content, focusable for a tap on its background
     return createElement(
@@ -61,25 +62,30 @@ describe('useLinkedPasskeyUnlock', () => {
       { id: 'dialog', tabIndex: -1 },
       createElement('button', { id: 'close', type: 'button' }),
       createElement(
-        'form',
-        null,
+        'div',
+        twoForms ? { [SIGN_IN_FIELDS_ATTRIBUTE]: '' } : null,
         createElement(
-          'div',
-          { [ACCOUNT_FIELD_ATTRIBUTE]: '' },
-          createElement('input', {
-            id: 'account',
-            onBlur: hook.onAccountFieldBlur,
-            onKeyDown: hook.onAccountFieldKeyDown
-          }),
-          // The button choosing a stored account
-          createElement('button', { id: 'chevron', type: 'button', onBlur: hook.onAccountFieldBlur })
+          'form',
+          null,
+          createElement(
+            'div',
+            { [ACCOUNT_FIELD_ATTRIBUTE]: '' },
+            createElement('input', {
+              id: 'account',
+              onBlur: hook.onAccountFieldBlur,
+              onKeyDown: hook.onAccountFieldKeyDown
+            }),
+            // The button choosing a stored account
+            createElement('button', { id: 'chevron', type: 'button', onBlur: hook.onAccountFieldBlur })
+          ),
+          createElement(
+            'p',
+            { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '', onFocus: hook.onAccountNoteFocus },
+            createElement('button', { id: 'note', type: 'button' })
+          ),
+          createElement('input', { id: 'password', type: 'password' })
         ),
-        createElement(
-          'p',
-          { [ACCOUNT_FIELD_NOTE_ATTRIBUTE]: '', onFocus: hook.onAccountNoteFocus },
-          createElement('button', { id: 'note', type: 'button' })
-        ),
-        createElement('input', { id: 'password', type: 'password' })
+        createElement('form', null, createElement('input', { id: 'next-form-password', type: 'password' }))
       )
     );
   }
@@ -183,6 +189,21 @@ describe('useLinkedPasskeyUnlock', () => {
     assert.deepEqual(asked, ['guest4test']);
     advance(ACCOUNT_SETTLE_MS);
     assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('asks at once when focus moves on to a field in another form of the same sign-in', () => {
+    act(() => root.render(createElement(Probe, { twoForms: true })));
+    typeLetterByLetter('guest4test');
+    act(() => element('next-form-password').focus());
+    assert.deepEqual(asked, ['guest4test']);
+    advance(ACCOUNT_SETTLE_MS);
+    assert.deepEqual(asked, ['guest4test']);
+  });
+
+  it('waits for the field to settle when focus moves to a form of another kind', () => {
+    typeLetterByLetter('guest4test');
+    act(() => element('next-form-password').focus());
+    assert.deepEqual(asked, []);
   });
 
   it('asks at once on Enter in the account field', () => {

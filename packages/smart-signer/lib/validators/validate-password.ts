@@ -25,10 +25,13 @@ function withDistinctChars(schema: z.ZodString) {
   });
 }
 
+/** A private key in the wallet import format, which a browser may have saved for the site and fill in */
+const PRIVATE_KEY = /^5[HJK][1-9A-HJ-NP-Za-km-z]{49}$/;
+
 /** The password of an existing safe storage wallet: no maximum, which only a new password has */
 export const passwordSchema = withDistinctChars(passwordLength);
 
-/** A password chosen for a new safe storage wallet */
+/** A password chosen for a new safe storage wallet, which must not be a key such as it keeps */
 export const newPasswordSchema = withDistinctChars(
   passwordLength.max(MAX_PASSWORD_LENGTH, { message: 'login_form.zod_error.password_too_long' })
-);
+).refine((val) => !PRIVATE_KEY.test(val), { message: 'login_form.zod_error.password_is_private_key' });

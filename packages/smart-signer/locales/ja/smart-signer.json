@@ -146,7 +146,8 @@
       "other_account_active_key": "このキーは @{{account}} ではなく @{{owner}} のものです。@{{account}} のアクティブキーを入力してください",
       "other_account_posting_key": "このキーは @{{account}} ではなく @{{owner}} のものです。@{{account}} の投稿キーを入力してください",
       "password_identical_characters": "パスワードを同じ文字の繰り返しだけにすることはできません。",
-      "password_too_long": "パスワードは512文字以内である必要があります。"
+      "password_too_long": "パスワードは512文字以内である必要があります。",
+      "password_is_private_key": "これはプライベートキーです。別のパスワードを決めてください。"
     },
     "signin_with_keychain": "Hive Keychain拡張機能",
     "signin_with_wif": "WIFでサインイン（レガシー）",
@@ -245,6 +246,7 @@
     "password_title": "安全なストレージでキーを保護",
     "password_description_new": "@{{username}} の安全なストレージのパスワードを決めてください。このデバイスでキーを使って署名するときに入力します。",
     "password_description_existing": "キーを追加するには @{{username}} の安全なストレージのパスワードを入力してください。",
+    "new_password_note": "このパスワードは、このデバイスにあるキーを保護します。キーの代わりにはなりません。キーのコピーを保管してください。",
     "protect_button": "キーを保護",
     "protected": "キーは安全なストレージに移されました。",
     "menu_notice": "キーがこのブラウザに保護されずに保存されています。安全なストレージで保護してください。サインアウトすると消去されます。",

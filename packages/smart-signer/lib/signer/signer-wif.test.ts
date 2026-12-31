@@ -40,6 +40,7 @@ const MODULES: Record<string, string> = {
   '@smart-signer/lib/signer/operation-summary': harness(
     'export let OperationSummary; export const summarizeOperations = () => ({});'
   ),
+  '@smart-signer/lib/saved-login-name': file('../saved-login-name.ts'),
   '@smart-signer/lib/signer/pending-prompt': file('./pending-prompt.ts'),
   '@smart-signer/lib/signer/credential-storage': file('./credential-storage.ts'),
   '@smart-signer/lib/signer/tab-credentials': file('./tab-credentials.ts')

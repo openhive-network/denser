@@ -1,5 +1,6 @@
 import { hbauthService } from '@smart-signer/lib/hbauth-service';
 import { PasswordDialogModalPromise } from '@smart-signer/components/password-dialog';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
 import { PasswordFormMode } from '@smart-signer/components/password-form';
 import { TurnOnPasskeyUnlockDialogPromise } from '@smart-signer/components/turn-on-passkey-unlock-dialog';
 import { classifyUnlockRefusal } from '@smart-signer/lib/wrong-safe-storage-password';
@@ -46,6 +47,7 @@ async function askCheckedPassword(username: string): Promise<string | undefined>
       isOpen: true,
       passwordFormOptions: {
         mode: PasswordFormMode.HBAUTH,
+        savedAs: savedLoginName(username, 'safeStorage'),
         validatePassword,
         i18nKeysForCaptions: {
           title: 'passkey_unlock.turn_on_title',

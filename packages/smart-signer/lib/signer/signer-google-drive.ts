@@ -10,6 +10,7 @@ import { verifyAuthorityOrThrow } from '@smart-signer/lib/signer/verify-authorit
 import { createExternalWallet, IExternalWallet } from '@hiveio/wax-signers-external';
 import { PasswordFormMode, PasswordFormOptions } from '@smart-signer/components/password-form';
 import { PasswordDialogModalPromise } from '@smart-signer/components/password-dialog';
+import { savedLoginName } from '@smart-signer/lib/saved-login-name';
 import { OperationSummary, summarizeOperations } from '@smart-signer/lib/signer/operation-summary';
 import type { GoogleDriveErrorDialogProps } from '@smart-signer/components/google-drive-error-dialog';
 import { missingKeyDialogProps } from '@smart-signer/lib/signer/google-drive-missing-key';
@@ -420,6 +421,7 @@ export class SignerGoogleDrive extends Signer {
     const prompt: PasswordPromptState = { isCancelled: false };
     const passwordFormOptions: PasswordFormOptions = {
       mode: PasswordFormMode.HBAUTH,
+      savedAs: savedLoginName(this.username, 'googleDrive'),
       validatePassword: (password) => this.checkWalletPassword(password, prompt),
       i18nKeysForCaptions: {
         inputPasswordPlaceholder: 'password_form.google_drive_password_placeholder'
