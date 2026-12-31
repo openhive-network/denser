@@ -8,6 +8,7 @@ import {
   isProductionEnvironment
 } from '../support/constants';
 import { testFeedPagination, FEED_CONFIG, type FeedType } from '../support/feedTestHelpers';
+import { expectShownPayoutToMatch } from '../support/payout';
 
 // Production has known bugs: filter dropdown doesn't open, pagination doesn't work
 const PRODUCTION_FILTER_BUG = 'Production bug: filter dropdown not functional';
@@ -180,11 +181,11 @@ test.describe('Feed pages tests', () => {
 
     const firstPostAuthor = await homePage.getFirstPostAuthor.textContent();
     const firstPostTitle = await homePage.getFirstPostTitle.textContent();
-    const firstPostPayout = await homePage.getFirstPostPayout.textContent();
+    const firstPostPayout = await homePage.getFirstPostPayout.innerText();
 
     expect(firstPostAuthor).toBe(firstPostFromAPI.author);
     expect(firstPostTitle).toBe(firstPostFromAPI.title);
-    expect(firstPostPayout).toBe(`$${firstPostFromAPI.payout.toFixed(2)}`);
+    expectShownPayoutToMatch(firstPostPayout, firstPostFromAPI.payout);
   });
 
   test('payout feed pagination works', async ({ page, browserName }) => {
