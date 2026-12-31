@@ -281,7 +281,7 @@ describe('blog and wallet on one origin', () => {
       await call(jar, blog.logout, {});
       const uid = / uuid=([0-9a-f-]{36}) /.exec(lines[0])?.[1];
       const fields = (account: string) => `ip=192.0.2.7 account=${account} login_type=keychain uuid=${uid}`;
-      const signature = 'key=posting signer=own pubkey=STM-key';
+      const signature = 'key=posting signer=own pubkey=STM-key tx=n/a';
       assert.deepEqual(lines, [
         `${fields('alice')} ${signature} LOGIN`,
         `${fields('bob')} ${signature} LOGIN`,

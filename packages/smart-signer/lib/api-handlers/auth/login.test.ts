@@ -26,12 +26,17 @@ interface Harness {
   /** What `verify_authority` throws, if anything */
   verifyError?: Error;
   /** What the keys of the login transaction tell */
-  loginKeys: { strict: boolean; signInPublicKey?: string; signingKeys: string[] };
+  loginKeys: { strict: boolean; signInPublicKey?: string; signingKeys: string[]; signedTransaction?: string };
   hiveAuth: boolean;
   chatProvider: string;
   allowedUsers: string[];
 }
-const OWN_KEY = { strict: true, signInPublicKey: 'STM-posting-key', signingKeys: ['STM-posting-key'] };
+const OWN_KEY = {
+  strict: true,
+  signInPublicKey: 'STM-posting-key',
+  signingKeys: ['STM-posting-key'],
+  signedTransaction: '7369676e6564'
+};
 const harness: Harness = {
   apiCalls: [],
   logged: [],
@@ -477,17 +482,25 @@ describe('the event line of a login', () => {
   it('is the LOGIN line alone for a login that opens a session', async () => {
     assert.deepEqual(await login(validBody), {
       status: 200,
-      lines: [`ip=${IP} account=alice login_type=keychain uuid=${UID} key=posting signer=own pubkey=STM-posting-key LOGIN`]
+      lines: [
+        `ip=${IP} account=alice login_type=keychain uuid=${UID} key=posting signer=own pubkey=STM-posting-key tx=c2lnbmVk LOGIN`
+      ]
     });
   });
 
   it('tells a login signed with a key of an account the account grants its authority to', async () => {
     const lineOf = (signature: string) => `ip=${IP} account=alice login_type=keychain uuid=${UID} key=posting ${signature} LOGIN`;
-    harness.loginKeys = { strict: false, signingKeys: ['STM-app-key'] };
-    assert.deepEqual((await login(validBody)).lines, [lineOf('signer=granted pubkey=STM-app-key')]);
+    harness.loginKeys = { strict: false, signingKeys: ['STM-app-key'], signedTransaction: '617070' };
+    assert.deepEqual((await login(validBody)).lines, [lineOf('signer=granted pubkey=STM-app-key tx=YXBw')]);
     eventLines = [];
     harness.loginKeys = { strict: false, signingKeys: [] };
-    assert.deepEqual((await login(validBody)).lines, [lineOf('signer=unknown pubkey=n/a')]);
+    assert.deepEqual((await login(validBody)).lines, [lineOf('signer=unknown pubkey=n/a tx=n/a')]);
+  });
+
+  it('leaves out a transaction a client padded', async () => {
+    harness.loginKeys = { ...OWN_KEY, signedTransaction: '00'.repeat(751) };
+    const [line] = (await login(validBody)).lines;
+    assert.match(line, / pubkey=STM-posting-key tx=n\/a LOGIN$/);
   });
 
   it('names a request refused before its challenge is read', async () => {
@@ -595,7 +608,7 @@ describe('the event line of a login', () => {
     // The sign-in gives the browser an id of its own in place of the one no line prints
     assert.match(
       signedIn,
-      /^ip=unknown account=alice login_type=keychain uuid=[0-9a-f-]{36} key=posting signer=own pubkey=STM-posting-key LOGIN$/
+      /^ip=unknown account=alice login_type=keychain uuid=[0-9a-f-]{36} key=posting signer=own pubkey=STM-posting-key tx=c2lnbmVk LOGIN$/
     );
     assert.ok(!signedIn.includes(UID));
     assert.deepEqual(others, []);

@@ -154,7 +154,7 @@ const openLoginSession: NextApiHandler<User> = async (req, res) => {
   }
 
   const chainAccount = await readChainAccount(username);
-  const { strict, signInPublicKey, signer, signingKeys } = tx
+  const { strict, signInPublicKey, ...signature } = tx
     ? await verifyLoginTransaction(data, chainAccount)
     : await verifyLoginMessage(data, chainAccount, loginChallenge);
 
@@ -181,7 +181,7 @@ const openLoginSession: NextApiHandler<User> = async (req, res) => {
 
   // Log login event atomically with session creation
   const uid = ensureSessionUid(req, res);
-  logLoginEvent(getClientIpFromApiRequest(req), username, loginType, uid, { keyType, signer, signingKeys });
+  logLoginEvent(getClientIpFromApiRequest(req), username, loginType, uid, { keyType, ...signature });
 
   res.json(user);
 };
