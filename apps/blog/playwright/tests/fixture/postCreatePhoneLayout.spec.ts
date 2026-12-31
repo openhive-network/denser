@@ -340,6 +340,8 @@ test.describe('Post creation — phone in landscape with the keyboard open', () 
           .filter((rect) => rect.height > 0 && rect.top >= 0 && rect.bottom <= window.innerHeight)
           .map((rect) => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }))
       );
+    // The jump up from the end of the text slides the header back in, over a line picked before it stops.
+    await expect.poll(headerBottom, 'the header is back in full').toBe(SHOWN_HEADER_PX);
     await expect
       .poll(async () => {
         const top = await headerBottom();
@@ -351,26 +353,25 @@ test.describe('Post creation — phone in landscape with the keyboard open', () 
     const target = (await linesInView()).find((line) => line.y > top);
     if (!target) throw new Error('no line of text on screen');
     await page.touchscreen.tap(target.x, target.y);
+    await expect(editor.getEditorContentTextarea, 'the tap leaves the focus in the editor').toBeFocused();
     await page.keyboard.insertText(TYPED_TEXT);
-    const cursorLine = await page.evaluate(() => {
-      const node = getSelection()?.focusNode;
-      const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line');
-      const rect = line?.getBoundingClientRect();
-      return rect ? { text: line?.textContent ?? '', top: rect.top, bottom: rect.bottom } : null;
-    });
-    expect(cursorLine?.text, 'the text goes in at the cursor').toContain(TYPED_TEXT);
+    const readCursorLine = () =>
+      page.evaluate(() => {
+        const node = getSelection()?.focusNode;
+        const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line');
+        const rect = line?.getBoundingClientRect();
+        return rect ? { text: line?.textContent ?? '', top: rect.top, bottom: rect.bottom } : null;
+      });
+    await expect
+      .poll(async () => (await readCursorLine())?.text ?? '', 'the text goes in at the cursor')
+      .toContain(TYPED_TEXT);
+    const cursorLine = await readCursorLine();
     expect(cursorLine?.top ?? -1, 'the cursor line is on screen').toBeGreaterThanOrEqual(0);
     expect(cursorLine?.bottom ?? Infinity, 'the cursor line is above the keyboard').toBeLessThanOrEqual(
       LANDSCAPE_KEYBOARD_OPEN_VIEWPORT.height
     );
-    const cursorLineTop = () =>
-      page.evaluate(() => {
-        const node = getSelection()?.focusNode;
-        const line = (node instanceof Element ? node : node?.parentElement)?.closest('.cm-line');
-        return line?.getBoundingClientRect().top ?? -1;
-      });
     await expect
-      .poll(async () => (await cursorLineTop()) - (await headerBottom()), 'the cursor line is not under the site header')
+      .poll(async () => ((await readCursorLine())?.top ?? -1) - (await headerBottom()), 'the cursor line is not under the site header')
       .toBeGreaterThanOrEqual(0);
     await expect
       .poll(async () => {
