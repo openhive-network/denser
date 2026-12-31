@@ -15,7 +15,7 @@ Denser is a blogging application for the Hive blockchain, built with Next.js 16 
 | Server State | TanStack React Query 4.x |
 | Client State | Zustand |
 | Blockchain | @hiveio/wax (Hive SDK) |
-| i18n | i18next + next-i18next |
+| i18n | i18next + react-i18next |
 | Forms | React Hook Form + Zod |
 | Testing | Playwright |
 

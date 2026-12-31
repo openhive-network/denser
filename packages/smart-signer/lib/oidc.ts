@@ -1,4 +1,9 @@
-import Provider, { Configuration, errors, AccountClaims, ClaimsParameterMember } from 'oidc-provider';
+import Provider, {
+  errors,
+  type AccountClaims,
+  type ClaimsParameterMember,
+  type Configuration
+} from 'oidc-provider';
 import { siteConfig } from '@ui/config/site';
 import { getLogger } from '@hive/ui/lib/logging';
 import { getHiveUserProfile } from './get-hive-user-profile';

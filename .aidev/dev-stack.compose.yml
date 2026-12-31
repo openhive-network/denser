@@ -22,7 +22,7 @@
 # How an agent uses it: .aidev/README.md.
 name: denser-aidev-dev
 
-x-image: &image registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:c0492eb1402eb871ee441f832c26edb76bed77228f99a56c8fdcfb9081bc83be
+x-image: &image registry.gitlab.syncad.com/hive/denser/aidev-tests@sha256:eb666ed0f09fd3bf582d03117f1ae7a171f55cfe39302276d4b83325e60271f7
 
 # The checkout owner: node_modules and next's cache are
 # written as this uid so a host-side `git clean` or worktree removal can delete

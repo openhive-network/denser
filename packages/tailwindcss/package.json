@@ -4,7 +4,7 @@
   "dependencies": {
     "@tailwindcss/postcss": "catalog:tailwind-toolset",
     "@tailwindcss/typography": "0.5.16",
-    "postcss": "8.4.39",
+    "postcss": "8.5.23",
     "tailwindcss": "catalog:tailwind-toolset",
     "tailwindcss-animate": "^1.0.7"
   }
