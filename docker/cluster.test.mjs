@@ -89,9 +89,14 @@ const get = (port, url = '/') =>
       .on('error', reject);
   });
 
-const servingPids = async (port, requests) => {
+/** The pids that answer, once `count` have: whichever worker is free first takes a connection, in no fixed turn. */
+const servingPids = async (port, count) => {
   const pids = new Set();
-  for (let i = 0; i < requests; i++) pids.add((await get(port)).pid);
+  await until(`answers from ${count} processes`, async () => {
+    const answers = await Promise.all(Array.from({ length: 4 * count }, () => get(port)));
+    for (const { pid } of answers) pids.add(pid);
+    return pids.size >= count;
+  });
   return [...pids].sort();
 };
 
@@ -154,7 +159,7 @@ describe('several workers', () => {
       const port = await listening(launcher, 3);
       const pids = startedPids(launcher);
       assert.equal(pids.length, 3);
-      assert.deepEqual(await servingPids(port, 12), pids.toSorted());
+      assert.deepEqual(await servingPids(port, 3), pids.toSorted());
       const answer = await get(port);
       assert.equal(answer.ppid, launcher.child.pid);
       assert.equal(answer.execArgv, nodeOptions);
@@ -169,13 +174,37 @@ describe('several workers', () => {
     const [killed] = startedPids(launcher);
     process.kill(killed, 'SIGKILL');
     await until('the exit line', () => launcher.output.includes(`worker pid ${killed} exited with signal SIGKILL`));
-    assert.equal((await servingPids(port, 8)).length, 2);
+    assert.equal((await servingPids(port, 2)).length, 2);
     await listening(launcher, 4);
-    assert.equal((await servingPids(port, 12)).length, 3);
+    assert.equal((await servingPids(port, 3)).length, 3);
 
     await assert.rejects(get(port, '/crash'));
     await until('the crash line', () => /worker pid \d+ exited with code 7/.test(launcher.output));
     await listening(launcher, 5);
+    launcher.child.kill('SIGTERM');
+    await launcher.exited;
+  });
+
+  test('a worker that stops responding and is killed leaves no request without an answer', async () => {
+    const launcher = launch(appDir(), { DENSER_WORKERS: '3' });
+    const port = await listening(launcher, 3);
+    const [stuck] = startedPids(launcher);
+    process.kill(stuck, 'SIGSTOP');
+    let settled = 0;
+    let answered = 0;
+    const requests = Array.from({ length: 12 }, () =>
+      get(port)
+        .then(
+          () => (answered += 1),
+          (error) => assert.equal(error.code, 'ECONNRESET')
+        )
+        .finally(() => (settled += 1))
+    );
+    await sleep(500);
+    process.kill(stuck, 'SIGKILL');
+    await Promise.race([Promise.all(requests), sleep(5_000)]);
+    assert.equal(settled, 12, `${12 - settled} of 12 requests still open 5 s after the kill`);
+    assert.ok(answered > 0, 'the other workers answer');
     launcher.child.kill('SIGTERM');
     await launcher.exited;
   });

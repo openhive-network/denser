@@ -122,7 +122,7 @@ function runPrimary(serverJs, count) {
 
     worker.on('error', (error) => {
       // Without a pid the process could not be started, and no exit event follows. With one, a
-      // connection was handed to a worker that has just died: its exit event does the rest.
+      // message could not reach a worker that has just died: its exit event does the rest.
       if (pid === undefined) replace(`worker not started (${error.message})`);
       else warn(`worker pid ${pid}: ${error.message}`);
     });
@@ -145,6 +145,10 @@ function runPrimary(serverJs, count) {
   process.on('SIGTERM', stop);
   process.on('SIGINT', stop);
 
+  // The workers accept from the kernel's queue of the one shared socket. Under Node's default,
+  // round-robin, the primary accepts and hands connections over, and never closes one whose worker
+  // dies before taking it: its client would wait for its own timeout.
+  cluster.schedulingPolicy = cluster.SCHED_NONE;
   cluster.setupPrimary({ exec: serverJs, args: [] });
   log(`primary pid ${process.pid}: starting ${count} workers`);
   for (let i = 0; i < count; i++) startWorker();

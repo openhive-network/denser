@@ -139,6 +139,10 @@ Any other value logs a warning and runs one process. The primary logs each worke
 with its pid, replaces a worker that exits (after 1 s, up to 30 s while they keep exiting early),
 and on `SIGTERM` or `SIGINT` stops them all, then exits. `/api/health` is answered by any one worker.
 
+The workers accept connections from the shared port themselves, so whichever is free first takes the
+next one: an even share under load, a less even one while most of them are idle. When a worker dies,
+the connections it had taken are closed at once and those still waiting go to the others.
+
 What grows with N:
 
 - **Memory**: about 300-400 MB per blog worker under load. `NODE_OPTIONS` applies to each worker, so
