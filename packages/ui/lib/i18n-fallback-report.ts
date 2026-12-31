@@ -1,6 +1,17 @@
 import type { i18n, InitOptions, PostProcessorModule, TOptions } from 'i18next';
 
-const PROCESSOR_NAME = 'reportFallback';
+const PROCESSOR_NAME_PREFIX = 'reportFallback';
+
+let processorCount = 0;
+
+/**
+ * i18next keeps post processors in one registry for all instances, by name: a processor under a name
+ * already taken replaces the one of an earlier instance. The registry never drops a name.
+ */
+function nextProcessorName(): string {
+  processorCount += 1;
+  return `${PROCESSOR_NAME_PREFIX}${processorCount}`;
+}
 
 /** A key the requested language has no translation for: i18next rendered the fallback language or the key. */
 export interface I18nFallback {
@@ -30,13 +41,15 @@ const resolvedOf = ({ i18nResolved }: TOptions): ResolvedTranslation | undefined
  * language has, not for one the fallback language fills in. Lookups made before the namespace has
  * loaded are left out; they render again once it has.
  *
- * Call it before `instance.init`, and spread the returned options into the init options.
+ * Call it once per instance, before `instance.init`, and spread the returned options into the init
+ * options. The processor stays registered for the life of the process, so do not call it per request.
  */
 export function reportFallbacks(instance: i18n, report: (fallback: I18nFallback) => void): InitOptions {
+  const processorName = nextProcessorName();
   const reported = new Set<string>();
   const processor: PostProcessorModule = {
     type: 'postProcessor',
-    name: PROCESSOR_NAME,
+    name: processorName,
     process(value, _key, options) {
       const resolved = resolvedOf(options);
       const language = options.lng ?? instance.language;
@@ -52,5 +65,5 @@ export function reportFallbacks(instance: i18n, report: (fallback: I18nFallback)
     }
   };
   instance.use(processor);
-  return { postProcess: [PROCESSOR_NAME], postProcessPassResolved: true };
+  return { postProcess: [processorName], postProcessPassResolved: true };
 }
