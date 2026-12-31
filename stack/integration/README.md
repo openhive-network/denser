@@ -47,12 +47,13 @@ The site runs from this checkout; no image is built or pulled for the apps.
    (`environment.fallback` of `.aidev/project.yaml`, the image with Node, pnpm and the
    pnpm store of this lockfile baked in; `follow/environment-image.sh`), with the checkout mounted. For each app the build key is Turbo's
    hash of its build task (its sources, the workspace packages it uses, the lockfile's
-   resolution of its dependencies, `turbo.json`, its base path) plus the image and
-   the root workspace files:
+   resolution of its dependencies, `turbo.json`, its base path) plus the image,
+   the root workspace files and the launcher (`docker/cluster.mjs`):
    - `apps/blog/**` moves the blog's key only, `apps/wallet/**` the wallet's;
    - `packages/**` moves the key of each app that depends on the package;
    - `pnpm-lock.yaml` comes with a new `environment.fallback` (`.aidev/README.md`
      requires both together), which reinstalls `node_modules` and moves both keys;
+   - `docker/cluster.mjs`, which each release holds a copy of, moves both keys;
    - docs, `.aidev/`, `stack/`, `apps/*/playwright/**` move nothing.
 3. An app whose key moved gets `next build` in the checkout (`.next/cache` stays
    there), with `NEXT_PUBLIC_BASE_PATH` and the commit's `version.json` (the
@@ -60,8 +61,8 @@ The site runs from this checkout; no image is built or pulled for the apps.
    which is started once on a scratch port; only when it answers is
    `releases/<app>/current` repointed. The running server (`follow/serve.sh`, in
    `compose.follow.yml`) serves the previous build for the whole build and then
-   restarts onto the new one; caddy holds requests during that restart
-   (`lb_try_duration`).
+   restarts onto the new one, once every process of the old one has ended (after 5 s
+   they are killed); caddy holds requests during that restart (`lb_try_duration`).
 4. Static assets: packaging writes a `.br` (brotli 11) and `.zst` (zstd 19) next to
    each compressible file of the release's `.next/static`
    (`scripts/precompress-static.mjs`; the production `Dockerfile` does the same).
@@ -126,6 +127,25 @@ one program both the test image and the `-subdirectory` images have; the test im
 carries no `wget` or `curl`. `./test-healthchecks.sh` (or `./test-healthchecks.sh
 images`) checks that each healthcheck's program is in its service's image.
 
+## Several processes per app
+
+`DENSER_WORKERS` in `.env` sets how many server processes the blog and the wallet
+container each run, in both modes: a number (default 1), or `auto` for the CPUs the
+container may use. Set it and run `./upgrade.sh`: a restart, not a rebuild. Above 1, a
+primary shares the port among that many workers and replaces one that exits
+(`docker/cluster.mjs`; the root `README.md`, "Several processes per container", has
+what each process keeps for itself). In follow mode `follow/serve.sh` starts the copy
+in the release it serves, so a commit changing the launcher reaches the site as a new
+release. A release without one (built before releases had it) runs as one process,
+and the container's log says so.
+
+The containers' memory limits are `DENSER_BLOG_MEM_LIMIT` (default `4g`) and
+`DENSER_WALLET_MEM_LIMIT` (default `2g`). The blog's heap limit
+(`--max-old-space-size=3072`) holds for each worker, not for all of them, so several
+workers under load can pass 4 GB and be killed: raise the limit with the number.
+
+`docker compose logs blog | grep cluster` shows the primary's and the workers' pids.
+
 ## Disk space
 
 The host's root filesystem is shared with the other stacks on it (ratings, discuss,
@@ -169,7 +189,9 @@ low free space skips the run and reports it (posting once a day even when `statu
 takes no writes), an unresolvable or foreign follow image removes nothing, the prune
 spares the current, previous-release and in-use images and tries a refused one once a
 day, a completed run records its image, and `serve.sh` survives an unwritable
-`serving.json`. The `unit` suite of `.aidev/project.yaml` runs it.
+`serving.json`. It also runs `serve.sh` with the real launcher in front of a stand-in
+server: three workers and a primary with `DENSER_WORKERS=3`, one process without, and
+none of them left when the next release starts or the container stops. The `unit` suite of `.aidev/project.yaml` runs it.
 
 ## Shared HTML cache (optional)
 

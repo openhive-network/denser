@@ -91,7 +91,7 @@ timeouts:
 verification:
   # ~25 s: mocha unit suites of packages/renderer and packages/transaction
   # (~1,430 tests), plus lint and type check. `unit` also runs the integration
-  # site's upkeep check (stack/integration/test-upkeep.sh, ~20 s, stand-ins only).
+  # site's upkeep check (stack/integration/test-upkeep.sh, ~45 s, stand-ins only).
   quick:
     suites:
       # `honor_quarantine:` on every binding of unit and fixture_e2e (aidev#17010):
