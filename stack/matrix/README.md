@@ -160,3 +160,6 @@ The widget shows for a user the server signed in (strict login, or any with
 `REACT_APP_OPENHIVE_CHAT_ALLOW_NON_STRICT_LOGIN=yes`), limited to
 `REACT_APP_OPENHIVE_CHAT_ALLOWED_USERS` when that is set. denser's `authorize` issues the
 code at once to a signed-in user, without a consent page, so the drawer opens straight into Element.
+A code or a login token is given only while the user's account still has the key they signed in to
+denser with; after changing that key they sign in to denser again first. A non-strict login with the
+key of an account the user's authority is granted to is not checked again.

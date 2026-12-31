@@ -30,12 +30,15 @@ interface Harness {
   allowedUsers: string[];
   /** The picture alice's Hive profile names */
   picture: string;
+  /** Whether the account still has the key its session signed in with */
+  keyCurrent: boolean;
 }
 const harness: Harness = {
   session: { save: async () => {} },
   chatProvider: 'matrix',
   allowedUsers: [],
-  picture: ''
+  picture: '',
+  keyCurrent: true
 };
 Object.assign(globalThis, { oauthHandlersTestHarness: harness });
 
@@ -57,11 +60,13 @@ const STUBS: Record<string, string> = {
   ),
   // 'removed' stands for a login type the app does not offer
   '@smart-signer/lib/auth/known-login-type': stub('export const hasKnownLoginType = (user) => user.loginType !== "removed";'),
+  '@smart-signer/lib/auth/chat-access': new URL('../auth/chat-access.ts', import.meta.url).href,
   '@smart-signer/lib/auth/chat-eligibility': new URL('../auth/chat-eligibility.ts', import.meta.url).href,
+  '@smart-signer/lib/auth/sign-in-key': stub('export const isSignInKeyCurrent = async () => h.keyCurrent;'),
   '@smart-signer/lib/get-hive-user-profile': stub(
     'export const getHiveUserProfile = async () => ({ name: "Alice <b>A.</b>", picture: h.picture });'
   ),
-  '@hive/ui/lib/logging': stub('export const getLogger = () => ({ info() {}, error() {} });'),
+  '@hive/ui/lib/logging': stub('export const getLogger = () => ({ info() {}, warn() {}, error() {} });'),
   '@hive/ui/lib/proxify-images': stub('export const proxifyImageSrc = (src) => `https://images.example.org/p/${encodeURIComponent(src)}`;'),
   '@hive/ui/config/chat': new URL('../../../ui/config/chat.ts', import.meta.url).href,
   '@hive/ui/lib/site-url': stub('export const joinSiteUrl = (base, path) => new URL(path, base);'),
@@ -163,6 +168,7 @@ beforeEach(() => {
   harness.chatProvider = 'matrix';
   harness.allowedUsers = [];
   harness.picture = '';
+  harness.keyCurrent = true;
 });
 
 /** The OAuth error the redirect of a refused authorize names */
@@ -251,6 +257,14 @@ describe('who authorize issues a code to', () => {
     harness.session.user = { ...ALICE, strict: true };
     harness.allowedUsers = ['bob'];
     assert.equal(refusal((await synapseAuthorize()).location), 'access_denied');
+  });
+
+  it('refuses a session whose key the account no longer has', async () => {
+    harness.keyCurrent = false;
+    const { status, location } = await synapseAuthorize();
+    assert.equal(status, 302);
+    assert.equal(refusal(location), 'access_denied');
+    assert.equal(new URL(location ?? '').searchParams.get('code'), null);
   });
 
   it('serves the matrix client only while Matrix is the chat, and the denser client only while it is not', async () => {

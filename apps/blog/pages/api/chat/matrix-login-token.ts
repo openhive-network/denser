@@ -14,7 +14,7 @@ import { oauthDisplayName, profileDisplayName } from '@smart-signer/lib/oauth/pr
 import { getLogger } from '@hive/ui/lib/logging';
 import { siteConfig } from '@hive/ui/config/site';
 import { matrixLoginTokenHandler } from '@/blog/lib/matrix-login-token-route';
-import { chatEligibilityRules } from '@smart-signer/lib/auth/chat-eligibility';
+import { mayOpenChat } from '@smart-signer/lib/auth/chat-access';
 
 const logger = getLogger('app');
 
@@ -60,8 +60,8 @@ export default apiHandler({
   POST: matrixLoginTokenHandler({
     provider: siteConfig.chatProvider,
     minting: !!(matrixAdmin.adminToken && matrixAdmin.homeserverUrl && matrixAdmin.serverName),
-    eligibility: chatEligibilityRules(siteConfig),
     sessionUser,
+    mayOpenChat,
     mint
   })
 });

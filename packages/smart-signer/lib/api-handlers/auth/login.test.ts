@@ -293,6 +293,21 @@ describe('a login transaction of the issued challenge', () => {
     assert.ok(!answer.setCookies.some((cookie) => cookie.startsWith(`${LOGIN_CHALLENGE_COOKIE}=`)));
   });
 
+  it('keeps in the session whose key signed: the own key, or that it was one of a granted account', async () => {
+    const kept = async (loginKeys: Harness['loginKeys']) => {
+      harness.loginKeys = loginKeys;
+      const { signInPublicKey, grantedSignIn } = (await signIn(await browserWithChallenge())).body as User;
+      return { signInPublicKey, grantedSignIn };
+    };
+    assert.deepEqual(await kept(OWN_KEY), { signInPublicKey: 'STM-posting-key', grantedSignIn: undefined });
+    const granted = { strict: false, signingKeys: ['STM-app-key'] };
+    assert.deepEqual(await kept(granted), { signInPublicKey: undefined, grantedSignIn: true });
+    const both = { strict: false, signInPublicKey: 'STM-posting-key', signingKeys: ['STM-app-key', 'STM-posting-key'] };
+    assert.deepEqual(await kept(both), { signInPublicKey: 'STM-posting-key', grantedSignIn: undefined });
+    const unreadable = { strict: false, signingKeys: [] };
+    assert.deepEqual(await kept(unreadable), { signInPublicKey: undefined, grantedSignIn: undefined });
+  });
+
   it('signs in with the active key, the account as the only active authority', async () => {
     const browser = await browserWithChallenge();
     const options = { keyType: 'active', challenge: browser.challenge } as const;

@@ -81,8 +81,8 @@ async function call(
   const handler = matrixLoginTokenHandler({
     provider: 'matrix',
     minting: true,
-    eligibility: { allowNonStrictLogin: false, allowedUsers: [] },
     sessionUser: async () => user,
+    mayOpenChat: async () => true,
     mint: async (username, createAccount) => {
       mintedFor.push(username);
       creating.push(createAccount);
@@ -150,15 +150,16 @@ describe('matrixLoginTokenHandler', () => {
     }
   });
 
-  it('refuses a user who may not chat', async () => {
-    const nonStrict = await call({ user: signedIn({ strict: false }) });
-    assert.equal(nonStrict.status, 403);
-    const notListed = await call({
-      user: signedIn(),
-      eligibility: { allowNonStrictLogin: false, allowedUsers: ['bob'] }
-    });
-    assert.equal(notListed.status, 403);
-    assert.deepEqual([...nonStrict.mintedFor, ...notListed.mintedFor], []);
+  it('refuses a user the server may not sign in to the chat', async () => {
+    const asked: string[] = [];
+    const mayOpenChat = async ({ username }: User) => {
+      asked.push(username);
+      return false;
+    };
+    const answer = await call({ user: signedIn(), mayOpenChat });
+    assert.equal(answer.status, 403);
+    assert.deepEqual(answer.mintedFor, []);
+    assert.deepEqual(asked, ['alice']);
   });
 
   it('is not served unless Matrix is the chat provider with an admin token', async () => {

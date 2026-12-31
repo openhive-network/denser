@@ -21,7 +21,7 @@ import { joinSiteUrl } from '@hive/ui/lib/site-url';
 import { buildOAuthReturnUrl } from '@smart-signer/lib/oauth/return-url';
 import { setSessionUser } from '@smart-signer/lib/auth/accounts';
 import { hasKnownLoginType } from '@smart-signer/lib/auth/known-login-type';
-import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
+import { mayOpenChat } from '@smart-signer/lib/auth/chat-access';
 import { oauthPicture } from './profile-picture';
 import { oauthDisplayName, sanitizeProfileText } from './profile-text';
 
@@ -142,7 +142,8 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
     return;
   }
 
-  // The chat signs in only a session the server opened, with a method the app offers, for a user who may chat
+  // The chat signs in only a session the server opened, with a method the app offers, for a user who may chat,
+  // while the key that opened it is still the account's
   if (!user.authenticateOnBackend) {
     logger.error('OAuth authorize: user %s not authenticated on backend', user.username);
     res.redirect(302, buildErrorRedirect(
@@ -153,7 +154,7 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
     ));
     return;
   }
-  if (!hasKnownLoginType(user) || !isEligibleForChat(user, chatEligibilityRules(siteConfig))) {
+  if (!hasKnownLoginType(user) || !(await mayOpenChat(user))) {
     logger.error('OAuth authorize: user %s may not chat', user.username);
     res.redirect(302, buildErrorRedirect(redirectUri, OAUTH_ERRORS.ACCESS_DENIED, 'Not eligible for chat', state));
     return;
