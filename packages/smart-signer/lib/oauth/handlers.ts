@@ -17,15 +17,14 @@ import { IronSessionData, OAuthState } from '@smart-signer/types/common';
 import { siteConfig } from '@hive/ui/config/site';
 import { getHiveUserProfile } from '@smart-signer/lib/get-hive-user-profile';
 import { getLogger } from '@hive/ui/lib/logging';
-import { proxifyImageSrc } from '@hive/ui/lib/proxify-images';
 import { joinSiteUrl } from '@hive/ui/lib/site-url';
 import { buildOAuthReturnUrl } from '@smart-signer/lib/oauth/return-url';
 import { setSessionUser } from '@smart-signer/lib/auth/accounts';
 import { hasKnownLoginType } from '@smart-signer/lib/auth/known-login-type';
 import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
+import { oauthPicture } from './profile-picture';
 import { oauthDisplayName, sanitizeProfileText } from './profile-text';
 
-import { configuredImagesEndpoint } from '@hive/ui/config/public-vars';
 import {
   findClient,
   isClientServed,
@@ -48,9 +47,6 @@ import {
 } from './validate';
 
 const logger = getLogger('app');
-
-// Default avatar hash from images.hive.blog (used when user has no profile_image)
-const DEFAULT_AVATAR_HASH = 'DQmb2HNSGKN3pakguJ4ChCRjgkVuDN9WniFRPmrxoJ4sjR4';
 
 /**
  * GET /api/oauth/authorize
@@ -348,16 +344,6 @@ export const handleUserInfo: NextApiHandler = async (req, res) => {
   // Fetch user profile from Hive blockchain
   const hiveProfile = await getHiveUserProfile(username);
 
-  // Resolve picture URL through images.hive.blog proxy for consistent caching
-  // - External URLs get proxified to /p/{b58hash}
-  // - images.hive.blog URLs pass through unchanged
-  // - No profile_image falls back to default avatar hash
-  const pictureUrl = hiveProfile.picture
-    ? hiveProfile.picture.startsWith(configuredImagesEndpoint)
-      ? hiveProfile.picture // Already on images.hive.blog
-      : proxifyImageSrc(hiveProfile.picture) // External URL - proxify it
-    : `${configuredImagesEndpoint}/${DEFAULT_AVATAR_HASH}`; // Default avatar
-
   // Build userinfo response
   // Standard OIDC claims from Hive blockchain profile
   // Note: 'username' is included for Rocket.Chat compatibility (configured as username_field)
@@ -366,7 +352,7 @@ export const handleUserInfo: NextApiHandler = async (req, res) => {
     username: username,
     preferred_username: username,
     name: oauthDisplayName(hiveProfile, username),
-    picture: pictureUrl,
+    picture: oauthPicture(hiveProfile.picture),
   };
 
   // Add optional profile fields if available
