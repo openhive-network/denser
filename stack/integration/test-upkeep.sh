@@ -13,6 +13,8 @@
 #   - --quiet runs print nothing on stdout;
 #   - a sync that brings in a changed upgrade.sh execs it once, the lock still held,
 #     before anything is composed or applied; an unchanged one is not re-executed;
+#   - the oauth check asks for the client of .env's chat provider, runs once per
+#     revision and settings unless it fails, and is skipped without that client's secret;
 #   - follow/serve.sh keeps its server running when serving.json can't be written,
 #     and writes it again on the next release once it can;
 #   - follow/serve.sh starts the release's own cluster.mjs (a primary and DENSER_WORKERS
@@ -91,13 +93,14 @@ echo "Filesystem 1-blocks Used Available Capacity Mounted on"
 echo "/dev/fake 96000000000 0 $FAKE_FREE_BYTES 99% /"
 STUB
 # FAKE_GIT=ok: a clean checkout on its branch at the tip; otherwise no checkout.
+# FAKE_HEAD: the commit it is at, instead of $head_rev.
 # FAKE_NEW_UPGRADE: a script each merge puts in place of upgrade.sh, every time a
 # different one.
 cat > "$t/bin/git" <<STUB
 #!/usr/bin/env bash
 echo "git \$*" >> "\$FAKE_CALLS"
 case "\$*" in
-    "rev-parse HEAD") echo $head_rev; exit 0 ;;
+    "rev-parse HEAD") echo "\${FAKE_HEAD:-$head_rev}"; exit 0 ;;
     "show $previous_rev:.aidev/project.yaml") printf 'environment:\n  image: "%s"\n' "$previous_image"; exit 0 ;;
 esac
 [ "\${FAKE_GIT:-}" = ok ] || exit 1
@@ -112,11 +115,20 @@ case "\$*" in
 esac
 exit 0
 STUB
-# Only a webhook post (a body on stdin) is recorded; the oauth check gets nothing.
+# A webhook post (a body on stdin) is recorded. The oauth check's request is sent to the
+# sign-in page when its URL is FAKE_AUTHORIZE_URL, and otherwise refused as an unknown
+# client's.
 cat > "$t/bin/curl" <<'STUB'
 #!/usr/bin/env bash
 echo "curl $*" >> "$FAKE_CALLS"
-[[ " $* " == *" --data-binary "* ]] || exit 0
+if [[ " $* " != *" --data-binary "* ]]; then
+    if [ "${*: -1}" = "${FAKE_AUTHORIZE_URL:-}" ]; then
+        printf 'HTTP/2 302 \r\nlocation: https://test-upkeep.invalid/blog/login?oauth_return=true\r\n\r\n'
+    else
+        printf 'HTTP/2 400 \r\n\r\n'
+    fi
+    exit 0
+fi
 cat >> "$FAKE_POSTED"
 echo >> "$FAKE_POSTED"
 STUB
@@ -279,6 +291,65 @@ holds "new upgrade.sh: synced again by the new script only" test "$(grep -c '^gi
 holds "new upgrade.sh: composed and applied once" \
     test "$(grep -cE '^docker compose up |^caddy-apply.sh$|^varnish-apply.sh$' "$t/calls")" = 3
 cp upgrade.sh "$site/"
+
+# --- the oauth check: the client of .env's chat provider ---
+authorize="https://test-upkeep.invalid/blog/api/oauth/authorize?response_type=code"
+denser_url="$authorize&client_id=denser&redirect_uri=https%3A%2F%2Fopenhive.chat%2F_oauth%2Fdenser"
+matrix_url="$authorize&client_id=matrix&redirect_uri=https%3A%2F%2Fmatrix.invalid%2F_synapse%2Fclient%2Foidc%2Fcallback"
+denser_secret=DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET=stand-in-denser-secret
+matrix_secret=DENSER_SERVER_OAUTH_MATRIX_SECRET=stand-in-matrix-secret
+oauth_run() { # oauth_run [SERVED_URL]: a completed run; the blog serves only SERVED_URL
+    FAKE_GIT=ok FAKE_AUTHORIZE_URL=${1:-} upgrade 10000000000
+}
+oauth() { json "$site/status/oauth.json" "$1"; }
+oauth_requests() { sed -n 's/^curl .* \(https:[^ ]*\)$/\1/p' "$t/calls"; }
+no_secret_shown() { ! grep -q stand-in- "$site/status/oauth.json" "$t/calls" "$t/upgrade.log"; }
+
+rm -f "$site/status/oauth.json"
+site_env "$denser_secret"
+oauth_run "$denser_url"
+holds "oauth, no CHAT_PROVIDER: asks for the client denser" test "$(oauth_requests)" = "$denser_url"
+holds "oauth, no CHAT_PROVIDER: ok" test "$(oauth 'd["status"], d["client"], d["http_code"]')" = "('ok', 'denser', 302)"
+oauth_run "$denser_url"
+holds "oauth, passed: not repeated" test -z "$(oauth_requests)"
+FAKE_HEAD=$previous_rev oauth_run "$denser_url"
+holds "oauth, another revision: checked again" test "$(oauth_requests)" = "$denser_url"
+
+site_env "$denser_secret" CHAT_PROVIDER=matrix MATRIX_HOMESERVER_URL=https://matrix.invalid/
+oauth_run "$matrix_url"
+holds "oauth, matrix without its secret: no request" test -z "$(oauth_requests)"
+holds "oauth, matrix without its secret: skipped with the reason" \
+    test "$(oauth 'd["status"], d["client"], d["reason"]')" = "('skipped', 'matrix', 'DENSER_SERVER_OAUTH_MATRIX_SECRET is not set in .env')"
+holds "oauth, matrix without its secret: not a failure" test "$rc/$(grep -c 'oauth' "$t/upgrade.log")" = 0/0
+skipped_at=$(oauth 'd["at"]')
+oauth_run "$matrix_url"
+holds "oauth, skipped: neither requested nor recorded again" test "$(oauth_requests)/$(oauth 'd["at"]')" = "/$skipped_at"
+
+site_env "$denser_secret" CHAT_PROVIDER=matrix MATRIX_HOMESERVER_URL=https://matrix.invalid/ "$matrix_secret"
+oauth_run "$denser_url"
+holds "oauth, matrix refused: asks for the client matrix with its callback" test "$(oauth_requests)" = "$matrix_url"
+holds "oauth, matrix refused: fail" test "$(oauth 'd["status"], d["client"], d["http_code"]')" = "('fail', 'matrix', 400)"
+holds "oauth, matrix refused: logged, the upgrade succeeds" \
+    test "$rc/$(grep -c 'oauth check failed: authorize answered 400 for the client matrix' "$t/err")" = 0/1
+oauth_run "$matrix_url"
+holds "oauth, failed: checked again at the same revision" test "$(oauth_requests)" = "$matrix_url"
+holds "oauth, matrix served: ok" \
+    test "$(oauth 'd["status"], d["provider"], d["redirect_uri"]')" = "('ok', 'matrix', 'https://matrix.invalid/_synapse/client/oidc/callback')"
+holds "oauth: no secret in the status, a command line or the log" no_secret_shown
+oauth_run "$matrix_url"
+holds "oauth, matrix passed: not repeated" test -z "$(oauth_requests)"
+
+site_env "$denser_secret" CHAT_PROVIDER=matrix MATRIX_HOMESERVER_URL=https://other.invalid "$matrix_secret"
+oauth_run
+holds "oauth, homeserver changed: checked again with its callback" test "$(oauth_requests)" = "${matrix_url/matrix.invalid/other.invalid}"
+site_env "$denser_secret" CHAT_PROVIDER=matrix "$matrix_secret"
+oauth_run
+holds "oauth, matrix without a homeserver: skipped with the reason" \
+    test "$(oauth_requests)/$(oauth 'd["status"], d["reason"]')" = "/('skipped', 'MATRIX_HOMESERVER_URL is not set in .env')"
+site_env
+oauth_run
+holds "oauth, denser without its secret: skipped with the reason" \
+    test "$(oauth_requests)/$(oauth 'd["status"], d["reason"]')" = "/('skipped', 'DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET is not set in .env')"
 
 # --- serve.sh with an unwritable serving.json ---
 releases=$t/releases

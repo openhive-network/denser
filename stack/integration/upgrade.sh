@@ -440,36 +440,95 @@ follow_upgrade() {
     fi
 }
 
-# The blog's OAuth2 provider must send a signed-out user to its sign-in page under
-# /blog. Checked once per checkout revision, and again on every run while it fails;
-# the result goes to status/oauth.json.
-oauth_check() {
-    local revision url headers http_code location result=fail
-    revision=$(git rev-parse HEAD)
-    python3 -c 'import json, sys; d = json.load(open("status/oauth.json")); sys.exit(d.get("revision") != sys.argv[1] or d.get("status") != "ok")' \
-        "$revision" 2> /dev/null && return 0
-    url="https://$(env_value SITE_HOST)/blog/api/oauth/authorize?response_type=code&client_id=denser&redirect_uri=https%3A%2F%2Fopenhive.chat%2F_oauth%2Fdenser"
-    headers=$(curl -s -o /dev/null -D - --max-time 30 "$url" | tr -d '\r') || true
-    http_code=$(sed -n '1s/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p' <<< "$headers")
-    location=$(sed -n 's/^[Ll]ocation: //p' <<< "$headers" | tail -n 1)
-    [ "$http_code" = 302 ] && [[ "$location" == *"/blog/login?oauth_return=true" ]] && result=ok
-    python3 - "$revision" "$result" "$http_code" "$location" <<'EOF' > status/oauth.json.tmp
+# Sets oauth_provider, oauth_client and oauth_redirect_uri to the OAuth2 client the blog
+# serves with .env's chat provider, and oauth_skip to why it is not registered (empty
+# when it is). The same rules as resolveChatProvider() in packages/ui/config/chat.ts and
+# matrixRedirectUri() in packages/smart-signer/lib/oauth/config.ts, except the latter's
+# DENSER_SERVER_OAUTH_MATRIX_REDIRECT_URI: compose.yml does not pass it to the blog.
+oauth_settings() {
+    local secret_name homeserver
+    oauth_skip=""
+    oauth_provider=$(env_value CHAT_PROVIDER | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')
+    if [ "$oauth_provider" = matrix ]; then
+        oauth_client=matrix
+        secret_name=DENSER_SERVER_OAUTH_MATRIX_SECRET
+        homeserver=$(env_value MATRIX_HOMESERVER_URL | tr -d '[:space:]')
+        while [[ "$homeserver" == */ ]]; do homeserver=${homeserver%/}; done
+        oauth_redirect_uri=${homeserver:+$homeserver/_synapse/client/oidc/callback}
+        [ -n "$oauth_redirect_uri" ] || oauth_skip="MATRIX_HOMESERVER_URL is not set in .env"
+    else
+        oauth_provider=rocketchat
+        oauth_client=denser
+        secret_name=DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET
+        oauth_redirect_uri=https://openhive.chat/_oauth/denser
+    fi
+    env_value "$secret_name" | grep -q '[^[:space:]]' || oauth_skip="$secret_name is not set in .env"
+}
+
+# true when status/oauth.json has the final result (ok, or skipped for the same reason)
+# for revision $1 and the settings oauth_settings read.
+oauth_recorded() {
+    python3 - "$1" "$oauth_provider" "$oauth_client" "$oauth_redirect_uri" "$oauth_skip" <<'EOF' 2> /dev/null
+import json, sys
+revision, provider, client, redirect_uri, skip = sys.argv[1:]
+wanted = {
+    "revision": revision,
+    "status": "skipped" if skip else "ok",
+    "reason": skip or None,
+    "provider": provider,
+    "client": client,
+    "redirect_uri": redirect_uri or None,
+}
+recorded = json.load(open("status/oauth.json"))
+sys.exit(any(recorded.get(key) != value for key, value in wanted.items()))
+EOF
+}
+
+oauth_record() { # oauth_record REVISION STATUS HTTP_CODE LOCATION
+    python3 - "$@" "$oauth_provider" "$oauth_client" "$oauth_redirect_uri" "$oauth_skip" <<'EOF' > status/oauth.json.tmp
 import datetime, json, sys
-revision, status, http_code, location = sys.argv[1:]
+revision, status, http_code, location, provider, client, redirect_uri, skip = sys.argv[1:]
 print(json.dumps({
     "revision": revision,
     "status": status,
+    "reason": skip or None,
+    "provider": provider,
+    "client": client,
+    "redirect_uri": redirect_uri or None,
     "http_code": int(http_code) if http_code else None,
     "location": location or None,
     "at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
 }, indent=2))
 EOF
     mv status/oauth.json.tmp status/oauth.json
-    if [ "$result" = ok ]; then
-        say "upgrade: oauth check ok at $revision"
+}
+
+# The blog's OAuth2 provider must send a signed-out user to its sign-in page under
+# /blog. Checked once per checkout revision and client settings, and again on every run
+# while it fails; the result goes to status/oauth.json. A client .env does not configure
+# is recorded as skipped, without a request.
+oauth_check() {
+    local revision url headers http_code location result=fail
+    revision=$(git rev-parse HEAD)
+    oauth_settings
+    ! oauth_recorded "$revision" || return 0
+    if [ -n "$oauth_skip" ]; then
+        oauth_record "$revision" skipped "" ""
+        say "upgrade: oauth check of the client $oauth_client skipped: $oauth_skip"
         return 0
     fi
-    echo "upgrade: oauth check failed: authorize answered ${http_code:-nothing}, Location ${location:-none}" >&2
+    url="https://$(env_value SITE_HOST)/blog/api/oauth/authorize?response_type=code&client_id=$oauth_client&redirect_uri=$(
+        python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$oauth_redirect_uri")"
+    headers=$(curl -s -o /dev/null -D - --max-time 30 "$url" | tr -d '\r') || true
+    http_code=$(sed -n '1s/^HTTP\/[0-9.]* \([0-9]*\).*/\1/p' <<< "$headers")
+    location=$(sed -n 's/^[Ll]ocation: //p' <<< "$headers" | tail -n 1)
+    [ "$http_code" = 302 ] && [[ "$location" == *"/blog/login?oauth_return=true" ]] && result=ok
+    oauth_record "$revision" "$result" "$http_code" "$location"
+    if [ "$result" = ok ]; then
+        say "upgrade: oauth check of the client $oauth_client ok at $revision"
+        return 0
+    fi
+    echo "upgrade: oauth check failed: authorize answered ${http_code:-nothing} for the client $oauth_client, Location ${location:-none}" >&2
     return 1
 }
 
