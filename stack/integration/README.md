@@ -188,7 +188,8 @@ fills:
 low free space skips the run and reports it (posting once a day even when `status/`
 takes no writes), an unresolvable or foreign follow image removes nothing, the prune
 spares the current, previous-release and in-use images and tries a refused one once a
-day, a completed run records its image, and `serve.sh` survives an unwritable
+day, a completed run records its image, the OAuth2 check (below) asks for the client of
+the chat in use, and `serve.sh` survives an unwritable
 `serving.json`. It also runs `serve.sh` with the real launcher in front of a stand-in
 server: three workers and a primary with `DENSER_WORKERS=3`, one process without, and
 none of them left when the next release starts or the container stops. The `unit` suite of `.aidev/project.yaml` runs it.
@@ -389,18 +390,29 @@ crawl from reaching the apps' servers.
 
 ## OAuth2 check after each deploy
 
-The blog is the OAuth2 provider of openhive.chat ("Sign in with Denser"), with the
-client `denser` registered from `DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET` in `.env`.
-After each upgrade `upgrade.sh` requests
-`https://$SITE_HOST/blog/api/oauth/authorize?response_type=code&client_id=denser&redirect_uri=https%3A%2F%2Fopenhive.chat%2F_oauth%2Fdenser`
-signed out. It must answer 302 with a `Location` ending in
-`/blog/login?oauth_return=true`: the client is registered and the redirect keeps the
-base path.
+The blog is the OAuth2 provider of the site's chat ("Sign in with Denser"), and serves
+only the client of the chat in use. After each upgrade `upgrade.sh` requests
+`https://$SITE_HOST/blog/api/oauth/authorize?response_type=code&client_id=<client>&redirect_uri=<redirect address>`
+signed out, for the client `CHAT_PROVIDER` in `.env` selects:
 
-- **Result:** `https://$SITE_HOST/status/oauth.json`: `{revision, status: ok|fail,
-  http_code, location, at}`, `revision` being the checkout's HEAD.
-- **When:** once per revision that passes; a failing revision is checked again on
-  every run until it passes.
+| `CHAT_PROVIDER` | Client | Redirect address | Registered from |
+|---|---|---|---|
+| `matrix` | `matrix` | `$MATRIX_HOMESERVER_URL/_synapse/client/oidc/callback` | `DENSER_SERVER_OAUTH_MATRIX_SECRET` and `MATRIX_HOMESERVER_URL` |
+| anything else, or unset | `denser` | `https://openhive.chat/_oauth/denser` | `DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET` |
+
+It must answer 302 with a `Location` ending in `/blog/login?oauth_return=true`: the
+client is registered and the redirect keeps the base path. `compose.yml` does not pass
+the blog's `DENSER_SERVER_OAUTH_MATRIX_REDIRECT_URI`, so neither the blog nor the check
+uses another redirect address here.
+
+- **Result:** `https://$SITE_HOST/status/oauth.json`: `{revision, status:
+  ok|fail|skipped, reason, provider, client, redirect_uri, http_code, location, at}`,
+  `revision` being the checkout's HEAD and `provider` `matrix` or `rocketchat`.
+- **Skipped:** when `.env` lacks a setting the client is registered from, nothing is
+  requested and `reason` names the setting. That is not a failure.
+- **When:** once per revision, provider, client and redirect address that passes or is
+  skipped, so changing them in `.env`, or setting or emptying the client's secret, runs
+  it again. A failure is checked again on every run until it passes.
 - **Advisory:** a failure is logged in the upgrade unit's journal and recorded,
   never fails or rolls back the upgrade.
 - The whole flow (sign-in, code exchange, userinfo) under `/blog` is the `@basepath`
