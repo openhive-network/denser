@@ -254,7 +254,7 @@ if [ "$mode" = replay ]; then
     else
         printf 'case\t%s\tfail\t%s\t%s\t%s\n' "$heap_case" $((SECONDS - heap_start)) \
             "$(tail -n 1 "$out/logs/heap-check.log")" "$out/logs/heap-check.log" >> "$cases"
-        tail -n 5 "$out/logs/heap-check.log" >&2
+        tail -n 7 "$out/logs/heap-check.log" >&2
         [ "$status" -ne 0 ] || status=2
     fi
 fi

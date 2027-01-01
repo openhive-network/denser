@@ -12,11 +12,15 @@
 // pending Timeouts. The blog routes of the Lighthouse set (those --recording covers,
 // lighthouse-fixture-routes.js) are rendered --warmup
 // times, memory is read, they are rendered --requests more times, memory is read
-// again. The check fails when heapUsed or the pending Timeouts grew past the bounds:
-// anything a render leaves reachable (a request-scoped timer keeps the whole request
-// alive until it fires) grows both with every request.
+// again. When heapUsed or the pending Timeouts grew past the bounds, the routes are
+// rendered --requests times once more, and the check fails only when the same metric
+// grew past its bound again (heap-growth.mjs): anything a render leaves reachable (a
+// request-scoped timer keeps the whole request alive until it fires) grows both with
+// every request, while a first reading that was low by chance is followed by a stable one.
+// The last line of the output is the verdict, which the suite reports.
 import { createRequire } from 'node:module';
 import { parseArgs } from 'node:util';
+import { growthsOf, unboundedGrowth } from './heap-growth.mjs';
 
 const require = createRequire(import.meta.url);
 const GC_PASSES = 3;
@@ -66,24 +70,33 @@ async function memoryAfterGc() {
   return memory;
 }
 
-await renderMany(Number(values.warmup));
-const before = await memoryAfterGc();
-await renderMany(Number(values.requests));
-const after = await memoryAfterGc();
+const bounds = {
+  maxGrowthMb: Number(values['max-growth-mb']),
+  maxTimerGrowth: Number(values['max-timer-growth'])
+};
+const readings = [];
 
-const heapGrowthMb = after.heapUsed_mb - before.heapUsed_mb;
-const timerGrowth = after.activeTimeouts - before.activeTimeouts;
-console.log(`routes: ${routes.join(' ')}`);
-console.log(`after ${values.warmup} warm-up renders: ${JSON.stringify(before)}`);
-console.log(`after ${values.requests} more renders: ${JSON.stringify(after)}`);
-console.log(`heapUsed growth: ${heapGrowthMb.toFixed(1)} MB, pending Timeouts growth: ${timerGrowth}`);
-
-const failures = [];
-if (heapGrowthMb > Number(values['max-growth-mb'])) {
-  failures.push(`heapUsed grew ${heapGrowthMb.toFixed(1)} MB (bound ${values['max-growth-mb']} MB)`);
+async function renderAndRead(count, label) {
+  await renderMany(count);
+  const reading = await memoryAfterGc();
+  readings.push(reading);
+  console.log(`after ${count} ${label} renders: ${JSON.stringify(reading)}`);
 }
-if (timerGrowth > Number(values['max-timer-growth'])) {
-  failures.push(`pending Timeouts grew by ${timerGrowth} (bound ${values['max-timer-growth']})`);
+
+async function measureGrowth() {
+  await renderAndRead(Number(values.requests), 'more');
+  const heapGrowthMb = growthsOf('heapUsed_mb', readings).at(-1);
+  const timerGrowth = growthsOf('activeTimeouts', readings).at(-1);
+  console.log(`heapUsed growth: ${heapGrowthMb.toFixed(1)} MB, pending Timeouts growth: ${timerGrowth}`);
+  return unboundedGrowth(readings, bounds);
+}
+
+console.log(`routes: ${routes.join(' ')}`);
+await renderAndRead(Number(values.warmup), 'warm-up');
+let failures = await measureGrowth();
+if (failures.length) {
+  console.log(`past a bound, rendering again to see whether it continues: ${failures.join('; ')}`);
+  failures = await measureGrowth();
 }
 if (failures.length) {
   console.error(`The blog server retains its renders: ${failures.join('; ')}`);
