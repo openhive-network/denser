@@ -373,11 +373,15 @@ test.describe('Post page tests', () => {
     });
 
     await test.step('Post Footer - Author Link', async () => {
-      await expect(postPage.footerAuthorName).toBeVisible();
-      await expect(postPage.footerAuthorName.getAttribute('href')).toBeTruthy();
-      await postPage.footerAuthorNameFirst.click();
+      await expect(postPage.footerAuthorNameLink).toBeVisible();
+      await postPage.footerAuthorNameLink.click();
       await postPage.page.waitForSelector(locatorSelector(postPage.userPopoverCard));
       await expect(postPage.popoverCardUserAvatar).toBeVisible();
+
+      // The card stays open until the reader closes it, and would cover the
+      // footer's other controls.
+      await page.keyboard.press('Escape');
+      await expect(postPage.userPopoverCard).toHaveCount(0);
     });
 
     await test.step('Post Footer - Upvote and Downvote', async () => {
