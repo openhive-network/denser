@@ -418,7 +418,23 @@ for release in plain first stuck last; do
     [ "$release" = plain ] || cp ../../docker/cluster.mjs "$cluster_releases/blog/$release/"
 done
 starts=$t/starts
-port=$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+# A free port below the range the kernel hands out: the port is free between two servers,
+# and a test running beside this check that listens on port 0 must not be given it.
+port=$(python3 - <<'PY'
+import random, socket
+first = int(open("/proc/sys/net/ipv4/ip_local_port_range").read().split()[0])
+for port in random.sample(range(10000, first), 100):
+    with socket.socket() as s:
+        try:
+            s.bind(("127.0.0.1", port))
+        except OSError:
+            continue
+    print(port)
+    break
+else:
+    raise SystemExit("test-upkeep: no free port below the ephemeral range")
+PY
+)
 serve_cluster() { # serve_cluster RELEASE [NAME=VALUE...]: serve.sh in the background, on RELEASE
     ln -sfn "$1" "$cluster_releases/blog/current"
     : > "$starts"

@@ -3,7 +3,8 @@
 # packages/renderer and packages/transaction, and a node:test run per group of the
 # rest (test_group below; TypeScript through node's type stripping), plus the
 # integration site's upkeep check (stack/integration/test-upkeep.sh: bash with stand-ins
-# for docker, git, df and curl): the `baseline` slot and the `unit` suite of the quick,
+# for docker, git, df and curl; it mostly waits, so it runs beside the others and its
+# output is printed after theirs): the `baseline` slot and the `unit` suite of the quick,
 # full and canary slots. The files are found, not listed: one that no group claims and
 # no exclusion names fails the suite under its own name.
 # No server, no network: playwright/support/secret-redaction.test.ts runs a small
@@ -89,7 +90,46 @@ while IFS= read -r file; do
     esac
 done < <(list_test_files)
 
+# Starts CMD in the background in a process group of its own, whose id is $!, so that
+# stopping it reaches everything it started.
+start_group() {
+    set -m
+    "$@" < /dev/null &
+    set +m
+}
+
+upkeep_check() { stack/integration/test-upkeep.sh > "$upkeep_log" 2>&1; }
+
+upkeep_pid=""
+tests_pid=""
+upkeep_log="$(mktemp)"
+upkeep_cases="$(mktemp)"
+cleanup() {
+    local pid
+    for pid in $tests_pid $upkeep_pid; do
+        kill -- -"$pid" 2> /dev/null || true
+    done
+    rm -f "$upkeep_log" "$upkeep_cases"
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+# Runs one group of tests and waits for it. Bash holds a signal back until a foreground
+# command ends but not during `wait`, so a stopped suite ends at once.
+run_tests() {
+    local rc=0
+    start_group run_with_junit_fallback "$@"
+    tests_pid=$!
+    wait "$tests_pid" || rc=$?
+    tests_pid=""
+    return "$rc"
+}
+
 status=0
+start_group upkeep_check
+upkeep_pid=$!
+
 if [ "${#unclaimed[@]}" -gt 0 ]; then
     echo "== unclaimed test files" >&2
     unclaimed_cases="$(mktemp)"
@@ -105,8 +145,8 @@ fi
 for pkg in renderer transaction; do
     echo "== mocha packages/$pkg" >&2
     junit="$PWD/test-results/unit/$pkg.xml"
-    run_with_junit_fallback "$junit" "$pkg" pnpm --filter "@hive/$pkg" test --reporter xunit \
-        --reporter-option "output=$junit" < /dev/null || status=1
+    run_tests "$junit" "$pkg" pnpm --filter "@hive/$pkg" test --reporter xunit \
+        --reporter-option "output=$junit" || status=1
 done
 
 for group in "${NODE_TEST_GROUPS[@]}"; do
@@ -114,25 +154,24 @@ for group in "${NODE_TEST_GROUPS[@]}"; do
     mapfile -t files < <(printf '%s' "${group_files[$group]}")
     echo "== node --test $group (${#files[@]} files)" >&2
     junit="$PWD/test-results/unit/$group.xml"
-    run_with_junit_fallback "$junit" "$group" node --test \
+    run_tests "$junit" "$group" node --test \
         --test-reporter=spec --test-reporter-destination=stdout \
         --test-reporter=junit --test-reporter-destination="$junit" \
-        "${files[@]}" < /dev/null || status=1
+        "${files[@]}" || status=1
 done
 
 echo "== stack/integration/test-upkeep.sh" >&2
 # One junit case per "ok   NAME" / "FAIL NAME" line it prints.
 junit="$PWD/test-results/unit/integration-upkeep.xml"
-upkeep_log="$(mktemp)"
-upkeep_cases="$(mktemp)"
 upkeep_status=0
-stack/integration/test-upkeep.sh < /dev/null 2>&1 | tee "$upkeep_log" || upkeep_status=${PIPESTATUS[0]}
+wait "$upkeep_pid" || upkeep_status=$?
+upkeep_pid=""
+cat "$upkeep_log"
 sed -n -e 's/^ok   \(.*\)$/case\t\1\tpass\t0\t/p' \
     -e 's|^FAIL \(.*\)$|case\t\1\tfail\t0\tcheck failed\t'"$upkeep_log"'|p' "$upkeep_log" > "$upkeep_cases"
 if [ "$upkeep_status" -ne 0 ] && ! grep -q $'\tfail\t' "$upkeep_cases"; then
     printf 'case\ttest-upkeep.sh\tfail\t0\texited %s before a failing check\t%s\n' "$upkeep_status" "$upkeep_log" >> "$upkeep_cases"
 fi
 junit_write_cases "$junit" integration-upkeep "$upkeep_cases"
-rm -f "$upkeep_log" "$upkeep_cases"
 [ "$upkeep_status" -eq 0 ] || status=1
 exit "$status"

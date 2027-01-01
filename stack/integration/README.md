@@ -192,7 +192,9 @@ day, a completed run records its image, the OAuth2 check (below) asks for the cl
 the chat in use, and `serve.sh` survives an unwritable
 `serving.json`. It also runs `serve.sh` with the real launcher in front of a stand-in
 server: three workers and a primary with `DENSER_WORKERS=3`, one process without, and
-none of them left when the next release starts or the container stops. The `unit` suite of `.aidev/project.yaml` runs it.
+none of them left when the next release starts or the container stops. The `unit` suite of
+`.aidev/project.yaml` runs it beside its other tests, so it must keep to its own temporary
+directory and take no port another test could be given.
 
 ## Shared HTML cache (optional)
 
