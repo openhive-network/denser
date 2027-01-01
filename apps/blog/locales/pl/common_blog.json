@@ -1173,6 +1173,14 @@
       "user_topic": "Posty użytkownika według tematu",
       "tag": "Tagi"
     },
+    "description": {
+      "classic": "Posty, których tekst pasuje do wpisanych słów",
+      "ai": "Posty o tym, co masz na myśli, nawet bez dokładnie tych słów",
+      "ai_unavailable": "Posty o tym, co masz na myśli. Teraz niedostępne.",
+      "account": "Konta według nazwy",
+      "user_topic": "Posty jednego autora na wybrany temat",
+      "tag": "Tagi według nazwy"
+    },
     "sort_by": "Sortuj według:"
   },
   "for_you_feed": {

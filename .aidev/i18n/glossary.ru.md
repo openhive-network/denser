@@ -80,6 +80,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | weight (of a key or account in an authority) | вес | unreviewed | „Вес: 1” (#1862). |
 | app allowed to post for you (an account in the posting authority) | приложения и аккаунты, которым разрешено публиковать от вашего имени | unreviewed | Password change (#1861). |
 | content | контент | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
+| author (of a post) | автор | unreviewed | The account that wrote a post, as in the search-mode descriptions (#2128). |
 | block explorer | обозреватель блоков | unreviewed | "Открыть в обозревателе блоков" (#1954). |
 | recipient suggestions (listbox name) | Подсказки получателей | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
 | Write / Preview (post editor tabs) | Редактор / Предпросмотр | unreviewed | Tabs of the post editor on a phone (#2029). |

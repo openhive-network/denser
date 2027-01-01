@@ -224,6 +224,7 @@
   "safeStorageSavedLogins.spec.ts": 9.6,
   "scrollMargin.spec.ts": 1,
   "searchClassic.spec.ts": 1.4,
+  "searchModeSelect.spec.ts": 8,
   "searchRedirects.spec.ts": 0.7,
   "selectTouch.spec.ts": 1.4,
   "sentryLazyInit.spec.ts": 12.2,

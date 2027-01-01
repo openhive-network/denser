@@ -1163,6 +1163,14 @@
       "user_topic": "Posts d'un utilisateur par sujet",
       "tag": "Étiquettes"
     },
+    "description": {
+      "classic": "Articles dont le texte correspond à vos mots",
+      "ai": "Articles sur ce que vous voulez dire, même sans les mots exacts",
+      "ai_unavailable": "Articles sur ce que vous voulez dire. Indisponible pour le moment.",
+      "account": "Comptes par nom",
+      "user_topic": "Articles d'un auteur sur un sujet",
+      "tag": "Étiquettes par nom"
+    },
     "sort_by": "Trier par :"
   },
   "for_you_feed": {

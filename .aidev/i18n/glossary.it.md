@@ -80,6 +80,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | weight (of a key or account in an authority) | peso | unreviewed | „Peso: 1” (#1862). |
 | app allowed to post for you (an account in the posting authority) | app e account autorizzati a pubblicare per te | unreviewed | Password change (#1861). |
 | content | contenuto | unreviewed | A post or reply body shown on a page, as in the “cannot be displayed” and “too long to be displayed” notices. Most frequent rendering in the post notices. |
+| author (of a post) | autore | unreviewed | The account that wrote a post, as in the search-mode descriptions (#2128). |
 | block explorer | esploratore di blocchi | unreviewed | "Apri nell'esploratore di blocchi" (#1954). |
 | recipient suggestions (listbox name) | Suggerimenti di destinatari | unreviewed | Accessible name of the wallet's recipient suggestion list (#1965). |
 | Write / Preview (post editor tabs) | Scrivi / Anteprima | unreviewed | Tabs of the post editor on a phone (#2029). |
