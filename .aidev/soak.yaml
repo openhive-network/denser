@@ -1,0 +1,5 @@
+# What AIDEV runs on a schedule on the tip of aidev/integration, filing an issue for a case
+# that fails (aidev docs/operations/project-soak.md; .aidev/README.md, "The daily run").
+version: 1
+suites:
+  - {slot: system, suite: lighthouse_fixture, runs: 1, every_hours: 24, timeout_minutes: 30, min_fails: 1}

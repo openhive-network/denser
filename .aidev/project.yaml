@@ -66,9 +66,9 @@ i18n:
 
 # Verification slots. Every suite runs in the image above, offline; each
 # writes junit under test-results/, the per-test evidence AIDEV records.
-# AIDEV does not run the `static` or `system` slots for a project, so the static
-# checks (ESLint errors, tsc for both apps) are a suite of quick, full and canary,
-# and the Lighthouse pass is full's.
+# No workflow phase runs the `static` or `system` slots for a project, so the static
+# checks (ESLint errors, tsc for both apps) are a suite of quick and canary. The
+# Lighthouse pass is the `system` slot's: .aidev/soak.yaml has it run once a day.
 #
 # The live-API Playwright suites (apps/*/playwright/tests/e2e, smoke) judge
 # mainnet data rather than the change and are the flaky part of denser's CI, so
@@ -100,9 +100,11 @@ timeouts:
 #   the diff, so its verdict does not follow from the checkout.
 # - `static` reads both apps with their Playwright code, packages/, playwright/, scripts/
 #   and the root configuration.
+# - `lighthouse_fixture` declares none: AIDEV takes `inputs:` only in a slot of several suites.
 # - The suites with a `select:` cover at least every path .aidev/test-map.mjs says can
 #   reach them. It selects them all for any path outside the two apps that is no
-#   documentation, so their lists name every other top-level entry: add a new one to each.
+#   documentation, so both lists (the blog suites share one) name every other top-level
+#   entry: add a new one to each.
 #   `apps/[!w]**` is every entry of apps/ but the wallet, `apps/[!b]**` all but the blog.
 #   Of .claude/ only the tracked directories are listed: AIDEV writes its session hooks
 #   beside them, and those are not in every checkout.
@@ -143,63 +145,45 @@ verification:
         stack: false
         inputs: &static_inputs
           ["apps/**", "packages/**", "playwright/**", "scripts/**", ".npmrc", "package.json", "pnpm-workspace.yaml", "turbo.json"]
-  # quick, plus a production build of the blog and its fixture-replay Playwright
-  # suite (fixture_e2e and its shards: recorded API responses, one worker each), the wallet's build and
-  # fixture suite (wallet_fixture), then the advisory
-  # live_e2e against those blog and wallet builds served by the test stack and
-  # the advisory Lighthouse pass (lighthouse_fixture).
+  # A production build of the blog and its fixture-replay Playwright suite
+  # (fixture_e2e and its shards: recorded API responses, one worker each), the wallet's
+  # build and fixture suite (wallet_fixture), then the advisory live_e2e against those
+  # blog and wallet builds served by the test stack. unit and static are quick's and
+  # canary's: a change passes quick before full, and the canary runs them on the merged tree.
   #
   # Overlapped (#1425, #1428; `concurrent:` and `phase:`, aidev#15949, #17229):
-  # unit, static and wallet_fixture beside fixture_e2e, then live_e2e and
-  # lighthouse_fixture. Each suite is its own container with its own network namespace, so
-  # :3000/:8200 (blog) and :4000 (wallet) cannot collide; what they share is the
-  # bind-mounted checkout. node_modules installs are serialised by
-  # .aidev/pnpm-deps.sh's lock; the blog and wallet builds write only their own
-  # app's .next, public/ copies and next-env.d.ts, which static does not read, and
-  # every suite its own test-results/ subdirectory. Host admission reserves memory
-  # for fixture_e2e plus the five concurrent suites, fixture_e2e's shards among
-  # them (#1429).
+  # the shards and wallet_fixture beside fixture_e2e, then live_e2e. Each suite is its
+  # own container with its own network namespace, so :3000/:8200 (blog) and :4000
+  # (wallet) cannot collide; what they share is the bind-mounted checkout. node_modules
+  # installs are serialised by .aidev/pnpm-deps.sh's lock; the blog and wallet builds
+  # write only their own app's .next, public/ copies and next-env.d.ts, and every suite
+  # its own test-results/ subdirectory. Host admission reserves memory for fixture_e2e
+  # plus the four concurrent suites (#1429).
   #
-  # Eight suites, AIDEV's ceiling for one slot (MAX_SLOT_SUITES). The dev stack
+  # Six suites; AIDEV's ceiling for one slot is eight (MAX_SLOT_SUITES). The dev stack
   # check (.aidev/run-dev-stack.sh) is no suite since #1432: in AIDEV's
   # `--network none` container with no docker socket it could only report a
-  # skipped case. A `docker: true` binding (aidev#14527) would be a ninth suite,
-  # and its daemon would not be handed the checkout's host path. Every workflow's
-  # live dev stack (`aidev project devstack`) boots the candidate's tree; run the
-  # script by hand on a docker host for its cold and upgrade boots.
+  # skipped case, and a `docker: true` binding's daemon (aidev#14527) would not be
+  # handed the checkout's host path. Every workflow's live dev stack
+  # (`aidev project devstack`) boots the candidate's tree; run the script by hand on a
+  # docker host for its cold and upgrade boots.
   #
-  # `select:` (aidev#15949, #1455): fixture_e2e and its shards, wallet_fixture and
-  # lighthouse_fixture each ask .aidev/test-map.mjs whether the candidate's changed
-  # paths can reach them (host-side, before admission; exit 77 skips, any other
-  # failure runs the suite). The map only widens: a shared package, the lockfile,
-  # config, tooling, .aidev/ or an unknown path runs all of them; an apps/wallet-only
-  # change skips the blog's three, an apps/blog-only one wallet_fixture (unless the
-  # wallet's Playwright code imports what changed), a Playwright-only change the
-  # Lighthouse pass. The three blog suites always decide alike, so the builder
-  # (fixture_e2e) is never skipped beside a shard that waits for its build. unit and
-  # static have no select, so no change skips every blocking suite, and the slot
-  # declares no allow_all_skipped. Recall replay before landing: .aidev/README.md.
+  # `select:` (aidev#15949, #1455): fixture_e2e and its shards and wallet_fixture each
+  # ask .aidev/test-map.mjs whether the candidate's changed paths can reach them
+  # (host-side, before admission; exit 77 skips, any other failure runs the suite). The
+  # map only widens: a shared package, the lockfile, config, tooling, .aidev/ or an
+  # unknown path runs all of them; an apps/wallet-only change skips the blog's, an
+  # apps/blog-only one wallet_fixture (unless the wallet's Playwright code imports what
+  # changed). The blog suites always decide alike, so the builder (fixture_e2e) is never
+  # skipped beside a shard that waits for its build. Recall replay before landing:
+  # .aidev/README.md.
+  #
+  # `allow_all_skipped`: every blocking suite has a select, and a documentation-only
+  # change skips them all, which passes the slot. The map skips every suite for no other
+  # change (.aidev/test-map.test.mjs).
   full:
+    allow_all_skipped: true
     suites:
-      # Concurrent: reads sources only, nothing a build writes.
-      - name: unit
-        adapter: command
-        args: [".aidev/run-unit-tests.sh"]
-        tier: unit
-        artifacts: ["test-results/unit/"]
-        stack: false
-        honor_quarantine: true
-        concurrent: true
-      # Concurrent (#1428): it leaves out of tsc and ESLint the files the builds
-      # rewrite (each app's next-env.d.ts, .next/types/** and public/ copies), so
-      # its verdict does not depend on how far a build has got. See
-      # .aidev/run-static.sh. ~30-100 s.
-      - name: static
-        adapter: command
-        args: [".aidev/run-static.sh"]
-        stack: false
-        inputs: *static_inputs
-        concurrent: true
       # Playwright's JSON report records every attempt (aidev#17008): with CI=1 the
       # config retries once, so a test that failed and then passed reaches
       # `aidev flaky-tests --project denser` as an in-run flake. Its ids are the
@@ -228,7 +212,7 @@ verification:
       # n is the one knob: one entry per shard, each with env
       # DENSER_FIXTURE_SHARD k/n (.aidev/fixture-shards.test.mjs, in `unit`,
       # checks they are 1..n). Back to one suite: drop the shard entries and
-      # fixture_e2e's env. n = 3 to start with. On steem-5 (2026-11-01) the
+      # fixture_e2e's env. Measured with n = 3: on steem-5 (2026-11-01) the
       # unsharded pass is ~1,300 s of the suite's 1,444 s; its two builds and
       # the basepath pass are the rest. On steem-19 (32 cores, 123 GB, already
       # loaded; 2026-11-02, same tree): unsharded 1,102 s; 3 shards beside
@@ -238,8 +222,12 @@ verification:
       # 2.3-2.4 GiB, fixture_e2e 8.5 GiB with the builds (fleet: 7-10 GB),
       # wallet_fixture 4.0 GiB. A shard runs no build; its `memory: 6g` is its
       # cap and what admission reserves before it starts, so a loaded host
-      # queues the slot rather than OOM-kills a shard. Raise n only after
-      # measuring on steem-11 and session24, the slowest hosts.
+      # queues the slot rather than OOM-kills a shard. With n = 4 beside wallet_fixture
+      # (2027-01-01, no builds cached, nothing OOM-killed): session24, otherwise idle,
+      # 11.0 min; steem-11 at a load of 25-59 from other projects, 22.3 min. Peaks:
+      # fixture_e2e 8.0-9.5 GiB, wallet_fixture 3.7-4.4 GiB, a later shard 2.7-3.4 GiB,
+      # except one per host that reached its 6 GiB cap with page cache (~2 GiB of it its
+      # own memory). Raise n only after measuring on those two hosts again.
       - name: fixture_e2e
         adapter: command
         args: [".aidev/run-fixture-e2e.sh"]
@@ -254,7 +242,7 @@ verification:
             ".npmignore", ".npmrc", ".prettierrc", "Dockerfile", "docker-bake.hcl",
             "next-env.d.ts", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
           ]
-        env: {DENSER_FIXTURE_SHARD: "1/3"}
+        env: {DENSER_FIXTURE_SHARD: "1/4"}
         tier: e2e
         artifacts: ["test-results/fixture/"]
         stack: false
@@ -275,7 +263,7 @@ verification:
         args: [".aidev/run-fixture-e2e.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "fixture_e2e_shard_2"]
         inputs: *blog_fixture_inputs
-        env: {DENSER_FIXTURE_SHARD: "2/3"}
+        env: {DENSER_FIXTURE_SHARD: "2/4"}
         tier: e2e
         artifacts: ["test-results/fixture-shard-2/"]
         stack: false
@@ -297,7 +285,7 @@ verification:
         args: [".aidev/run-fixture-e2e.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "fixture_e2e_shard_3"]
         inputs: *blog_fixture_inputs
-        env: {DENSER_FIXTURE_SHARD: "3/3"}
+        env: {DENSER_FIXTURE_SHARD: "3/4"}
         tier: e2e
         artifacts: ["test-results/fixture-shard-3/"]
         stack: false
@@ -305,6 +293,28 @@ verification:
         concurrent: true
         reports:
           - {path: test-results/fixture-shard-3/playwright.json, format: playwright-json}
+        rerun:
+          classify: true
+          separator: "::"
+          root: apps/blog/playwright/tests/fixture
+          file: "playwright/tests/fixture/{file}"
+          file_pattern: "^[\\w.-]+\\.spec\\.ts$"
+          title_separator: " › "
+          ids: ["{files}", "-g", "{titles}"]
+        honor_quarantine: true
+      - name: fixture_e2e_shard_4
+        adapter: command
+        args: [".aidev/run-fixture-e2e.sh"]
+        select: ["node", ".aidev/test-map.mjs", "select", "fixture_e2e_shard_4"]
+        inputs: *blog_fixture_inputs
+        env: {DENSER_FIXTURE_SHARD: "4/4"}
+        tier: e2e
+        artifacts: ["test-results/fixture-shard-4/"]
+        stack: false
+        memory: 6g
+        concurrent: true
+        reports:
+          - {path: test-results/fixture-shard-4/playwright.json, format: playwright-json}
         rerun:
           classify: true
           separator: "::"
@@ -358,41 +368,6 @@ verification:
         mode: advisory
         memory: 6g
         phase: after
-      # The deterministic Lighthouse pass (.aidev/run-lighthouse-fixture.sh): production
-      # builds of blog and wallet behind one origin, recorded Hive API and image data, no
-      # network; the integration check's routes and medians, compared with the committed
-      # baseline (.aidev/lighthouse-fixture/baseline.json). ~8 min with next's build
-      # cache warm. Until #1432 it was the `system` slot's, which AIDEV never runs.
-      # `phase: after`, declared after live_e2e: it rebuilds apps/blog/.next and
-      # apps/wallet/.next with base paths /blog and /wallet, the directories
-      # fixture_e2e, wallet_fixture and their shards build into and the stack's
-      # blog-live and wallet-live serve to live_e2e, so it starts once those ended.
-      # `mode: advisory` (staged activation): a Lighthouse score depends on the
-      # host's load, so it reports and never fails the slot. Drop `advisory` once it
-      # has a week of passes on the fleet in `aidev flaky-tests --project denser`.
-      # `memory: 10g`: two next builds, then Chromium beside both standalone
-      # servers; admission's local p95 of its last 20 runs as the `system` slot's
-      # suite was 8.6 GiB (steem-3, 2026-11-02).
-      - name: lighthouse_fixture
-        adapter: command
-        args: [".aidev/run-lighthouse-fixture.sh"]
-        select: ["node", ".aidev/test-map.mjs", "select", "lighthouse_fixture"]
-        # Builds both apps.
-        inputs:
-          [
-            "apps/**",
-            "packages/**", "playwright/**", "scripts/**", "docker/**", "stack/**", "memtest/**",
-            ".aidev/**", ".github/**", ".claude/commands/**", ".claude/skills/**", "npm-common-config",
-            ".dockerignore", ".editorconfig", ".env.blog.example", ".env.wallet.example", ".gitattributes", ".gitignore", ".gitlab-ci.yml", ".gitmodules",
-            ".npmignore", ".npmrc", ".prettierrc", "Dockerfile", "docker-bake.hcl",
-            "next-env.d.ts", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
-          ]
-        tier: system
-        artifacts: ["test-results/lighthouse-fixture/"]
-        stack: false
-        mode: advisory
-        memory: 10g
-        phase: after
   baseline:
     adapter: command
     args: [".aidev/run-unit-tests.sh"]
@@ -415,6 +390,25 @@ verification:
         args: [".aidev/run-static.sh"]
         stack: false
         inputs: *static_inputs
+  # The deterministic Lighthouse pass (.aidev/run-lighthouse-fixture.sh): production
+  # builds of blog and wallet behind one origin, recorded Hive API and image data, no
+  # network; the integration check's routes and medians, compared with the committed
+  # baseline (.aidev/lighthouse-fixture/baseline.json). ~8 min with next's build
+  # cache warm. No workflow phase runs this slot, and `aidev project` warns so:
+  # .aidev/soak.yaml has AIDEV run it once a day on the tip of aidev/integration and
+  # file an issue for a failing case (.aidev/README.md, "The daily run").
+  # The daily run reads its results from the junit under `artifacts:`.
+  # `memory: 10g`: two next builds, then Chromium beside both standalone
+  # servers; admission's local p95 of its last 20 runs was 8.6 GiB (steem-3, 2026-11-02).
+  system:
+    suites:
+      - name: lighthouse_fixture
+        adapter: command
+        args: [".aidev/run-lighthouse-fixture.sh"]
+        tier: system
+        artifacts: ["test-results/lighthouse-fixture/"]
+        stack: false
+        memory: 10g
   # The unit suites under nyc (renderer's own dev dependency): per-package
   # Cobertura + text summary and junit in test-results/coverage/.
   coverage:

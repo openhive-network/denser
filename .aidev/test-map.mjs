@@ -16,7 +16,9 @@
 //      the working tree, untracked files included, <base> = $AIDEV_BASE_REF, else
 //      $DENSER_TEST_MAP_BASE, else the first of origin/aidev/integration,
 //      aidev/integration, origin/develop.
-// Neither, or an empty change, selects everything.
+// Neither, or an empty change, selects everything. So does a change no rule below
+// finds a suite for, unless it is documentation only: every blocking suite of the
+// slot has a select, and a change that skipped them all would pass it unchecked.
 //
 // The map only ever widens. A path it cannot classify (a workspace package, a
 // lockfile, root or build config, scripts/, .aidev/ itself, anything unknown)
@@ -31,27 +33,25 @@
 //   - apps/wallet/playwright** (the wallet's Playwright code, configs and
 //     recordings): wallet_fixture, plus what the files importing it reach;
 //   - a blog recording, apps/blog/playwright/tests/mock/fixtures/<set>/**: what the
-//     Playwright code naming '<set>' reaches (the specs that replay it), and
-//     lighthouse_fixture for the set it replays (LIGHTHOUSE_SET); any other set
+//     Playwright code naming '<set>' reaches (the specs that replay it); a set
 //     nothing names selects everything;
 //   - a spec's snapshots, <spec>.spec.ts-snapshots/**: what the spec reaches;
 //   - Playwright source of the blog (apps/blog/playwright**) or the shared
-//     playwright/: the suites and specs its importers reach (lighthouse_fixture
-//     when that includes the fixture proxy it loads; an app's suite when that
-//     includes a live e2e spec, which live_e2e runs on the suite's build). A config's app-relative
-//     string path ('playwright/...', its global setup) counts as an import;
+//     playwright/: the suites and specs its importers reach (an app's
+//     suite when that includes a live e2e spec, which live_e2e runs on the suite's
+//     build). A config's app-relative string path ('playwright/...', its global setup) counts as an import;
 //   - other Playwright files of the blog or playwright/ (data): what the code
 //     naming the file (a quoted basename) reaches; data nothing names selects
 //     everything;
 //   - other apps/blog/** (app source, its config, locales, public): the blog's
-//     fixture suites, every fixture spec and lighthouse_fixture;
-//   - other apps/wallet/**: wallet_fixture and lighthouse_fixture;
+//     fixture suites and every fixture spec;
+//   - other apps/wallet/**: wallet_fixture;
 //   - anything else: everything.
 // App source also selects what the files importing it reach, so a relative import
 // across apps carries its app's suites over.
 //
-// `unit` and `static` take no select (they run for every change), and live_e2e
-// selects its own specs (.aidev/run-live-e2e.sh).
+// live_e2e selects its own specs (.aidev/run-live-e2e.sh). The Lighthouse pass is no
+// suite of the slot: it runs once a day (.aidev/soak.yaml), whatever changed.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -59,10 +59,9 @@ import { fileURLToPath } from 'node:url';
 import { importerClosure, isSource, reverseImports, SOURCE_SUFFIXES, sourceFiles, unfollowedAliasTargets } from './import-graph.mjs';
 
 export const SELECT_SKIP_EXIT = 77;
-const BLOG_SUITES = ['fixture_e2e', 'fixture_e2e_shard_2', 'fixture_e2e_shard_3'];
+const BLOG_SUITES = ['fixture_e2e', 'fixture_e2e_shard_2', 'fixture_e2e_shard_3', 'fixture_e2e_shard_4'];
 const WALLET_SUITE = 'wallet_fixture';
-const LIGHTHOUSE_SUITE = 'lighthouse_fixture';
-export const MAPPED_SUITES = [...BLOG_SUITES, WALLET_SUITE, LIGHTHOUSE_SUITE];
+export const MAPPED_SUITES = [...BLOG_SUITES, WALLET_SUITE];
 
 const FALLBACK_BASES = ['origin/aidev/integration', 'aidev/integration', 'origin/develop'];
 const SCANNED_ROOTS = ['apps', 'playwright'];
@@ -75,12 +74,8 @@ const FIXTURE_CONFIG = 'apps/blog/playwright.fixture.config.ts';
 const BLOG_LIVE_SPEC = /^apps\/blog\/playwright\/tests\/e2e\/.+\.spec\.ts$/;
 const WALLET_LIVE_SPEC = /^apps\/wallet\/playwright\/tests\/e2e\/.+\.spec\.ts$/;
 const WALLET_FIXTURE_ENTRY = [/^apps\/wallet\/playwright\/tests\/fixture\/.+\.spec\.ts$/, /^apps\/wallet\/playwright\.fixture\.config\.ts$/];
-// Loaded by .aidev/fixture-proxy-serve.mjs, the Lighthouse pass's API replay.
-const LIGHTHOUSE_LOADED = 'apps/blog/playwright/tests/support/mock-server/fixture-proxy.ts';
 const BLOG_RECORDING = /^apps\/blog\/playwright\/tests\/mock\/fixtures\/([^/]+)\//;
 const BLOG_SNAPSHOTS = /^(apps\/blog\/playwright\/tests\/.+\.spec\.ts)-snapshots\//;
-// The one recording .aidev/run-lighthouse-fixture.sh replays (its set_name).
-export const LIGHTHOUSE_SET = 'lighthouse';
 const CONFIG = /^apps\/([^/]+)\/playwright[^/]*\.config\.ts$/;
 const CONFIG_PATH = /(['"`])(playwright\/[^'"`\n$]+)\1/g;
 const DOCS = [
@@ -170,6 +165,10 @@ class Selection {
     this.allSpecs ??= why;
   }
 
+  isEmpty() {
+    return this.everything.length === 0 && this.suites.size === 0;
+  }
+
   /** Why `name` runs, or null when nothing selects it. */
   reason(name) {
     return this.everything[0] ?? this.suites.get(name) ?? null;
@@ -180,6 +179,10 @@ class Selection {
     if (this.everything.length > 0 || this.allSpecs !== null) return null;
     return [...this.specs.keys()].sort();
   }
+}
+
+function isDocumentation(file) {
+  return DOCS.some((pattern) => pattern.test(file));
 }
 
 class TestMap {
@@ -216,11 +219,13 @@ class TestMap {
     const selection = new Selection();
     if (paths.length === 0) selection.widen('the change is empty');
     for (const file of paths) this.classifyPath(file, selection);
+    const unchecked = selection.isEmpty() ? paths.find((file) => !isDocumentation(file)) : undefined;
+    if (unchecked !== undefined) selection.widen(`${unchecked} reaches no suite and is no documentation`);
     return selection;
   }
 
   classifyPath(file, selection) {
-    if (DOCS.some((pattern) => pattern.test(file))) return;
+    if (isDocumentation(file)) return;
     for (const [target, why] of this.unfollowedAliasTargets) {
       if (file.startsWith(target)) return selection.widen(`${file} may be imported unseen: ${why}`);
     }
@@ -239,13 +244,11 @@ class TestMap {
     }
     if (file.startsWith(`${BLOG_APP_DIR}/`)) {
       selection.everySpec(`${file} is blog app source`);
-      selection.suite(LIGHTHOUSE_SUITE, `${file} is blog app source`);
       if (isSource(file)) this.reach(file, selection, { appSource: true });
       return;
     }
     if (file.startsWith('apps/wallet/')) {
       selection.suite(WALLET_SUITE, `${file} is wallet app source`);
-      selection.suite(LIGHTHOUSE_SUITE, `${file} is wallet app source`);
       if (isSource(file)) this.reach(file, selection, { appSource: true });
       return;
     }
@@ -271,9 +274,7 @@ class TestMap {
         selection.suite(WALLET_SUITE, why);
       } else if (importer.startsWith(`${BLOG_APP_DIR}/`) && !BLOG_PLAYWRIGHT.test(importer)) {
         selection.everySpec(why);
-        selection.suite(LIGHTHOUSE_SUITE, why);
       }
-      if (importer === LIGHTHOUSE_LOADED) selection.suite(LIGHTHOUSE_SUITE, `${why}; .aidev/fixture-proxy-serve.mjs loads it`);
       const imported = this.importers.get(importer);
       const isEntry = imported === undefined || imported.size === 0;
       if (isEntry && !appSource && !FIXTURE_SPEC.test(importer) && importer !== FIXTURE_CONFIG && !RECOGNISED_ENTRY.some((pattern) => pattern.test(importer))) {
@@ -285,8 +286,7 @@ class TestMap {
 
   classifyRecording(file, set, selection) {
     const naming = this.naming(set);
-    if (set === LIGHTHOUSE_SET) selection.suite(LIGHTHOUSE_SUITE, `${file} is the Lighthouse pass's recording`);
-    else if (naming.length === 0) return selection.widen(`${file}: no Playwright code names the recording '${set}'`);
+    if (naming.length === 0) return selection.widen(`${file}: no Playwright code names the recording '${set}'`);
     for (const source of naming) this.reach(source, selection);
   }
 

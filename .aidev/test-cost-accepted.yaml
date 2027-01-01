@@ -1,0 +1,13 @@
+# Costs of the gate AIDEV files no issue about until the date given
+# (aidev docs/operations/project-test-cost.md, "Accepting a cost").
+accepted:
+  - limit: full_median
+    reason: The changes filed from denser#2115 shorten full; measure again once they have run for a week.
+    until: 2027-01-31
+  - limit: repeats
+    reason: full stops repeating unit and static with the profile change filed from denser#2115.
+    until: 2027-01-31
+  - limit: dominant
+    suite: unit
+    reason: The upkeep check moves beside the other unit groups in an issue filed from denser#2115.
+    until: 2027-01-31
