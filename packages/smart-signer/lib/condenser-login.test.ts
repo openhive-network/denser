@@ -94,6 +94,8 @@ const ALICE = { username: 'alice', postingWif: '5Jposting', loginWithKeychain: f
 
 const ALICE_BY_KEYCHAIN = { username: 'alice', postingWif: '', loginWithKeychain: true };
 
+const BOB = { username: 'bob', postingWif: '5Jbobs', loginWithKeychain: false };
+
 /** Signs alice in with `login`, kept from Condenser; the sign-ins sent and the error */
 async function signInWith(login: typeof ALICE, loginType: 'wif' | 'keychain', signIn = async () => {}) {
   storeCondenserLogin(localStorage, login);
@@ -170,6 +172,21 @@ describe('loginCondenserUser', () => {
     assert.deepEqual(signedIn, ['wif']);
     assert.deepEqual(storedKeys(), []);
     assert.equal(h.tabWifs.size, 0);
+  });
+
+  it('leaves the login of another account that took its place meanwhile, signed in or refused', async () => {
+    const { failure } = await signInWith(ALICE, 'wif', async () => storeCondenserLogin(localStorage, BOB));
+    assert.equal(failure, undefined);
+    assert.deepEqual(keptCondenserLogin(localStorage), BOB);
+    assert.equal(stored.get('wif.alice@posting'), '"5Jposting"');
+
+    const wrongKey = new AuthFailureError('The provided key does not have posting authority', 'auth_error.missing_authority');
+    h.signTransaction = async () => {
+      storeCondenserLogin(localStorage, BOB);
+      throw wrongKey;
+    };
+    assert.equal((await signInWith(ALICE, 'wif')).failure, wrongKey);
+    assert.deepEqual(keptCondenserLogin(localStorage), BOB);
   });
 
   it('signs in by Keychain, leaving nothing saved', async () => {

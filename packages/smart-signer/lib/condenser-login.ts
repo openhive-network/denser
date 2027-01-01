@@ -8,7 +8,7 @@ import { getChain } from '@transaction/lib/chain';
 import { hasCompatibleKeychain } from '@smart-signer/lib/signer/keychain-presence';
 import {
   adoptCondenserLogin,
-  removeCondenserLogin,
+  removeCondenserLoginOf,
   type CondenserLoginData
 } from '@smart-signer/lib/signer/credential-storage';
 import { forgetTabWifKeys, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
@@ -79,9 +79,11 @@ export async function loginCondenserUser(
     });
 
     logger.info('Condenser login: user %s signed in via %s', username, loginType);
-    adoptCondenserLogin(window.localStorage);
+    adoptCondenserLogin(window.localStorage, username);
   } catch (error) {
-    if (loginType === LoginType.wif && findAuthFailureKey(error) === WRONG_KEY) removeCondenserLogin(window.localStorage);
+    if (loginType === LoginType.wif && findAuthFailureKey(error) === WRONG_KEY) {
+      removeCondenserLoginOf(window.localStorage, username);
+    }
     throw error;
   } finally {
     // The saved key signs from here on, so that none does once it is moved or forgotten, in any tab

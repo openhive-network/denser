@@ -54,7 +54,9 @@ Object.assign(globalThis, {
 const { createRoot } = await import('react-dom/client');
 const { useCondenserMigration } = await import('./use-condenser-migration.ts');
 const { CONDENSER_LOGIN_KEYS, removeCondenserKeys } = await import('./condenser-migration.ts');
-const { forgetStoredWifKeys, storedWifKeys } = await import('./signer/credential-storage.ts');
+const { forgetStoredWifKeys, keptCondenserLogin, storeCondenserLogin, storedWifKeys } = await import(
+  './signer/credential-storage.ts'
+);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const PROFILE = {
@@ -66,10 +68,11 @@ const PROFILE = {
 };
 const WITH_KEY = { login: { username: 'alice', postingWif: '5Jposting', loginWithKeychain: false }, loginType: 'wif' };
 const BY_KEYCHAIN = { login: { username: 'alice', postingWif: '', loginWithKeychain: true }, loginType: 'keychain' };
+const BOBS_LOGIN = { username: 'bob', postingWif: '5Jbobs', loginWithKeychain: false };
 
 /** Plants Condenser's `autopost2` entry: hex-encoded, tab-separated username, posting key, memo key, owner key, Keychain flag */
-function plantCondenserLogin(postingWif: string, loginWithKeychain: boolean) {
-  const entry = ['alice', postingWif, '', '', loginWithKeychain ? 'true' : ''].join('\t');
+function plantCondenserLogin(postingWif: string, loginWithKeychain: boolean, username = 'alice') {
+  const entry = [username, postingWif, '', '', loginWithKeychain ? 'true' : ''].join('\t');
   localStorage.setItem('autopost2', Buffer.from(entry, 'utf8').toString('hex'));
   localStorage.setItem('saveLogin', 'yes');
 }
@@ -185,6 +188,35 @@ describe('useCondenserMigration', () => {
     localStorage.removeItem('user');
     assert.equal((await loadPage(() => inAnotherTab(() => forgetStoredWifKeys(localStorage, 'alice')))).onLeave, null);
     assert.equal((await loadPage()).onLoad, null);
+  });
+
+  it('makes way for a login of another account found later, its own key staying saved', async () => {
+    plantCondenserLogin('5Jposting', false);
+    await loadPage();
+    plantCondenserLogin('5Jbobs', false, 'bob');
+
+    assert.deepEqual((await loadPage()).onLoad, { login: BOBS_LOGIN, loginType: 'wif' });
+    assert.equal(localStorage.getItem('wif.alice@posting'), '"5Jposting"');
+  });
+
+  it('closes once another tab found a login of another account', async () => {
+    plantCondenserLogin('5Jposting', false);
+
+    const { onLeave } = await loadPage(() => inAnotherTab(() => storeCondenserLogin(localStorage, BOBS_LOGIN)));
+
+    assert.equal(onLeave, null);
+    assert.deepEqual(savedKeys(), ['5Jposting']);
+  });
+
+  it('leaves the login of another account alone after "Not now"', async () => {
+    plantCondenserLogin('none', true);
+
+    await loadPage(({ putOffOffer }) => {
+      storeCondenserLogin(localStorage, BOBS_LOGIN);
+      putOffOffer();
+    });
+
+    assert.deepEqual(keptCondenserLogin(localStorage), BOBS_LOGIN);
   });
 
   it('writes nothing to the storage when another tab changed it', async () => {

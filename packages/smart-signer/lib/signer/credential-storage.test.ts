@@ -11,7 +11,7 @@ import {
   hiveAuthCredentialKey,
   keptCondenserLogin,
   readCredential,
-  removeCondenserLogin,
+  removeCondenserLoginOf,
   removeStoredWifKeys,
   storeCondenserLogin,
   storedWifKeyOwners,
@@ -262,6 +262,7 @@ describe('clearStoredDriveEncryptionKeys', () => {
 
 describe('a login kept from Condenser', () => {
   const ALICE = { username: 'alice', postingWif: 'posting-wif', loginWithKeychain: false };
+  const BOB = { username: 'bob', postingWif: 'bobs-wif', loginWithKeychain: false };
   const BY_KEYCHAIN = { username: 'alice', postingWif: '', loginWithKeychain: true };
 
   function keeping(login: typeof ALICE): StubStorage {
@@ -333,7 +334,7 @@ describe('a login kept from Condenser', () => {
   it('leaves its key stored as earlier versions stored keys, once signed in with', () => {
     const storage = keeping(ALICE);
 
-    adoptCondenserLogin(storage);
+    adoptCondenserLogin(storage, 'alice');
 
     assert.deepEqual(storage.keys(), ['wif.alice@posting']);
     assert.equal(storage.getItem('wif.alice@posting'), '"posting-wif"');
@@ -342,12 +343,40 @@ describe('a login kept from Condenser', () => {
 
   it('leaves no key once signed in with by Keychain, or forgotten meanwhile', () => {
     const byKeychain = keeping(BY_KEYCHAIN);
-    adoptCondenserLogin(byKeychain);
+    adoptCondenserLogin(byKeychain, 'alice');
     assert.deepEqual(byKeychain.keys(), []);
 
     const forgotten = keeping(ALICE);
-    removeCondenserLogin(forgotten);
-    adoptCondenserLogin(forgotten);
+    removeCondenserLoginOf(forgotten, 'alice');
+    adoptCondenserLogin(forgotten, 'alice');
     assert.deepEqual(forgotten.keys(), []);
+  });
+
+  it('stays as it is when another account signed in or gave up its login', () => {
+    for (const answer of [adoptCondenserLogin, removeCondenserLoginOf]) {
+      const storage = keeping(ALICE);
+      answer(storage, 'bob');
+      assert.deepEqual(keptCondenserLogin(storage), ALICE);
+      assert.deepEqual(storage.keys(), ['condenserLogin']);
+    }
+  });
+
+  it('makes room for the login of another account, its key staying stored as its own account’s', () => {
+    const storage = keeping(ALICE);
+
+    storeCondenserLogin(storage, BOB);
+
+    assert.deepEqual(keptCondenserLogin(storage), BOB);
+    assert.equal(storage.getItem('wif.alice@posting'), '"posting-wif"');
+    assert.deepEqual(storedWifKeyOwners(storage).sort(), ['alice', 'bob']);
+  });
+
+  it('is replaced by a newer one of the same account', () => {
+    const storage = keeping(ALICE);
+
+    storeCondenserLogin(storage, { ...ALICE, postingWif: 'new-posting-wif' });
+
+    assert.deepEqual(storedWifKeys(storage, 'alice'), [{ keyType: 'posting', wif: 'new-posting-wif' }]);
+    assert.deepEqual(storage.keys(), ['condenserLogin']);
   });
 });

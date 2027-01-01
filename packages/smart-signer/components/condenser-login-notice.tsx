@@ -12,8 +12,8 @@ import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import { useSignIn } from '@smart-signer/lib/auth/use-sign-in';
 import type { CondenserMigrationProfile } from '@smart-signer/lib/condenser-migration';
 import {
+  isCondenserLoginWaiting,
   useCondenserMigration,
-  waitingCondenserLogin,
   type CondenserLoginOffer
 } from '@smart-signer/lib/use-condenser-migration';
 
@@ -46,7 +46,7 @@ function CondenserLoginDialog({ offer, onPutOff, onClose }: CondenserLoginDialog
 
   const accept = async () => {
     // Answered in another tab, or on a page this one was brought back from with the browser's Back button
-    if (!waitingCondenserLogin()) {
+    if (!isCondenserLoginWaiting(username)) {
       onClose();
       return;
     }

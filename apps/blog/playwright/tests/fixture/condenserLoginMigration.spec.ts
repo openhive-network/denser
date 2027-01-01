@@ -12,6 +12,7 @@ import {
 import { FULL_UPVOTE } from '../support/postVotingContext';
 import {
   ACCOUNT,
+  OTHER_ACCOUNT,
   PAGE_WITH_HEADER,
   SAFE_STORAGE_PASSWORD,
   SIGN_IN_TIMEOUT_MS,
@@ -53,6 +54,8 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
  *                        and forgetting it leaves nothing for the next user of the browser
  *   CONDENSER-LOGIN-13 – the notice closes once it is answered in another tab
  *   CONDENSER-LOGIN-14 – a key no longer the account's signs nobody in and is not offered again
+ *   CONDENSER-LOGIN-15 – another account's login found in another tab: that tab asks about it, the notice
+ *                        of the first closes, and its key stays saved for its account
  *
  * Fixtures: reuses `accountSwitchLogout`, whose page is anonymous until it signs in, and its WIF
  * sign-in of ACCOUNT, whose recorded posting authority is answered with FIXTURE_POSTING_WIF's key.
@@ -74,8 +77,8 @@ const NOTICE_TRANSLATION_KEYS = /condenser_login\.|key_protection\./;
 const NOTICE_TITLES = { en: `Continue as @${ACCOUNT}?`, pl: `Kontynuować jako @${ACCOUNT}?` } as const;
 
 /** Condenser's `autopost2` entry: hex-encoded, tab-separated username, posting key, memo key, owner key, Keychain flag */
-const condenserEntry = (postingWif: string, loginWithKeychain: boolean) =>
-  Buffer.from([ACCOUNT, postingWif, '', '', loginWithKeychain ? 'true' : ''].join('\t'), 'utf8').toString('hex');
+const condenserEntry = (postingWif: string, loginWithKeychain: boolean, username: string = ACCOUNT) =>
+  Buffer.from([username, postingWif, '', '', loginWithKeychain ? 'true' : ''].join('\t'), 'utf8').toString('hex');
 
 /** Plants Condenser's saved login before the first page load only, as Condenser left it. */
 async function plantCondenserLogin(page: Page, entry: string): Promise<void> {
@@ -555,6 +558,29 @@ test.describe('Condenser login migration', () => {
 
     expect(authRequests).toEqual(['/api/auth/challenge']);
     expect(await entriesWithKey(page)).toEqual([]);
+    await openPage(page);
+    await expect(notice(page)).toHaveCount(0);
+  });
+
+  test('CONDENSER-LOGIN-15 — a login of another account found in another tab is asked about there; the first one’s key stays saved', async ({
+    page,
+    context
+  }) => {
+    await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+    await openPage(page);
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    const otherTab = await context.newPage();
+    await plantCondenserLogin(otherTab, condenserEntry('none', true, OTHER_ACCOUNT));
+    await openPage(otherTab);
+
+    await expect(notice(otherTab).getByRole('heading')).toHaveText(`Continue as @${OTHER_ACCOUNT}?`, {
+      timeout: TIMEOUTS.HYDRATION
+    });
+    await expect(notice(page)).toHaveCount(0);
+    await notice(otherTab).getByTestId('condenser-login-dismiss').click();
+    await expect(notice(otherTab)).toHaveCount(0);
+
+    expect(await entriesWithKey(page)).toEqual([SAVED_POSTING_KEY]);
     await openPage(page);
     await expect(notice(page)).toHaveCount(0);
   });

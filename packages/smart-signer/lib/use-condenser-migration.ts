@@ -8,7 +8,7 @@ import { getAccounts, getUser } from '@smart-signer/lib/auth/user-localstore';
 import {
   adoptCondenserLogin,
   keptCondenserLogin,
-  removeCondenserLogin,
+  removeCondenserLoginOf,
   storeCondenserLogin,
   type CondenserLoginData
 } from '@smart-signer/lib/signer/credential-storage';
@@ -33,10 +33,12 @@ function isSignedIn(username: string): boolean {
   return user.isLoggedIn && !!findAccount(sessionAccounts(getAccounts(), user), username);
 }
 
-/** The login kept from Condenser that waits for its user's answer: none once they signed in, this way or another */
-export function waitingCondenserLogin(): CondenserLoginData | null {
-  const login = keptCondenserLogin(window.localStorage);
-  return login && !isSignedIn(login.username) ? login : null;
+/**
+ * Whether the login of `username` kept from Condenser still waits for their answer: not once they signed in,
+ * this way or another, nor once another account's login took its place
+ */
+export function isCondenserLoginWaiting(username: string): boolean {
+  return keptCondenserLogin(window.localStorage)?.username === username && !isSignedIn(username);
 }
 
 /** The offer to make on this page load, signing in as `chooseCondenserLoginType` picks; none for a day after "Not now" */
@@ -45,7 +47,7 @@ function findOffer(): CondenserLoginOffer | null {
   if (!login) return null;
   if (isSignedIn(login.username)) {
     // Signed in another way: the session signs with the key, and `useKeyProtection` asks about it
-    adoptCondenserLogin(window.localStorage);
+    adoptCondenserLogin(window.localStorage, login.username);
     return null;
   }
   if (isKeyProtectionSnoozed(login.username)) return null;
@@ -71,7 +73,7 @@ export function useCondenserMigration(profile: CondenserMigrationProfile): {
   const closeOffer = useCallback(() => setOffer(null), []);
   const putOffOffer = useCallback(() => {
     if (login?.postingWif) snoozeKeyProtection(login.username);
-    else removeCondenserLogin(window.localStorage);
+    else if (login) removeCondenserLoginOf(window.localStorage, login.username);
     setOffer(null);
   }, [login]);
 
@@ -82,15 +84,19 @@ export function useCondenserMigration(profile: CondenserMigrationProfile): {
     } catch (error) {
       logger.error(error, '%s failed', profile.logLabel);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    if (!login) return;
     // Answered in another tab. Without the reminder's `isKeyProtectionSnoozed`, which writes to the
     // storage: two tabs would answer each other's events for ever
     const closeOnceAnswered = () => {
-      if (!waitingCondenserLogin()) setOffer(null);
+      if (!isCondenserLoginWaiting(login.username)) setOffer(null);
     };
     window.addEventListener('storage', closeOnceAnswered);
     return () => window.removeEventListener('storage', closeOnceAnswered);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [login]);
 
   return { offer, closeOffer, putOffOffer };
 }

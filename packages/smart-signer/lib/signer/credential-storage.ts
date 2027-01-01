@@ -108,11 +108,14 @@ export interface CondenserLoginData {
 /**
  * Keep the login Condenser had saved, its posting key in plaintext as Condenser had it, which may be the
  * user's only copy, until they signed in (`adoptCondenserLogin`) or gave it up. Meanwhile the key counts as
- * one stored in plaintext for the account (`storedWifKeys`): signing out asks about it and removes it.
+ * one stored in plaintext for the account (`storedWifKeys`): signing out asks about it and removes it. Only
+ * one login is kept: the key of another account's, still unanswered, stays stored as that account's.
  *
  * @throws when the storage is full
  */
 export function storeCondenserLogin(storage: Storage, { username, postingWif, loginWithKeychain }: CondenserLoginData): void {
+  const kept = keptCondenserLogin(storage);
+  if (kept && kept.username !== username) adoptCondenserLogin(storage, kept.username);
   storage.setItem(KEPT_CONDENSER_LOGIN_KEY, JSON.stringify({ username, postingWif, loginWithKeychain }));
 }
 
@@ -142,26 +145,22 @@ function keptCondenserWif(storage: Storage, username: string, keyType: string): 
   return login?.username === username ? login.postingWif : null;
 }
 
-export function removeCondenserLogin(storage: Storage): void {
-  storage.removeItem(KEPT_CONDENSER_LOGIN_KEY);
+/** Remove the login kept from Condenser when it is `username`'s */
+export function removeCondenserLoginOf(storage: Storage, username: string): void {
+  if (keptCondenserLogin(storage)?.username === username) storage.removeItem(KEPT_CONDENSER_LOGIN_KEY);
 }
 
 /**
- * Remove the login kept from Condenser once its user signed in, with it or another way. Its key, unless
- * forgotten meanwhile, stays stored in plaintext as the account's posting key, as earlier versions stored
- * it, for a WIF session to sign with until the user moves it into safe storage or forgets it, as they are
- * asked to (`protectStoredKeys`).
+ * Remove the login kept from Condenser, when it is `username`'s, once they signed in, with it or another
+ * way. Its key, unless forgotten meanwhile, stays stored in plaintext as the account's posting key, as
+ * earlier versions stored it, for a WIF session to sign with until the user moves it into safe storage or
+ * forgets it, as they are asked to (`protectStoredKeys`).
  */
-export function adoptCondenserLogin(storage: Storage): void {
+export function adoptCondenserLogin(storage: Storage, username: string): void {
   const login = keptCondenserLogin(storage);
-  if (login?.postingWif) {
-    storage.setItem(wifCredentialKey(login.username, 'posting'), JSON.stringify(login.postingWif));
-  }
-  removeCondenserLogin(storage);
-}
-
-function removeCondenserLoginOf(storage: Storage, username: string): void {
-  if (keptCondenserLogin(storage)?.username === username) removeCondenserLogin(storage);
+  if (login?.username !== username) return;
+  if (login.postingWif) storage.setItem(wifCredentialKey(username, 'posting'), JSON.stringify(login.postingWif));
+  removeCondenserLoginOf(storage, username);
 }
 
 export function hiveAuthCredentialKey(username: string): CredentialKey {
