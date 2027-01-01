@@ -529,6 +529,7 @@
     "confirm": {
       "title": "Zmienić hasło?",
       "replaces_keys": "Klucze Owner, Active, Posting i Memo tego konta zostaną zastąpione kluczami wygenerowanymi z nowego hasła.",
+      "keep_both_passwords": "Zachowaj stare i nowe hasło, dopóki nie upewnisz się, że nowe działa.",
       "keep_posting_key": "Zachowaj obecny klucz Posting (zmień tylko klucze Owner, Active i Memo)",
       "proceed": "Zmień hasło",
       "cancel": "Anuluj"
@@ -1021,6 +1022,7 @@
       "update_google_drive": "Twój portfel Google Drive przechowuje stare klucze. Po zmianie zaktualizuj go w Hive Bridge, inaczej logowanie przez Google przestanie działać.",
       "passkey_lost": "Twój klucz Posting jest wygenerowany z klucza dostępu. Zmiana kluczy go zastąpi i logowanie kluczem dostępu przestanie działać.",
       "safe_storage_replaced": "Nowe klucze zastąpią te zapisane w bezpiecznym magazynie w tej przeglądarce.",
+      "safe_storage_not_replaced": "Bezpieczny magazyn w tej przeglądarce może nadal zawierać Twoje stare klucze. Jeśli z niego korzystasz, zaloguj się ponownie i dodaj nowe.",
       "none": "Klucz przechowywany przez tę kartę zostanie zastąpiony nowym; w przeciwnym razie przy następnym podpisie wprowadź nowy klucz."
     }
   }

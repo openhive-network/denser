@@ -16,8 +16,10 @@ import {
 // Stands in for wax: a private key is `WIF:<public key>`, a password derives `WIF:PUB_<role>_<password>`
 const derivation: KeyDerivation = {
   publicKeyOf: (wif) => {
-    if (!wif.startsWith('WIF:')) throw new Error('not a private key');
-    return wif.slice('WIF:'.length);
+    // As wax, reads over white space around a private key
+    const key = wif.trim();
+    if (!key.startsWith('WIF:')) throw new Error('not a private key');
+    return key.slice('WIF:'.length);
   },
   keyFromPassword: (_username, role, password) => ({
     wifPrivateKey: `WIF:PUB_${role}_${password}`,
@@ -53,6 +55,10 @@ describe('ownerKeyOf', () => {
     assert.equal(ownerKeyOf('alice', 'WIF:PUB_owner_old', derivation), 'WIF:PUB_owner_old');
     assert.equal(ownerKeyOf('alice', 'old', derivation), 'WIF:PUB_owner_old');
   });
+
+  it('is the owner key alone when it was pasted with white space around it', () => {
+    assert.equal(ownerKeyOf('alice', ' WIF:PUB_owner_old\n', derivation), 'WIF:PUB_owner_old');
+  });
 });
 
 describe('currentPublicKeys', () => {
@@ -64,10 +70,24 @@ describe('currentPublicKeys', () => {
     });
   });
 
-  it('refuses a master password one of whose keys the account does not hold', () => {
+  it('refuses a master password that derives another owner key', () => {
     assert.throws(() => currentPublicKeys('alice', 'wrong', MASTER_ACCOUNT, derivation), refusal('wrong_password', 'owner'));
-    const changedActive = [MASTER_ACCOUNT[0], role('active', ['PUB_active_other']), MASTER_ACCOUNT[2]];
-    assert.throws(() => currentPublicKeys('alice', 'old', changedActive, derivation), refusal('wrong_password', 'active'));
+  });
+
+  it('replaces the only active and posting key when the master password derives another one', () => {
+    const replaced = [MASTER_ACCOUNT[0], role('active', ['PUB_active_other']), role('posting', ['PUB_posting_other'])];
+    const expected = { owner: 'PUB_owner_old', active: 'PUB_active_other', posting: 'PUB_posting_other' };
+    assert.deepEqual(currentPublicKeys('alice', 'old', replaced, derivation), expected);
+  });
+
+  it('takes the key the master password derives among several, and refuses several without it', () => {
+    const withActive = (keys: string[]) => [MASTER_ACCOUNT[0], role('active', keys), MASTER_ACCOUNT[2]];
+    const among = currentPublicKeys('alice', 'old', withActive(['PUB_other', 'PUB_active_old']), derivation);
+    assert.equal(among.active, 'PUB_active_old');
+    assert.throws(
+      () => currentPublicKeys('alice', 'old', withActive(['PUB_other', 'PUB_another']), derivation),
+      refusal('wrong_password', 'active')
+    );
   });
 
   it('builds the same replacements from the owner private key as from the master password', () => {

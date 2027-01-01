@@ -247,6 +247,23 @@ describe('TransactionService.changeMasterPassword', () => {
     }
   });
 
+  it('signs nothing when another account got signed in while the node answered', async () => {
+    nodeAnswer = MASTER_ACCOUNT;
+    const service = loadTransactionService();
+    service.signerOptions = { username: 'alice' };
+    const signed: unknown[] = [];
+    service.processHiveAppOperation = async (cb) => {
+      service.signerOptions = { username: 'bob' };
+      cb({ pushOperation: (operation) => signed.push(operation) });
+      return {};
+    };
+    const error = await service
+      .changeMasterPassword('alice', ALL_KEYS, 'MEMO_new', '5Jowner', { observe: true })
+      .catch((thrown: unknown) => thrown);
+    expect(signed).to.have.length(0);
+    expect(error).to.be.instanceOf(signedOut.SignedOutError);
+  });
+
   it('signs nothing when the account no longer has the key to replace', async () => {
     const { signed, error } = await changePassword({ ...MASTER_ACCOUNT, active: single('ACTIVE_other') });
     expect(signed).to.have.length(0);

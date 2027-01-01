@@ -166,6 +166,15 @@ describe('TransactionService with a signer whose wallet broadcasts (HiveAuth)', 
     expect(recorded.broadcasts).to.deep.equal([]);
   });
 
+  it('does not ask the wallet in place of an empty key it is given', async () => {
+    const { service, recorded } = loadTransactionService('wallet-tx', true);
+    service.broadcastTransaction = async (_txBuilder, transactionId) => ({ transactionId });
+
+    await service.processHiveAppOperation(vote, { signingWif: '' });
+    expect(recorded.signatures).to.deep.equal(['digest signed with ']);
+    expect(recorded.broadcasts).to.deep.equal([]);
+  });
+
   it('does not follow a transaction whose id the wallet did not name', async () => {
     const { service, recorded } = loadTransactionService('', true);
 

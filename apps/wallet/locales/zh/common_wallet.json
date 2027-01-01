@@ -490,6 +490,7 @@
     "confirm": {
       "title": "要更改密码吗？",
       "replaces_keys": "此账户的 Owner、Active、Posting 和 Memo 密钥将被替换为新密码派生的密钥。",
+      "keep_both_passwords": "在确认新密码可用之前，请同时保留旧密码和新密码。",
       "keep_posting_key": "保留我当前的 Posting 密钥（只更改 Owner、Active 和 Memo 密钥）",
       "proceed": "更改密码",
       "cancel": "取消"
@@ -973,6 +974,7 @@
       "update_google_drive": "你的 Google Drive 钱包保存的是旧密钥。更改后请在 Hive Bridge 中更新，否则 Google 登录将无法使用。",
       "passkey_lost": "你的 Posting 密钥由通行密钥派生。更改密钥会替换它，通行密钥登录将无法使用。",
       "safe_storage_replaced": "新密钥将替换此浏览器安全存储中保存的密钥。",
+      "safe_storage_not_replaced": "此浏览器的安全存储中可能仍保存着你的旧密钥。如果你使用它，请重新登录并添加新密钥。",
       "none": "此标签页保存的密钥会替换为新密钥；否则，请在下次签名时输入新密钥。"
     }
   }

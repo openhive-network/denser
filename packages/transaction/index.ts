@@ -249,7 +249,8 @@ export class TransactionService {
     }
 
     const keyType = resolveRequiredKeyType({ singleSignKeyType, requiredKeyType }, txBuilder.requiredAuthorities);
-    const signer = signingWif ? oneTimeSigner(signingWif) : getSigner(this.signerOptions);
+    // An empty key signs nothing, rather than having the session's signer sign
+    const signer = signingWif === undefined ? getSigner(this.signerOptions) : oneTimeSigner(signingWif);
     if (isBroadcastingSigner(signer)) {
       return await this.broadcastThroughSigner(signer, txBuilder, keyType, { observe, confirmInBackground });
     }
@@ -1275,6 +1276,8 @@ export class TransactionService {
 
     return await this.processHiveAppOperation(
       (builder) => {
+        // Again: another account may have been signed in while the node answered
+        requireStillSignedInAs(this.signerOptions, account);
         builder.pushOperation(accountAuthorityUpdateOp);
       },
       { ...transactionOptions, signingWif: ownerWif }

@@ -221,6 +221,7 @@ test.describe('Change Password per viewer and login method', () => {
 
     const confirm = page.getByTestId('change-password-confirm-dialog');
     await expect(confirm).toContainText(KEYCHAIN_FOLLOW_UP, { timeout: HYDRATION_TIMEOUT });
+    await expect(confirm).toContainText(PAGE.confirm.keep_both_passwords);
     await expect(confirm.getByRole('button', { name: PAGE.confirm.proceed })).toBeVisible();
     await confirm.getByRole('button', { name: PAGE.confirm.cancel }).click();
 
@@ -368,7 +369,7 @@ test.describe('Change Password per viewer and login method', () => {
     await expect(toastsWith(page, PAGE.success.title)).toContainText(PAGE.success.description, {
       timeout: HYDRATION_TIMEOUT
     });
-    await expect(toastsWith(page, enWallet.account_keys.follow_up.none)).toHaveCount(0);
+    await expect(toastsWith(page, enWallet.account_keys.follow_up.safe_storage_not_replaced)).toHaveCount(0);
     await expectNowhere(page, [STUB_MASTER_PASSWORD, STUB_KEYS.owner.wif, newPassword]);
 
     await sendTransfer(page);
