@@ -66,6 +66,10 @@
 # arguments (a re-run) is unsharded in every shard: it builds and runs what it
 # was given, as without DENSER_FIXTURE_SHARD.
 #
+# The split counts the work only one shard has: the basepath pass on the first
+# (DENSER_FIXTURE_FIRST_SHARD_EXTRA_S), the i18n checks on the last
+# (DENSER_FIXTURE_LAST_SHARD_EXTRA_S). CI's shards set neither.
+#
 # The advisory i18n checks (.aidev/i18n-checks.sh) run after the last shard's
 # share (after the whole pass when unsharded), against the same build, in
 # <results>/i18n/; they never change the suite's verdict. A run naming
@@ -88,6 +92,10 @@ if [ -n "${DENSER_FIXTURE_SHARD:-}" ]; then
 fi
 suite_name=fixture_e2e
 [ "$shard_index" -eq 1 ] || suite_name="fixture_e2e_shard_$shard_index"
+# Seconds on the host class of durations.json, server start included: change them when a pass
+# moves or grows. Every shard needs both values, or the shards split the specs differently.
+export DENSER_FIXTURE_FIRST_SHARD_EXTRA_S=40
+export DENSER_FIXTURE_LAST_SHARD_EXTRA_S=80
 shard_builds="$PWD/test-results/fixture-shard-builds"
 shard_state="$shard_builds/state"
 

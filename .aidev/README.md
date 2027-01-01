@@ -379,7 +379,9 @@ by relaying back into the suite container.
 **`fixture_e2e` runs as concurrent shards** (#1429). Each suite of the full slot
 that sets `DENSER_FIXTURE_SHARD=<k>/<n>` runs the k-th of n disjoint sets of whole
 spec files, split as CI's `blog-fixture-tests` shards are (by
-`playwright/tests/support/fixture-shards/durations.json`). `fixture_e2e` is
+`playwright/tests/support/fixture-shards/durations.json`), but counting the
+basepath pass of the first shard and the i18n checks of the last
+(`DENSER_FIXTURE_{FIRST,LAST}_SHARD_EXTRA_S` in the script). `fixture_e2e` is
 shard 1 and makes the builds: the basepath build, then the root build. It copies
 the root build to `test-results/fixture-shard-builds/<k>/` for each later shard,
 because every pass's server rewrites its build's static files and `public/` as
