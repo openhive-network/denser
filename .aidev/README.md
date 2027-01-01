@@ -255,8 +255,8 @@ production-build run (`fixture_e2e`). For production builds of this tree served
 live, in the integration site's own topology (blog and wallet behind caddy's
 `/blog` and `/wallet` routing, rebuilt as the checkout moves), start
 `stack/integration/session-stack.sh up`; see "A session's stack" in
-`stack/integration/README.md`. For deterministic timings, the `full` slot's
-advisory `lighthouse_fixture` (below) measures production builds against recorded data. What was seen while
+`stack/integration/README.md`. For deterministic timings, the daily
+`lighthouse_fixture` (below) measures production builds against recorded data. What was seen while
 qualifying the dev stack (#966):
 
 - Playwright output written under `apps/` or `packages/` (tailwind's content
@@ -352,18 +352,18 @@ passing. With the pre-#995 `pnpm-deps.sh`, the upgrade case serves `/trending` a
 
 The script drives docker, and AIDEV runs a container project's suites under
 `docker run --network none` with no docker socket, where it could only report a
-skipped "could not run" case. So it is no gate suite since #1432; `full` is at
-AIDEV's eight-suite ceiling, and a `docker: true` binding (aidev#14527) would need a
-ninth and is not handed the checkout's host path. Every workflow's live dev stack
+skipped "could not run" case. So it is no gate suite since #1432, and a
+`docker: true` binding (aidev#14527) is not handed the checkout's host path. Every workflow's live dev stack
 (`aidev project devstack`) boots the candidate's tree. Run the script on a docker
 host for the cold and upgrade boots (`DENSER_DEV_STACK_BASE=<rev>` picks the base).
 Set `AIDEV_HOST_CHECKOUT` when the daemon sees the checkout at a different path.
 
 ## Test stack (`sandbox.compose`) and the `full` slot
 
-`full` runs `unit`, `static`, `fixture_e2e` (with its shards `fixture_e2e_shard_<k>`),
-`wallet_fixture`, then the advisory `live_e2e` and the advisory `lighthouse_fixture`
-(below), in that order. AIDEV starts the stack (`.aidev/test-stack.compose.yml`) lazily, right
+`full` runs `fixture_e2e` with its shards `fixture_e2e_shard_<k>` and `wallet_fixture`
+beside each other, then the advisory `live_e2e`. `unit` and `static` are suites of
+`quick`, which a change passes before `full`, and of `canary`, which runs them on the
+merged tree. AIDEV starts the stack (`.aidev/test-stack.compose.yml`) lazily, right
 before the first `stack: true` suite. Only `live_e2e` declares one, so every
 suite before it runs with no stack up, under `--network none`.
 
@@ -390,11 +390,12 @@ it starts. It writes `ok` (or why there is no build) to
 pass. `fixture_e2e_shard_<k>` waits for a state written after it started (named
 timeout `fixture-shard-build`), runs its share against its copy, and writes
 `test-results/fixture-shard-<k>/` (junit, `playwright.json`, replay misses). To
-change n, add or drop shard entries and rewrite every `k/n`.
+change n, add or drop shard entries, rewrite every `k/n` and name the suites in
+`.aidev/test-map.mjs` (`BLOG_SUITES`) and its test.
 `.aidev/fixture-shards.test.mjs` (in `unit`) checks that the entries are 1..n.
 
 **The i18n checks run inside `fixture_e2e` and `wallet_fixture`, advisory** (#1696).
-The slot is at AIDEV's eight-suite ceiling, so they are no suite of their own: two
+They need the two suites' builds, so they are no suite of their own: two
 Playwright projects of each app's `playwright.fixture.config.ts`, present only with
 `DENSER_I18N_CHECKS=1` (`.aidev/i18n-checks.sh`). `i18n-layout` (`i18nLayout*.spec.ts`)
 renders every route and the main dialogs in the pseudo-locale `xx` (`packages/ui/lib/pseudo-locale.ts`:
@@ -449,30 +450,31 @@ graph is `.aidev/import-graph.mjs`, which `live-e2e-importers.mjs` also uses. Th
 rules are in the script's header. The map only ever widens. A shared package, the
 lockfile, root or build config, `scripts/`, `.aidev/`, an unknown path, Playwright
 code that no import or config path loads, and Playwright data that no code names all
-select every suite and every spec. So do no change information and an empty change.
+select every suite and every spec. So do no change information, an empty change, and a
+change that is more than documentation but that no rule finds a suite for, such as a
+unit test beside the Playwright code.
 
-**In the gate** (`select:` in `project.yaml`): `fixture_e2e` and its shards,
-`wallet_fixture` and `lighthouse_fixture` each run
+**In the gate** (`select:` in `project.yaml`): `fixture_e2e` and its shards and
+`wallet_fixture` each run
 `node .aidev/test-map.mjs select <suite>`. It runs host-side before admission and
 exits 0 to run the suite or 77 to skip it, with the reason on its last line. Any
 other exit, such as no `node` on the host or a base git cannot resolve, runs the
 suite. `aidev test affected` and `aidev test run --slot full` apply the same
 selects. Effects:
 
-- An `apps/wallet/**`-only change skips the three blog suites.
+- An `apps/wallet/**`-only change skips the four blog suites.
 - An `apps/blog/**`-only change skips `wallet_fixture`, unless the wallet's
   Playwright code imports the changed file (it imports the blog's
   `locatorSelector`, `csp`, `fixture-proxy`, …).
-- A change to Playwright code only skips `lighthouse_fixture`, unless it reaches the
-  fixture proxy that the pass loads or the `lighthouse` recording.
 - A change that reaches a live e2e spec keeps that app's build suite, whose build
   `live_e2e` serves.
-- Docs (`docs/**`, root `*.md`, `CLAUDE.md`) skip all five.
+- Documentation (`docs/**`, root `*.md`, `CLAUDE.md`, the glossaries) skips all five.
 
-`unit` and `static` have no select, so every change runs a blocking suite and the
-slot declares no `allow_all_skipped`. A docs-only change passes on `unit` and
-`static`, and the slot reports the other suites as skipped. The three blog suites
-always decide alike, so a shard never waits for a builder that was skipped.
+Every blocking suite has a select, so the slot declares `allow_all_skipped: true`: a
+documentation-only change skips them all and passes `full` without a run (`quick` still
+runs `unit` and `static` on it). The map skips every suite for no other change, and a
+test checks that for each kind of path. The blog suites always decide alike, so a shard
+never waits for a builder that was skipped.
 `.aidev/test-map.test.mjs` (in `unit`) covers each rule, the widen cases, and the
 `select:` binding of each suite.
 
@@ -493,6 +495,8 @@ Results:
   had its build suite selected, 333 of 333.
 - Skips across the corpus: the blog suites 13 times, `wallet_fixture` 28 times,
   `lighthouse_fixture` 12 times.
+
+`lighthouse_fixture` was a suite of `full` then; the map no longer decides it.
 
 Most changes touch `packages/` or `.aidev/`, and those run everything. The replay
 classifies against the tree at the time of the replay, not each candidate's own tree.
@@ -604,21 +608,44 @@ Lighthouse (13.5.0, mobile, median of 5 runs), on production builds of this tree
 from recorded data, so two passes differ only by the code and the host's CPU.
 
 ```bash
-aidev test run --slot full --suite lighthouse_fixture   # build, measure, compare with the baseline
+aidev test run --slot system --suite lighthouse_fixture   # build, measure, compare with the baseline
 .aidev/run-lighthouse-fixture.sh --route /blog/trending --runs 1   # in the image, narrowed
 ```
 
-It is the last suite of `full` (#1432), `phase: after` because its builds rewrite
-`apps/*/.next`, which the earlier suites build and the stack serves, and `mode:
-advisory`: a Lighthouse score depends on the host's load, so its result is recorded
-(Test Health's `system` tier) and never fails the slot until it has a week of passes on
-the fleet. Until #1432 it was the `system` slot's only suite, which AIDEV never runs
-for a project. It takes about 8 minutes (both builds with
+It is the only suite of the `system` slot, which no gate runs: it never decided a landing,
+and what it found was growth over many landings, which a daily run sees as well (#2123).
+A change that can move page weight or render timings is measured before it lands only when
+someone runs the command above. It takes about 8 minutes (both builds with
 next's build cache warm, then 30 Lighthouse runs of about 14 s each, 3 minutes more
 than the 18 of 3 runs per route); a cold build cache adds a few. Each route's median
 also carries the paints the browser observed (`observed-first-contentful-paint`,
 `observed-largest-contentful-paint`) next to the simulated LCP the thresholds judge;
 an LCP breach whose median observed LCP is under 2.5 s is labelled `simulatedOnly`.
+
+**The daily run.** `.aidev/soak.yaml` has AIDEV run the suite once per UTC day on the tip
+of `aidev/integration` and file an issue here for a case that fails (aidev's
+`docs/operations/project-soak.md`). What you can rely on:
+
+- *It runs only while a denser session is up.* The scheduler is part of the session's
+  worker: it looks when the worker starts and then every hour, and starts the day's run if
+  no session has claimed it. A session started later in the day therefore still gets that
+  day's run. On a host that already has another project's run going, it waits for a later
+  look.
+- *A missed day is not made up, but its landings are not missed.* Each run measures the
+  tip of that moment, so the first run after a pause covers everything that landed since
+  the last one. What lands after the day's run is measured by the next day's, or, when no
+  session is up then, on the first day one is.
+- *One attempt a day.* A run that ends without results (no image or memory on the host, the
+  30-minute limit) is not repeated that day, and neither is one claimed less than 30 minutes before
+  midnight UTC, which AIDEV does not start because it could outlast the day. Such a day
+  files no issue, so no issue does not prove that a run passed.
+- *The issue names no commit.* AIDEV looks for the commit that caused a failure through a
+  suite's `rerun:` declaration, which this one lacks: the landings since the last passing
+  run are the candidates. Find which with the command above on a checkout of each.
+- *The results* are read from `junit.xml`, declared under the suite's `artifacts:`, and
+  recorded in `test_results` with `phase = 'soak'`. A suite without that declaration
+  measures nothing. `aidev project` warns that it does not run the `system` slot for
+  projects; the daily run is not one of the phases it means.
 
 **What runs** (`.aidev/run-lighthouse-fixture.sh`, all inside the suite's container
 under `--network none`, no docker):

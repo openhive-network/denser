@@ -10,8 +10,8 @@ import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const BLOG_SUITES = ['fixture_e2e', 'fixture_e2e_shard_2', 'fixture_e2e_shard_3'];
-const SUITES = [...BLOG_SUITES, 'wallet_fixture', 'lighthouse_fixture'];
+const BLOG_SUITES = ['fixture_e2e', 'fixture_e2e_shard_2', 'fixture_e2e_shard_3', 'fixture_e2e_shard_4'];
+const SUITES = [...BLOG_SUITES, 'wallet_fixture'];
 const FIXTURE = 'apps/blog/playwright/tests/fixture';
 const SKIP = 77;
 
@@ -63,8 +63,8 @@ test('a wallet-only source change skips the blog fixture suites and runs wallet_
     fixture_e2e: SKIP,
     fixture_e2e_shard_2: SKIP,
     fixture_e2e_shard_3: SKIP,
-    wallet_fixture: 0,
-    lighthouse_fixture: 0
+    fixture_e2e_shard_4: SKIP,
+    wallet_fixture: 0
   });
   assert.deepEqual(specs(change), []);
 });
@@ -82,19 +82,18 @@ test('a blog-only source change skips wallet_fixture and runs every fixture spec
     fixture_e2e: 0,
     fixture_e2e_shard_2: 0,
     fixture_e2e_shard_3: 0,
-    wallet_fixture: SKIP,
-    lighthouse_fixture: 0
+    fixture_e2e_shard_4: 0,
+    wallet_fixture: SKIP
   });
   assert.deepEqual(specs(change), everyFixtureSpec());
 });
 
-test('a changed fixture spec selects exactly that spec and no app-build-only suite', () => {
+test('a changed fixture spec selects exactly that spec and not the wallet suite', () => {
   const change = [`${FIXTURE}/faqDhf.spec.ts`];
   assert.deepEqual(specs(change), ['playwright/tests/fixture/faqDhf.spec.ts']);
   const status = selected(change);
   for (const suite of BLOG_SUITES) assert.equal(status[suite], 0, suite);
   assert.equal(status.wallet_fixture, SKIP);
-  assert.equal(status.lighthouse_fixture, SKIP);
 });
 
 test('a blog support module selects the fixture specs importing it, and the wallet suite whose specs import it', () => {
@@ -106,7 +105,6 @@ test('a blog support module selects the fixture specs importing it, and the wall
   assert.ok(listed.length < everyFixtureSpec().length, listed.join(' '));
   const status = selected(change);
   assert.equal(status.wallet_fixture, 0);
-  assert.equal(status.lighthouse_fixture, SKIP);
 });
 
 test('a deleted support module still selects the specs importing it', () => {
@@ -122,8 +120,8 @@ test('a support module only live e2e specs import selects the build live_e2e ser
     fixture_e2e: 0,
     fixture_e2e_shard_2: 0,
     fixture_e2e_shard_3: 0,
-    wallet_fixture: SKIP,
-    lighthouse_fixture: SKIP
+    fixture_e2e_shard_4: 0,
+    wallet_fixture: SKIP
   });
 });
 
@@ -132,7 +130,7 @@ test('a changed wallet live e2e spec selects wallet_fixture, whose build live_e2
   assert.equal(testMap(['select', 'fixture_e2e'], ['apps/wallet/playwright/tests/e2e/market.spec.ts']).status, SKIP);
 });
 
-test('a blog recording selects the specs naming its set, not the Lighthouse pass', () => {
+test('a blog recording selects the specs naming its set, not the wallet suite', () => {
   const change = ['apps/blog/playwright/tests/mock/fixtures/postDetail/_index.json'];
   const naming = fixtureSpecsMatching(/fixtureTestName: 'postDetail'/);
   assert.ok(naming.length > 0);
@@ -140,20 +138,7 @@ test('a blog recording selects the specs naming its set, not the Lighthouse pass
   for (const spec of naming) assert.ok(listed.includes(spec), `${spec} not listed`);
   assert.ok(listed.length < everyFixtureSpec().length);
   const status = selected(change);
-  assert.equal(status.lighthouse_fixture, SKIP);
   assert.equal(status.wallet_fixture, SKIP);
-});
-
-test('the recording the Lighthouse pass replays selects it alone', () => {
-  const script = fs.readFileSync(path.join(repo, '.aidev/run-lighthouse-fixture.sh'), 'utf8');
-  assert.match(script, /^set_name=\$\{DENSER_LIGHTHOUSE_FIXTURE_SET:-lighthouse\}$/m);
-  assert.deepEqual(selected(['apps/blog/playwright/tests/mock/fixtures/lighthouse/images/x.webp']), {
-    fixture_e2e: SKIP,
-    fixture_e2e_shard_2: SKIP,
-    fixture_e2e_shard_3: SKIP,
-    wallet_fixture: SKIP,
-    lighthouse_fixture: 0
-  });
 });
 
 test('a recording no Playwright code names selects everything', () => {
@@ -186,17 +171,13 @@ test('Playwright data no code names selects everything', () => {
   assertEverything(['apps/blog/playwright/tests/support/noSuchData.json']);
 });
 
-test('the fixture proxy the Lighthouse pass loads selects it', () => {
-  assert.equal(testMap(['select', 'lighthouse_fixture'], ['apps/blog/playwright/tests/support/mock-server/fixture-proxy.ts']).status, 0);
-});
-
 test('wallet Playwright code selects only wallet_fixture', () => {
   assert.deepEqual(selected(['apps/wallet/playwright/tests/support/recordedApi.ts']), {
     fixture_e2e: SKIP,
     fixture_e2e_shard_2: SKIP,
     fixture_e2e_shard_3: SKIP,
-    wallet_fixture: 0,
-    lighthouse_fixture: SKIP
+    fixture_e2e_shard_4: SKIP,
+    wallet_fixture: 0
   });
 });
 
@@ -222,6 +203,46 @@ test('a docs-only change selects none of the mapped suites', () => {
     '.aidev/i18n/glossary.pl.md'
   ];
   assert.deepEqual(selected(change), Object.fromEntries(SUITES.map((suite) => [suite, SKIP])));
+});
+
+// `full` declares allow_all_skipped, so a change that skipped every suite would pass it
+// unchecked. One path of each kind the map tells apart, and of each that has no rule.
+test('no change but documentation skips every suite', () => {
+  const kinds = [
+    'apps/blog/features/list-of-posts/post-card-comment-tooltip.tsx',
+    'apps/blog/lib/markdowns/faq.md',
+    'apps/wallet/lib/utils.ts',
+    `${FIXTURE}/faqDhf.spec.ts`,
+    `${FIXTURE}/noLongerThere.spec.ts`,
+    `${FIXTURE}/postEmbedTableLayout.spec.ts-snapshots/table-chromium-linux.png`,
+    'apps/blog/playwright/tests/mock/fixtures/postDetail/_index.json',
+    'apps/blog/playwright/tests/mock/fixtures/lighthouse/_index.json',
+    'apps/blog/playwright/tests/e2e/postPage.spec.ts',
+    'apps/blog/playwright/tests/smoke/noSuchSmoke.spec.ts',
+    'apps/blog/playwright/tests/support/fixture-shards/shard-specs.test.ts',
+    'apps/blog/playwright.config.ts',
+    'apps/wallet/playwright/tests/e2e/market.spec.ts',
+    'apps/wallet/playwright.config.ts',
+    'playwright/support/timeouts.ts',
+    'packages/renderer/README.md',
+    '.aidev/project.yaml',
+    'some/unknown/path.txt'
+  ];
+  for (const kind of kinds) {
+    const run = testMap(['suites'], ['docs/decisions/0001-x.md', kind]);
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /\trun\t/, `${kind} skips every suite`);
+  }
+});
+
+test('a unit test beside the Playwright code, which no suite reaches, selects everything', () => {
+  assertEverything(['apps/blog/playwright/tests/support/fixture-shards/shard-specs.test.ts']);
+});
+
+test('a path no suite reaches does not widen a change that selects suites by another path', () => {
+  const change = ['apps/blog/playwright/tests/support/fixture-shards/shard-specs.test.ts', `${FIXTURE}/faqDhf.spec.ts`];
+  assert.deepEqual(specs(change), ['playwright/tests/fixture/faqDhf.spec.ts']);
+  assert.equal(selected(change).wallet_fixture, SKIP);
 });
 
 test('a base git cannot resolve is a select failure, which runs the suite', () => {
@@ -281,7 +302,6 @@ test('an import through @/blog/ is followed like a relative one', (t) => {
   assert.deepEqual(specs([`${SUPPORT}/helper.ts`], root), ['playwright/tests/fixture/aliased.spec.ts', 'playwright/tests/fixture/relative.spec.ts']);
   const change = [`${SUPPORT}/mock-server/recorded.ts`];
   assert.deepEqual(specs(change, root), ['playwright/tests/fixture/proxied.spec.ts', 'playwright/tests/fixture/relative.spec.ts']);
-  assert.equal(selected(change, root).lighthouse_fixture, 0);
 });
 
 test('a path under an alias target the import graph does not follow selects everything', (t) => {

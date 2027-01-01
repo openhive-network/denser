@@ -51,7 +51,7 @@ test('a later shard is concurrent and declares the directory it writes', () => {
 });
 
 test('a shard selector that is not k/n with 1 <= k <= n is refused before anything runs', () => {
-  for (const selector of ['0/3', '4/3', '2', 'a/b', '1/0']) {
+  for (const selector of ['0/4', '5/4', '2', 'a/b', '1/0']) {
     const run = spawnSync('bash', ['.aidev/run-fixture-e2e.sh'], {
       cwd: repo,
       env: { ...process.env, DENSER_FIXTURE_SHARD: selector },
