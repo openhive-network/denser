@@ -28,7 +28,7 @@ test('an identical pass compares clean, metric by metric', () => {
   assert.deepEqual(comparison.regressions, []);
   assert.deepEqual(comparison.baseline, { revision: 'base', measuredAt: '2026-10-06T00:00:00.000Z' });
   const js = comparison.routes[0].metrics['script-transfer-bytes'];
-  assert.deepEqual(js, { baseline: 700000, current: 700000, delta: 0, limit: 2048, regressed: false });
+  assert.deepEqual(js, { baseline: 700000, current: 700000, delta: 0, limit: 2048, failLimit: 2048, regressed: false, fails: false });
 });
 
 test('100 KB more eager JavaScript on /trending is a regression; CPU-noise-sized LCP and TBT moves are not', () => {
@@ -73,28 +73,73 @@ test('script bytes hold to 2 KiB whatever the route size: header noise passes, a
   assert.deepEqual(chunk.regressions.map((r) => [r.metric, r.delta, r.limit]), [['script-transfer-bytes', 11791, 2048]]);
 });
 
-test('a performance score is a regression when it drops, never when it rises', () => {
-  const drop = compareResults(result({ '/blog/trending': { ...TRENDING, performance: 45 } }), result({ '/blog/trending': TRENDING }));
-  assert.deepEqual(drop.regressions.map((r) => r.metric), ['performance']);
-  const rise = compareResults(result({ '/blog/trending': { ...TRENDING, performance: 90 } }), result({ '/blog/trending': TRENDING }));
-  assert.equal(rise.status, 'pass');
+// The route of the pass that raised the false failure, and its baseline.
+const HF25 = '/blog/hive-160391/@gtg/hive-hardfork-25-jump-starter-kit';
+const HF25_BASELINE = { ...TRENDING, 'total-blocking-time': 573, 'benchmark-index': 4950 };
+
+function compareHf25(current) {
+  return compareResults(result({ [HF25]: { ...HF25_BASELINE, ...current } }), result({ [HF25]: HF25_BASELINE }));
+}
+const metricsOf = (entries) => entries.map((entry) => entry.metric);
+
+test('a performance score past 10 points down is an advisory, past 15 a regression; a rise is neither', () => {
+  const advisory = compareHf25({ performance: 47 });
+  assert.equal(advisory.status, 'pass');
+  assert.deepEqual(metricsOf(advisory.advisories), ['performance']);
+  const drop = compareHf25({ performance: 44 });
+  assert.equal(drop.status, 'regression');
+  assert.deepEqual(metricsOf(drop.regressions), ['performance']);
+  const rise = compareHf25({ performance: 90 });
+  assert.deepEqual([rise.status, rise.advisories], ['pass', []]);
 });
 
-test('on a host more than 15% slower than the baseline, CPU-bound regressions are advisory; byte regressions still count', () => {
-  const baseline = result({ '/wallet/@gtg/transfers': { ...TRENDING, 'benchmark-index': 2900 } });
-  const slowerHost = { ...TRENDING, 'benchmark-index': 1700, 'total-blocking-time': 1000, performance: 45 };
-  const slower = compareResults(result({ '/wallet/@gtg/transfers': slowerHost }), baseline);
-  assert.equal(slower.status, 'pass');
-  assert.deepEqual(slower.advisories.map((a) => a.metric), ['total-blocking-time', 'performance']);
-  assert.deepEqual(slower.routes[0].benchmark, { baseline: 2900, current: 1700, hostSlower: true });
+test('blocking time a busy host adds while its benchmark falls 11% does not fail the comparison', () => {
+  const comparison = compareHf25({ 'total-blocking-time': 880, 'benchmark-index': 4407 });
+  assert.equal(comparison.status, 'pass');
+  assert.deepEqual(comparison.regressions, []);
+});
 
-  const withBytes = compareResults(result({ '/wallet/@gtg/transfers': { ...slowerHost, 'script-transfer-bytes': 800000 } }), baseline);
-  assert.deepEqual(withBytes.regressions.map((r) => r.metric), ['script-transfer-bytes']);
+test('on a host as fast as the baseline, blocking time fails past twice its tolerance and is an advisory before', () => {
+  const advisory = compareHf25({ 'total-blocking-time': 573 + 500 });
+  assert.equal(advisory.status, 'pass');
+  assert.deepEqual(metricsOf(advisory.advisories), ['total-blocking-time']);
+  assert.ok(formatComparison(advisory).some((line) => /⚠️ total-blocking-time: .*tolerance 287 ms, fails past 573 ms/.test(line)));
+  const failing = compareHf25({ 'total-blocking-time': 573 + 600 });
+  assert.equal(failing.status, 'regression');
+  assert.deepEqual(metricsOf(failing.regressions), ['total-blocking-time']);
+  assert.deepEqual(failing.advisories, []);
+});
 
-  const sameHost = compareResults(result({ '/wallet/@gtg/transfers': { ...slowerHost, 'benchmark-index': 2600 } }), baseline);
-  assert.deepEqual(sameHost.regressions.map((r) => r.metric), ['total-blocking-time', 'performance']);
-  assert.deepEqual(sameHost.advisories, []);
-  assert.ok(formatComparison(slower).some((line) => /CPU benchmark 2900 -> 1700, host slower/.test(line)));
+test('on a host at half the baseline speed, blocking time may double and a large regression still fails', () => {
+  const halfSpeed = { 'benchmark-index': 2475 };
+  const doubled = compareHf25({ ...halfSpeed, 'total-blocking-time': 1700 });
+  assert.deepEqual([doubled.status, doubled.advisories], ['pass', []]);
+  assert.ok(formatComparison(doubled).some((line) => /CPU benchmark 4950 -> 2475, timing tolerances x 2\.00/.test(line)));
+  const failing = compareHf25({ ...halfSpeed, 'total-blocking-time': 2400 });
+  assert.deepEqual(metricsOf(failing.regressions), ['total-blocking-time']);
+});
+
+test('LCP fails at its tolerance, scaled with the host but not with its expected value', () => {
+  assert.deepEqual(metricsOf(compareHf25({ 'largest-contentful-paint': 3800 }).regressions), ['largest-contentful-paint']);
+  const halfSpeed = { 'benchmark-index': 2475 };
+  assert.equal(compareHf25({ ...halfSpeed, 'largest-contentful-paint': 4400 }).status, 'pass');
+  assert.deepEqual(metricsOf(compareHf25({ ...halfSpeed, 'largest-contentful-paint': 4600 }).regressions), ['largest-contentful-paint']);
+});
+
+test('bytes, requests and CLS fail at their written tolerance on a slow host', () => {
+  const comparison = compareHf25({
+    'benchmark-index': 2475,
+    'script-transfer-bytes': TRENDING['script-transfer-bytes'] + 2049,
+    'image-transfer-bytes': TRENDING['image-transfer-bytes'] + 6001,
+    'request-count': TRENDING['request-count'] + 3,
+    'cumulative-layout-shift': 0.07,
+  });
+  assert.deepEqual(metricsOf(comparison.regressions), ['script-transfer-bytes', 'image-transfer-bytes', 'request-count', 'cumulative-layout-shift']);
+});
+
+test('without a benchmark on both sides the timing tolerances are not scaled', () => {
+  const comparison = compareHf25({ 'benchmark-index': undefined, 'total-blocking-time': 573 + 600 });
+  assert.deepEqual(metricsOf(comparison.regressions), ['total-blocking-time']);
 });
 
 test('a route that measured nothing regresses; routes measured on one side only are listed, not judged', () => {

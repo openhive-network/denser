@@ -10,44 +10,50 @@
  * Script bytes take no relative share: rebuilds of one tree serve identical chunks,
  * and passes differ by a few response-header bytes, so 2 KiB is any real change.
  *
- * When a route's median `benchmark-index` (Lighthouse's CPU benchmark of each run) is
- * more than HOST_SLOWER_RATIO below the baseline's, the host was slower than when the
- * baseline was measured: a CPU-bound metric that regressed is then an advisory, listed
- * but not failing the comparison. Bytes and request counts do not depend on the CPU.
+ * LCP, TBT and the score are timings: they also follow the host's speed and load. Their
+ * tolerance is multiplied by the route's host scale, baseline / current of the median
+ * `benchmark-index` (lighthouse-host-budget.js; 1 on a host as fast as the baseline's).
+ * TBT is CPU work, so the value expected of it grows by that scale too (`cpuWork`);
+ * simulated LCP hardly moves with the host. A timing past its tolerance is an advisory,
+ * listed but not failing the comparison, until it is past `failsAt` tolerances: a busy
+ * host slows a page more than its benchmark shows. .aidev/README.md, "Reading the
+ * comparison", has the recorded passes the factors come from. Every other metric fails
+ * at its tolerance, whatever the host.
  */
+
+const { hostSpeedOf } = require('./lighthouse-host-budget');
 
 const DEFAULT_TOLERANCES = {
   'script-transfer-bytes': { relative: 0, absolute: 2048 },
   'image-transfer-bytes': { relative: 0.02, absolute: 2048 },
   'total-transfer-bytes': { relative: 0.02, absolute: 4096 },
   'request-count': { relative: 0, absolute: 2 },
-  'largest-contentful-paint': { relative: 0.25, absolute: 500 },
-  'total-blocking-time': { relative: 0.5, absolute: 250 },
+  'largest-contentful-paint': { relative: 0.25, absolute: 500, timing: { failsAt: 1 } },
+  'total-blocking-time': { relative: 0.5, absolute: 250, timing: { failsAt: 2, cpuWork: true } },
   'cumulative-layout-shift': { relative: 0, absolute: 0.05 },
-  performance: { relative: 0, absolute: 10, lowerIsWorse: true },
+  performance: { relative: 0, absolute: 10, lowerIsWorse: true, timing: { failsAt: 1.5 } },
 };
-const CPU_BOUND = new Set(['largest-contentful-paint', 'total-blocking-time', 'performance']);
-const HOST_SLOWER_RATIO = 0.15;
 
-function hostWasSlower(baselineMedian, currentMedian) {
-  const before = baselineMedian['benchmark-index'];
-  const after = currentMedian['benchmark-index'];
-  return typeof before === 'number' && typeof after === 'number' && after < before * (1 - HOST_SLOWER_RATIO);
-}
-
-function compareMetric(baseline, current, { relative, absolute, lowerIsWorse = false }) {
+/**
+ * `limit` is the change for the worse the metric tolerates, `failLimit` the one that
+ * fails the comparison; they differ only for a timing. Both are measured from `baseline`.
+ */
+function compareMetric(baseline, current, { relative, absolute, lowerIsWorse = false, timing }, scale) {
   const delta = current - baseline;
-  const limit = Math.max(relative * Math.abs(baseline), absolute);
   const worse = lowerIsWorse ? -delta : delta;
-  return { baseline, current, delta, limit, regressed: worse > limit };
+  const tolerance = Math.max(relative * Math.abs(baseline), absolute) * (timing ? scale : 1);
+  const expectedGrowth = timing?.cpuWork ? baseline * (scale - 1) : 0;
+  const limit = expectedGrowth + tolerance;
+  const failLimit = expectedGrowth + tolerance * (timing?.failsAt ?? 1);
+  return { baseline, current, delta, limit, failLimit, regressed: worse > limit, fails: worse > failLimit };
 }
 
 function compareRoute(route, baselineMedian, currentMedian, tolerances) {
   if (!currentMedian?.measuredRuns) {
     return { route, metrics: {}, regressions: [{ route, metric: 'measurement', baseline: baselineMedian.measuredRuns, current: 0 }], advisories: [] };
   }
-  const hostSlower = hostWasSlower(baselineMedian, currentMedian);
-  const benchmark = { baseline: baselineMedian['benchmark-index'], current: currentMedian['benchmark-index'], hostSlower };
+  const hostSpeed = hostSpeedOf(currentMedian, baselineMedian);
+  const benchmark = { baseline: hostSpeed.baselineBenchmark, current: hostSpeed.benchmark, scale: hostSpeed.scale };
   const metrics = {};
   const regressions = [];
   const advisories = [];
@@ -55,17 +61,17 @@ function compareRoute(route, baselineMedian, currentMedian, tolerances) {
     const before = baselineMedian[metric];
     const after = currentMedian[metric];
     if (typeof before !== 'number' || typeof after !== 'number') continue;
-    metrics[metric] = compareMetric(before, after, tolerance);
+    metrics[metric] = compareMetric(before, after, tolerance, hostSpeed.scale);
     if (!metrics[metric].regressed) continue;
-    (hostSlower && CPU_BOUND.has(metric) ? advisories : regressions).push({ route, metric, ...metrics[metric] });
+    (metrics[metric].fails ? regressions : advisories).push({ route, metric, ...metrics[metric] });
   }
   return { route, benchmark, metrics, regressions, advisories };
 }
 
 /**
  * `{ baseline, status, routes, regressions, advisories, unmatched }`: `status` is
- * `regression` when any route regressed, else `pass`. `advisories` are the CPU-bound
- * regressions of routes measured on a slower host. `unmatched` names the routes only
+ * `regression` when any route regressed, else `pass`. `advisories` are the
+ * timings past their tolerance but not far enough to fail. `unmatched` names the routes only
  * one side measured; a route the baseline has no figures for is not judged.
  */
 function compareResults(current, baseline, tolerances = DEFAULT_TOLERANCES) {
@@ -93,13 +99,13 @@ function compareResults(current, baseline, tolerances = DEFAULT_TOLERANCES) {
 function formatValue(metric, value) {
   if (metric.endsWith('-bytes')) return `${(value / 1024).toFixed(1)} KiB`;
   if (metric === 'cumulative-layout-shift') return value.toFixed(3);
-  if (metric === 'performance' || metric === 'request-count') return String(value);
+  if (metric === 'performance' || metric === 'request-count') return String(Math.round(value * 10) / 10);
   return `${Math.round(value)} ms`;
 }
 
 function routeHeading(route, benchmark) {
   if (typeof benchmark?.baseline !== 'number' || typeof benchmark?.current !== 'number') return `  ${route}`;
-  const note = benchmark.hostSlower ? ', host slower: CPU-bound regressions are advisory' : '';
+  const note = benchmark.scale > 1 ? `, timing tolerances x ${benchmark.scale.toFixed(2)}` : '';
   return `  ${route} (CPU benchmark ${Math.round(benchmark.baseline)} -> ${Math.round(benchmark.current)}${note})`;
 }
 
@@ -110,10 +116,11 @@ function formatComparison(comparison) {
     lines.push(routeHeading(route, benchmark));
     for (const [metric, m] of Object.entries(metrics)) {
       const sign = m.delta > 0 ? '+' : m.delta < 0 ? '-' : '±';
-      const mark = !m.regressed ? '  ' : benchmark?.hostSlower && CPU_BOUND.has(metric) ? '⚠️' : '❌';
+      const mark = m.fails ? '❌' : m.regressed ? '⚠️' : '  ';
+      const failsPast = m.failLimit > m.limit ? `, fails past ${formatValue(metric, m.failLimit)}` : '';
       lines.push(
         `    ${mark} ${metric}: ${formatValue(metric, m.baseline)} -> ${formatValue(metric, m.current)} ` +
-          `(${sign}${formatValue(metric, Math.abs(m.delta))}, tolerance ${formatValue(metric, m.limit)})`
+          `(${sign}${formatValue(metric, Math.abs(m.delta))}, tolerance ${formatValue(metric, m.limit)}${failsPast})`
       );
     }
   }

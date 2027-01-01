@@ -14,6 +14,7 @@ const { findBreaches } = require('./lighthouse-median');
 
 const HOST_SCALED_METRICS = new Set(['largest-contentful-paint', 'total-blocking-time']);
 
+/** `{ benchmark, baselineBenchmark, scale }` of a route's median; `scale` is never below 1. */
 function hostSpeedOf(median, baselineMedian) {
   const benchmark = median['benchmark-index'];
   const baselineBenchmark = baselineMedian?.['benchmark-index'];
@@ -51,4 +52,4 @@ function evaluateBudgets(median, thresholds, baselineMedian) {
   return { hostSpeed, breaches, allowances };
 }
 
-module.exports = { evaluateBudgets };
+module.exports = { evaluateBudgets, hostSpeedOf };

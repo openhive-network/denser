@@ -651,6 +651,14 @@ of `aidev/integration` and file an issue here for a case that fails (aidev's
   30-minute limit) is not repeated that day, and neither is one claimed less than 30 minutes before
   midnight UTC, which AIDEV does not start because it could outlast the day. Such a day
   files no issue, so no issue does not prove that a run passed.
+- *Which failures file an issue.* One run is enough for each of these: script, image or
+  total bytes, requests or CLS past their tolerance; a timing (LCP, TBT, score) past its
+  *fails past* limit ("Reading the comparison" below); a breached budget of
+  `lighthouse-thresholds.json`; a route with no successful run; a request that left the
+  host or that the recording lacks; the heap check; a failed build or start. A timing
+  between its tolerance and that limit is an advisory (⚠️ in the log) and files nothing.
+  Both limits allow for the host's speed, so an issue that names only timings means
+  a slowdown well beyond what the recorded passes show a host to cause.
 - *The issue names no commit.* AIDEV looks for the commit that caused a failure through a
   suite's `rerun:` declaration, which this one lacks: the landings since the last passing
   run are the candidates. Find which with the command above on a checkout of each.
@@ -721,22 +729,41 @@ max(relative × baseline, absolute) (`scripts/ci-helpers/lighthouse-compare.js`)
 | script transfer bytes | 2 KiB | rebuilds of one tree serve byte-identical chunks; passes differ by response-header bytes (≤ 28 B measured) |
 | image, total transfer bytes | 2 %, at least 2 KiB (total: 4 KiB) | identical between runs of one tree |
 | request count | 2 requests | identical between replayed passes; a lazy image can land on either side of the trace's end |
-| LCP | 25 %, at least 500 ms | follows the host's CPU |
-| TBT | 50 %, at least 250 ms | follows the host's CPU |
+| LCP | 25 %, at least 500 ms, × host scale | a timing |
+| TBT | 50 %, at least 250 ms, × host scale, over the baseline × host scale; fails past twice that tolerance | a timing, and all CPU work |
 | CLS | 0.05 | |
-| performance score | 10 points down | |
+| performance score | 10 points down, × host scale; fails past 1.5 times that | a timing |
 
-Each run also keeps Lighthouse's CPU benchmark (`benchmark-index`). When a route's
-median benchmark is more than 15% below the baseline's, the host was slower than when
-the baseline was measured, and an LCP, TBT or score regression on it is an advisory
-(`comparison.advisories`, ⚠️) that does not fail the pass; bytes and requests are
-judged the same either way.
+Each run also keeps Lighthouse's CPU benchmark (`benchmark-index`). A route's *host
+scale* is the baseline's median benchmark over this pass's, never below 1, the scale its
+LCP and TBT budgets get. On a host at half the baseline's speed, a TBT of 573 ms may
+reach 2 × (573 + 287) = 1720 ms before it is an advisory and 2 × (573 + 2 × 287) =
+2292 ms before it fails. Advisories are in `comparison.advisories` and do not fail the
+pass. Bytes, requests and CLS are judged the same on every host.
+
+The timing limits come from the gate passes still on the hosts on 2027-01-01 (#2125): 33
+`result.json` of 2026-12-26 to 2027-01-01, 198 route results on 8 hosts, 98 of them with a
+benchmark more than 15% below the baseline's. Beyond what the limits expect of the
+host, the worst were 0.32 tolerances for LCP, 1.28 for TBT and 0.80 for the score.
+
+| rule | passes failing on a timing | TBT +500 ms caught, fast / slow hosts | TBT +600 ms | LCP +2 s |
+|---|---|---|---|---|
+| before: tolerances not scaled, advisory on a host over 15% slower | 1 of 33 | 100% / 0% | 100% / 0% | 100% / 0% |
+| now | 0 of 33 | 70% / 99% | 100% / 100% | 100% / 23% |
+
+No pass was known to hold a real timing regression, so the right-hand columns add one to
+each route result (TBT × host scale). What the rule misses is a TBT growth of 300 to
+500 ms, or a score 10 to 15 points down, with no byte or request past its tolerance; the
+log still marks most of those ⚠️. On slow hosts it also misses most LCP growth under 3 s.
+Scaling the TBT tolerance alone, even doubled, failed 2 of the 33.
+`test_results` kept only the failure messages of the 287 passes from 2026-12-02 on:
+the old rule failed a timing in 3, each also failing on script bytes, at 1.01 to 1.42
+tolerances, which is an advisory at most now. No daily run was recorded yet.
 
 The output lists every metric as `baseline -> current (delta, tolerance)`, each
-route headed by its CPU benchmark, and marks regressions with ❌. Bytes are the
-signal: a byte or request regression is the code. An LCP or TBT regression with
-unchanged bytes is worth re-running before believing, more so on another host than
-the baseline's.
+route headed by its CPU benchmark and host scale, and marks regressions with ❌. A byte or
+request regression is the code. A timing failure with unchanged bytes is worth one
+re-run, on a quiet host, before looking for its commit.
 
 **Spread** of two consecutive passes of one tree (steem-3, 2026-10-06; medians of
 pass 1 / pass 2, and the range of all 6 runs):
@@ -753,7 +780,7 @@ pass 1 / pass 2, and the range of all 6 runs):
 Response bodies are byte-identical; the 14 B are a response header that depends on
 whether a chunk came over a new or a reused connection. On a busier host (load
 average 15 against 5) the wallet's TBT median was 1742 ms against 730 ms, with LCP
-and bytes unchanged: what the CPU benchmark rule above is for. A deliberate
+and bytes unchanged: what the host scale above is for. A deliberate
 regression, 100 KB of incompressible JavaScript imported by `/trending`'s client
 component, was reported as `script-transfer-bytes: 512.7 KiB -> 590.1 KiB (+77.3 KiB,
 tolerance 10.3 KiB)` (zstd shrinks base64 to three quarters) and failed the pass,
