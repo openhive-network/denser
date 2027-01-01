@@ -3,6 +3,8 @@ import { openReplyEditor } from '../support/commentingContext';
 import { test, expect } from '../support/fixture-proxy-test';
 import { toastRegion } from '../support/toasts';
 import {
+  GATE_4_REPLY,
+  GATE_5_REPLY,
   NOTE_TEXT,
   OTHER_GATES,
   OTHER_GATEWAY_URL,
@@ -11,10 +13,15 @@ import {
   POST_URL,
   REPLY_GATE,
   ROOT,
+  askGateProfile,
+  authorReply,
+  expectNoteOnEveryOwnEntry,
+  forgetIdentityInOtherTab,
   mockGateway,
   openPost,
   openPostAsItsAuthor,
-  serveGateProfile
+  serveGateProfiles,
+  signInAsAuthorInOtherTab
 } from '../support/liteManageContext';
 import { PostPage } from '../support/pages/postPage';
 
@@ -28,7 +35,8 @@ import { PostPage } from '../support/pages/postPage';
  *   LITE-MANAGE-03 – mocked gateway: the post's own lite author edits its title and body on the post
  *                    page, and a tombstone delete leaves the post as "deleted by the author"
  *   LITE-MANAGE-04 – real gateway: reply as a guest, edit it, delete it (l1_delete: it has no replies)
- *   LITE-MANAGE-05 – mocked gateway listing the post's gate account in `gate_accounts`: Edit and Delete as before
+ *   LITE-MANAGE-05 – mocked gateway listing the post's gate account in `gate_accounts`: Edit and Delete as before,
+ *                    and the note only on the author's replies through gates it does not list
  *   LITE-MANAGE-06 – mocked gateway listing other gate accounts, on a node without `lite.get_profile`:
  *                    no Edit or Delete, an unlinked "posted through another gateway" note, no profile read
  *                    (`liteManageGatewayProfile.spec.ts`: the note on a node serving it)
@@ -163,26 +171,40 @@ test.describe('Lite author on a gateway listing its gate accounts (mocked gatewa
     const actions = page.getByTestId('comment-respons-header');
     await expect(actions.getByTestId('lite-edit')).toBeVisible();
     await expect(actions.getByTestId('lite-delete')).toBeVisible();
-    await expect(page.getByTestId('lite-foreign-gateway-note')).toHaveCount(0);
+    // The note is a separately loaded script: once it shows where it belongs, it would show on the post too.
+    for (const { permlink } of [GATE_4_REPLY, GATE_5_REPLY]) {
+      await expect(authorReply(page, permlink).getByTestId('lite-foreign-gateway-note')).toHaveText(NOTE_TEXT);
+    }
+    await expect(page.getByTestId('lite-foreign-gateway-note')).toHaveCount(2);
+    await expect(actions.getByTestId('lite-foreign-gateway-note')).toHaveCount(0);
   });
 
   test('LITE-MANAGE-06: a post another gateway made shows the note, unlinked on a node without lite.get_profile', async ({ page }) => {
+    const lastAsked = 'asked-by-the-test';
     await mockGateway(page, 'tombstone', OTHER_GATES);
-    const asked = await serveGateProfile(page, ROOT.author, OTHER_GATEWAY_URL);
+    const asked = await serveGateProfiles(page, { [lastAsked]: null, [ROOT.author]: OTHER_GATEWAY_URL });
     await openPostAsItsAuthor(page);
     const actions = page.getByTestId('comment-respons-header');
     const note = actions.getByTestId('lite-foreign-gateway-note');
     await expect(note).toHaveText(NOTE_TEXT);
-    await expect(note.getByTestId('lite-foreign-gateway-link')).toHaveCount(0);
+    await expectNoteOnEveryOwnEntry(page);
     await expect(page.getByTestId('lite-edit')).toHaveCount(0);
     await expect(page.getByTestId('lite-delete')).toHaveCount(0);
-    expect(asked).toEqual([]);
+    await askGateProfile(page, lastAsked);
+    expect(asked).toEqual([lastAsked]);
+    await expect(note.getByTestId('lite-foreign-gateway-link')).toHaveCount(0);
   });
 
   test('LITE-MANAGE-08: a viewer without the identity sees neither the buttons nor the note', async ({ page }) => {
     await mockGateway(page, 'tombstone', OTHER_GATES);
     await openPost(page);
-    await expect(page.getByTestId('comment-respons-header')).toBeVisible();
+    // Reply stops opening the sign-in dialog once the page knows the gateway.
+    await expect(page.getByTestId('comment-reply').first()).not.toHaveAttribute('aria-haspopup', 'dialog');
+    await expect(page.getByTestId('lite-foreign-gateway-note')).toHaveCount(0);
+    // The note's script may still have been loading: with it loaded, only the identity decides.
+    await signInAsAuthorInOtherTab(page);
+    await expectNoteOnEveryOwnEntry(page);
+    await forgetIdentityInOtherTab(page);
     await expect(page.getByTestId('lite-foreign-gateway-note')).toHaveCount(0);
     await expect(page.getByTestId('lite-edit')).toHaveCount(0);
     await expect(page.getByTestId('lite-delete')).toHaveCount(0);

@@ -1,4 +1,5 @@
-import type { Page, Request } from '@playwright/test';
+import { expect, type Page, type Request } from '@playwright/test';
+import { findCommentByIdent } from './commentingContext';
 import { PostPage } from './pages/postPage';
 
 /**
@@ -11,6 +12,9 @@ export const POST_URL = '/lite-test/@test-gateway-1/re-lite-test-478380rd5v/';
 export const POST_LITE_NAME = 'lite-smoke-1016';
 export const ROOT = { author: 'test-gateway-1', permlink: 're-lite-test-478380rd5v' };
 export const REPLY_GATE = 'test-gateway-2';
+/** The post author's replies posted through gates `OWN_GATES` does not list. */
+export const GATE_4_REPLY = { gate: 'test-gateway-4', permlink: 're-test-gateway-1-re-lite-test-478380rd5v-74a620iys9' };
+export const GATE_5_REPLY = { gate: 'test-gateway-5', permlink: 're-test-gateway-1-re-lite-test-478380rd5v-18b2eakbap' };
 const TRX_ID = '0'.repeat(40);
 
 export const INFO = {
@@ -59,15 +63,33 @@ export async function mockGateway(page: Page, deleteMode: 'l1_delete' | 'tombsto
   return calls;
 }
 
-/** Stores the identity of the recorded post's author (a fresh key: the gateway is mocked) and opens the post. */
-export async function openPostAsItsAuthor(page: Page) {
+/** The stored identity of the recorded post's author (a fresh key: the gateway is mocked). */
+async function authorIdentityRecord() {
   // The package is ESM only; the spec is loaded as CommonJS.
   const { createLiteIdentity } = await import('@hiveio/lite-account');
-  const identity = createLiteIdentity(POST_LITE_NAME);
-  await page.addInitScript((value) => {
-    window.localStorage.setItem('lite-identity', JSON.stringify({ value, expiresAt: null, createdAt: Date.now() }));
-  }, identity);
+  return JSON.stringify({ value: createLiteIdentity(POST_LITE_NAME), expiresAt: null, createdAt: Date.now() });
+}
+
+/** Stores the identity of the recorded post's author and opens the post. */
+export async function openPostAsItsAuthor(page: Page) {
+  await page.addInitScript((record) => window.localStorage.setItem('lite-identity', record), await authorIdentityRecord());
   await openPost(page);
+}
+
+/** Gives the open page the identity of the recorded post's author, as a sign-in in another tab does. */
+export async function signInAsAuthorInOtherTab(page: Page) {
+  await page.evaluate((record) => {
+    window.localStorage.setItem('lite-identity', record);
+    window.dispatchEvent(new StorageEvent('storage', { key: 'lite-identity', newValue: record }));
+  }, await authorIdentityRecord());
+}
+
+/** Takes the lite identity from the open page, as forgetting it in another tab does. */
+export async function forgetIdentityInOtherTab(page: Page) {
+  await page.evaluate(() => {
+    window.localStorage.removeItem('lite-identity');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'lite-identity', newValue: null }));
+  });
 }
 
 export async function openPost(page: Page) {
@@ -75,11 +97,32 @@ export async function openPost(page: Page) {
   await new PostPage(page).waitForPostHydration();
 }
 
-/** Answers the browser's `lite.get_profile` of `account` with `gatewayUrl`; returns the accounts asked. */
-export async function serveGateProfile(page: Page, account: string, gatewayUrl: string | null) {
+/** The recorded reply of the post's author with `permlink`. */
+export const authorReply = (page: Page, permlink: string) =>
+  findCommentByIdent(new PostPage(page), `did:lite:${POST_LITE_NAME}`, permlink);
+
+/**
+ * Waits until the post and its author's three replies all show the note, on a gateway listing none of
+ * their gates. The note is a separately loaded script: what is absent before this may still come.
+ */
+export async function expectNoteOnEveryOwnEntry(page: Page) {
+  await expect(page.getByTestId('lite-foreign-gateway-note')).toHaveCount(4);
+}
+
+/**
+ * Answers the browser's `lite.get_profile` of each account in `gatewayUrls` with its gateway URL, an
+ * account only after the ones listed before it; returns the accounts asked.
+ */
+export async function serveGateProfiles(page: Page, gatewayUrls: Record<string, string | null>) {
   const asked: string[] = [];
+  const accounts = Object.keys(gatewayUrls);
+  const answers = accounts.map(() => {
+    let markSent = () => {};
+    const sent = new Promise<void>((resolve) => (markSent = resolve));
+    return { sent, markSent };
+  });
   // JSON-RPC goes to the root of whichever API node the browser reads.
-  await page.route((url) => url.pathname === '/', (route) => {
+  await page.route((url) => url.pathname === '/', async (route) => {
     const request = route.request();
     let body: { id?: unknown; method?: unknown; params?: { account?: string } } | null = null;
     try {
@@ -88,14 +131,29 @@ export async function serveGateProfile(page: Page, account: string, gatewayUrl: 
       body = null;
     }
     if (body?.method !== 'lite.get_profile') return route.fallback();
-    asked.push(body.params?.account ?? '');
-    if (body.params?.account !== account) return route.fallback();
-    return route.fulfill({
+    const account = body.params?.account ?? '';
+    asked.push(account);
+    const index = accounts.indexOf(account);
+    if (index < 0) return route.fallback();
+    await Promise.all(answers.slice(0, index).map(({ sent }) => sent));
+    await route.fulfill({
       headers: { 'access-control-allow-origin': '*' },
-      json: { jsonrpc: '2.0', id: body.id, result: { name: account, lite: { gateway: true, gateway_url: gatewayUrl } } }
+      json: { jsonrpc: '2.0', id: body.id, result: { name: account, lite: { gateway: true, gateway_url: gatewayUrls[account] } } }
     });
+    answers[index].markSent();
   });
   return asked;
+}
+
+/**
+ * Asks `lite.get_profile` of `account` from the page itself, two frames from now: a read the page's
+ * components sent on their last render reaches `serveGateProfiles` before this one.
+ */
+export async function askGateProfile(page: Page, account: string) {
+  await page.evaluate(async (name) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await fetch('/', { method: 'POST', body: JSON.stringify({ id: 1, method: 'lite.get_profile', params: { account: name } }) });
+  }, account);
 }
 
 export const OWN_GATES = { ...INFO, gate_accounts: [ROOT.author, REPLY_GATE] };
