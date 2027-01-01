@@ -735,8 +735,31 @@ hermetic and within thresholds. Its `revision` is the commit checked out when it
 measured: a baseline taken with uncommitted changes names their parent, so say here
 what the measured tree was.
 
-The current baseline (2026-12-19, `revision` 7a3098243) is that tree with #2033's
-trim uncommitted on it. Against the previous one, every blog route's script had grown
+The current baseline (2027-01-01, `revision` af418aaae) is that tree with #2114's two
+trims uncommitted on it. The one before it had failed since `/blog/trending` came 2
+bytes past the 2 KiB tolerance, by small steps. Weighed by source map against 0f4c09186
+(the previous baseline's tree with its trim), every blog route had grown by about 2.0 KB
+and the wallet by 1.4 KB, with no added request. On the layout every route loads:
+
+- Trimmed, 1.2 KB: the server's translation lookup cache (`@ui/lib/i18n-lookup-cache`,
+  #2107, 0.5 KB), which the browser downloaded and never called, as Turbopack drops a
+  branch on `typeof window` but not one on react-query's `isServer`; and the check of
+  which safe-storage workers run (`safe-storage-running-lock` and `worker-release`,
+  #2077, 0.7 KB), now loaded when a safe-storage session first asks.
+- Kept, intended work: the account menu's lock line (`safe-storage-lock-menu-item`,
+  #2075) and its key and lock state (`use-login-authority`, `use-safe-storage-lock`,
+  `remembered-key-types`, #2040, #2054, #2076), 1.0 KB; taking back a session a
+  sign-out overtook (`late-session`, `session-requests`, #2087), 0.3 KB; signing in again
+  once a Google Drive session ended (`sign-in-again` and its toast action and message,
+  #2056), 0.4 KB; the keys the tab keeps (`tab-credentials`, #2066, #2081), 0.2 KB; the
+  sign-in changed notice (#2091), 0.1 KB.
+- Not code: about 1.1 KB is Radix and `react-remove-scroll` at the same versions and raw
+  size. Turbopack splits their chunk differently, and the smaller chunks compress less.
+- Against it, 1.7 KB left the layout with the active-key check and passkey settings,
+  which moved from the account menu to "This device" (#2063).
+
+The one before it (2026-12-19, `revision` 7a3098243) was that tree with #2033's
+trim uncommitted on it. Against its predecessor, every blog route's script had grown
 by 4.7-4.9 KiB and one request, past the 2 KiB tolerance, from 2026-12-14 on. Weighed
 by source map against 31118840d (the previous baseline's tree with its trims), on the
 layout every route loads: the kept retry values (`@ui/lib/retry-values`, #1951-#1987,
@@ -770,16 +793,16 @@ locale formatting, the fallback report, 2-4.8 KiB) and the English strings it mo
 into the locale file (2.2 KiB). On the wallet, the generic error toast's title now
 comes from smart-signer keys (#1734), so the toast for the operations request the
 recording answers with a 500 loads that locale. Script transfer bytes and requests
-of the three baselines:
+of the baselines:
 
-| route | 2026-11-16 | 2026-12-12 | current baseline |
-|---|---|---|---|
-| `/blog/trending` | 390,492 B, 87 req | 412,117 B, 88 req | 416,477 B, 89 req |
-| `/blog/hive-160391/@gtg/hive-hardfork-25-jump-starter-kit` | 479,846 B, 47 req | 501,486 B, 49 req | 506,476 B, 50 req |
-| `/blog/hive-163772/@ibarra95/visiting-the-desparramaderos-waterfall-nature` | 479,846 B, 52 req | 501,486 B, 53 req | 506,476 B, 54 req |
-| `/blog/trending/hive-160391` | 406,620 B, 50 req | 427,122 B, 51 req | 431,277 B, 52 req |
-| `/blog/@gtg` | 401,821 B, 58 req | 423,342 B, 59 req | 427,625 B, 60 req |
-| `/wallet/@gtg/transfers` | 450,959 B, 52 req | 476,273 B, 54 req | 468,147 B, 53 req |
+| route | 2026-11-16 | 2026-12-12 | 2026-12-19 | current baseline |
+|---|---|---|---|---|
+| `/blog/trending` | 390,492 B, 87 req | 412,117 B, 88 req | 416,477 B, 89 req | 417,326 B, 89 req |
+| `/blog/hive-160391/@gtg/hive-hardfork-25-jump-starter-kit` | 479,846 B, 47 req | 501,486 B, 49 req | 506,476 B, 50 req | 507,365 B, 50 req |
+| `/blog/hive-163772/@ibarra95/visiting-the-desparramaderos-waterfall-nature` | 479,846 B, 52 req | 501,486 B, 53 req | 506,476 B, 54 req | 507,365 B, 54 req |
+| `/blog/trending/hive-160391` | 406,620 B, 50 req | 427,122 B, 51 req | 431,277 B, 52 req | 432,143 B, 52 req |
+| `/blog/@gtg` | 401,821 B, 58 req | 423,342 B, 59 req | 427,625 B, 60 req | 428,508 B, 60 req |
+| `/wallet/@gtg/transfers` | 450,959 B, 52 req | 476,273 B, 54 req | 468,147 B, 53 req | 468,326 B, 53 req |
 
 In the 2026-12-12 baseline, the other added requests are chunks: Turbopack split the
 layout's framework and query code over one more file. On the wallet, the smart-signer

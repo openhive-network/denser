@@ -88,8 +88,10 @@ export function createI18nClient(
       preload: isServer ? languages : false
     });
   addI18nFormatters(i18next);
-  // A server process renders the same texts for every request; a browser renders few of them again
-  if (isServer) cacheLookups(i18next);
+  // A server process renders the same texts for every request; a browser renders few of them again.
+  // `typeof window`, not `isServer`: the bundler only resolves the former, and so leaves the cache out
+  // of the browser's scripts
+  if (typeof window === 'undefined') cacheLookups(i18next);
 
   function useTranslation(ns: string, options?: Parameters<typeof useTranslationOrg>[1]) {
     const { locale } = useLocale();
