@@ -1,0 +1,8 @@
+{
+  "testName": "loggedInPostDetail_longRules",
+  "base": "loggedInPostDetail",
+  "generatedAt": "2027-01-01T07:30:00.000Z",
+  "overlayFiles": [
+    "0009-bridge.get_community.json"
+  ]
+}

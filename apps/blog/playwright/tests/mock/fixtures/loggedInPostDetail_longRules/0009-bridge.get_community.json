@@ -1,0 +1,64 @@
+{
+  "httpMethod": "POST",
+  "requestPath": "/",
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "method": "bridge.get_community",
+    "params": {
+      "name": "hive-160391",
+      "observer": "guest4test"
+    },
+    "id": 1
+  },
+  "requestHash": "210cfca2635ee965",
+  "method": "bridge.get_community",
+  "params": {
+    "name": "hive-160391",
+    "observer": "guest4test"
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": {
+      "id": 1331990,
+      "lang": "en",
+      "name": "hive-160391",
+      "team": [
+        [
+          "hive-160391",
+          "owner",
+          ""
+        ],
+        [
+          "gandalf",
+          "admin",
+          ""
+        ],
+        [
+          "gtg",
+          "mod",
+          "Wizard"
+        ]
+      ],
+      "about": "Magic the Forkening, BlockCraft, Hashes of Creation, etc.",
+      "title": "Blockchain Wizardry",
+      "context": {
+        "role": "guest",
+        "title": "",
+        "subscribed": false
+      },
+      "is_nsfw": false,
+      "type_id": 1,
+      "settings": {},
+      "flag_text": "Write about this community's topic. Other posts belong in another community or on your own blog.\nPost your own work only. Name the source of every text and picture that is not yours.\nNo plagiarism, no spun articles and no content copied from other sites or accounts.\nOne post a day is enough. Posting the same content in several communities counts as spam.\nUse at least three sentences of your own. A picture, a link or a video alone is not a post.\nBe polite to each other. Insults, threats and hate against people or groups are not accepted.\nMark posts that are not safe for work, and keep explicit pictures out of the cover image.\nNo advertising, referral links or giveaways without asking the community's moderators first.\nDo not ask for votes, and do not trade them in the comments of other people's posts.\nModerators mute posts that break these rules. Ask them in a comment if you disagree.",
+      "created_at": "2019-10-26 15:19:33",
+      "description": "Blockchain technology and beyond. Placeholder for Hive Pressure series.",
+      "num_authors": 0,
+      "num_pending": 0,
+      "subscribers": 302,
+      "sum_pending": 0
+    },
+    "id": 1
+  },
+  "responseStatus": 200,
+  "responseContentType": "application/json"
+}

@@ -8,8 +8,13 @@ const FlagTooltip = React.forwardRef<HTMLButtonElement, { onClick: () => void }>
   return (
     <TooltipProvider>
       <Tooltip>
-        <TooltipTrigger ref={ref}>
-          <Icons.flag className="h-4" onClick={onClick} />
+        <TooltipTrigger
+          ref={ref}
+          onClick={onClick}
+          aria-label={t('post_content.flag.flag_post')}
+          data-testid="flag-post"
+        >
+          <Icons.flag className="h-4" aria-hidden="true" />
         </TooltipTrigger>
         <TooltipContent>{t('post_content.flag.flag_post')}</TooltipContent>
       </Tooltip>
