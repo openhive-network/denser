@@ -137,36 +137,6 @@ export function localE2eOverrides(baseURL: string) {
   } satisfies PlaywrightTestConfig;
 }
 
-/**
- * `node server.js` of a Next.js standalone build in `nextDir`, after copying
- * in the static files and public/ the build leaves out.
- *
- * `pnpm start:standalone` bakes the build-time __ENV.js into the standalone's
- * public/ *before* react-env has a chance to write a fresh copy, so at runtime
- * the client bundle would load stale values (e.g. the REACT_APP_API_ENDPOINT
- * from .env.local instead of the test's API). This repeats the same steps but
- * copies the freshly-written __ENV.js into the standalone public/ right before
- * starting node.
- */
-export function standaloneServerCommand(app: string, nextDir = '.next') {
-  const appDir = `${nextDir}/standalone/apps/${app}`;
-  return [
-    `rm -rf ${appDir}/.next/static ${appDir}/public`,
-    `cp -r ${nextDir}/static ${appDir}/.next/static`,
-    `cp -r public ${appDir}/public`,
-    prebuiltStandaloneServerCommand(appDir)
-  ].join(' && ');
-}
-
-/**
- * `node server.js` of a standalone app directory whose static files and
- * public/ are already in place, as in an image's /app/apps/<app>, with
- * __ENV.js written fresh by react-env as standaloneServerCommand() does.
- */
-export function prebuiltStandaloneServerCommand(appDir: string) {
-  return `react-env -- sh -c "cp -f public/__ENV.js ${appDir}/public/__ENV.js && node ${appDir}/server.js"`;
-}
-
 /** webServer options for a server the suite starts itself, piping its output. */
 export function ownWebServerOptions() {
   return {

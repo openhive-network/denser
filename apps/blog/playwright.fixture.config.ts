@@ -5,10 +5,12 @@ import {
   baseConfig,
   browserUse,
   ownWebServerOptions,
-  prebuiltStandaloneServerCommand,
-  standaloneServerCommand,
   withSecretRedaction
 } from '../../playwright/shared-config';
+import {
+  prebuiltStandaloneServerCommand,
+  standaloneServerCommand
+} from '../../playwright/support/standalone-server';
 import {
   FIXTURE_APP_NAME,
   FIXTURE_COOKIE_PASSWORD,
