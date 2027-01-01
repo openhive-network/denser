@@ -122,8 +122,9 @@ account still has the key they signed in with, which the server reads from an
 API node each time ([chat-access.ts](./lib/auth/chat-access.ts)). After
 changing that key they sign in to your application again first. A non-strict
 login with the key of an account the user's authority is granted to is not
-checked again. The OIDC server with its clients above checks only whether the
-login was strict.
+checked again, and neither is the Rocket.Chat token the iframe integration keeps
+in the session since the sign-in. The OIDC server with its clients above checks
+only whether the login was strict.
 
 
 ## Safe storage idle lock

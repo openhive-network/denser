@@ -308,6 +308,14 @@ describe('a login transaction of the issued challenge', () => {
     assert.deepEqual(await kept(unreadable), { signInPublicKey: undefined, grantedSignIn: undefined });
   });
 
+  it('takes a HiveAuth login with a transaction like any other: by the keys that signed it', async () => {
+    const browser = await browserWithChallenge();
+    const options = { loginType: 'hiveauth', challenge: browser.challenge };
+    const answer = await call(loginUser, browser.cookies, loginBody(loginTransaction(options), options));
+    const { strict, signInPublicKey, grantedSignIn } = answer.body as User;
+    assert.deepEqual({ strict, signInPublicKey, grantedSignIn }, { strict: true, signInPublicKey: 'STM-posting-key', grantedSignIn: undefined });
+  });
+
   it('signs in with the active key, the account as the only active authority', async () => {
     const browser = await browserWithChallenge();
     const options = { keyType: 'active', challenge: browser.challenge } as const;
@@ -364,6 +372,14 @@ describe('the shape of the login transaction', () => {
       const { challenge } = JSON.parse(customJson(tx).json);
       return { ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), json: JSON.stringify({ challenge, more: 1 }) } }] };
     },
+    'a challenge named twice': (tx) => {
+      const json = customJson(tx).json.replace('{', '{"challenge":"another",');
+      return { ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), json } }] };
+    },
+    'a reference block number over 16 bits': (tx) => ({ ...tx, ref_block_num: tx.ref_block_num + 2 ** 16 }),
+    'a reference block prefix over 32 bits': (tx) => ({ ...tx, ref_block_prefix: tx.ref_block_prefix + 2 ** 32 }),
+    'a negative reference block prefix': (tx) => ({ ...tx, ref_block_prefix: tx.ref_block_prefix - 2 ** 32 }),
+    'a reference block prefix as text': (tx) => ({ ...tx, ref_block_prefix: String(tx.ref_block_prefix) }),
     'both authority kinds': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), required_auths: ['alice'] } }] }),
     'another account as authority': (tx) => ({ ...tx, operations: [{ ...tx.operations[0], value: { ...customJson(tx), required_posting_auths: ['bob'] } }] }),
     'a second operation': (tx) => ({ ...tx, operations: [tx.operations[0], tx.operations[0]] }),
