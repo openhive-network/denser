@@ -45,6 +45,7 @@ most as of 2026-11-19.
 | reblog | rebloguear | unreviewed | |
 | community | comunidad | unreviewed | |
 | community subscribers | suscriptores | unreviewed | #1717 |
+| member (community role) | miembro | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | publicación / comentario / respuesta | unreviewed | "publicación" in 95 of 114 strings. |
 | wallet | billetera | unreviewed | Feminine: "tu billetera", "Billetera no encontrada" (#1698). |
 | log in / log out | Iniciar sesión / Cerrar sesión | unreviewed | |

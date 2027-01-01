@@ -46,6 +46,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | reblog | ricondividere ("Ricondividi") | unreviewed | |
 | community | comunità | unreviewed | |
 | community subscribers | iscritti | unreviewed | #1717 |
+| member (community role) | membro | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | post / commento / risposta | unreviewed | "post" in 93 of 114 strings. |
 | wallet | portafoglio | unreviewed | 24 strings; 18 keep "wallet". |
 | log in / log out | Accedi / Esci | unreviewed | |

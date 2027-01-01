@@ -583,6 +583,8 @@
     "no_results": "No results for your search",
     "latest_subscribers": "Latest {{username}} Subscribers",
     "unmoderated_tag": "Unmoderated tag",
+    "only_members_can_post": "Only members can post in this community",
+    "muted_cannot_post": "You are muted in this community, so you can't post here",
     "toasts": {
       "subscribed_title": "Subscribed",
       "subscribed_description": "You have successfully subscribed to {{community}}.",

@@ -41,6 +41,7 @@ export const BLOG_USER_CONTENT = [
   '[data-testid="community-sidebar-title"]',
   '[data-testid="short-community-description"]',
   '[data-testid="community-simple-about"]',
+  '[data-testid="community-rules-content"]',
   // A language code the community chose
   '[data-testid="community-choosen-language"]',
   '[data-testid="community-role-title"]',

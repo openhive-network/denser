@@ -13,9 +13,9 @@ import {
  * POST-03 (postCreateInCommunity.spec.ts) already covers the post-publish
  * wire form (`comment_operation` with `parent_permlink === community`).
  * COM-06's unique angle is the "subscribed user" precondition and the
- * community-page → editor handoff: the New Post button is visible because
- * the viewer is subscribed (community-join-leave-button shown), clicking
- * it navigates to `/submit.html?category=<community>`, and the editor
+ * community-page → editor handoff: with the viewer subscribed
+ * (community-join-leave-button shown), clicking the New Post link
+ * navigates to `/submit.html?category=<community>`, and the editor
  * pre-selects that community in the "Posting to" dropdown so the user
  * doesn't have to re-pick it.
  *

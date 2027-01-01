@@ -1,0 +1,9 @@
+{
+  "testName": "communityNewPostMembersOnly",
+  "base": "communityNewPostNonSubscribed",
+  "generatedAt": "2027-01-01T23:27:31.726Z",
+  "overlayFiles": [
+    "0002-bridge.get_community.json",
+    "0015-bridge.get_community.json"
+  ]
+}

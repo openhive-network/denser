@@ -574,6 +574,8 @@
     "no_results": "没有找到相关结果",
     "latest_subscribers": "{{username}} 的最新订阅者",
     "unmoderated_tag": "未管理的标签",
+    "only_members_can_post": "只有成员可以在此社区发帖",
+    "muted_cannot_post": "你在此社区已被静音，无法在此发帖",
     "toasts": {
       "subscribed_title": "已订阅",
       "subscribed_description": "您已成功订阅 {{community}}。",

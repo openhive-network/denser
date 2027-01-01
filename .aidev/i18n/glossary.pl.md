@@ -59,6 +59,7 @@ Seeded from the tester's corrections (#1188, #1286, #1463, #1540, #1603, #1609,
 | reblog | reblog, „Rebloguj” | unreviewed | The user's own reblog (post card and footer label): „Twój reblog”, never „Zreblogowano” (agreed, Adam, #1762). The reblog success toast's title „Dodano reblog” (unreviewed). |
 | community | społeczność | unreviewed | |
 | community subscribers | subskrybenci; „1 subskrybent”, „3 subskrybenci”, „5 subskrybentów” | unreviewed | Plural keys `communities.subscribers_count_*` (#1717). |
+| member (community role) | członek, członkowie | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | post / komentarz / odpowiedź | unreviewed | „post” in 85 of 114 strings. |
 | wallet | portfel | unreviewed | |
 | log out | Wyloguj | agreed (#1188) | Never „Wylogowuj”. |

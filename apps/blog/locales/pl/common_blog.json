@@ -601,6 +601,8 @@
     "no_results": "Brak wyników wyszukiwania",
     "latest_subscribers": "Ostatnie subskrypcje {{username}}",
     "unmoderated_tag": "Bez moderacji",
+    "only_members_can_post": "Tylko członkowie mogą publikować w tej społeczności",
+    "muted_cannot_post": "Twoje konto jest wyciszone w tej społeczności, więc nie możesz tu publikować",
     "toasts": {
       "subscribed_title": "Zasubskrybowano",
       "subscribed_description": "Subskrybujesz teraz społeczność {{community}}.",

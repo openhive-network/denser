@@ -69,6 +69,8 @@ const CommunityLayout = ({ children, community }: { children: ReactNode; communi
     initialDataUpdatedAt: useInitialData ? Date.now() : undefined,
     staleTime: StaleTime.LONG
   });
+  // `context.role` is the observer's: read for the default observer, it says nothing about the viewer
+  const viewerRole = observer === DEFAULT_OBSERVER ? null : (communityData?.context.role ?? null);
 
   return (
     <div className="container mx-auto max-w-(--breakpoint-2xl) grow px-4 pb-2">
@@ -83,6 +85,7 @@ const CommunityLayout = ({ children, community }: { children: ReactNode; communi
                 data={communityData}
                 subs={subsData}
                 username={community}
+                viewerRole={viewerRole}
                 notificationData={notificationData}
                 userSubscriptions={mySubsData}
               />
@@ -154,6 +157,7 @@ const CommunityLayout = ({ children, community }: { children: ReactNode; communi
               subs={subsData}
               notificationData={notificationData}
               username={community ?? ''}
+              viewerRole={viewerRole}
               userSubscriptions={mySubsData}
             />
           ) : null}

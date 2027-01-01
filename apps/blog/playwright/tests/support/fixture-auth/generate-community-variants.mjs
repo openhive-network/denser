@@ -159,6 +159,13 @@ const VARIANTS = [
     name: 'communityLeaveEscapedTitle',
     base: 'communityLeave',
     communityTitle: { community: 'hive-167922', title: 'Photography & Art/Hive' }
+  },
+  // COM-15 (communityNewPostMembersOnly.spec.ts) — the community takes posts from members
+  // only (type 2) and SUBSCRIBER is a guest in it, as recorded.
+  {
+    name: 'communityNewPostMembersOnly',
+    base: 'communityNewPostNonSubscribed',
+    communityType: { community: 'hive-194913', typeId: 2 }
   }
 ];
 
@@ -247,6 +254,21 @@ const OPS = {
         throw new Error(`${file}: response.result missing for ${spec.community}`);
       }
       result.title = spec.title;
+      return true;
+    }
+  },
+
+  // Replace the community's `type_id` (who may post) in `bridge.get_community`.
+  communityType: {
+    fileSubstring: 'bridge.get_community',
+    apply(content, file, spec) {
+      const name = content.params?.name ?? content.params?.[0];
+      if (name !== spec.community) return false;
+      const result = content.response?.result;
+      if (!result || typeof result !== 'object') {
+        throw new Error(`${file}: response.result missing for ${spec.community}`);
+      }
+      result.type_id = spec.typeId;
       return true;
     }
   },

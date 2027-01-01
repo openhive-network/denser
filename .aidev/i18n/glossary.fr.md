@@ -47,6 +47,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | reblog | rebloguer | unreviewed | |
 | community | communauté | unreviewed | |
 | community subscribers | abonnés | unreviewed | #1717 |
+| member (community role) | membre | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | article / commentaire / réponse | unreviewed | "article" in 58 of 114 strings; "publication" 23, "post" 20. |
 | wallet | portefeuille | unreviewed | |
 | log in / log out | Se connecter / Se déconnecter | unreviewed | |

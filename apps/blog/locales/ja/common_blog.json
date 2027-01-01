@@ -574,6 +574,8 @@
     "no_results": "検索結果はありません",
     "latest_subscribers": "{{username}}の最新の購読者",
     "unmoderated_tag": "モデレートされていないタグ",
+    "only_members_can_post": "このコミュニティに投稿できるのはメンバーのみです",
+    "muted_cannot_post": "このコミュニティでミュートされているため、投稿できません",
     "toasts": {
       "subscribed_title": "購読しました",
       "subscribed_description": "{{community}} を購読しました。",

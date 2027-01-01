@@ -11,6 +11,8 @@ import { useTranslation } from '@/blog/i18n/client';
 import { useEffect, useState } from 'react';
 import SubscribeCommunity from '../../community-profile/subscribe-community';
 import NewPost from './new-post-button';
+import PostRestrictionNote from './post-restriction-note';
+import { getPostRestriction } from '../../community-profile/lib/post-permission';
 import CommunityDescriptionBody from './community-description-body';
 import EditCommunityDialog from '../../community-profile/edit-dialog';
 import { Separator } from '@ui/components';
@@ -23,12 +25,15 @@ const CommunityDescription = ({
   subs,
   notificationData,
   username,
+  viewerRole,
   userSubscriptions
 }: {
   data: Community;
   subs: string[][] | null | undefined;
   notificationData: IAccountNotification[] | null | undefined;
   username: string;
+  /** The signed-in viewer's role in the community; null when signed out or not yet known */
+  viewerRole: string | null;
   userSubscriptions?: string[][] | null;
 }) => {
   // Determine subscription from user's subscriptions list (available immediately
@@ -39,6 +44,7 @@ const CommunityDescription = ({
     () => Boolean(data.context.subscribed) || subscribedFromList
   );
   const { user } = useUserClient();
+  const postRestriction = getPostRestriction(data.type_id, viewerRole);
   const { t } = useTranslation('common_blog');
   const userRole = data.team.find((e) => e[0] === user.username);
   const adminRole = data.team.find((e) => e[0] === user.username && e[1] === 'admin');
@@ -94,7 +100,11 @@ const CommunityDescription = ({
               communityTitle={data.title}
               temprary={data.context._temporary}
             />
-            <NewPost name={data.name} disabled={!isSubscribed} />
+            {postRestriction ? (
+              <PostRestrictionNote restriction={postRestriction} />
+            ) : (
+              <NewPost name={data.name} />
+            )}
           </div>
           <div data-testid="community-leadership" className="my-6 flex flex-col">
             <h6 className="my-1.5 font-semibold leading-none tracking-tight">
