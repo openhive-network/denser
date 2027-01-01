@@ -85,6 +85,33 @@ i18n:
 timeouts:
   enabled: true
   max_scale: 3
+
+# Watch-only record of the suites an earlier pass on the same inputs would have spared
+# (aidev#22450, ai/aidev docs/operations/suite-inputs.md). Every suite still runs, and no
+# verdict changes. `inputs:` on a suite below lists the repository paths its verdict
+# depends on. AIDEV adds the command and its environment, the scripts they name, lock
+# files and image digests, but not a path a script computes or a module it imports.
+#
+# - `unit` declares none, so it depends on everything: .aidev/run-unit-tests.sh collects
+#   *.test.* files from the whole repository and fails on one no runner claims, so a file
+#   in any directory can change its verdict. Its tests also read docker/, stack/ and both
+#   apps' files.
+# - `live_e2e` declares none: it runs against the live Hive API and picks its specs from
+#   the diff, so its verdict does not follow from the checkout.
+# - `static` reads both apps with their Playwright code, packages/, playwright/, scripts/
+#   and the root configuration.
+# - The suites with a `select:` cover at least every path .aidev/test-map.mjs says can
+#   reach them. It selects them all for any path outside the two apps that is no
+#   documentation, so their lists name every other top-level entry: add a new one to each.
+#   `apps/[!w]**` is every entry of apps/ but the wallet, `apps/[!b]**` all but the blog.
+#   Of .claude/ only the tracked directories are listed: AIDEV writes its session hooks
+#   beside them, and those are not in every checkout.
+# A glob that covers no file leaves its suite without a key, so drop an entry with the
+# last file it names. AIDEV does not see a tracked file .gitignore matches
+# (denser.code-workspace), so such a file cannot be listed.
+suite_inputs:
+  mode: observe
+
 # `tier:` puts a suite's results on Test Health's per-tier pass rate (one of unit,
 # smoke, system, dind, e2e). A suite name carries the same tier in every slot it
 # appears in; `static` runs eslint and tsc, records no test results, and has none.
@@ -114,6 +141,8 @@ verification:
         adapter: command
         args: [".aidev/run-static.sh"]
         stack: false
+        inputs: &static_inputs
+          ["apps/**", "packages/**", "playwright/**", "scripts/**", ".npmrc", "package.json", "pnpm-workspace.yaml", "turbo.json"]
   # quick, plus a production build of the blog and its fixture-replay Playwright
   # suite (fixture_e2e and its shards: recorded API responses, one worker each), the wallet's build and
   # fixture suite (wallet_fixture), then the advisory
@@ -169,6 +198,7 @@ verification:
         adapter: command
         args: [".aidev/run-static.sh"]
         stack: false
+        inputs: *static_inputs
         concurrent: true
       # Playwright's JSON report records every attempt (aidev#17008): with CI=1 the
       # config retries once, so a test that failed and then passed reaches
@@ -214,6 +244,16 @@ verification:
         adapter: command
         args: [".aidev/run-fixture-e2e.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "fixture_e2e"]
+        # The blog, and the wallet's Playwright code, which shares support code with its.
+        inputs: &blog_fixture_inputs
+          [
+            "apps/[!w]**", "apps/wallet/playwright/**",
+            "packages/**", "playwright/**", "scripts/**", "docker/**", "stack/**", "memtest/**",
+            ".aidev/**", ".github/**", ".claude/commands/**", ".claude/skills/**", "npm-common-config",
+            ".dockerignore", ".editorconfig", ".env.blog.example", ".env.wallet.example", ".gitattributes", ".gitignore", ".gitlab-ci.yml", ".gitmodules",
+            ".npmignore", ".npmrc", ".prettierrc", "Dockerfile", "docker-bake.hcl",
+            "next-env.d.ts", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
+          ]
         env: {DENSER_FIXTURE_SHARD: "1/3"}
         tier: e2e
         artifacts: ["test-results/fixture/"]
@@ -234,6 +274,7 @@ verification:
         adapter: command
         args: [".aidev/run-fixture-e2e.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "fixture_e2e_shard_2"]
+        inputs: *blog_fixture_inputs
         env: {DENSER_FIXTURE_SHARD: "2/3"}
         tier: e2e
         artifacts: ["test-results/fixture-shard-2/"]
@@ -255,6 +296,7 @@ verification:
         adapter: command
         args: [".aidev/run-fixture-e2e.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "fixture_e2e_shard_3"]
+        inputs: *blog_fixture_inputs
         env: {DENSER_FIXTURE_SHARD: "3/3"}
         tier: e2e
         artifacts: ["test-results/fixture-shard-3/"]
@@ -280,6 +322,16 @@ verification:
         adapter: command
         args: [".aidev/run-wallet-fixture-e2e.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "wallet_fixture"]
+        # The wallet, and the blog's Playwright code: the wallet's imports its support code.
+        inputs:
+          [
+            "apps/[!b]**", "apps/blog/playwright/**",
+            "packages/**", "playwright/**", "scripts/**", "docker/**", "stack/**", "memtest/**",
+            ".aidev/**", ".github/**", ".claude/commands/**", ".claude/skills/**", "npm-common-config",
+            ".dockerignore", ".editorconfig", ".env.blog.example", ".env.wallet.example", ".gitattributes", ".gitignore", ".gitlab-ci.yml", ".gitmodules",
+            ".npmignore", ".npmrc", ".prettierrc", "Dockerfile", "docker-bake.hcl",
+            "next-env.d.ts", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
+          ]
         tier: e2e
         artifacts: ["test-results/wallet-fixture/"]
         stack: false
@@ -325,6 +377,16 @@ verification:
         adapter: command
         args: [".aidev/run-lighthouse-fixture.sh"]
         select: ["node", ".aidev/test-map.mjs", "select", "lighthouse_fixture"]
+        # Builds both apps.
+        inputs:
+          [
+            "apps/**",
+            "packages/**", "playwright/**", "scripts/**", "docker/**", "stack/**", "memtest/**",
+            ".aidev/**", ".github/**", ".claude/commands/**", ".claude/skills/**", "npm-common-config",
+            ".dockerignore", ".editorconfig", ".env.blog.example", ".env.wallet.example", ".gitattributes", ".gitignore", ".gitlab-ci.yml", ".gitmodules",
+            ".npmignore", ".npmrc", ".prettierrc", "Dockerfile", "docker-bake.hcl",
+            "next-env.d.ts", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", "turbo.json",
+          ]
         tier: system
         artifacts: ["test-results/lighthouse-fixture/"]
         stack: false
@@ -352,6 +414,7 @@ verification:
         adapter: command
         args: [".aidev/run-static.sh"]
         stack: false
+        inputs: *static_inputs
   # The unit suites under nyc (renderer's own dev dependency): per-package
   # Cobertura + text summary and junit in test-results/coverage/.
   coverage:
