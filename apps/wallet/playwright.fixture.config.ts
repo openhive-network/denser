@@ -1,10 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
-import {
-  baseConfig,
-  ownWebServerOptions,
-  standaloneServerCommand,
-  withSecretRedaction
-} from '../../playwright/shared-config';
+import { baseConfig, ownWebServerOptions, withSecretRedaction } from '../../playwright/shared-config';
+import { standaloneServerCommand } from '../../playwright/support/standalone-server';
 import { FIXTURE_API_PORT } from './playwright/tests/support/apiStub';
 import { FIXTURE_BLOG_URL, WALLET_BASE_PATH } from './playwright/tests/support/basePath';
 import { FIXTURE_ACCOUNT_RECOVERY_URL } from './playwright/tests/support/accountRecovery';

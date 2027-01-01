@@ -68,13 +68,19 @@
 # in exactly one shard. Shard 1 is the `fixture_e2e` suite and the builder: it
 # makes the root build and a copy of it for each other shard, publishes the outcome in
 # test-results/fixture-shard-builds/state, then makes the basepath build and runs its
-# share and the basepath pass, writing test-results/fixture/ as before. The other
-# shards start their servers from apps/blog/public during the basepath build, which
-# therefore writes nothing there. Shard k > 1 waits for a state
-# written after it started (named timeout fixture-shard-build), runs its share
-# against its copy and writes test-results/fixture-shard-<k>/. A run with
-# arguments (a re-run) is unsharded in every shard: it runs what it was given, as
-# without DENSER_FIXTURE_SHARD.
+# share and the basepath pass, writing test-results/fixture/ as before. Every shard
+# copies apps/blog/public into the build it serves as its server starts, the later ones
+# during the basepath build, so nothing writes there once the root build is published:
+# each server's __ENV.js goes into its own build (playwright/support/standalone-server.ts).
+# Shard k > 1 waits for a state written after it started (named timeout
+# fixture-shard-build), runs its share against its copy and writes
+# test-results/fixture-shard-<k>/. A run with arguments (a re-run) is unsharded in every
+# shard: it runs what it was given, as without DENSER_FIXTURE_SHARD.
+#
+# Playwright empties a pass's output directory (traces, screenshots) when the pass starts,
+# while other shards are testing. So each pass has one of its own, side by side in
+# apps/blog/test-results and none inside another: shard-<k> (shard-1 when unsharded; a
+# re-run keeps to its shard's), basepath and i18n.
 #
 # The split counts the work only one shard has: the basepath build and pass on the first
 # (DENSER_FIXTURE_FIRST_SHARD_EXTRA_S), the i18n checks on the last
@@ -149,6 +155,9 @@ blog_next="$PWD/apps/blog/.next"
 build_marker=aidev-build-complete
 root_next="$PWD/test-results/blog-root-next"
 served_next="$PWD/test-results/blog-served-next-$shard_index"
+# Relative to apps/blog, where every pass runs.
+shard_output="test-results/shard-$shard_index"
+echo "$suite_name: Playwright output in apps/blog/$shard_output" >&2
 
 # CI=1: forbid test.only, one retry, and always start a fresh server (the
 # config's reuseExistingServer would otherwise attach to anything on :3000).
@@ -298,7 +307,7 @@ run_shard() {
     (cd apps/blog && CI_NODE_INDEX="$shard_index" CI_NODE_TOTAL="$shard_total" \
         FIXTURE_NEXT_DIR="$shard_builds/$shard_index" FIXTURE_RESULTS_DIR="$results_dir" \
         run_playwright "$junit" "$json_report" "$suite_name" --config=playwright.fixture.config.ts \
-        --output="test-results/shard-$shard_index") || status=$?
+        --output="$shard_output") || status=$?
     run_i18n_fixture "$shard_builds/$shard_index"
     rm -rf "${shard_builds:?}/$shard_index"
     exit "$status"
@@ -325,10 +334,8 @@ if [ "${DENSER_FIXTURE_VIA_STACK:-}" != 1 ]; then
     (
         cd apps/blog
         [ "$builds_for_shards" -eq 0 ] || export CI_NODE_INDEX=1 CI_NODE_TOTAL="$shard_total"
-        # A re-run of a later shard keeps to that shard's directories.
-        [ "$shard_index" -eq 1 ] || set -- --output="test-results/shard-$shard_index" "$@"
         FIXTURE_NEXT_DIR="$served_next" FIXTURE_RESULTS_DIR="$results_dir" run_playwright "$junit" "$json_report" "$suite_name" \
-            --config=playwright.fixture.config.ts "$@"
+            --config=playwright.fixture.config.ts --output="$shard_output" "$@"
     ) || status=$?
     if [ "$#" -eq 0 ]; then
         run_i18n_fixture "$served_next"
@@ -397,5 +404,5 @@ const start = Date.now();
 status=0
 (cd apps/blog && DENSER_BLOG_URL=http://localhost:3000 \
     run_playwright "$junit" "$json_report" fixture_e2e --config=../../.aidev/playwright.fixture-stack.config.ts \
-    --tsconfig=tsconfig.json "$@") || status=$?
+    --tsconfig=tsconfig.json --output="$shard_output" "$@") || status=$?
 exit "$status"

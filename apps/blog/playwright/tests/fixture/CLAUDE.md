@@ -1326,14 +1326,15 @@ suite has 9 spec files, not one.
 ### Client wax's endpoint comes from `__ENV.js`, not compile-time env
 
 Client-side wax reads `siteConfig.endpoint = env('API_ENDPOINT')` via
-`@beam-australia/react-env`, which writes `public/__ENV.js` at server
+`@beam-australia/react-env`, which writes `__ENV.js` at server
 startup. `playwright.fixture.config.ts` sets `REACT_APP_API_ENDPOINT`
 **and** `REACT_APP_ALLOWED_HIVE_API_NODES` (needed for CSP's
 `connect-src`) in `webServer.env` so both values land in `__ENV.js`.
 
-The `webServer.command` also copies the freshly-written `__ENV.js` into
-the standalone build's `public/` before starting node — otherwise the
-client would load a stale copy baked into the build.
+The `webServer.command` (`playwright/support/standalone-server.ts`) has it
+written into the served build's own `public/` before starting node. Otherwise
+the client would load a stale copy baked into the build. `apps/blog/public` is
+only read: the gate's shards start from it at the same time.
 
 ### Re-recording overwrites the fixture dir
 

@@ -389,7 +389,12 @@ server rewrites its build's static files and `public/` as it starts. It writes `
 makes the basepath build while the other shards run, puts the root build back in
 `apps/blog/.next`, and runs its share and the basepath pass. `fixture_e2e_shard_<k>` waits for a state written after it started (named
 timeout `fixture-shard-build`), runs its share against its copy, and writes
-`test-results/fixture-shard-<k>/` (junit, `playwright.json`, replay misses). To
+`test-results/fixture-shard-<k>/` (junit, `playwright.json`, replay misses).
+The shards share `apps/blog` while they run. Each pass keeps its traces in a directory
+of its own, `apps/blog/test-results/{shard-<k>,basepath,i18n}`, because Playwright
+empties that directory as it starts, and each server's `__ENV.js` is written into the
+build it serves, never into `apps/blog/public`. `.aidev/fixture-shard-files.test.mjs`
+and `playwright/support/standalone-server.test.ts` (in `unit`) cover both. To
 change n, add or drop shard entries, rewrite every `k/n` and name the suites in
 `.aidev/test-map.mjs` (`BLOG_SUITES`) and its test.
 `.aidev/fixture-shards.test.mjs` (in `unit`) checks that the entries are 1..n.
