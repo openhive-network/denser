@@ -202,7 +202,7 @@ export class HtmlDOMParser {
                 lowercaseAttributeNames(child as Element);
             }
 
-            if (tag === 'img') {
+            if (IMAGE_TAG_NAMES.includes(tag)) {
                 this.processImgTag(child as HTMLObjectElement);
             } else if (tag === 'iframe') {
                 // processIframeTag replaces the iframe by a copy. Its content is walked first, so
@@ -807,12 +807,15 @@ function emptyScriptText(script: Element) {
     }
 }
 
+// The tag names the sanitizer writes as an img element: its parser reads `<image>` as `<img>`, like a browser.
+const IMAGE_TAG_NAMES = ['img', 'image'];
+
 /**
- * Every img element of the document, whatever the case of its tag name: xmldom keeps `<IMG>` as
+ * Every image element of the document, whatever the case of its tag name: xmldom keeps `<IMG>` as
  * written, while the sanitizer, which lowercases it, keeps it as an image.
  */
 function getImages(doc: Document): Element[] {
-    return Array.from(doc.getElementsByTagName('*')).filter((element) => element.tagName.toLowerCase() === 'img');
+    return Array.from(doc.getElementsByTagName('*')).filter((element) => IMAGE_TAG_NAMES.includes(element.tagName.toLowerCase()));
 }
 
 /** Renames `SRC`/`SrcSet`-style attributes to lowercase, as an HTML parser reads them; a lowercase one already there wins */

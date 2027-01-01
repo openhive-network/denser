@@ -456,6 +456,9 @@ describe('DefaultRender', () => {
             for (const input of [
                 '<img src="https://x.example/i.jpg" srcset="https://x.example/t.jpg 2x">',
                 '<IMG SRC="https://x.example/i.jpg" SRCSET="https://x.example/t.jpg 2x">',
+                '<image src="https://x.example/i.jpg" srcset="https://x.example/t.jpg 2x">',
+                '<IMAGE SRC="https://x.example/i.jpg" SRCSET="https://x.example/t.jpg 2x">',
+                '<svg><image src="https://x.example/i.jpg" href="https://x.example/t.jpg"></image></svg>',
                 '<svg><img src="https://x.example/i.jpg" srcset="https://x.example/t.jpg 2x"></svg>',
                 '<textarea><img src="https://x.example/i.jpg" srcset="https://x.example/t.jpg 2x"></textarea>'
             ]) {
