@@ -16,10 +16,10 @@ const logger = getLogger('app');
 export class RefusedKeyError extends AuthFailureError {
   readonly account: string;
   readonly role: KeyRole;
-  /** The authorities of `account` that list one of the keys; empty for keys that are not, or no longer, its own */
-  readonly keyRoles: readonly KeyRole[];
+  /** Where `account` lists one of the keys: its authorities, its memo key; empty for keys not, or no longer, its own */
+  readonly keyRoles: readonly (KeyRole | 'memo')[];
 
-  constructor(message: string, account: string, role: KeyRole, keyRoles: readonly KeyRole[]) {
+  constructor(message: string, account: string, role: KeyRole, keyRoles: RefusedKeyError['keyRoles']) {
     super(message, 'auth_error.missing_authority');
     this.account = account;
     this.role = role;
@@ -48,7 +48,7 @@ function recoverSigningKeys(transaction: ITransaction, pack: TTransactionPackTyp
   }
 }
 
-async function readAccounts(names: readonly string[]): Promise<[string, AccountAuthorities][]> {
+async function readAccounts(names: readonly string[]): Promise<[string, AccountAuthorities & { memo_key: string }][]> {
   if (names.length === 0) return [];
   const { accounts } = await getReadChain().api.database_api.find_accounts({
     accounts: [...names],
@@ -105,5 +105,9 @@ export async function verifyAuthorityOrThrow(
   const authorities = accounts.get(account);
   // No key recovered from the signature: nothing tells whether it is one of the account's
   if (!authorities || signingKeys.length === 0) throw new AuthFailureError(message, 'auth_error.missing_authority');
-  throw new RefusedKeyError(message, account, role, signingKeys.flatMap((key) => findKeyRoles(authorities, key)));
+  const keyRoles: RefusedKeyError['keyRoles'] = [
+    ...signingKeys.flatMap((key) => findKeyRoles(authorities, key)),
+    ...(signingKeys.includes(authorities.memo_key) ? (['memo'] as const) : [])
+  ];
+  throw new RefusedKeyError(message, account, role, keyRoles);
 }

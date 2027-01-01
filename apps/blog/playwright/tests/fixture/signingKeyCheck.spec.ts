@@ -42,7 +42,7 @@ const GRANTED_ACCOUNT = 'app';
 const SECOND_LEVEL_ACCOUNT = 'deeper';
 /** A key of GRANTED_ACCOUNT's owner and active authorities, which no posting check weighs */
 const GRANTED_ACCOUNT_KEY = 'STM6aGPtxMUGnTPfKLSxdwCHbximSJxzrRjeQmwRW9BRCdrFotKLs';
-const EN_MISSING_AUTHORITY = enSmartSigner.auth_error.missing_authority;
+const EN_REPLACED_KEY = enSmartSigner.broadcast_error.remembered_posting_key_not_authorized;
 const SAVED_KEY_ENTRY = `wif.${VOTER}@${KeyType.posting}`;
 // The key prompt opens once the signing stack (wax, Beekeeper) loaded, signed and checked the key
 const KEY_PROMPT_TIMEOUT_MS = 30_000;
@@ -105,7 +105,7 @@ async function voteWithRefusedKey(page: Page): Promise<LoginForm> {
   await voteOnFirstPost(page);
   const keyPrompt = new LoginForm(page);
   await expect(keyPrompt.headerEnterYourKey).toBeVisible({ timeout: KEY_PROMPT_TIMEOUT_MS });
-  await expect(keyPrompt.keyPromptReason).toHaveText(EN_MISSING_AUTHORITY);
+  await expect(keyPrompt.keyPromptReason).toHaveText(EN_REPLACED_KEY);
   return keyPrompt;
 }
 

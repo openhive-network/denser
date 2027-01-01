@@ -16,7 +16,7 @@ interface TypedKey {
 /** What the signer meets outside itself, as each test sets it, and what it asked and announced */
 const h = {
   /** The chain's accounts, read by the key check */
-  accounts: {} as Record<string, AccountAuthorities & { name: string }>,
+  accounts: {} as Record<string, AccountAuthorities & { name: string; memo_key?: string }>,
   whileChecking: () => {},
   whileReadingAccount: () => {},
   /** The other key types the typed key is the key of */
@@ -239,7 +239,7 @@ describe('SignerWif.signTransaction', () => {
     assert.deepEqual(keyAuthority, { username: 'alice', keyType: 'posting' });
     assert.equal(savedAs, 'alice');
     assert.equal(i18nKeysForCaptions.title, 'login_form.enter_key_title_posting');
-    assert.equal(i18nKeysForCaptions.reason, MISSING_AUTHORITY);
+    assert.equal(i18nKeysForCaptions.reason, 'broadcast_error.remembered_posting_key_not_authorized');
     assert.deepEqual(savedKeys(), { 'wif.alice@active': 'active-wif' });
     assert.equal(getTabWif('alice', 'posting'), null);
     assert.ok(h.announced > 0);
@@ -267,6 +267,10 @@ describe('SignerWif.signTransaction', () => {
 
     assert.deepEqual(h.prompts[0].keyAuthority, { username: 'alice', keyType: 'active' });
     assert.notEqual(h.prompts[0].savedAs, 'alice');
+    assert.equal(
+      h.prompts[0].i18nKeysForCaptions.reason,
+      'broadcast_error.remembered_active_key_not_authorized'
+    );
     assert.deepEqual(savedKeys(), { 'wif.alice@posting': 'posting-wif' });
   });
 
@@ -312,6 +316,17 @@ describe('SignerWif.signTransaction', () => {
 
     assert.equal(h.prompts.length, 1);
     assert.deepEqual(savedKeys(), { 'wif.alice@posting': 'active-wif' });
+  });
+
+  it('keeps a saved key that is the memo key of the account', async () => {
+    h.accounts.alice.memo_key = 'PUB(memo-wif)';
+    save('posting', 'memo-wif');
+    type('posting-wif');
+
+    assert.equal(await sign(), 'digest|posting-wif');
+
+    assert.equal(h.prompts.length, 1);
+    assert.deepEqual(savedKeys(), { 'wif.alice@posting': 'memo-wif' });
   });
 
   it('neither asks nor forgets for an operation that needs another authority than the key’s', async () => {

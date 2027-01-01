@@ -30,6 +30,12 @@ import { PendingPrompt } from '@smart-signer/lib/signer/pending-prompt';
 
 const logger = getLogger('app');
 
+/** Why the user is asked for a key though one is remembered: the account has replaced that one */
+const REPLACED_KEY_REASONS: Record<KeyType, string> = {
+  posting: 'broadcast_error.remembered_posting_key_not_authorized',
+  active: 'broadcast_error.remembered_active_key_not_authorized'
+};
+
 /**
  * Whether `error` refuses a key remembered as `username`'s `keyType` key for being that key no longer. Not so for
  * an operation that needs another authority, nor for a key the authority lists at too little a weight.
@@ -110,7 +116,7 @@ export class SignerWif extends SignerHbauth {
       return await checked(await this.signDigest(digest, '', singleSignKeyType, requiredKeyType, operation));
     }
 
-    const { wif, rememberKey } = await this.askForKey(signingKeyType, operation, refusal?.messageKey);
+    const { wif, rememberKey } = await this.askForKey(signingKeyType, operation, refusal !== undefined);
     requireSession();
     const signature = await checked(await signDigestWithWif(digest, wif));
     // One still a key of another role of the account stays: it may be the user's only copy
@@ -128,19 +134,19 @@ export class SignerWif extends SignerHbauth {
 
   /**
    * The `keyType` key the user enters for `operation`, stated in the prompt, with how long to remember it: the
-   * session's, or the active one. `reason` is the translation key of why they are asked though one is remembered.
+   * session's, or the active one. `isReplaced` says that one is remembered which the account has replaced.
    *
    * @throws {MissingAuthorityError} for a key of another type, which an operation can only use once remembered
    */
   private async askForKey(
     keyType: KeyAuthorityType,
     operation?: OperationSummary,
-    reason?: string
+    isReplaced = false
   ): Promise<{ wif: string; rememberKey: RememberKey }> {
     if (keyType !== this.keyType && keyType !== 'active') throw new MissingAuthorityError(keyType);
     const askedKeyType = keyType === this.keyType ? this.keyType : KeyType.active;
     const { password: wif, rememberKey = '' } = await this.getKeyFromUser(
-      this.keyPromptOptions(askedKeyType, operation, reason)
+      this.keyPromptOptions(askedKeyType, operation, isReplaced ? REPLACED_KEY_REASONS[askedKeyType] : undefined)
     );
     return { wif, rememberKey };
   }

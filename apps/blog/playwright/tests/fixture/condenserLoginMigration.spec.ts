@@ -561,9 +561,10 @@ test.describe('Condenser login migration', () => {
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
     await notice(page).getByTestId('condenser-login-continue').click();
     const keyPrompt = new LoginForm(page);
-    await expect(keyPrompt.keyPromptReason).toHaveText(enSmartSigner.auth_error.missing_authority, {
-      timeout: SIGN_IN_TIMEOUT_MS
-    });
+    await expect(keyPrompt.keyPromptReason).toHaveText(
+      enSmartSigner.broadcast_error.remembered_posting_key_not_authorized,
+      { timeout: SIGN_IN_TIMEOUT_MS }
+    );
     await keyPrompt.postingPrivateKeyCancelButton.click();
 
     await expect(keyPrompt.enterYourPasswordForm).toHaveCount(0);

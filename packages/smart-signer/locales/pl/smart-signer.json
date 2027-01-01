@@ -289,6 +289,8 @@
     "transaction_expired": "Transakcja wygasła, zanim została zatwierdzona, więc nic nie zostało wysłane. Spróbuj ponownie i zatwierdź ją w ciągu 10 minut.",
     "transaction_expiration_too_far_ahead": "Węzeł odrzucił czas wygaśnięcia transakcji, więc nic nie zostało wysłane. Sprawdź, czy zegar urządzenia jest ustawiony poprawnie, i spróbuj ponownie.",
     "wrong_safe_storage_password": "Nieprawidłowe hasło do bezpiecznego magazynu. Wpisz hasło ustawione dla bezpiecznego magazynu i spróbuj ponownie.",
+    "remembered_posting_key_not_authorized": "Klucz Posting zapamiętany w tej przeglądarce nie działa już dla Twojego konta; mógł zostać zmieniony. Podaj aktualny klucz Posting.",
+    "remembered_active_key_not_authorized": "Klucz Active zapamiętany w tej przeglądarce nie działa już dla Twojego konta; mógł zostać zmieniony. Podaj aktualny klucz Active.",
     "safe_storage_posting_key_not_authorized": "Klucz Posting zapisany w bezpiecznym magazynie nie działa już dla Twojego konta; mógł zostać zmieniony. Zaloguj się ponownie aktualnym kluczem Posting.",
     "safe_storage_active_key_not_authorized": "Klucz Active zapisany w bezpiecznym magazynie nie działa już dla Twojego konta; mógł zostać zmieniony. Zaloguj się ponownie aktualnym kluczem Active.",
     "safe_storage_owner_key_not_authorized": "Klucz Owner zapisany w bezpiecznym magazynie nie działa już dla Twojego konta; mógł zostać zmieniony. Zaloguj się ponownie aktualnym kluczem Owner.",
