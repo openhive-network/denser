@@ -129,6 +129,10 @@ The profile layout's server reads (account, reputation, dynamic global propertie
 
 The sort layout's community list (`bridge.list_communities`, `getCommunityList` in `lib/community-cache.ts`) and a community page's data (`getCommunityPageData`) use the same profile-cache rules.
 
+### Home Page (`lib/home-page.ts`)
+
+`/` has no page of its own: `proxy.ts` rewrites it to `/trending`, or to the feed a signed-in reader chose as **Home page** in Settings (`/@<user>/feed` or `/for-you`). The choice is stored in the browser with the account's other preferences (`user-preferences-<user>`), and `HomePageSync` mirrors it to the `home_page` cookie (`<user>:<choice>`) on load, when it changes, and on sign-in, account switch and sign-out. Only a choice other than Trending has a cookie, and while there is one the `observer` cookie outlives the browser session too, as the sign-in does. The proxy uses the choice only when `observer` names the same account; anything else, a For You that is off included, is Trending. `usePathname()` stays `/` after the rewrite: client code that needs the feed shown there calls `useShownPath()`.
+
 ### Anonymous Page Responses (`packages/middleware/lib/public-cache.ts`)
 
 A page requested without a personalizing cookie renders the same for every visitor, so the origin marks it for shared caches: `Cache-Control: public, s-maxage=30, stale-while-revalidate=60, stale-if-error=300`. Next.js keeps a `Cache-Control` the middleware set on a dynamic page; every other response keeps Next's `private, no-cache, no-store, max-age=0, must-revalidate`. The rule fails closed:

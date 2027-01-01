@@ -73,6 +73,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | posting authority (of a lite account) | 发帖权限 | unreviewed | The gateway's `auth_failed` on an edit or delete (#1777). |
 | Balance API | 余额 API | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | 推荐内容 | unreviewed | As in the For You feed strings; API-set title (#1747). |
+| home page | 首页 | unreviewed | What `/` shows; label in Settings (`settings_page.home_page`). |
 | API node / API set panel | 节点；API 类别 | unreviewed | /healthchecker (#1725)：“按 API 类别划分的 API 服务器”，node states “可用”“不支持”“宕机”“未知”“性能下降”；“自动选择”“默认”“使用中”。List separator “、”. |
 | no backend; health check (reason beside a node, /healthchecker) | 没有提供该 API 的服务器; 健康检查收到意外的响应 | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | flagged account | 被标记的账户 | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing 网络钓鱼. |

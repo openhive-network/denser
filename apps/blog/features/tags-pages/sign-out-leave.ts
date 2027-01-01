@@ -2,10 +2,8 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
-import { FOR_YOU_SORT } from '@/blog/lib/utils';
-
-export const TRENDING_PATH = '/trending';
-const FOR_YOU_PATH = `/${FOR_YOU_SORT}`;
+import { useShownPath } from '@/blog/components/hooks/use-shown-path';
+import { FOR_YOU_PATH, TRENDING_PATH } from '@/blog/lib/home-page';
 
 let isLeaving = false;
 const listeners = new Set<() => void>();
@@ -25,19 +23,26 @@ const readLeaving = () => isLeaving;
 const readNotLeaving = () => false;
 const readLeaveTarget = () => (isLeaving ? TRENDING_PATH : undefined);
 
+/** Whether the page has nothing for a signed-out reader: For You, or the feed they chose for `/` */
+export function useIsSignedInOnlyPage(): boolean {
+  const isHome = usePathname() === '/';
+  const shownPath = useShownPath();
+  return shownPath === FOR_YOU_PATH || (isHome && shownPath !== TRENDING_PATH);
+}
+
 /**
- * Starts a sign-out from `pathname`. On a signed-in-only list (For You) the page switches at once
+ * Starts a sign-out. On a signed-in-only page (useIsSignedInOnlyPage) the page switches at once
  * to its leaving state (the list skeleton, the selector naming Trending). The returned function,
  * read once the server has ended the session, gives where the sign-out takes the reader: Trending
  * while the leaving state lasts, nowhere once the reader has moved to another page.
  */
-export function startSignOutLeave(pathname: string | null): () => string | undefined {
-  if (pathname === FOR_YOU_PATH) setLeaving(true);
+export function startSignOutLeave(isSignedInOnlyPage: boolean): () => string | undefined {
+  if (isSignedInOnlyPage) setLeaving(true);
   return readLeaveTarget;
 }
 
 /**
- * Switches For You to its leaving state for a sign-out this page did not start (another tab's, a
+ * Switches a signed-in-only page to its leaving state for a sign-out this page did not start (another tab's, a
  * desync logout), which takes the reader to Trending by itself (useTrendingOnSignOut)
  */
 export function showSignOutLeave(): void {
@@ -56,10 +61,10 @@ export function isLeavingOnSignOut(): boolean {
 
 /** Ends the leaving state once the reader is on another page, whatever that page renders */
 export function useEndSignOutLeaveOnNavigation(): void {
-  const pathname = usePathname();
+  const isSignedInOnlyPage = useIsSignedInOnlyPage();
   useEffect(() => {
-    if (pathname !== FOR_YOU_PATH) endSignOutLeave();
-  }, [pathname]);
+    if (!isSignedInOnlyPage) endSignOutLeave();
+  }, [isSignedInOnlyPage]);
 }
 
 /** Re-renders the caller when a sign-out starts or ends taking the reader away */

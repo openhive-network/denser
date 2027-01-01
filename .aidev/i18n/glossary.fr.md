@@ -74,6 +74,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | posting authority (of a lite account) | autorité de publication | unreviewed | The gateway's `auth_failed` on an edit or delete (#1777). |
 | Balance API | API des soldes | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | fil Pour vous | unreviewed | As in the For You feed strings; API-set title (#1747). |
+| home page | page d'accueil | unreviewed | What `/` shows; label in Settings (`settings_page.home_page`). |
 | API node / API set panel | nœud (d'API) ; famille d'API | unreviewed | /healthchecker (#1725) : « Serveurs d'API par famille d'API », node states « éligible », « non pris en charge », « hors service », « inconnu », « dégradé » ; « Choix automatique », « Par défaut », « Utilisé ». |
 | no backend; health check (reason beside a node, /healthchecker) | aucun serveur ne fournit l'API; réponse inattendue lors d'une vérification d'état | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | flagged account | compte signalé | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing kept as « phishing ». |

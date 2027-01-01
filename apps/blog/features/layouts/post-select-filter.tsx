@@ -8,26 +8,24 @@ import {
   SelectTrigger,
   SelectValue
 } from '@ui/components/select';
-import { usePathname, useRouter } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useTranslation } from '../../i18n/client';
 import { useFeedNavigation } from './sorts/feed-navigation-context';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
-import { FOR_YOU_SORT, isForYouEnabled } from '@/blog/lib/utils';
-import { TRENDING_PATH, useIsLeavingOnSignOut } from '@/blog/features/tags-pages/sign-out-leave';
-
-const FOR_YOU_PATH = `/${FOR_YOU_SORT}`;
+import { useShownPath } from '@/blog/components/hooks/use-shown-path';
+import { FOR_YOU_PATH, TRENDING_PATH } from '@/blog/lib/home-page';
+import { isForYouEnabled } from '@/blog/lib/utils';
+import { useIsLeavingOnSignOut } from '@/blog/features/tags-pages/sign-out-leave';
 
 const PostSelectFilter = ({ param }: { param?: string }) => {
   const { t } = useTranslation('common_blog');
   const router = useRouter();
   const feedNavigation = useFeedNavigation();
-  const path = usePathname();
+  const path = useShownPath();
   const { user } = useUserClient();
   const isLeavingOnSignOut = useIsLeavingOnSignOut();
   // haf_fyp ranks across all of Hive, so For You is a global feed only, and a personal one
   const showForYou = isForYouEnabled && user.isLoggedIn && !param;
-  // Root (/) serves the trending feed via the middleware rewrite, so its first
-  // path segment is empty — treat that as /trending so the filter shows "Trending".
   const segment = path?.split('/')[1];
   const pathSort = segment ? `/${segment}` : TRENDING_PATH;
   // A sign-out leaving the page already names where it goes

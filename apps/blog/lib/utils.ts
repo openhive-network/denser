@@ -9,6 +9,7 @@ import { formatList } from '@ui/lib/locale-format';
 import { commonVariables } from '@ui/lib/common-variables';
 import { configuredFypApiUrl } from '@ui/config/public-vars';
 import { matchHiveBlogImageUrl } from './body-image-url';
+import type { HomePage } from './home-page';
 
 // Re-export Symbol and accountReputation for backwards compatibility
 export { Symbol, accountReputation };
@@ -26,6 +27,8 @@ export interface Preferences {
   blog_rewards: '0%' | '50%' | '100%';
   comment_rewards: '0%' | '50%' | '100%';
   referral_system: 'enabled' | 'disabled';
+  /** The feed `/` shows; read it with `resolveHomePage`, as most stored preferences have none */
+  home_page?: HomePage;
 }
 
 export const DEFAULT_PREFERENCES: Preferences = {

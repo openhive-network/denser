@@ -59,6 +59,7 @@ translate the terms below. Status values and how to use this file:
 | app allowed to post for you (an account in the posting authority) | unreviewed | "These apps and accounts lose their permission to post for you" on a password change (#1861). |
 | content | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. |
 | gateway | unreviewed | The lite account gateway that relays lite accounts' posts and account changes; not "relay" or "server" in user text (#1912). |
+| home page | unreviewed | What `/` shows; label in Settings (`settings_page.home_page`). |
 
 ## Register
 

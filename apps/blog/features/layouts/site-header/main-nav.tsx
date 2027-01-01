@@ -6,10 +6,13 @@ import { cn } from '@ui/lib/utils';
 
 import env from '@beam-australia/react-env';
 import { useTranslation } from '@/blog/i18n/client';
+import { useShownPath } from '@/blog/components/hooks/use-shown-path';
+import { TRENDING_PATH } from '@/blog/lib/home-page';
 import { HEADER_NAV_FOCUS_RING } from './header-focus-ring';
 
 export function MainNav() {
   const pathname = usePathname();
+  const shownPath = useShownPath();
   const { t } = useTranslation('common_blog');
   const walletHost = env('WALLET_ENDPOINT');
 
@@ -21,8 +24,7 @@ export function MainNav() {
           className={cn(
             'ml-6 flex h-full items-center border-b-2 border-background transition-colors hover:border-destructive hover:text-destructive',
             HEADER_NAV_FOCUS_RING,
-            // Root (/) serves the trending feed via the middleware rewrite, so mark Posts active there too.
-            pathname === '/trending' || pathname === '/' ? 'text-destructive' : 'text-primary'
+            shownPath === TRENDING_PATH ? 'text-destructive' : 'text-primary'
           )}
           data-testid="nav-posts-link"
         >

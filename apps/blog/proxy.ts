@@ -2,14 +2,18 @@ import { createMiddleware } from '@hive/middleware/lib/common';
 import { readPublicCacheConfig } from '@hive/middleware/lib/public-cache';
 import { languages } from '@/blog/i18n/settings';
 import { blogLegacyRedirect } from '@/blog/lib/legacy-url-redirects';
+import { HOME_PAGE_COOKIE, homePagePathOfCookies } from '@/blog/lib/home-page';
+import { isForYouEnabled } from '@/blog/lib/utils';
 
-// Blog-specific middleware: serves /trending at the root path (rewrite, no redirect),
+// Blog-specific middleware: serves /trending, or the feed a signed-in reader
+// chose in Settings (lib/home-page.ts), at the root path (rewrite, no redirect),
 // applies a per-request nonce CSP at runtime, and marks anonymous pages cacheable by shared
 // caches (instrumentation.ts installs the guard that takes that back for other statuses), and
 // renders a first visit in the browser's language. condenser URLs it serves elsewhere are
 // redirected first (lib/legacy-url-redirects.ts).
 export const proxy = createMiddleware({
-  rootRewrite: '/trending',
+  rootRewrite: ({ cookies }) =>
+    homePagePathOfCookies(cookies.get(HOME_PAGE_COOKIE)?.value, cookies.get('observer')?.value, isForYouEnabled),
   legacyRedirect: (path) => blogLegacyRedirect(path, { walletEndpoint: process.env.REACT_APP_WALLET_ENDPOINT }),
   publicCache: readPublicCacheConfig(process.env),
   locales: languages,
