@@ -214,11 +214,16 @@ function storageKeys(storage: Storage): string[] {
   return keys;
 }
 
-/** Remove every credential stored for `username`: its WIF keys of every role, HiveAuth and Google Drive data. */
-export function clearAccountCredentials(storage: Storage, username: string): void {
+/** Remove the HiveAuth and Google Drive data stored for `username`, which a new sign-in gets again. */
+export function clearAccountTokens(storage: Storage, username: string): void {
   storage.removeItem(hiveAuthCredentialKey(username).key);
   storage.removeItem(googleRefreshTokenCredentialKey(username).key);
   storage.removeItem(`${LEGACY_GOOGLE_ENCRYPTION_KEY_WIF_KEY}.${username}`);
+}
+
+/** Remove every credential stored for `username`: its WIF keys of every role, HiveAuth and Google Drive data. */
+export function clearAccountCredentials(storage: Storage, username: string): void {
+  clearAccountTokens(storage, username);
   forgetStoredWifKeys(storage, username);
 }
 

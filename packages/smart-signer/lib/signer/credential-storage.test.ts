@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   adoptCondenserLogin,
   clearAccountCredentials,
+  clearAccountTokens,
   clearAllCredentials,
   clearStoredDriveEncryptionKeys,
   forgetStoredWifKeys,
@@ -87,17 +88,44 @@ describe('readCredential', () => {
   });
 });
 
+/** The credentials of two accounts, one's name the start of the other's */
+function storageOfTwoAccounts(): StubStorage {
+  const storage = new StubStorage();
+  for (const username of ['alice', 'alice2']) {
+    storage.setItem(wifCredentialKey(username, 'posting'), '"wif"');
+    storage.setItem(wifCredentialKey(username, 'active'), '"wif"');
+    storage.setItem(hiveAuthCredentialKey(username).key, hiveAuthData(username, 'token'));
+    storage.setItem(googleRefreshTokenCredentialKey(username).key, 'refresh');
+    storage.setItem(`gdrive_encryption_key_wif.${username}`, 'wif');
+  }
+  storage.setItem('user', '{}');
+  return storage;
+}
+
+describe('clearAccountTokens', () => {
+  it('removes the tokens of the account only, and leaves its WIF keys and a login kept from Condenser', () => {
+    const storage = storageOfTwoAccounts();
+    storeCondenserLogin(storage, { username: 'alice', postingWif: 'posting-wif', loginWithKeychain: false });
+
+    clearAccountTokens(storage, 'alice');
+
+    assert.deepEqual(storage.keys(), [
+      'condenserLogin',
+      'gdrive_encryption_key_wif.alice2',
+      'google_refresh_token.alice2',
+      'hiveAuthData.alice2',
+      'user',
+      'wif.alice2@active',
+      'wif.alice2@posting',
+      'wif.alice@active',
+      'wif.alice@posting'
+    ]);
+  });
+});
+
 describe('clearAccountCredentials', () => {
   it('removes every credential of the account and leaves the other accounts\' usable', () => {
-    const storage = new StubStorage();
-    for (const username of ['alice', 'alice2']) {
-      storage.setItem(wifCredentialKey(username, 'posting'), '"wif"');
-      storage.setItem(wifCredentialKey(username, 'active'), '"wif"');
-      storage.setItem(hiveAuthCredentialKey(username).key, hiveAuthData(username, 'token'));
-      storage.setItem(googleRefreshTokenCredentialKey(username).key, 'refresh');
-      storage.setItem(`gdrive_encryption_key_wif.${username}`, 'wif');
-    }
-    storage.setItem('user', '{}');
+    const storage = storageOfTwoAccounts();
 
     clearAccountCredentials(storage, 'alice');
 

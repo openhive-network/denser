@@ -9,7 +9,9 @@ import type { User } from '@smart-signer/types/common';
  * Account switching keeps accounts apart: removing one deletes the keys and
  * tokens stored for it, the server session follows every switch (also to an
  * account signed in on the client only), other tabs follow it, no data of the
- * previous account stays on screen, and a failed removal is reported.
+ * previous account stays on screen, and a failed removal is reported. An account
+ * the session no longer holds is dropped without its saved keys, which nobody
+ * asked the user about.
  *
  * The session and localStorage are seeded as in accountSwitch.spec.ts. The
  * seeder's init script rewrites `localStorage['user']` on every navigation, so
@@ -245,6 +247,30 @@ test.describe('Account switching safety', () => {
 
     await expect(page.getByText(`Could not remove ${OTHER.username}.`, { exact: true })).toBeVisible();
     await expect(profileMenu.accountSwitcherItems).toContainText(OTHER.username);
+  });
+
+  test('ACCOUNT-SWITCH-22: an account the session no longer holds is dropped, the keys saved for it stay', async ({
+    page,
+    context
+  }) => {
+    await seedRememberedAccounts(context, [CURRENT, OTHER]);
+    await seedCredentials(context, credentialsOf(OTHER.username));
+    await page.route('**/api/auth/switch', (route) =>
+      route.fulfill({ status: 401, contentType: 'application/json', body: '{}' })
+    );
+    await page.goto(PAGE_WITH_HEADER);
+    const profileMenu = await openUserMenu(page);
+
+    await profileMenu.accountSwitcherItems.click();
+
+    await expect(
+      page.getByText(`Could not switch to ${OTHER.username}. Please sign in again.`, { exact: true })
+    ).toBeVisible();
+    await expect(profileMenu.accountSwitcherItems).toHaveCount(0);
+    // Its tokens go with the session; the WIF keys saved in plaintext only once the user says so
+    await expect
+      .poll(() => readStoredCredentialsOf(page, OTHER.username))
+      .toEqual([`wif.${OTHER.username}@active`, `wif.${OTHER.username}@posting`]);
   });
 
   test('ACCOUNT-SWITCH-15: the stored Google Drive encryption keys are removed on load, the WIF keys stay', async ({
