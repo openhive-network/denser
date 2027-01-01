@@ -6,7 +6,6 @@ import {
   getUnlockedSafeStorageUsers,
   subscribeSafeStorageLock
 } from '@hive/common-hiveio-packages/safe-storage-lock';
-import { getRunningWorkersUnlockedUsers } from '@hive/common-hiveio-packages/safe-storage-running-lock';
 import { toast } from '@ui/components/hooks/use-toast';
 import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
@@ -17,6 +16,12 @@ export type SafeStorageLockState = 'unknown' | 'locked' | 'unlocked';
 
 const subscribeNothing = () => () => {};
 const getServerSnapshot = () => undefined;
+
+/** Loaded on use: the account menu brings this file to every page, and only a safe-storage session asks */
+async function getRunningWorkersUnlockedUsers(): Promise<ReadonlySet<string> | undefined> {
+  const runningLock = await import('@hive/common-hiveio-packages/safe-storage-running-lock');
+  return runningLock.getRunningWorkersUnlockedUsers();
+}
 
 const isSafeStorageUser = (user: User): boolean => user.isLoggedIn && user.loginType === LoginType.hbauth;
 
@@ -44,7 +49,7 @@ function useRunningWorkersUnlockedUsers(enabled: boolean): ReadonlySet<string> |
     const ask = () =>
       getRunningWorkersUnlockedUsers().then(
         (users) => active && setUnlocked(users),
-        // The locks of the page could not be read: the lock stays untold
+        // The module did not load or the locks could not be read: the lock stays untold until the next poll
         () => active && setUnlocked(undefined)
       );
     void ask();
