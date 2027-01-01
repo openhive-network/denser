@@ -369,7 +369,7 @@ suite before it runs with no stack up, under `--network none`.
 
 **`fixture_e2e` is self-contained and hermetic** (`stack: false`). It builds the
 blog (`.aidev/run-blog-build.sh`), and `playwright.fixture.config.ts`'s webServer
-serves the build inside the suite's own container. It does not use the stack
+serves a copy of the build inside the suite's own container. It does not use the stack
 because its fixture proxy is not a service. Each Playwright worker starts one
 for its spec's recording
 (`apps/blog/playwright/tests/support/fixture-proxy-test.ts:61-95`), and the
@@ -380,18 +380,30 @@ by relaying back into the suite container.
 that sets `DENSER_FIXTURE_SHARD=<k>/<n>` runs the k-th of n disjoint sets of whole
 spec files, split as CI's `blog-fixture-tests` shards are (by
 `playwright/tests/support/fixture-shards/durations.json`), but counting the
-basepath pass of the first shard and the i18n checks of the last
+basepath build and pass of the first shard and the i18n checks of the last
 (`DENSER_FIXTURE_{FIRST,LAST}_SHARD_EXTRA_S` in the script). `fixture_e2e` is
-shard 1 and makes the builds: the basepath build, then the root build. It copies
-the root build to `test-results/fixture-shard-builds/<k>/` for each later shard,
-because every pass's server rewrites its build's static files and `public/` as
-it starts. It writes `ok` (or why there is no build) to
-`test-results/fixture-shard-builds/state`, then runs its share and the basepath
-pass. `fixture_e2e_shard_<k>` waits for a state written after it started (named
+shard 1 and makes the builds. It makes the root build and copies it to
+`test-results/fixture-shard-builds/<k>/` for each later shard, because every pass's
+server rewrites its build's static files and `public/` as it starts. It writes `ok`
+(or why there is no build) to `test-results/fixture-shard-builds/state`. Then it
+makes the basepath build while the other shards run, puts the root build back in
+`apps/blog/.next`, and runs its share and the basepath pass. `fixture_e2e_shard_<k>` waits for a state written after it started (named
 timeout `fixture-shard-build`), runs its share against its copy, and writes
 `test-results/fixture-shard-<k>/` (junit, `playwright.json`, replay misses). To
 change n, add or drop shard entries and rewrite every `k/n`.
 `.aidev/fixture-shards.test.mjs` (in `unit`) checks that the entries are 1..n.
+
+**A run with arguments reuses the root build** (`run-blog-build.sh --reuse`): a
+repeat of a changed spec, a re-run of a failure or an agent's narrowed run. The
+marker `apps/blog/.next/aidev-build-complete` names the build and what it was made
+from (`.aidev/build-key.mjs`): every file of the checkout, ignored and untracked ones
+too, the install, and the environment. Any difference builds again, and the log says
+which on its `blog build:` line. A whole run always builds. The Lighthouse pass builds
+in the same directory and removes the marker, so the first narrowed run after it
+builds once more.
+A tool that writes into the checkout between two runs defeats the reuse: if what it
+writes cannot reach a build, add it to the exclusions in `build-key.mjs`.
+`.aidev/blog-build-reuse.test.mjs` (in `unit`) covers when a build is kept.
 
 **The i18n checks run inside `fixture_e2e` and `wallet_fixture`, advisory** (#1696).
 The slot is at AIDEV's eight-suite ceiling, so they are no suite of their own: two
@@ -507,7 +519,7 @@ aidev test run --slot full --suite fixture_e2e -- playwright/tests/fixture/a.spe
 ```
 
 `plan` prints the exact `aidev test run --slot full --suite fixture_e2e -- <specs>`
-line. That run builds the blog once and runs exactly those specs, unsharded and
+line. That run builds the blog, unless the last build is of the same tree, and runs exactly those specs, unsharded and
 without the basepath pass, in the suite's image, and it reports their results. It is
 not recorded for gate reuse. The specs it lists are the changed specs, the specs
 whose imports reach a changed Playwright file, the specs naming a changed recording,
@@ -561,8 +573,8 @@ held until an operator approves it.
   `playwright/tests/fixture/chatNative.spec.ts -g "Native Matrix chat client CHAT-NATIVE-14: …"`.
   The failures run once together and, if that fails, each alone; one that then
   passes is pardoned as `passed_solo_failed_parallel`, one that still fails
-  blocks. Each re-run builds the blog again (`run-blog-build.sh`), a few minutes,
-  and skips the basepath pass. Every shard declares the same `rerun:` and re-runs
+  blocks. A re-run uses the root build there is when the tree has not changed since
+  (see above), and skips the basepath pass. Every shard declares the same `rerun:` and re-runs
   its own failing ids this way, unsharded. A basepath failure (`basepath › <spec>::…`) is not
   re-run: `file_pattern` takes only a bare spec name, so it blocks as before. The
   same argv reproduces a failure by hand, against the dev stack:

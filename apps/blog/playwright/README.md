@@ -45,7 +45,7 @@ in `tests/support/fixture-shards/durations.json`. Stale durations cost balance, 
 Locally, the same shard runs as `CI_NODE_INDEX=2 CI_NODE_TOTAL=4 pnpm test:fixture:run`.
 
 AIDEV's gate splits the suite the same way (`.aidev/run-fixture-e2e.sh`), but its first shard also
-runs the `@basepath` pass and its last the i18n checks. The script gives the split their seconds in
+makes the `@basepath` build and runs that pass and its last the i18n checks. The script gives the split their seconds in
 `DENSER_FIXTURE_FIRST_SHARD_EXTRA_S` and `DENSER_FIXTURE_LAST_SHARD_EXTRA_S`; CI sets neither.
 
 A new spec needs an entry in `durations.json`: the seconds its tests took in a local run will do. A unit
