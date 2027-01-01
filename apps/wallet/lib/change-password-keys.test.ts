@@ -5,6 +5,7 @@ import {
   CredentialError,
   credentialKind,
   currentPublicKeys,
+  ownerKeyOf,
   passwordChange,
   postingAccountsOf,
   roleAuthoritiesOf,
@@ -44,6 +45,13 @@ describe('credentialKind', () => {
   it('reads a private key as the owner key and anything else as the master password', () => {
     assert.equal(credentialKind('WIF:PUB_owner_old', derivation), 'owner_key');
     assert.equal(credentialKind('P5old', derivation), 'master_password');
+  });
+});
+
+describe('ownerKeyOf', () => {
+  it('is the owner key typed, or the one the master password typed derives', () => {
+    assert.equal(ownerKeyOf('alice', 'WIF:PUB_owner_old', derivation), 'WIF:PUB_owner_old');
+    assert.equal(ownerKeyOf('alice', 'old', derivation), 'WIF:PUB_owner_old');
   });
 });
 

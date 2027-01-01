@@ -70,6 +70,13 @@ export function credentialKind(credential: string, derivation: Pick<KeyDerivatio
   }
 }
 
+/** The owner private key of `username` that `credential` is, or derives as the master password: it signs the change. */
+export function ownerKeyOf(username: string, credential: string, derivation: KeyDerivation): string {
+  return credentialKind(credential, derivation) === 'owner_key'
+    ? credential
+    : derivation.keyFromPassword(username, 'owner', credential).wifPrivateKey;
+}
+
 function roleKeys(authorities: readonly RoleAuthority[], role: ChangedRole): string[] {
   return authorities.find(({ level }) => level === role)?.key_auths.map(({ keyOrAccount }) => keyOrAccount) ?? [];
 }

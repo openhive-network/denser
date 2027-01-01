@@ -139,6 +139,26 @@ export const expectLimitOrderCancelOperation = operation<LimitOrderCancelOperati
   'limit_order_cancel_operation'
 );
 
+interface AuthorityExpectations {
+  weight_threshold: number;
+  account_auths: [string, number][];
+  key_auths: [string, number][];
+}
+export interface AccountUpdate2OperationExpectations {
+  account: string;
+  owner: AuthorityExpectations;
+  active: AuthorityExpectations;
+  posting: AuthorityExpectations;
+  memo_key: string;
+  /** `''` leaves the account's metadata as it is, as with the posting one. */
+  json_metadata: string;
+  posting_json_metadata: string;
+  extensions: unknown[];
+}
+export const expectAccountUpdate2Operation = operation<AccountUpdate2OperationExpectations>(
+  'account_update2_operation'
+);
+
 export interface ConvertOperationExpectations {
   owner: string;
   requestid: number;

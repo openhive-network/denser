@@ -2,6 +2,7 @@ import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import type { InterceptedBroadcast } from '../../../../../playwright/support/broadcast/interceptor.ts';
 import {
+  expectAccountUpdate2Operation,
   expectAccountWitnessProxyOperation,
   expectAccountWitnessVoteOperation,
   expectCancelTransferFromSavingsOperation,
@@ -39,6 +40,7 @@ const HIVE = { amount: '1000', precision: 3, nai: '@@000000021' };
 const HBD = { amount: '1500', precision: 3, nai: '@@000000013' };
 const VESTS = { amount: '1000000', precision: 6, nai: '@@000000037' };
 const transfer = { from: 'gtg', to: 'bob', amount: HIVE, memo: 'hi' };
+const authority = { weight_threshold: 1, account_auths: [], key_auths: [['STM_key', 1]] };
 
 const CASES: Record<string, HelperCase> = {
   expectTransferOperation: {
@@ -136,6 +138,21 @@ const CASES: Record<string, HelperCase> = {
     type: 'limit_order_cancel_operation',
     value: { owner: 'gtg', orderid: 3 },
     mismatch: ['orderid', 4]
+  },
+  expectAccountUpdate2Operation: {
+    helper: expectAccountUpdate2Operation,
+    type: 'account_update2_operation',
+    value: {
+      account: 'gtg',
+      owner: authority,
+      active: authority,
+      posting: authority,
+      memo_key: 'STM_memo',
+      json_metadata: '',
+      posting_json_metadata: '',
+      extensions: []
+    },
+    mismatch: ['owner', { ...authority, weight_threshold: 2 }]
   },
   expectConvertOperation: {
     helper: expectConvertOperation,

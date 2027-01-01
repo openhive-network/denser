@@ -24,6 +24,7 @@ const STUBS: Record<string, unknown> = {
   '@hiveio/wax': {},
   '@hiveio/workerbee': {},
   '@smart-signer/lib/signer/get-signer': {},
+  '@smart-signer/lib/signer/one-time-signer': {},
   '@smart-signer/lib/signer/signer': {},
   '@smart-signer/lib/signer/signed-in-check': {},
   '@smart-signer/lib/signer/same-session-check': {},

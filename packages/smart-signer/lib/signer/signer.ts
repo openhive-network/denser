@@ -161,3 +161,6 @@ export abstract class Signer {
     throw new Error(`MEMO decryption is not supported for login type "${this.loginType}"`);
   }
 }
+
+/** What signing a transaction takes of a signer: the session's, or one of a key entered for it (`oneTimeSigner`) */
+export type TransactionSigner = Pick<Signer, 'pack' | 'signTransaction'>;
