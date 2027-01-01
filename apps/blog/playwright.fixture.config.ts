@@ -33,6 +33,8 @@ import {
   type IBlogServerSpec
 } from './playwright/tests/support/apiSetsNodes';
 import {
+  extraWorkFromEnv,
+  I18N_LAYOUT_SPECS,
   listSpecs,
   readDurations,
   shardFromEnv,
@@ -77,7 +79,9 @@ require('dotenv').config({ path: './.env.local' });
  * CI_NODE_INDEX/CI_NODE_TOTAL (GitLab's `parallel:`, and the shards of
  * .aidev/run-fixture-e2e.sh) run one shard of the spec files: whole files, so a
  * file's calls reach the replay proxy in their recorded order, balanced by
- * support/fixture-shards/durations.json.
+ * support/fixture-shards/durations.json. DENSER_FIXTURE_FIRST_SHARD_EXTRA_S and
+ * DENSER_FIXTURE_LAST_SHARD_EXTRA_S give the seconds of work the first and the
+ * last shard have beyond their specs; only .aidev/run-fixture-e2e.sh sets them.
  */
 
 const FIXTURE_PORT = 8200;
@@ -170,7 +174,6 @@ const API_SETS_SPEC = 'apiSetsLite.spec.ts';
  * Polish (playwright/support/i18n-layout.ts), `pl-locale` runs PL_RUN_TESTS with `NEXT_LOCALE=pl`.
  */
 const I18N_CHECKS = process.env.DENSER_I18N_CHECKS === '1';
-const I18N_LAYOUT_SPECS = /i18nLayout\w*\.spec\.ts$/;
 /**
  * Existing tests run again in Polish by `pl-locale`, by spec file and test ID: the ones that find their
  * elements by test id or role, not by English text.
@@ -197,7 +200,11 @@ const SHARD_SPECS = SHARD
   ? specsForShard(
       listSpecs(TEST_DIR),
       readDurations(path.join(__dirname, 'playwright/tests/support/fixture-shards/durations.json')),
-      SHARD
+      SHARD,
+      extraWorkFromEnv(
+        process.env.DENSER_FIXTURE_FIRST_SHARD_EXTRA_S,
+        process.env.DENSER_FIXTURE_LAST_SHARD_EXTRA_S
+      )
     )
   : undefined;
 

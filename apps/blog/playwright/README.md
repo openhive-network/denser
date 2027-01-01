@@ -41,11 +41,39 @@ purpose, also in a run killed before its end, and checks that no copy of its key
 
 `blog-fixture-tests` runs as 4 jobs on the `/app` tree `blog-fixture-standalone` exports from
 the testenv image, so no shard builds. Each shard takes whole spec files, balanced by the seconds
-in `tests/support/fixture-shards/durations.json`; a spec missing there counts as the median one.
-Stale durations cost balance, never coverage. When the shards' durations drift apart, refresh
-the file from the 4 jobs' `junit/fixture/results.json` (the command is in
-`tests/support/fixture-shards/durations-from-reports.ts`). Locally, the same shard runs as
-`CI_NODE_INDEX=2 CI_NODE_TOTAL=4 pnpm test:fixture:run`.
+in `tests/support/fixture-shards/durations.json`. Stale durations cost balance, never coverage.
+Locally, the same shard runs as `CI_NODE_INDEX=2 CI_NODE_TOTAL=4 pnpm test:fixture:run`.
+
+AIDEV's gate splits the suite the same way (`.aidev/run-fixture-e2e.sh`), but its first shard also
+runs the `@basepath` pass and its last the i18n checks. The script gives the split their seconds in
+`DENSER_FIXTURE_FIRST_SHARD_EXTRA_S` and `DENSER_FIXTURE_LAST_SHARD_EXTRA_S`; CI sets neither.
+
+A new spec needs an entry in `durations.json`: the seconds its tests took in a local run will do. A unit
+test (`shard-specs.test.ts`) fails without it, as a missing spec counts only as the median one.
+`i18nLayout*.spec.ts` files need none: the shards' own pass has no test of theirs.
+
+When the shards' times drift apart, refresh the whole file from recent gate runs. Each host keeps
+the junit files of its runs, one directory per shard, under
+`/var/lib/aidev/gate-artifacts/promote-gates/<workflow>-full/<run>/artifacts/test-results/`:
+`fixture/junit.xml` for shard 1 and `fixture-shard-<k>/junit.xml` for the others.
+
+1. Pick about three runs of the current specs, all on one host class: only the proportions between
+   specs matter, and hosts of different speed distort them. The file of 2027-01-01 is from three
+   runs on session24 (Ryzen 9 9950X3D, as steem-19).
+2. Copy the junit files of all shards of those runs to one directory, each under its own name, and
+   take the median per spec.
+   Write to a temporary file first; a failed run would leave `durations.json` empty:
+
+   ```bash
+   cd apps/blog
+   node playwright/tests/support/fixture-shards/durations-from-reports.ts "$TMPDIR"/junit/*.xml \
+     > "$TMPDIR/durations.json" \
+     && mv "$TMPDIR/durations.json" playwright/tests/support/fixture-shards/durations.json
+   ```
+
+   It reads Playwright JSON reports too, such as the 4 CI jobs' `junit/fixture/results.json`.
+3. Compare the two extra-work values in `.aidev/run-fixture-e2e.sh` with the same runs: the i18n
+   pass's `stats.duration` is in `fixture-shard-<last>/i18n/playwright.json`.
 
 ### Live e2e runs on chromium only
 
