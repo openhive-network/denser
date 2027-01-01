@@ -79,6 +79,8 @@ export const passwordFormDefaultValuesWif: PasswordFormSchemaWif = {
 export interface PasswordFormI18nKeysForCaptions {
   title?: string;
   description?: string;
+  /** Why the user is asked though the browser remembers a key, shown as an error */
+  reason?: string;
   inputPasswordPlaceholder?: string;
   submitButtonName?: string;
   submitButtonNameWhenWorking?: string;
@@ -160,6 +162,7 @@ export function PasswordForm({
   const defaultI18nKeysForCaptions = {
     title: 'password_form.password_form_title',
     description: '',
+    reason: '',
     inputPasswordPlaceholder: 'password_form.password_placeholder',
     submitButtonName: 'login_form.login_button',
     submitButtonNameWhenWorking: 'login_form.working',
@@ -258,6 +261,11 @@ export function PasswordForm({
           </p>
         )}
         {captionKey.description && <p className="w-full">{caption(captionKey.description)}</p>}
+        {captionKey.reason && (
+          <p className="w-full text-sm text-red-500" role="alert" data-testid="password-form-reason">
+            {caption(captionKey.reason)}
+          </p>
+        )}
         {showSessionTime && <SessionTimeNote className="w-full text-sm text-muted-foreground" />}
 
         <form method="post" className="relative mt-6 w-full">

@@ -2,7 +2,8 @@ import { transactionService } from '@transaction/lib/lazy-transaction-service';
 import { useOperationMutation } from '@ui/components/hooks/use-operation-mutation';
 import { hbauthService } from '@smart-signer/lib/hbauth-service';
 import { KeyAuthorityType } from '@smart-signer/lib/utils';
-import { getTabWif, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
+import { replaceRememberedKeys } from '@smart-signer/lib/signer/replaced-keys';
+import { notifySafeStorageKeysChanged } from '@smart-signer/lib/signer/safe-storage-keys';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import type { PasswordChange } from '@/wallet/lib/change-password-keys';
 import { needsWalletUpdate, keyChangeFollowUp } from '@/wallet/lib/account-keys';
@@ -24,14 +25,6 @@ function replaceStoredKeys({ account, wifs }: PasswordChange) {
   });
 }
 
-/** Keeps the new key of each role this tab kept the replaced key of, so a WIF session goes on signing. */
-function replaceTabKeys({ account, wifs }: PasswordChange) {
-  for (const role of ['posting', 'active'] as const) {
-    const wif = wifs[role];
-    if (wif && getTabWif(account, role) !== null) rememberTabWif(account, [role], wif);
-  }
-}
-
 interface ChangePasswordParams extends PasswordChange {
   /** The accounts (apps) allowed to post for the account, which the change drops */
   droppedPostingAccounts: readonly string[];
@@ -51,8 +44,9 @@ export const useChangePasswordMutation = () => {
         params.memoKey,
         { observe: true, singleSignKeyType: 'owner' }
       );
-      replaceTabKeys(params);
+      replaceRememberedKeys(params.account, params.wifs);
       await replaceStoredKeys(params);
+      notifySafeStorageKeysChanged();
       return { account: params.account, broadcastResult };
     },
     successToast: (_data, { droppedPostingAccounts }) => {

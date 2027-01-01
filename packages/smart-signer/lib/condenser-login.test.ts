@@ -47,8 +47,8 @@ const STUBS: Record<string, string> = {
   '@smart-signer/lib/signer/keychain-presence': harness('export const hasCompatibleKeychain = () => h.keychainInstalled;'),
   '@smart-signer/lib/signer/tab-credentials': harness(
     'export const rememberTabWif = (username, keyTypes, wif) => { for (const keyType of keyTypes) h.tabWifs.set(`${username}@${keyType}`, wif); };' +
-      ' export const forgetTabWifKeys = (username) => { for (const entry of [...h.tabWifs.keys()])' +
-      ' if (entry.startsWith(`${username}@`)) h.tabWifs.delete(entry); };'
+      ' export const getTabWif = (username, keyType) => h.tabWifs.get(`${username}@${keyType}`) ?? null;' +
+      ' export const forgetTabWif = (username, keyType) => void h.tabWifs.delete(`${username}@${keyType}`);'
   ),
   '@hive/ui/lib/logging': harness(
     'const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop });'
@@ -95,6 +95,9 @@ const ALICE = { username: 'alice', postingWif: '5Jposting', loginWithKeychain: f
 const ALICE_BY_KEYCHAIN = { username: 'alice', postingWif: '', loginWithKeychain: true };
 
 const BOB = { username: 'bob', postingWif: '5Jbobs', loginWithKeychain: false };
+
+/** How the signers refuse a key that is none of the account's */
+const REFUSED_KEY = new AuthFailureError('The provided key does not have posting authority', 'auth_error.missing_authority');
 
 /** Signs alice in with `login`, kept from Condenser; the sign-ins sent and the error */
 async function signInWith(login: typeof ALICE, loginType: 'wif' | 'keychain', signIn = async () => {}) {
@@ -180,12 +183,11 @@ describe('loginCondenserUser', () => {
     assert.deepEqual(keptCondenserLogin(localStorage), BOB);
     assert.equal(stored.get('wif.alice@posting'), '"5Jposting"');
 
-    const wrongKey = new AuthFailureError('The provided key does not have posting authority', 'auth_error.missing_authority');
     h.signTransaction = async () => {
       storeCondenserLogin(localStorage, BOB);
-      throw wrongKey;
+      throw REFUSED_KEY;
     };
-    assert.equal((await signInWith(ALICE, 'wif')).failure, wrongKey);
+    assert.equal((await signInWith(ALICE, 'wif')).failure, REFUSED_KEY);
     assert.deepEqual(keptCondenserLogin(localStorage), BOB);
   });
 
@@ -267,17 +269,34 @@ describe('loginCondenserUser', () => {
     assertStillKept(ALICE);
   });
 
-  it('fails without signing in when the key is none of the account’s, and drops the login, good for nothing', async () => {
-    const wrongKey = new AuthFailureError('The provided key does not have posting authority', 'auth_error.missing_authority');
+  it('fails without signing in when the key is none of the account’s, keeping the login, which is the user’s to forget', async () => {
     h.signTransaction = async () => {
-      throw wrongKey;
+      throw REFUSED_KEY;
     };
 
     const { signedIn, failure } = await signInWith(ALICE, 'wif');
 
-    assert.equal(failure, wrongKey);
+    assert.equal(failure, REFUSED_KEY);
     assert.deepEqual(signedIn, []);
+    assertStillKept(ALICE);
+  });
+
+  it('leaves a key entered in place of a replaced one as the signer remembered it, the replaced one nowhere', async () => {
+    h.signTransaction = async () => {
+      // As SignerWif does, for a key that is the account's posting and active one
+      forgetStoredWifKeys(localStorage, 'alice');
+      for (const keyType of ['posting', 'active']) h.tabWifs.set(`alice@${keyType}`, '5Jentered');
+      return 'signature';
+    };
+
+    const { signedIn, failure } = await signInWith(ALICE, 'wif');
+
+    assert.equal(failure, undefined);
+    assert.deepEqual(signedIn, ['wif']);
+    assert.deepEqual([...h.tabWifs], [
+      ['alice@posting', '5Jentered'],
+      ['alice@active', '5Jentered']
+    ]);
     assert.deepEqual(storedKeys(), []);
-    assert.equal(h.tabWifs.size, 0);
   });
 });

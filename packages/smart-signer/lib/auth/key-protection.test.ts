@@ -268,12 +268,26 @@ describe('protectStoredKeys', () => {
     const safeStorage = new FakeSafeStorage();
     safeStorage.password = PASSWORD;
     safeStorage.keys.set('posting', 'older-posting-wif');
-    const { steps } = stepsFor(storage, safeStorage, { choice: 'protect', password: PASSWORD });
+    const { asked, steps } = stepsFor(storage, safeStorage, { choice: 'protect', password: PASSWORD });
 
     await assert.rejects(protectStoredKeys(USERNAME, steps), SafeStorageKeyMismatchError);
 
+    assert.deepEqual(asked, ['protect', 'password for posting', 'snoozed']);
     assert.equal(storage.getItem(wifCredentialKey(USERNAME, 'posting')), JSON.stringify('posting-wif'));
     assert.equal(safeStorage.keys.get('posting'), 'older-posting-wif');
+  });
+
+  it('keeps a saved key safe storage refuses, as it does one the account replaced, and puts off asking again', async () => {
+    const storage = storageWith({ posting: 'replaced-wif' });
+    const safeStorage = new FakeSafeStorage();
+    const refusal = new Error('The account does not take the key');
+    safeStorage.register = async () => Promise.reject(refusal);
+    const { asked, steps } = stepsFor(storage, safeStorage, { choice: 'protect', password: PASSWORD });
+
+    await assert.rejects(protectStoredKeys(USERNAME, steps), refusal);
+
+    assert.deepEqual(asked, ['protect', 'password for posting', 'snoozed']);
+    assert.equal(storage.getItem(wifCredentialKey(USERNAME, 'posting')), JSON.stringify('replaced-wif'));
   });
 
   it('writes nothing and keeps the saved keys when the existing wallet refuses the password', async () => {

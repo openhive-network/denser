@@ -1,9 +1,10 @@
 import type { Page, Route } from '@playwright/test';
+import enSmartSigner from '@smart-signer/locales/en/smart-signer.json';
 import { test, expect } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
 import { LoginForm } from '../support/pages/loginForm';
 import { ProfileUserMenu } from '../support/pages/profileUserMenu';
-import { FIXTURE_POSTING_WIF } from '../support/fixture-auth/constants';
+import { FIXTURE_POSTING_WIF, STRANGER_WIF } from '../support/fixture-auth/constants';
 import {
   installBroadcastInterceptor,
   expectVoteOperation,
@@ -53,9 +54,13 @@ import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
  *   CONDENSER-LOGIN-12 – after a sign-in that failed, one another way: signing out asks about the key,
  *                        and forgetting it leaves nothing for the next user of the browser
  *   CONDENSER-LOGIN-13 – the notice closes once it is answered in another tab
- *   CONDENSER-LOGIN-14 – a key no longer the account's signs nobody in and is not offered again
+ *   CONDENSER-LOGIN-14 – a key no longer the account's signs nobody in: the key prompt opens, saying why,
+ *                        and closing it is "Not now" (it was a failed sign-in, and the key removed, until
+ *                        the key was asked for)
  *   CONDENSER-LOGIN-15 – another account's login found in another tab: that tab asks about it, the notice
  *                        of the first closes, and its key stays saved for its account
+ *   CONDENSER-LOGIN-16 – the account's key typed into that prompt signs in, and the saved one goes; kept
+ *                        for the tab, it signs the first vote without asking
  *
  * Fixtures: reuses `accountSwitchLogout`, whose page is anonymous until it signs in, and its WIF
  * sign-in of ACCOUNT, whose recorded posting authority is answered with FIXTURE_POSTING_WIF's key.
@@ -545,7 +550,9 @@ test.describe('Condenser login migration', () => {
     expect(await entriesWithKey(page)).toEqual([]);
   });
 
-  test('CONDENSER-LOGIN-14 — a key no longer the account’s signs nobody in and is not offered again', async ({ page }) => {
+  test('CONDENSER-LOGIN-14 — a key no longer the account’s signs nobody in; closing the key prompt is "Not now"', async ({
+    page
+  }) => {
     await giveKeyRole(page, () => null);
     await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
     const authRequests = recordAuthRequests(page);
@@ -553,11 +560,16 @@ test.describe('Condenser login migration', () => {
 
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
     await notice(page).getByTestId('condenser-login-continue').click();
-    await expect(notice(page).getByTestId('condenser-login-failed')).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
-    await notice(page).getByTestId('condenser-login-dismiss').click();
+    const keyPrompt = new LoginForm(page);
+    await expect(keyPrompt.keyPromptReason).toHaveText(enSmartSigner.auth_error.missing_authority, {
+      timeout: SIGN_IN_TIMEOUT_MS
+    });
+    await keyPrompt.postingPrivateKeyCancelButton.click();
 
+    await expect(keyPrompt.enterYourPasswordForm).toHaveCount(0);
+    await expect(notice(page)).toHaveCount(0);
     expect(authRequests).toEqual(['/api/auth/challenge']);
-    expect(await entriesWithKey(page)).toEqual([]);
+    expect(await entriesWithKey(page)).toEqual([KEPT_LOGIN]);
     await openPage(page);
     await expect(notice(page)).toHaveCount(0);
   });
@@ -583,5 +595,37 @@ test.describe('Condenser login migration', () => {
     expect(await entriesWithKey(page)).toEqual([SAVED_POSTING_KEY]);
     await openPage(page);
     await expect(notice(page)).toHaveCount(0);
+  });
+
+  test('CONDENSER-LOGIN-16 — the account’s key typed into the key prompt signs in and votes, and the saved one goes', async ({
+    page
+  }) => {
+    const broadcast = await installBroadcastInterceptor(page);
+    await answerSignedInFeed(page);
+    await answerSignIn(page);
+    await giveKeyRole(page, () => 'posting');
+    await plantCondenserLogin(page, condenserEntry(STRANGER_WIF, false));
+    await openPage(page, '/trending');
+
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    await notice(page).getByTestId('condenser-login-continue').click();
+    const keyPrompt = new LoginForm(page);
+    await expect(keyPrompt.keyPromptReason).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    await keyPrompt.postingPrivateKeyInput.fill(FIXTURE_POSTING_WIF);
+    await keyPrompt.rememberKeyForTabCheckbox.check();
+    await keyPrompt.postingPrivateKeySubmitButton.click();
+
+    await expect.poll(() => storedUser(page), { timeout: SIGN_IN_TIMEOUT_MS }).toMatchObject({
+      username: ACCOUNT,
+      loginType: 'wif'
+    });
+    await expect(notice(page)).toHaveCount(0);
+    const savedKeys = await page.evaluate(
+      (entries) => entries.filter((entry) => window.localStorage.getItem(entry) !== null),
+      [KEPT_LOGIN, SAVED_POSTING_KEY]
+    );
+    expect(savedKeys).toEqual([]);
+
+    await voteWithoutKeyPrompt(page, broadcast);
   });
 });

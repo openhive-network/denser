@@ -50,7 +50,7 @@ function isSessionKey(key: { keyType: string; wif: string }): key is WifKey {
  * asked; their plaintext entries are removed only once safe storage holds every one of them and was
  * checked to sign with it, so a key that may be the user's only copy is never lost on the way.
  *
- * @throws the error of `importKeys`, leaving the keys stored
+ * @throws the error of `importKeys`, leaving the keys stored and asking again put off
  */
 export async function protectStoredKeys(username: string, steps: KeyProtectionSteps): Promise<KeyProtectionOutcome> {
   const { storage } = steps;
@@ -67,10 +67,14 @@ export async function protectStoredKeys(username: string, steps: KeyProtectionSt
     forgetStoredWifKeys(storage, username);
     return 'forgotten';
   }
-  if (choice !== 'protect' || !(await steps.importKeys(unprotected))) {
-    steps.snooze();
-    return 'snoozed';
+  let isImported = false;
+  try {
+    isImported = choice === 'protect' && (await steps.importKeys(unprotected));
+  } finally {
+    // Also once the import failed: a key the account has replaced meanwhile fails each time
+    if (!isImported) steps.snooze();
   }
+  if (!isImported) return 'snoozed';
   removeStoredWifKeys(storage, username, unprotected.map(({ keyType }) => keyType));
   return 'moved';
 }

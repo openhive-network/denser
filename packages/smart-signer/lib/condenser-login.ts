@@ -1,36 +1,29 @@
 import { LoginType, KeyType } from '@smart-signer/types/common';
 import { getSigner } from '@smart-signer/lib/signer/get-signer';
 import { getOperationForLogin } from '@smart-signer/lib/login-operation';
-import { findAuthFailureKey } from '@smart-signer/lib/auth-failure';
 import { fetchLoginChallenge } from '@smart-signer/lib/auth/login-challenge';
 import { awaitWalletExtensionAnswer } from '@smart-signer/lib/auth/wallet-extension-answer';
 import { getChain } from '@transaction/lib/chain';
 import { hasCompatibleKeychain } from '@smart-signer/lib/signer/keychain-presence';
-import {
-  adoptCondenserLogin,
-  removeCondenserLoginOf,
-  type CondenserLoginData
-} from '@smart-signer/lib/signer/credential-storage';
-import { forgetTabWifKeys, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
+import { adoptCondenserLogin, type CondenserLoginData } from '@smart-signer/lib/signer/credential-storage';
+import { forgetTabWif, getTabWif, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
 import type { Signatures, PostLoginSchema } from '@smart-signer/lib/auth/utils';
 import { getLogger } from '@hive/ui/lib/logging';
 import type { CondenserLoginType } from './condenser-login-type';
 
 const logger = getLogger('app');
 
-/** How the signers refuse a key that is not, or no longer, one of the account's (`verifyAuthorityOrThrow`) */
-const WRONG_KEY = 'auth_error.missing_authority';
-
 /**
  * Signs the user of `login`, kept from Condenser, in by Keychain or with the posting key Condenser had
  * saved. That key then stays saved for the session, in plaintext as Condenser had it, until the user
  * moves it into safe storage or forgets it, which key protection (`useKeyProtection`) asks right away: a
- * closed password prompt or a page left meanwhile must not cost them what may be their only copy. Signs a
- * login challenge with wax, so it is loaded only once the user accepted.
+ * closed password prompt or a page left meanwhile must not cost them what may be their only copy. For one
+ * the account has replaced since, the signer asks for the new key, which goes on signing as the user chose
+ * in that prompt. Signs a login challenge with wax, so it is loaded only once the user accepted.
  *
  * @throws Error when the login is by Keychain and Keychain is not here; the failure of the challenge
- *   request, the signature or the sign-in. The login stays kept for another try, unless the key it signed
- *   with is none of the account's
+ *   request, the signature or the sign-in, a closed key prompt among them. The login then stays kept for
+ *   another try, a refused key too: forgetting it is left to the user
  */
 export async function loginCondenserUser(
   { username, postingWif }: CondenserLoginData,
@@ -80,13 +73,11 @@ export async function loginCondenserUser(
 
     logger.info('Condenser login: user %s signed in via %s', username, loginType);
     adoptCondenserLogin(window.localStorage, username);
-  } catch (error) {
-    if (loginType === LoginType.wif && findAuthFailureKey(error) === WRONG_KEY) {
-      removeCondenserLoginOf(window.localStorage, username);
-    }
-    throw error;
   } finally {
-    // The saved key signs from here on, so that none does once it is moved or forgotten, in any tab
-    if (loginType === LoginType.wif) forgetTabWifKeys(username);
+    // The saved key signs from here on, so that none does once it is moved or forgotten, in any tab; not so a
+    // key entered in its place, which the user chose to remember
+    if (loginType === LoginType.wif && getTabWif(username, KeyType.posting) === postingWif) {
+      forgetTabWif(username, KeyType.posting);
+    }
   }
 }

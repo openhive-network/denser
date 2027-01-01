@@ -7,10 +7,25 @@ import {
   grantedAccountsOf,
   type RequiredAuthority
 } from '@smart-signer/lib/signer/signature-authority';
-import type { AccountAuthorities } from '@smart-signer/lib/validators/key-role';
+import { findKeyRoles, type AccountAuthorities, type KeyRole } from '@smart-signer/lib/validators/key-role';
 import { getReadChain } from '@transaction/lib/chain';
 
 const logger = getLogger('app');
+
+/** The check's refusal of signing keys that fall short of `account`'s authority of `role` */
+export class RefusedKeyError extends AuthFailureError {
+  readonly account: string;
+  readonly role: KeyRole;
+  /** The authorities of `account` that list one of the keys; empty for keys that are not, or no longer, its own */
+  readonly keyRoles: readonly KeyRole[];
+
+  constructor(message: string, account: string, role: KeyRole, keyRoles: readonly KeyRole[]) {
+    super(message, 'auth_error.missing_authority');
+    this.account = account;
+    this.role = role;
+    this.keyRoles = keyRoles;
+  }
+}
 
 /** The public keys of `transaction`'s signatures, made over its serialization in `pack`. */
 export function signatureKeysOf(
@@ -61,7 +76,8 @@ function requiredAuthoritiesOf(transaction: ITransaction): RequiredAuthority[] {
  *
  * @param signerName - Name of the signer for logging (e.g. 'Google Drive', 'Keychain')
  * @throws {AuthFailureError} `auth_error.account_not_found` for an account the chain does not have,
- *   `auth_error.missing_authority` for keys the account does not accept for the role
+ *   `auth_error.missing_authority` for keys the account does not accept for the role: a `RefusedKeyError`
+ *   when the keys are known
  */
 export async function verifyAuthorityOrThrow(
   transaction: ITransaction,
@@ -83,9 +99,11 @@ export async function verifyAuthorityOrThrow(
     logger.error('%s key check: account @%s not found', signerName, shortfall.account);
     throw new AuthFailureError('Account not found on the blockchain', 'auth_error.account_not_found');
   }
-  logger.error('%s key check: the signing key lacks %s authority of @%s', signerName, shortfall.role, shortfall.account);
-  throw new AuthFailureError(
-    `The provided key does not have ${shortfall.role} authority for this account`,
-    'auth_error.missing_authority'
-  );
+  const { account, role } = shortfall;
+  logger.error('%s key check: the signing key lacks %s authority of @%s', signerName, role, account);
+  const message = `The provided key does not have ${role} authority for this account`;
+  const authorities = accounts.get(account);
+  // No key recovered from the signature: nothing tells whether it is one of the account's
+  if (!authorities || signingKeys.length === 0) throw new AuthFailureError(message, 'auth_error.missing_authority');
+  throw new RefusedKeyError(message, account, role, signingKeys.flatMap((key) => findKeyRoles(authorities, key)));
 }
