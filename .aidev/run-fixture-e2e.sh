@@ -11,7 +11,10 @@
 # playwright.fixture.config.ts's webServer serves the build here. (CI shards the
 # suite over the testenv image's build instead; see blog-fixture-tests.)
 # The build goes through .aidev/run-blog-build.sh, whose completion marker lets
-# the test stack's blog-live serve the same build to live_e2e afterwards.
+# the test stack's blog-live serve the same build to live_e2e afterwards. Every pass
+# serves a copy of it, because its server writes the static files, public/ and
+# __ENV.js into the build it serves, and next its own caches: apps/blog/.next stays
+# as built.
 #
 # Why it does not use the shared test stack (#967): the fixture proxy is not a
 # service but a per-spec, per-worker fixture — apps/blog/playwright/tests/support/
@@ -37,12 +40,19 @@
 #
 #   .aidev/run-fixture-e2e.sh playwright/tests/fixture/chatNative.spec.ts -g 'A B'
 #
+# and repeats a changed spec so too, each time in a new container on the same
+# checkout. A run with arguments therefore keeps the root build it finds when that was
+# made from the same tree and environment (`run-blog-build.sh --reuse`); a run without
+# always builds.
+#
 # A run without arguments also runs the @basepath specs a second time against a
 # build served under /blog, as subdirectory deployments (the integration site, API
 # nodes' `ui` profile) serve it; production (hive.blog) is the root pass. That
-# build is made first and moved to test-results/blog-basepath-next: `next build`
-# empties apps/blog/.next, and the root build must be the one left there for the
-# test stack's blog-live. Its cases join junit.xml as suite `basepath › <spec>`.
+# build is made after the root build and moved to test-results/blog-basepath-next:
+# `next build` empties apps/blog/.next, so the root build waits in
+# test-results/blog-root-next meanwhile and is put back, its marker last, for the test
+# stack's blog-live and for re-runs. Its cases join junit.xml as suite
+# `basepath › <spec>`.
 #
 # Each pass also writes Playwright's JSON report, which records every attempt of
 # a retried test where the junit keeps only the last: test-results/fixture/
@@ -56,17 +66,17 @@
 # spec files are split as CI splits them (CI_NODE_INDEX/CI_NODE_TOTAL, see
 # playwright.fixture.config.ts): whole files, balanced by recorded durations, each
 # in exactly one shard. Shard 1 is the `fixture_e2e` suite and the builder: it
-# makes both builds as above, a copy of the root build for each other shard
-# (every pass's server rewrites its build's static files and public/ as it starts,
-# so two passes cannot serve one build), publishes the outcome in
-# test-results/fixture-shard-builds/state, then runs its share and the basepath
-# pass, writing test-results/fixture/ as before. Shard k > 1 waits for a state
+# makes the root build and a copy of it for each other shard, publishes the outcome in
+# test-results/fixture-shard-builds/state, then makes the basepath build and runs its
+# share and the basepath pass, writing test-results/fixture/ as before. The other
+# shards start their servers from apps/blog/public during the basepath build, which
+# therefore writes nothing there. Shard k > 1 waits for a state
 # written after it started (named timeout fixture-shard-build), runs its share
 # against its copy and writes test-results/fixture-shard-<k>/. A run with
-# arguments (a re-run) is unsharded in every shard: it builds and runs what it
-# was given, as without DENSER_FIXTURE_SHARD.
+# arguments (a re-run) is unsharded in every shard: it runs what it was given, as
+# without DENSER_FIXTURE_SHARD.
 #
-# The split counts the work only one shard has: the basepath pass on the first
+# The split counts the work only one shard has: the basepath build and pass on the first
 # (DENSER_FIXTURE_FIRST_SHARD_EXTRA_S), the i18n checks on the last
 # (DENSER_FIXTURE_LAST_SHARD_EXTRA_S). CI's shards set neither.
 #
@@ -94,7 +104,7 @@ suite_name=fixture_e2e
 [ "$shard_index" -eq 1 ] || suite_name="fixture_e2e_shard_$shard_index"
 # Seconds on the host class of durations.json, server start included: change them when a pass
 # moves or grows. Every shard needs both values, or the shards split the specs differently.
-export DENSER_FIXTURE_FIRST_SHARD_EXTRA_S=40
+export DENSER_FIXTURE_FIRST_SHARD_EXTRA_S=70
 export DENSER_FIXTURE_LAST_SHARD_EXTRA_S=80
 shard_builds="$PWD/test-results/fixture-shard-builds"
 shard_state="$shard_builds/state"
@@ -135,6 +145,10 @@ json_report="$results_dir/playwright.json"
 basepath_json_report="$results_dir/basepath-playwright.json"
 basepath_next="$PWD/test-results/blog-basepath-next"
 basepath=/blog
+blog_next="$PWD/apps/blog/.next"
+build_marker=aidev-build-complete
+root_next="$PWD/test-results/blog-root-next"
+served_next="$PWD/test-results/blog-served-next-$shard_index"
 
 # CI=1: forbid test.only, one retry, and always start a fresh server (the
 # config's reuseExistingServer would otherwise attach to anything on :3000).
@@ -165,12 +179,52 @@ run_playwright() {
 }
 
 
-# Chained: run under `||`, a function does not stop on a failing command.
-build_basepath_blog() {
+# The functions below are chained: run under `||`, a function does not stop on a
+# failing command.
+
+# Everything of apps/blog/.next but next's cache, which the next build starts from. The
+# marker leaves first and comes back last, so an interrupted run leaves no build that
+# looks complete.
+set_root_build_aside() {
+    rm -rf "$root_next" \
+        && mkdir -p "$root_next" \
+        && mv "$blog_next/$build_marker" "$root_next/" \
+        && find "$blog_next" -mindepth 1 -maxdepth 1 ! -name cache -exec mv -t "$root_next" {} +
+}
+
+restore_root_build() {
+    find "$blog_next" -mindepth 1 -maxdepth 1 ! -name cache -exec rm -rf {} + \
+        && find "$root_next" -mindepth 1 -maxdepth 1 ! -name "$build_marker" -exec mv -t "$blog_next" {} + \
+        && mv "$root_next/$build_marker" "$blog_next/" \
+        && rm -rf "$root_next"
+}
+
+# `pnpm build` without its writes to apps/blog/public: the root build has just made the
+# copies of `prebuild`, and react-env's __ENV.js goes to a directory of its own.
+make_basepath_build() {
+    local env_dir=test-results/blog-basepath-env
     rm -rf "$basepath_next" \
-        && (cd apps/blog && NEXT_PUBLIC_BASE_PATH="$basepath" pnpm build < /dev/null) \
-        && mkdir -p "$basepath_next" \
-        && mv apps/blog/.next/standalone apps/blog/.next/static "$basepath_next/"
+        && mkdir -p "$basepath_next" "$env_dir" \
+        && (cd apps/blog && NEXT_PUBLIC_BASE_PATH="$basepath" \
+            pnpm exec react-env --dest "../../$env_dir" -- next build < /dev/null) \
+        && mv "$blog_next/standalone" "$blog_next/static" "$basepath_next/"
+}
+
+build_basepath_blog() {
+    local status=0
+    set_root_build_aside || return 1
+    make_basepath_build || status=1
+    restore_root_build || status=1
+    return "$status"
+}
+
+# A copy of the root build for one pass to serve.
+#
+#   copy_root_build DIR
+copy_root_build() {
+    rm -rf "$1" \
+        && mkdir -p "$1" \
+        && cp -a "$blog_next/standalone" "$blog_next/static" "$1/"
 }
 
 # The advisory i18n checks against the build in NEXT_DIR, by the last shard only.
@@ -196,14 +250,10 @@ finish_basepath_fixture() {
     return "$status"
 }
 
-# Run by the builder once the root build is in apps/blog/.next, before its own
-# pass starts a server on it.
 copy_build_for_shards() {
     local k
     for ((k = 2; k <= shard_total; k++)); do
-        mkdir -p "$shard_builds/$k" \
-            && cp -a apps/blog/.next/standalone apps/blog/.next/static "$shard_builds/$k/" \
-            || return 1
+        copy_root_build "$shard_builds/$k" || return 1
     done
 }
 
@@ -258,10 +308,9 @@ if [ "${DENSER_FIXTURE_VIA_STACK:-}" != 1 ]; then
     [ "$shard_index" -eq 1 ] || [ "$#" -ne 0 ] || run_shard
     status=0
     basepath_status=0
-    if [ "$#" -eq 0 ]; then
-        run_with_junit_fallback "$basepath_junit" fixture_e2e_basepath build_basepath_blog || basepath_status=$?
-    fi
-    if ! .aidev/run-blog-build.sh; then
+    build_args=()
+    [ "$#" -eq 0 ] || build_args=(--reuse)
+    if ! .aidev/run-blog-build.sh "${build_args[@]}"; then
         [ "$builds_for_shards" -eq 0 ] || publish_shard_state "the blog build failed"
         exit 1
     fi
@@ -269,19 +318,24 @@ if [ "${DENSER_FIXTURE_VIA_STACK:-}" != 1 ]; then
         copy_build_for_shards || { publish_shard_state "copying the build for the shards failed"; exit 1; }
         publish_shard_state ok
     fi
+    copy_root_build "$served_next"
+    if [ "$#" -eq 0 ]; then
+        run_with_junit_fallback "$basepath_junit" fixture_e2e_basepath build_basepath_blog || basepath_status=$?
+    fi
     (
         cd apps/blog
         [ "$builds_for_shards" -eq 0 ] || export CI_NODE_INDEX=1 CI_NODE_TOTAL="$shard_total"
         # A re-run of a later shard keeps to that shard's directories.
         [ "$shard_index" -eq 1 ] || set -- --output="test-results/shard-$shard_index" "$@"
-        FIXTURE_RESULTS_DIR="$results_dir" run_playwright "$junit" "$json_report" "$suite_name" \
+        FIXTURE_NEXT_DIR="$served_next" FIXTURE_RESULTS_DIR="$results_dir" run_playwright "$junit" "$json_report" "$suite_name" \
             --config=playwright.fixture.config.ts "$@"
     ) || status=$?
     if [ "$#" -eq 0 ]; then
-        run_i18n_fixture "$PWD/apps/blog/.next"
+        run_i18n_fixture "$served_next"
         [ "$basepath_status" -ne 0 ] || run_basepath_fixture || basepath_status=$?
         finish_basepath_fixture "$basepath_status" || status=1
     fi
+    rm -rf "$served_next"
     exit "$status"
 fi
 

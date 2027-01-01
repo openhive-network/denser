@@ -113,6 +113,8 @@ proxy_control() {
 
 build() {
     local app=$1
+    # Not the build the marker is for (run-blog-build.sh, run-wallet-fixture-e2e.sh).
+    rm -f "apps/$app/.next/aidev-build-complete" || return 1
     (cd "apps/$app" && NEXT_PUBLIC_BASE_PATH="/$app" pnpm build < /dev/null) || return 1
     # The Dockerfile's runner stage, as follow/follow.sh packages a release.
     cp -a "apps/$app/.next/standalone" "$work/$app" \
