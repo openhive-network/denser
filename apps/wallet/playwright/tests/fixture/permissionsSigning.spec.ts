@@ -2,7 +2,7 @@ import type { Server } from 'node:http';
 import { test, expect } from '@playwright/test';
 import { WALLET_BASE_PATH } from '../support/basePath';
 import { FIXTURE_API_PORT } from '../support/apiStub';
-import { STUB_ACCOUNT, logInAsStubAccount, startWalletApiStub } from '../support/walletApiStub';
+import { STUB_ACCOUNT, logInAsStubAccount, startWalletApiStub, storeStubAccountKey } from '../support/walletApiStub';
 import {
   OTHER_ACCOUNT,
   STUB_KEYS,
@@ -11,6 +11,7 @@ import {
   stubAccountKeys
 } from '../support/accountKeys';
 import enWallet from '../../../locales/en/common_wallet.json';
+import enSmartSigner from '../../../../../packages/smart-signer/locales/en/smart-signer.json';
 
 /**
  * The Keys & Permissions page lists any account's keys read-only, and only on the signed-in user's
@@ -22,6 +23,7 @@ import enWallet from '../../../locales/en/common_wallet.json';
 
 const HYDRATION_TIMEOUT = 30_000;
 const PERMISSIONS = enWallet.permissions;
+const SAVED_KEY_NOTICE = enSmartSigner.key_protection.menu_notice;
 
 let stub: Server;
 
@@ -102,5 +104,24 @@ test.describe('Keys & Permissions per viewer', () => {
       { timeout: HYDRATION_TIMEOUT }
     );
     await expect(page.getByRole('button', { name: PERMISSIONS.reveal })).toHaveCount(0);
+  });
+
+  test('WALLET-ACCOUNT-KEYS-04 — the own page of a WIF session says its key is saved in the browser, until it is forgotten', async ({
+    page
+  }) => {
+    await logInAsStubAccount(page, { loginType: 'wif', keyType: 'active' });
+    await storeStubAccountKey(page, 'active', STUB_KEYS.active.wif);
+    await page.goto(`${WALLET_BASE_PATH}/@${STUB_ACCOUNT}/permissions`);
+
+    const howYouSign = page.getByTestId('how-you-sign');
+    await expect(howYouSign).toContainText(SAVED_KEY_NOTICE, { timeout: HYDRATION_TIMEOUT });
+    await expect(howYouSign).not.toContainText(PERMISSIONS.how_you_sign.wif);
+
+    await page.getByTestId('profile-avatar-button').click();
+    await page.getByTestId('key-protection-forget-menu-item').click();
+    await page.getByTestId('forget-saved-key-confirm').click();
+
+    await expect(howYouSign).toContainText(PERMISSIONS.how_you_sign.wif);
+    await expect(howYouSign).not.toContainText(SAVED_KEY_NOTICE);
   });
 });
