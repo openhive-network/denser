@@ -78,6 +78,7 @@ import { findWrongSafeStoragePassword } from '@smart-signer/lib/wrong-safe-stora
 import { chooseSessionTime } from '@ui/lib/session-time-choice';
 import { useSessionTime } from '@ui/hooks/use-session-time';
 import SessionTimeSelect from './session-time-select';
+import { SignInActions } from '../sign-in-form-shell';
 import { getLogger } from '@ui/lib/logging';
 
 const logger = getLogger('app');
@@ -919,61 +920,63 @@ const SafeStorage = forwardRef<SafeStorageRef, SafeStorageProps>(
                   </span>
                 </div>
               )}
-              {/* Show this for new user, otherwise show unlock then authorize */}
-              <div className="flex select-none">
-                {userFound ? (
-                  <>
+              <SignInActions>
+                {/* Show this for new user, otherwise show unlock then authorize */}
+                <div className="flex select-none">
+                  {userFound ? (
+                    <>
+                      <Button
+                        className="w-full flex-1 bg-red-600 text-white hover:bg-red-500"
+                        type="submit"
+                        disabled={!form.formState.isValid}
+                        onClick={form.handleSubmit(onAuthenticate)}
+                      >
+                        {t('login_form.signin_safe_storage.button_signin')}
+                      </Button>
+                      {/* TODO: Re-work offline flow */}
+                      {/* <Button
+                                                        className='w-full flex-1 ml-2'
+                                                        type="submit"
+                                                        variant={"outline"}
+                                                        disabled={!form.formState.isDirty}
+                                                        onClick={form.handleSubmit(onUnlock)}
+                                                    >
+                                                        {t("login_form.signin_safe_storage.button_unlock")}
+                                                    </Button> */}
+                    </>
+                  ) : (
                     <Button
                       className="w-full flex-1 bg-red-600 text-white hover:bg-red-500"
                       type="submit"
+                      data-testid="save-sign-in-button"
                       disabled={!form.formState.isValid}
-                      onClick={form.handleSubmit(onAuthenticate)}
+                      onClick={form.handleSubmit(onSave)}
                     >
-                      {t('login_form.signin_safe_storage.button_signin')}
+                      {t('login_form.signin_safe_storage.button_save')}
                     </Button>
-                    {/* TODO: Re-work offline flow */}
-                    {/* <Button
-                                                      className='w-full flex-1 ml-2'
-                                                      type="submit"
-                                                      variant={"outline"}
-                                                      disabled={!form.formState.isDirty}
-                                                      onClick={form.handleSubmit(onUnlock)}
-                                                  >
-                                                      {t("login_form.signin_safe_storage.button_unlock")}
-                                                  </Button> */}
+                  )}
+                </div>
+
+                {otherMethodsOffered ? (
+                  <>
+                    <Separator className="my-4" />
+
+                    <Button
+                      className="w-full"
+                      data-testid="other-sign-in-options-button"
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        cancelAuth(username);
+                        onSetStep(Steps.OTHER_LOGIN_OPTIONS);
+                      }}
+                    >
+                      <Icons.keyRound className="me-2 h-4 w-4" />
+                      {t('login_form.other_signin_options')}
+                    </Button>
                   </>
-                ) : (
-                  <Button
-                    className="w-full flex-1 bg-red-600 text-white hover:bg-red-500"
-                    type="submit"
-                    data-testid="save-sign-in-button"
-                    disabled={!form.formState.isValid}
-                    onClick={form.handleSubmit(onSave)}
-                  >
-                    {t('login_form.signin_safe_storage.button_save')}
-                  </Button>
-                )}
-              </div>
-
-              {otherMethodsOffered ? (
-                <>
-                  <Separator className="my-4" />
-
-                  <Button
-                    className="w-full"
-                    data-testid="other-sign-in-options-button"
-                    type="button"
-                    variant="secondary"
-                    onClick={() => {
-                      cancelAuth(username);
-                      onSetStep(Steps.OTHER_LOGIN_OPTIONS);
-                    }}
-                  >
-                    <Icons.keyRound className="me-2 h-4 w-4" />
-                    {t('login_form.other_signin_options')}
-                  </Button>
-                </>
-              ) : null}
+                ) : null}
+              </SignInActions>
             </form>
           </div>
 
