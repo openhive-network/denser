@@ -400,7 +400,7 @@
   },
   "condenser_login": {
     "title": "以 <account>@{{username}}</account> 身份继续？",
-    "description": "本网站的旧版本在此设备上保存了你的登录信息。继续即可使用它登录。此提示不会再次出现。",
+    "description": "本网站的旧版本在此设备上保存了你的登录信息。继续即可使用它登录。",
     "continue_button": "继续",
     "dismiss_button": "暂不",
     "close_button": "关闭",

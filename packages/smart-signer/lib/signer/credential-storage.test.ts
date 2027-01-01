@@ -1,14 +1,18 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  adoptCondenserLogin,
   clearAccountCredentials,
   clearAllCredentials,
   clearStoredDriveEncryptionKeys,
   forgetStoredWifKeys,
   googleRefreshTokenCredentialKey,
   hiveAuthCredentialKey,
+  keptCondenserLogin,
   readCredential,
+  removeCondenserLogin,
   removeStoredWifKeys,
+  storeCondenserLogin,
   storedWifKeyOwners,
   storedWifKeys,
   storedWifKeyTypes,
@@ -225,5 +229,97 @@ describe('clearStoredDriveEncryptionKeys', () => {
     clearStoredDriveEncryptionKeys(storage);
 
     assert.deepEqual(storage.keys(), ['google_refresh_token.alice', wifCredentialKey('alice', 'posting')]);
+  });
+});
+
+describe('a login kept from Condenser', () => {
+  const ALICE = { username: 'alice', postingWif: 'posting-wif', loginWithKeychain: false };
+  const BY_KEYCHAIN = { username: 'alice', postingWif: '', loginWithKeychain: true };
+
+  function keeping(login: typeof ALICE): StubStorage {
+    const storage = new StubStorage();
+    storeCondenserLogin(storage, login);
+    return storage;
+  }
+
+  it('is read as it was kept', () => {
+    assert.deepEqual(keptCondenserLogin(keeping(ALICE)), ALICE);
+    assert.deepEqual(keptCondenserLogin(keeping(BY_KEYCHAIN)), BY_KEYCHAIN);
+    assert.equal(keptCondenserLogin(new StubStorage()), null);
+  });
+
+  it('is none when the entry is not one', () => {
+    for (const entry of ['', 'not json', 'null', '"text"', '{}', '{"username":"alice"}']) {
+      const storage = new StubStorage();
+      storage.setItem('condenserLogin', entry);
+      assert.equal(keptCondenserLogin(storage), null, entry);
+    }
+  });
+
+  it('counts its key as a posting key stored in plaintext for its account', () => {
+    const storage = keeping(ALICE);
+
+    assert.deepEqual(storedWifKeys(storage, 'alice'), [{ keyType: 'posting', wif: 'posting-wif' }]);
+    assert.deepEqual(storedWifKeys(storage, 'bob'), []);
+    assert.deepEqual(storedWifKeyOwners(storage), ['alice']);
+  });
+
+  it('counts for no key without one', () => {
+    const storage = keeping(BY_KEYCHAIN);
+
+    assert.deepEqual(storedWifKeys(storage, 'alice'), []);
+    assert.deepEqual(storedWifKeyOwners(storage), []);
+  });
+
+  it('goes with the plaintext keys of its account: moved, forgotten, or removed with the account', () => {
+    const removals: Array<(storage: Storage, username: string) => void> = [
+      (storage, username) => removeStoredWifKeys(storage, username, ['posting']),
+      forgetStoredWifKeys,
+      clearAccountCredentials
+    ];
+    for (const remove of removals) {
+      const storage = keeping(ALICE);
+      remove(storage, 'bob');
+      assert.deepEqual(keptCondenserLogin(storage), ALICE);
+      remove(storage, 'alice');
+      assert.deepEqual(storage.keys(), []);
+    }
+  });
+
+  it('stays when only keys of another role are moved', () => {
+    const storage = keeping(ALICE);
+    removeStoredWifKeys(storage, 'alice', ['active']);
+    assert.deepEqual(keptCondenserLogin(storage), ALICE);
+  });
+
+  it('goes with a sign-out, as do entries of Condenser itself left behind', () => {
+    const storage = keeping(ALICE);
+    for (const key of ['autopost2', 'autopost', 'saveLogin']) storage.setItem(key, '1');
+    storage.setItem('NEXT_LOCALE', 'pl');
+
+    clearAllCredentials(storage);
+
+    assert.deepEqual(storage.keys(), ['NEXT_LOCALE']);
+  });
+
+  it('leaves its key stored as earlier versions stored keys, once signed in with', () => {
+    const storage = keeping(ALICE);
+
+    adoptCondenserLogin(storage);
+
+    assert.deepEqual(storage.keys(), ['wif.alice@posting']);
+    assert.equal(storage.getItem('wif.alice@posting'), '"posting-wif"');
+    assert.deepEqual(storedWifKeys(storage, 'alice'), [{ keyType: 'posting', wif: 'posting-wif' }]);
+  });
+
+  it('leaves no key once signed in with by Keychain, or forgotten meanwhile', () => {
+    const byKeychain = keeping(BY_KEYCHAIN);
+    adoptCondenserLogin(byKeychain);
+    assert.deepEqual(byKeychain.keys(), []);
+
+    const forgotten = keeping(ALICE);
+    removeCondenserLogin(forgotten);
+    adoptCondenserLogin(forgotten);
+    assert.deepEqual(forgotten.keys(), []);
   });
 });

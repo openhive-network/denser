@@ -400,7 +400,7 @@
   },
   "condenser_login": {
     "title": "<account>@{{username}}</account> として続行しますか？",
-    "description": "このサイトの以前のバージョンが、このデバイスにログイン情報を保存していました。続行するとその情報でログインします。この確認は再表示されません。",
+    "description": "このサイトの以前のバージョンが、このデバイスにログイン情報を保存していました。続行するとその情報でログインします。",
     "continue_button": "続行",
     "dismiss_button": "今はしない",
     "close_button": "閉じる",

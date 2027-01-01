@@ -400,7 +400,7 @@
   },
   "condenser_login": {
     "title": "Continue as <account>@{{username}}</account>?",
-    "description": "The previous version of this site saved your login on this device. Continue to sign in with it. You will not be asked again.",
+    "description": "The previous version of this site saved your login on this device. Continue to sign in with it.",
     "continue_button": "Continue",
     "dismiss_button": "Not now",
     "close_button": "Close",

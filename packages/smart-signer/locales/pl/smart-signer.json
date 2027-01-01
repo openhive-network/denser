@@ -400,7 +400,7 @@
   },
   "condenser_login": {
     "title": "Kontynuować jako <account>@{{username}}</account>?",
-    "description": "Poprzednia wersja tej strony zapisała Twoje logowanie na tym urządzeniu. Kontynuuj, aby zalogować się za jego pomocą. To pytanie nie pojawi się ponownie.",
+    "description": "Poprzednia wersja tej strony zapisała Twoje logowanie na tym urządzeniu. Kontynuuj, aby zalogować się za jego pomocą.",
     "continue_button": "Kontynuuj",
     "dismiss_button": "Nie teraz",
     "close_button": "Zamknij",

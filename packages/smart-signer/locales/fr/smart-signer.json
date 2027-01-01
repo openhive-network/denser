@@ -400,7 +400,7 @@
   },
   "condenser_login": {
     "title": "Continuer en tant que <account>@{{username}}</account> ?",
-    "description": "La version précédente de ce site a enregistré votre connexion sur cet appareil. Continuez pour vous connecter avec. Cette question ne vous sera plus posée.",
+    "description": "La version précédente de ce site a enregistré votre connexion sur cet appareil. Continuez pour vous connecter avec.",
     "continue_button": "Continuer",
     "dismiss_button": "Pas maintenant",
     "close_button": "Fermer",

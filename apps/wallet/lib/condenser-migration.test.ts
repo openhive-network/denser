@@ -9,6 +9,7 @@ const MODULES: Record<string, string> = {
     'const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop });'
   )}`,
   '@smart-signer/lib/condenser-migration': packageFile('smart-signer/lib/condenser-migration.ts'),
+  '@smart-signer/lib/signer/credential-storage': packageFile('smart-signer/lib/signer/credential-storage.ts'),
   '@ui/lib/locale-cookie': packageFile('ui/lib/locale-cookie.ts'),
   '@hive/ui/lib/locale-cookie.ts': packageFile('ui/lib/locale-cookie.ts'),
   '@hive/ui/lib/pseudo-locale.ts': packageFile('ui/lib/pseudo-locale.ts'),

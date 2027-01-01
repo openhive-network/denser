@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
 import { HomePage } from '../support/pages/homePage';
 import { LoginForm } from '../support/pages/loginForm';
+import { ProfileUserMenu } from '../support/pages/profileUserMenu';
 import { FIXTURE_POSTING_WIF } from '../support/fixture-auth/constants';
 import {
   installBroadcastInterceptor,
@@ -18,31 +19,41 @@ import {
   giveKeyRole
 } from '../support/safeStorageContext';
 import { TIMEOUTS } from '../support/constants';
+import { clickUntilOpen } from '../support/uiPrimitives';
 import { setUiLocale } from '../../../../../playwright/support/i18n-layout';
 
 /**
- * A login Condenser saved on the device (its hex-encoded `autopost2` entry) is taken over once: the
- * entry is removed on the first page load, before any request, and the user is asked "Continue as
- * @name?". Nothing is signed, and no extension asked, before the user accepts; the posting key is
- * then kept as chosen in the notice (on the device, unless the user unticks it), as the WIF sign-in
- * keeps an entered key. A failed sign-in is not tried again on the next page load; a tap outside the
- * notice does not end it, as condenser's entry is already gone.
+ * A login Condenser saved on the device (its hex-encoded `autopost2` entry) is taken over on the first
+ * page load: its entries go, and the login is kept in one of this site's own while the user is asked
+ * "Continue as @name?". Its posting key, maybe the user's only copy, counts from then on as a key saved
+ * in plaintext: it is removed only once the user moved it into safe storage or said to forget it.
+ * Nothing is signed, and no extension asked, before the user accepts, also after a sign-in that failed.
+ * A tap outside the notice is no answer.
  *
  *   CONDENSER-LOGIN-01 – no Condenser entry: no notice
- *   CONDENSER-LOGIN-02 – the entry is gone on the first load, nothing asked before accepting; a 503
- *                        challenge fails the sign-in, and the next load sends no login request
+ *   CONDENSER-LOGIN-02 – nothing asked before accepting; a 503 challenge fails the sign-in and the next
+ *                        load asks again, sending no login request; "Not now" keeps the key and asks
+ *                        again after a day
  *   CONDENSER-LOGIN-03 – a Keychain login asks Keychain nothing until accepted; "Not now" ends it
- *   CONDENSER-LOGIN-04 – "Remember for this tab" signs in with the key, writing no key to storage;
- *                        a vote in the tab then signs without asking for it
- *   CONDENSER-LOGIN-05 – the default, "Remember on this device (Safe Storage)", imports the key into
- *                        safe storage, and a vote after a reload signs through it without asking
- *   CONDENSER-LOGIN-06 – a click outside the notice leaves it open
+ *   CONDENSER-LOGIN-04 – "Forget saved key" asks to confirm, then leaves nothing of the login; Cancel
+ *                        goes back to the notice
+ *   CONDENSER-LOGIN-05 – "Set a password" after signing in moves the key into safe storage, and a vote
+ *                        after a reload signs through it without asking
+ *   CONDENSER-LOGIN-06 – a click outside the notice leaves it open; Escape is "Not now"
  *   CONDENSER-LOGIN-07 – a Keychain login gets the notice though Keychain defines itself after the
  *                        page loaded; a cancel in Keychain, in another language, closes it quietly
  *   CONDENSER-LOGIN-08 – a Keychain login with no Keychain at Continue fails
  *   CONDENSER-LOGIN-09 – the notice's text is translated from the first frame it is in the page,
  *                        in English and Polish, never its translation keys
-
+ *   CONDENSER-LOGIN-10 – a page left before the answer keeps the login: the next page asks again,
+ *                        and accepting there signs in with the key
+ *   CONDENSER-LOGIN-11 – "Not now" to the password keeps the key saved, as Condenser had it, and a vote
+ *                        after a reload signs with it without asking
+ *   CONDENSER-LOGIN-12 – after a sign-in that failed, one another way: signing out asks about the key,
+ *                        and forgetting it leaves nothing for the next user of the browser
+ *   CONDENSER-LOGIN-13 – the notice closes once it is answered in another tab
+ *   CONDENSER-LOGIN-14 – a key no longer the account's signs nobody in and is not offered again
+ *
  * Fixtures: reuses `accountSwitchLogout`, whose page is anonymous until it signs in, and its WIF
  * sign-in of ACCOUNT, whose recorded posting authority is answered with FIXTURE_POSTING_WIF's key.
  * The server's own check of a sign-in (`verify_authority` of a transaction holding a random
@@ -59,7 +70,7 @@ const ANONYMOUS_OBSERVER = 'hive.blog';
 const KEYCHAIN_CALLS_GLOBAL = '__condenserKeychainCalls';
 const AUTH_REQUESTS = /\/api\/auth\/(challenge|login)$/;
 const FIRST_NOTICE_TEXT_GLOBAL = '__condenserNoticeFirstText';
-const NOTICE_TRANSLATION_KEYS = /condenser_login\.|password_form\./;
+const NOTICE_TRANSLATION_KEYS = /condenser_login\.|key_protection\./;
 const NOTICE_TITLES = { en: `Continue as @${ACCOUNT}?`, pl: `Kontynuować jako @${ACCOUNT}?` } as const;
 
 /** Condenser's `autopost2` entry: hex-encoded, tab-separated username, posting key, memo key, owner key, Keychain flag */
@@ -105,6 +116,36 @@ async function recordFirstNoticeText(page: Page): Promise<void> {
 const condenserKeys = (page: Page) =>
   page.evaluate(() => ['autopost2', 'autopost', 'saveLogin'].filter((key) => window.localStorage.getItem(key) !== null));
 
+/** The posting key planted, in plaintext and as Condenser's hex-encoded entry holds it */
+const PLANTED_KEY = [FIXTURE_POSTING_WIF, Buffer.from(FIXTURE_POSTING_WIF, 'utf8').toString('hex')];
+/** Where the site keeps the login until it is answered, and the key once signed in with it */
+const KEPT_LOGIN = 'condenserLogin';
+const SAVED_POSTING_KEY = `wif.${ACCOUNT}@posting`;
+
+/** The localStorage entries that hold the planted posting key */
+const entriesWithKey = (page: Page): Promise<string[]> =>
+  page.evaluate(
+    (forms) =>
+      Object.entries(window.localStorage)
+        .filter(([, value]) => forms.some((form) => String(value).includes(form)))
+        .map(([key]) => key),
+    PLANTED_KEY
+  );
+
+/** The URLs of the requests the page sends, from now on, with the planted posting key in them */
+function recordRequestsWithKey(page: Page): string[] {
+  const requests: string[] = [];
+  page.on('request', (request) => {
+    const sent = `${request.url()} ${request.postData() ?? ''}`;
+    if (PLANTED_KEY.some((form) => sent.includes(form))) requests.push(request.url());
+  });
+  return requests;
+}
+
+/** Ends the day's rest after "Not now" */
+const endSnooze = (page: Page) =>
+  page.evaluate((entry) => window.localStorage.removeItem(entry), `keyProtectionSnoozed.${ACCOUNT}`);
+
 const storedUser = (page: Page): Promise<{ username?: string; loginType?: string }> =>
   page.evaluate(() => JSON.parse(window.localStorage.getItem('user') || '{}'));
 
@@ -134,6 +175,8 @@ async function answerSignIn(page: Page): Promise<void> {
 }
 
 const notice = (page: Page) => page.getByTestId('condenser-login-notice');
+const keyProtection = (page: Page) => page.getByTestId('key-protection-dialog');
+const forgetDialog = (page: Page) => page.getByTestId('forget-saved-key-dialog');
 
 /**
  * Answers the reads the trending page makes once ACCOUNT signed in, which the anonymous recording
@@ -182,6 +225,19 @@ async function voteWithoutKeyPrompt(page: Page, broadcast: BroadcastInterceptor)
   await expect(new LoginForm(page).enterYourPasswordForm).toHaveCount(0);
 }
 
+/** Signs ACCOUNT in through the sign-in dialog with its posting key typed in, remembered for the tab only */
+async function signInWithTypedKey(page: Page): Promise<void> {
+  const loginForm = new LoginForm(page);
+  await clickUntilOpen(new HomePage(page).loginBtn, loginForm.loginDialog);
+  await loginForm.otherSignInOptionsButton.click();
+  await loginForm.otherSignInOptionsUsernameInput.fill(ACCOUNT);
+  await loginForm.signInWithWifButton.click();
+  await loginForm.postingPrivateKeyInput.fill(FIXTURE_POSTING_WIF);
+  await loginForm.rememberKeyForTabCheckbox.check();
+  await loginForm.postingPrivateKeySubmitButton.click();
+  await expect.poll(() => storedUser(page), { timeout: SIGN_IN_TIMEOUT_MS }).toMatchObject({ username: ACCOUNT, loginType: 'wif' });
+}
+
 /** Defines a Keychain stub now, the page loaded, that answers every request with a cancel in Polish */
 async function defineCancellingKeychain(page: Page): Promise<void> {
   await page.evaluate(() => {
@@ -204,9 +260,7 @@ test.describe('Condenser login migration', () => {
     expect(authRequests).toEqual([]);
   });
 
-  test('CONDENSER-LOGIN-02 — the entry is removed at once; a failed sign-in is not retried on the next load', async ({
-    page
-  }) => {
+  test('CONDENSER-LOGIN-02 — a failed sign-in and "Not now" keep the login; nothing is sent unasked', async ({ page }) => {
     await page.route('**/api/auth/challenge', (route) => route.fulfill({ status: 503, body: 'Service Unavailable' }));
     await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
     const authRequests = recordAuthRequests(page);
@@ -214,8 +268,9 @@ test.describe('Condenser login migration', () => {
 
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
     await expect(notice(page).getByRole('heading')).toHaveText(`Continue as @${ACCOUNT}?`);
-    expect(await condenserKeys(page)).toEqual([]);
+    await expect(notice(page).getByTestId('condenser-login-continue')).toBeFocused();
     expect(authRequests).toEqual([]);
+    expect(await condenserKeys(page)).toEqual([]);
 
     await notice(page).getByTestId('condenser-login-continue').click();
     await expect(notice(page).getByTestId('condenser-login-failed')).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
@@ -225,8 +280,16 @@ test.describe('Condenser login migration', () => {
 
     authRequests.length = 0;
     await openPage(page);
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    await notice(page).getByTestId('condenser-login-dismiss').click();
     await expect(notice(page)).toHaveCount(0);
-    expect(await condenserKeys(page)).toEqual([]);
+    expect(await entriesWithKey(page)).toEqual([KEPT_LOGIN]);
+
+    await openPage(page);
+    await expect(notice(page)).toHaveCount(0);
+    await endSnooze(page);
+    await openPage(page);
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
     expect(authRequests).toEqual([]);
   });
 
@@ -246,10 +309,10 @@ test.describe('Condenser login migration', () => {
     await openPage(page);
 
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
-    await expect(notice(page).getByTestId('remember-key-tab')).toHaveCount(0);
-    expect(await condenserKeys(page)).toEqual([]);
+    await expect(notice(page).getByTestId('condenser-login-forget')).toHaveCount(0);
     await notice(page).getByTestId('condenser-login-dismiss').click();
     await expect(notice(page)).toHaveCount(0);
+    expect(await condenserKeys(page)).toEqual([]);
 
     expect(await page.evaluate((callsGlobal) => Reflect.get(window, callsGlobal), KEYCHAIN_CALLS_GLOBAL)).toEqual([]);
     expect(authRequests).toEqual([]);
@@ -257,37 +320,38 @@ test.describe('Condenser login migration', () => {
     await expect(notice(page)).toHaveCount(0);
   });
 
-  test('CONDENSER-LOGIN-04 — "Remember for this tab" signs in with the key, writes no key to storage and votes', async ({
-    page
-  }) => {
-    // The key is FIXTURE_POSTING_WIF, answered as the account's posting key
-    const broadcast = await installBroadcastInterceptor(page);
-    await answerSignedInFeed(page);
-    await answerSignIn(page);
-    await giveKeyRole(page, () => 'posting');
+  test('CONDENSER-LOGIN-04 — "Forget saved key" asks to confirm and leaves nothing of the login', async ({ page }) => {
     await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
-    await openPage(page, '/trending');
+    const authRequests = recordAuthRequests(page);
+    await openPage(page);
 
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
-    await notice(page).getByTestId('remember-key-tab').check();
-    await expect(notice(page).getByTestId('remember-key-device')).not.toBeChecked();
-    await notice(page).getByTestId('condenser-login-continue').click();
+    await notice(page).getByTestId('condenser-login-forget').click();
+    await expect(forgetDialog(page)).toContainText('Make sure you have another copy.');
+    await expect(notice(page)).toHaveCount(0);
+    await forgetDialog(page).getByTestId('forget-saved-key-cancel').click();
+    await expect(forgetDialog(page)).toHaveCount(0);
+    await expect(notice(page)).toBeVisible();
+    expect(await entriesWithKey(page)).toEqual([KEPT_LOGIN]);
 
-    await expect(notice(page)).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
-    await expect.poll(() => storedUser(page), { timeout: SIGN_IN_TIMEOUT_MS }).toMatchObject({
-      username: ACCOUNT,
-      loginType: 'wif'
-    });
-    await expect(new HomePage(page).profileAvatarButton).toBeVisible();
-    const storedKeys = await page.evaluate(() => Object.keys(window.localStorage).filter((key) => key.startsWith('wif.')));
-    expect(storedKeys).toEqual([]);
+    await notice(page).getByTestId('condenser-login-forget').click();
+    await forgetDialog(page).getByTestId('forget-saved-key-confirm').click();
+    await expect(forgetDialog(page)).toHaveCount(0);
+    await expect(notice(page)).toHaveCount(0);
+    expect(await entriesWithKey(page)).toEqual([]);
+    expect(authRequests).toEqual([]);
 
-    await voteWithoutKeyPrompt(page, broadcast);
+    // The page behind the two dialogs takes clicks again
+    await new HomePage(page).loginBtn.click();
+    await expect(new LoginForm(page).loginDialog).toBeVisible();
+    await openPage(page);
+    await expect(notice(page)).toHaveCount(0);
   });
 
-  test('CONDENSER-LOGIN-05 — by default the key is kept in safe storage, and a vote after a reload signs through it', async ({
+  test('CONDENSER-LOGIN-05 — "Set a password" moves the key into safe storage, and a vote after a reload signs through it', async ({
     page
   }) => {
+    const requestsWithKey = recordRequestsWithKey(page);
     const broadcast = await installBroadcastInterceptor(page);
     await answerSignedInFeed(page);
     await answerSignIn(page);
@@ -297,11 +361,12 @@ test.describe('Condenser login migration', () => {
     await openPage(page, '/trending');
 
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
-    await expect(notice(page).getByTestId('remember-key-device')).toBeChecked();
-    await expect(notice(page).getByTestId('remember-key-tab')).not.toBeChecked();
     await notice(page).getByTestId('condenser-login-continue').click();
 
-    // Safe storage asks for the password the key is encrypted with
+    // Saved as Condenser had it until safe storage, which asks for a password to encrypt it with, holds it
+    await expect(keyProtection(page)).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    expect(await entriesWithKey(page)).toEqual([SAVED_POSTING_KEY]);
+    await keyProtection(page).getByTestId('key-protection-set-password').click();
     const loginForm = new LoginForm(page);
     await expect(loginForm.enterYourPasswordForm).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     await loginForm.passwordToUnlockKeyInput.fill(SAFE_STORAGE_PASSWORD);
@@ -311,6 +376,8 @@ test.describe('Condenser login migration', () => {
       username: ACCOUNT,
       loginType: 'hbauth'
     });
+    await expect(notice(page)).toHaveCount(0);
+    expect(await entriesWithKey(page)).toEqual([]);
 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(new HomePage(page).profileAvatarButton).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
@@ -318,9 +385,10 @@ test.describe('Condenser login migration', () => {
     await expect(notice(page)).toHaveCount(0);
 
     await voteWithoutKeyPrompt(page, broadcast);
+    expect(requestsWithKey).toEqual([]);
   });
 
-  test('CONDENSER-LOGIN-06 — a click outside the notice leaves it open; "Not now" closes it', async ({ page }) => {
+  test('CONDENSER-LOGIN-06 — a click outside the notice leaves it open; Escape is "Not now"', async ({ page }) => {
     await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
     await openPage(page);
 
@@ -328,7 +396,10 @@ test.describe('Condenser login migration', () => {
     await page.mouse.click(5, 5);
     await expect(notice(page)).toBeVisible();
 
-    await notice(page).getByTestId('condenser-login-dismiss').click();
+    await page.keyboard.press('Escape');
+    await expect(notice(page)).toHaveCount(0);
+    expect(await entriesWithKey(page)).toEqual([KEPT_LOGIN]);
+    await openPage(page);
     await expect(notice(page)).toHaveCount(0);
   });
 
@@ -340,7 +411,6 @@ test.describe('Condenser login migration', () => {
     await openPage(page);
 
     await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
-    await expect(notice(page).getByTestId('remember-key-device')).toHaveCount(0);
     await defineCancellingKeychain(page);
     await notice(page).getByTestId('condenser-login-continue').click();
 
@@ -375,4 +445,117 @@ test.describe('Condenser login migration', () => {
       await expect(notice(page).getByRole('heading')).toHaveText(NOTICE_TITLES[locale]);
     });
   }
+
+  test('CONDENSER-LOGIN-10 — a page left before the answer keeps the login; the next page asks again', async ({ page }) => {
+    await answerSignedInFeed(page);
+    await answerSignIn(page);
+    await giveKeyRole(page, () => 'posting');
+    await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+    await openPage(page);
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+
+    await openPage(page, '/trending');
+
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    await notice(page).getByTestId('condenser-login-continue').click();
+    await expect(notice(page)).toHaveCount(0, { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect.poll(() => storedUser(page), { timeout: SIGN_IN_TIMEOUT_MS }).toMatchObject({
+      username: ACCOUNT,
+      loginType: 'wif'
+    });
+    expect(await condenserKeys(page)).toEqual([]);
+  });
+
+  test('CONDENSER-LOGIN-11 — "Not now" to the password keeps the key saved, and a vote after a reload signs with it', async ({
+    page
+  }) => {
+    const requestsWithKey = recordRequestsWithKey(page);
+    const broadcast = await installBroadcastInterceptor(page);
+    await answerSignedInFeed(page);
+    await answerSignIn(page);
+    await giveKeyRole(page, () => 'posting');
+    await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+    await openPage(page, '/trending');
+
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    await notice(page).getByTestId('condenser-login-continue').click();
+    await expect(keyProtection(page)).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    await keyProtection(page).getByTestId('key-protection-not-now').click();
+    await expect(keyProtection(page)).toHaveCount(0);
+    expect(await entriesWithKey(page)).toEqual([SAVED_POSTING_KEY]);
+
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(new HomePage(page).profileAvatarButton).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    expect(await storedUser(page)).toMatchObject({ username: ACCOUNT, loginType: 'wif' });
+    await expect(notice(page)).toHaveCount(0);
+
+    await voteWithoutKeyPrompt(page, broadcast);
+    await expect(keyProtection(page)).toHaveCount(0);
+    expect(requestsWithKey).toEqual([]);
+  });
+
+  test('CONDENSER-LOGIN-12 — signed in another way after a failure, signing out asks about the key and leaves none', async ({
+    page
+  }) => {
+    await installBroadcastInterceptor(page);
+    await giveKeyRole(page, () => 'posting');
+    await page.route('**/api/auth/challenge', (route) => route.fulfill({ status: 503, body: 'Service Unavailable' }), {
+      times: 1
+    });
+    await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+    await openPage(page);
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    await notice(page).getByTestId('condenser-login-continue').click();
+    await expect(notice(page).getByTestId('condenser-login-failed')).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    await notice(page).getByTestId('condenser-login-dismiss').click();
+
+    await signInWithTypedKey(page);
+    await expect(keyProtection(page)).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    await keyProtection(page).getByTestId('key-protection-not-now').click();
+    const profileMenu = new ProfileUserMenu(page);
+    await clickUntilOpen(new HomePage(page).profileAvatarButton, profileMenu.profileMenuContent);
+    await profileMenu.logoutLink.click();
+    await expect(profileMenu.leaveSavedKeyDialog).toContainText(`@${ACCOUNT}`);
+    const loggedOut = page.waitForResponse('**/api/auth/logout');
+    await profileMenu.leaveSavedKeyDialog.getByTestId('leave-saved-key-forget').click();
+    await loggedOut;
+
+    await expect(new HomePage(page).loginBtn).toBeVisible();
+    await expect.poll(() => entriesWithKey(page)).toEqual([]);
+    await openPage(page);
+    await expect(notice(page)).toHaveCount(0);
+  });
+
+  test('CONDENSER-LOGIN-13 — the notice closes once it is answered in another tab', async ({ page, context }) => {
+    await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+    await openPage(page);
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    const otherTab = await context.newPage();
+    await openPage(otherTab);
+    await expect(notice(otherTab)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+
+    await notice(otherTab).getByTestId('condenser-login-forget').click();
+    await expect(notice(page)).toBeVisible();
+    await forgetDialog(otherTab).getByTestId('forget-saved-key-confirm').click();
+
+    await expect(notice(page)).toHaveCount(0);
+    expect(await entriesWithKey(page)).toEqual([]);
+  });
+
+  test('CONDENSER-LOGIN-14 — a key no longer the account’s signs nobody in and is not offered again', async ({ page }) => {
+    await giveKeyRole(page, () => null);
+    await plantCondenserLogin(page, condenserEntry(FIXTURE_POSTING_WIF, false));
+    const authRequests = recordAuthRequests(page);
+    await openPage(page);
+
+    await expect(notice(page)).toBeVisible({ timeout: TIMEOUTS.HYDRATION });
+    await notice(page).getByTestId('condenser-login-continue').click();
+    await expect(notice(page).getByTestId('condenser-login-failed')).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
+    await notice(page).getByTestId('condenser-login-dismiss').click();
+
+    expect(authRequests).toEqual(['/api/auth/challenge']);
+    expect(await entriesWithKey(page)).toEqual([]);
+    await openPage(page);
+    await expect(notice(page)).toHaveCount(0);
+  });
 });
