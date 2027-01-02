@@ -1155,6 +1155,14 @@
       "user_topic": "User posts by topic",
       "tag": "Tags"
     },
+    "description": {
+      "classic": "Posts whose text matches your words",
+      "ai": "Posts about what you mean, even without the exact words",
+      "ai_unavailable": "Posts about what you mean. Unavailable right now.",
+      "account": "Accounts by name",
+      "user_topic": "One author's posts on a topic",
+      "tag": "Tags by name"
+    },
     "sort_by": "Sort by:"
   },
   "for_you_feed": {

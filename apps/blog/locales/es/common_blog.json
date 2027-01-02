@@ -1165,6 +1165,14 @@
       "user_topic": "Publicaciones de un usuario por tema",
       "tag": "Etiquetas"
     },
+    "description": {
+      "classic": "Publicaciones cuyo texto coincide con tus palabras",
+      "ai": "Publicaciones sobre lo que quieres decir, aunque no contengan las palabras exactas",
+      "ai_unavailable": "Publicaciones sobre lo que quieres decir. No disponible en este momento.",
+      "account": "Cuentas por nombre",
+      "user_topic": "Publicaciones de un autor sobre un tema",
+      "tag": "Etiquetas por nombre"
+    },
     "sort_by": "Ordenar por:"
   },
   "for_you_feed": {

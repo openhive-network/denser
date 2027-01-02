@@ -100,21 +100,44 @@ const SelectItem = React.forwardRef<
 ));
 SelectItem.displayName = SelectPrimitive.Item.displayName;
 
+interface CustomSelectItemProps extends React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item> {
+  icon: React.ReactNode;
+  description: string;
+}
+
+/**
+ * An option with an icon, its name (`children`) and a description. Only the name is the option's
+ * `ItemText`, so it alone is the accessible name and the type-ahead text; the description is the
+ * accessible description. A disabled option dims its icon and name but not its description, which
+ * may say why it is disabled.
+ */
 const CustomSelectItem = React.forwardRef<
   React.ElementRef<typeof SelectPrimitive.Item>,
-  React.ComponentPropsWithoutRef<typeof SelectPrimitive.Item>
->(({ className, children, ...props }, ref) => (
-  <SelectPrimitive.Item
-    ref={ref}
-    className={cn(
-      'relative flex w-full cursor-default select-none items-center rounded-sm py-1.5 ps-8 pe-2 text-sm outline-hidden focus:bg-background-tertiary focus:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50',
-      className
-    )}
-    {...props}
-  >
-    <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
-  </SelectPrimitive.Item>
-));
+  CustomSelectItemProps
+>(({ className, children, icon, description, ...props }, ref) => {
+  const descriptionId = React.useId();
+  return (
+    <SelectPrimitive.Item
+      ref={ref}
+      aria-describedby={descriptionId}
+      className={cn(
+        'group relative flex w-full cursor-default select-none items-start gap-3 rounded-sm p-2 text-start text-sm outline-hidden focus:bg-background-tertiary focus:text-accent-foreground data-disabled:pointer-events-none',
+        className
+      )}
+      {...props}
+    >
+      <span className="flex h-5 shrink-0 items-center group-data-disabled:opacity-50">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-medium group-data-disabled:opacity-50">
+          <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+        </span>
+        <span id={descriptionId} className="block text-xs">
+          {description}
+        </span>
+      </span>
+    </SelectPrimitive.Item>
+  );
+});
 CustomSelectItem.displayName = SelectPrimitive.Item.displayName;
 
 const CustomSelectContent = React.forwardRef<

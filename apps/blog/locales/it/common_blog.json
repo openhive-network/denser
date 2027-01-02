@@ -1165,6 +1165,14 @@
       "user_topic": "Post dell'utente per argomento",
       "tag": "Tag"
     },
+    "description": {
+      "classic": "Post il cui testo corrisponde alle tue parole",
+      "ai": "Post su ciò che intendi, anche senza le parole esatte",
+      "ai_unavailable": "Post su ciò che intendi. Non disponibile al momento.",
+      "account": "Account per nome",
+      "user_topic": "Post di un autore su un argomento",
+      "tag": "Tag per nome"
+    },
     "sort_by": "Ordina per:"
   },
   "for_you_feed": {
