@@ -3,7 +3,7 @@ import { PostEditorPage } from '../support/pages/postEditorPage';
 import { gotoSubmitLoggedIn } from '../support/postCreationContext';
 
 /**
- * Post editor — keyboard access (EDITOR-KBD-01..03).
+ * Post editor — keyboard access (EDITOR-KBD-01..03, 05).
  *
  * The formatting toolbar is one Tab stop with roving focus (ArrowLeft /
  * ArrowRight / Home / End), every toolbar button has an accessible name,
@@ -93,5 +93,15 @@ test.describe('Post editor — keyboard access', () => {
     await expect(editor.getEnableDisableSideBySideEditor).toHaveText('Disable side-by-side editor');
     await page.keyboard.press('Space');
     await expect(editor.getEnableDisableSideBySideEditor).toHaveText('Enable side-by-side editor');
+  });
+
+  test('EDITOR-KBD-05: the browser checks spelling, corrects and capitalizes as in a plain text field', async ({
+    page
+  }) => {
+    const textbox = new PostEditorPage(page).getEditorContentTextarea;
+    await expect(textbox).toHaveAttribute('spellcheck', 'true');
+    await expect(textbox).toHaveAttribute('autocorrect', 'on');
+    await expect(textbox).toHaveAttribute('autocapitalize', 'sentences');
+    await expect(textbox).toHaveAttribute('aria-label', /\S/);
   });
 });

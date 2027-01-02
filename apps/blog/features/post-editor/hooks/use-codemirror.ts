@@ -111,6 +111,16 @@ const mentionCompletion = (source: CompletionSource | null) =>
 const labelAttributes = (ariaLabel: string) =>
   EditorView.contentAttributes.of({ "aria-label": ariaLabel });
 
+/**
+ * People write prose here. CodeMirror is made for code and turns these off; a plain text field has
+ * them on.
+ */
+const proseInput = EditorView.contentAttributes.of({
+  spellcheck: "true",
+  autocorrect: "on",
+  autocapitalize: "sentences",
+});
+
 interface UseCodemirrorConfig {
   placeholder?: string;
   ariaLabel: string;
@@ -347,6 +357,7 @@ export function useCodemirror(config: UseCodemirrorConfig) {
       lightTheme,
       darkCompartment.of(isDarkMode() ? oneDark : []),
       labelCompartment.of(labelAttributes(ariaLabel)),
+      proseInput,
       updateListener,
       pasteExtension,
       EditorView.lineWrapping,
