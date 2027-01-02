@@ -137,7 +137,7 @@ export class LoginForm {
 
   async validateDefaultLoginFormIsLoaded() {
     await this.page.waitForSelector(locatorSelector(this.loginFormDescription));
-    await expect(this.loginFormDescription).toHaveText('Save your posting key by filling form below');
+    await expect(this.loginFormDescription).toHaveText('Enter your posting key and choose a password that protects it in this browser');
     await expect(this.usernameInput).toHaveAttribute('placeholder', 'Username');
     await expect(this.passwordInput).toHaveAttribute('placeholder', 'Safe storage password');
     await expect(this.wifInput).toHaveAttribute('placeholder', 'WIF posting private key');
@@ -147,7 +147,7 @@ export class LoginForm {
 
   async validateUnlockUserWithPasswordLoginFormIsLoaded(username: string) {
     await this.page.waitForSelector(locatorSelector(this.loginFormDescription));
-    await expect(this.loginFormDescription).toHaveText('Unlock user with password');
+    await expect(this.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key');
     await expect(this.usernameInput).toHaveAttribute('value', username);
     await expect(this.passwordInput).toHaveAttribute('placeholder', 'Safe storage password');
     await expect(this.signInButton).toBeDisabled();

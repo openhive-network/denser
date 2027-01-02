@@ -459,7 +459,7 @@ test.describe('Safe-storage passkey unlock', () => {
     await signOut(page);
     const requests = await spyOnPasskeyRequests(page);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await expect(next.loginDialog.getByTestId('safe-storage-error')).toHaveCount(0);
     await expectTroubleLink(next);
     expect(await requests.named()).toEqual([0]);
@@ -476,7 +476,7 @@ test.describe('Safe-storage passkey unlock', () => {
 
     await signOut(page);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     // The description shows while the passkey is still asked: the record goes once that ask fails
     await expect.poll(() => hasPasskeyRecord(page, ACCOUNT), { timeout: SIGN_IN_TIMEOUT_MS }).toBe(false);
     await next.passwordInput.fill(SAFE_STORAGE_PASSWORD);
@@ -540,7 +540,7 @@ test.describe('Safe-storage passkey unlock', () => {
     const signals = await spyOnPasskeySignals(page);
     const requests = await spyOnPasskeyRequests(page);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     // The description shows before the passkey is asked: the hint shows once that ask failed
     await expect(next.loginDialog.getByTestId('passkey-relink-hint')).toHaveText(
       'Enter your password once to link this device to your existing passkey.',
@@ -570,7 +570,7 @@ test.describe('Safe-storage passkey unlock', () => {
     const requests = await spyOnPasskeyRequests(page);
     await requests.cancel(true);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await expect(next.loginDialog.getByTestId('safe-storage-error')).toHaveCount(0);
     await expectTroubleLink(next);
     expect(await requests.named()).toEqual([0]);
@@ -611,7 +611,7 @@ test.describe('Safe-storage passkey unlock', () => {
     await signOut(page);
     const requests = await spyOnPasskeyRequests(page);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     expect(await requests.named()).toEqual([]);
     await next.passwordInput.fill(SAFE_STORAGE_PASSWORD);
     await next.signInButton.click();
@@ -711,7 +711,7 @@ test.describe('Safe-storage passkey unlock', () => {
     const requests = await spyOnPasskeyRequests(page);
     await requests.cancel(true);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await expect(next.loginDialog.getByTestId('safe-storage-error')).toHaveCount(0);
     await expectTroubleLink(next);
     expect(await requests.named()).toEqual([0]);
@@ -747,7 +747,7 @@ test.describe('Safe-storage passkey unlock', () => {
     const requests = await spyOnPasskeyRequests(page);
     await requests.cancel(true);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await expectTroubleLink(next);
     const link = troubleLinkOf(next);
     const hint = 'Sign in with your password to set up biometric unlock again.';
@@ -836,7 +836,7 @@ test.describe('Safe-storage passkey unlock', () => {
     const requests = await spyOnPasskeyRequests(page);
 
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await expectTroubleLink(next);
     // The passkey is asked once, then the record's own credential
     expect(await requests.named()).toEqual([0, 1]);
@@ -898,14 +898,14 @@ test.describe('Safe-storage passkey unlock', () => {
     const requests = await spyOnPasskeyRequests(page);
     await requests.cancel(true);
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     // The description shows before the passkey is asked: the link shows once that ask was cancelled
     await expect(troubleLinkOf(next)).toBeVisible({ timeout: SIGN_IN_TIMEOUT_MS });
     expect(await requests.named()).toEqual([0]);
 
     await next.loginDialog.getByTestId('safe-storage-key-update-link').click();
     await next.loginDialog.getByTestId('login-form-back').click();
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     expect(await requests.named()).toEqual([0]);
     expect(await passkeyCount(cdp, authenticatorId)).toBe(1);
   });
@@ -923,7 +923,7 @@ test.describe('Safe-storage passkey unlock', () => {
 
     for (const _attempt of [1, 2]) {
       const next = await openSignIn(page);
-      await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+      await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
       await expectTroubleLink(next);
       await next.closeDialog.click();
       await expect(next.loginDialog).toHaveCount(0);
@@ -934,7 +934,7 @@ test.describe('Safe-storage passkey unlock', () => {
     await requests.cancel(false);
     await cdp.send('WebAuthn.clearCredentials', { authenticatorId });
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await expectTroubleLink(next);
     expect(await passkeyFailureCounts(page)).toEqual([]);
     expect(await hasPasskeyRecord(page, ACCOUNT)).toBe(true);
@@ -963,7 +963,7 @@ test.describe('Safe-storage passkey unlock', () => {
     await requests.cancel(true);
 
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await next.usernameInput.fill(OTHER_ACCOUNT);
     await expect(next.usernameInput).toHaveValue(OTHER_ACCOUNT);
     await next.closeDialog.click();
@@ -973,7 +973,7 @@ test.describe('Safe-storage passkey unlock', () => {
 
     // Changing back to the linked account in an open form still asks its passkey
     const again = await openSignIn(page);
-    await expect(again.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(again.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     await again.usernameInput.fill(OTHER_ACCOUNT);
     await expect(again.usernameInput).toHaveValue(OTHER_ACCOUNT);
     await again.usernameInput.fill(ACCOUNT);
@@ -992,7 +992,7 @@ test.describe('Safe-storage passkey unlock', () => {
     await requests.cancel(true);
 
     const next = await openSignIn(page);
-    await expect(next.loginFormDescription).toHaveText('Unlock user with password', { timeout: SIGN_IN_TIMEOUT_MS });
+    await expect(next.loginFormDescription).toHaveText('Enter your Safe Storage password to unlock your key', { timeout: SIGN_IN_TIMEOUT_MS });
     const opened = await requests.made();
 
     // The field reads ACCOUNT, linked, on its way to a name that is not, with a pause on it
