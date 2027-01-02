@@ -3,6 +3,7 @@ import { WalletPage } from '../support/pages/walletPage';
 import { LoginToVoteDialog } from '../support/pages/loginToVoteDialog';
 import { HomePage } from '../../../../blog/playwright/tests/support/pages/homePage';
 import { locatorSelector } from '../../../../blog/playwright/tests/support/locatorSelector';
+import { readJsonBody } from '../../../../../playwright/support/json-rpc';
 
 // These specs read the live chain, which moves between any two reads: each check compares the page
 // with the response it rendered, captured from the page's own traffic, not with a second API call.
@@ -86,7 +87,7 @@ async function captureRenderedOperations(page: Page, username: string): Promise<
       operationsUrl.test(candidate.url()) && candidate.request().method() === 'GET' && candidate.ok(),
     { timeout: 60000 }
   );
-  const body: { operations_result: IRenderedOperation[] } = await response.json();
+  const body: { operations_result: IRenderedOperation[] } = await readJsonBody(response);
   return body.operations_result.filter(({ op }) => op?.value);
 }
 
@@ -108,7 +109,7 @@ async function readRenderedDelegations(
   delegator: string
 ): Promise<IVestingDelegationReply[]> {
   // A single JSON-RPC reply, or a batch of them
-  const replies: { result?: { delegations?: IVestingDelegationReply[] } }[] = [await response.json()].flat();
+  const replies: { result?: { delegations?: IVestingDelegationReply[] } }[] = [await readJsonBody(response)].flat();
   const delegations = replies.find(({ result }) => result?.delegations)?.result?.delegations ?? [];
   return delegations.filter((delegation) => delegation.delegator === delegator);
 }

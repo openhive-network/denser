@@ -5,6 +5,7 @@ import { ApiHelper } from '../support/apiHelper';
 import { PostPage } from '../support/pages/postPage';
 import { CommentViewPage } from '../support/pages/commentViewPage';
 import { locatorSelector } from '../support/locatorSelector';
+import { readJsonBody } from '../../../../../playwright/support/json-rpc';
 
 // The page reads `lite.account_notifications` when its lite API set has a node serving it (the
 // default node list includes one), else `bridge.account_notifications`; both answer in one shape.
@@ -46,7 +47,7 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
     await profilePage.profileNotificationsTabIsSelected();
 
     const notificationsResponse = await notificationsPromise;
-    const notifications: unknown[] = (await notificationsResponse.json()).result;
+    const notifications: unknown[] = (await readJsonBody(notificationsResponse)).result;
 
     const notificationListItemInAllArray = await profilePage.notificationListItemInAll.all();
     expect(notificationListItemInAllArray.length).toBe(notifications.length);
@@ -140,7 +141,7 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
     await profilePage.profileNotificationsTabIsSelected();
 
     const notificationsResponse = await notificationsPromise;
-    const notifications: { type: string }[] = (await notificationsResponse.json()).result;
+    const notifications: { type: string }[] = (await readJsonBody(notificationsResponse)).result;
 
     // type: reblog - open post page
     // type: reply - open comment view page

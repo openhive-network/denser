@@ -5,6 +5,7 @@ import { PostPage } from '../support/pages/postPage';
 import { CommunitiesPage } from '../support/pages/communitiesPage';
 import { CommentViewPage } from '../support/pages/commentViewPage';
 import { locatorSelector } from '../support/locatorSelector';
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
 
 test.describe('Profile page of @gtg', () => {
   let homePage: HomePage;
@@ -30,21 +31,15 @@ test.describe('Profile page of @gtg', () => {
     await profilePage.gotoPostsProfilePage('@gtg');
     await expect(profilePage.postBlogItem.first()).toBeVisible();
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_account_posts',
-        params: { sort: 'posts', account: 'gtg', start_author: '', start_permlink: '', limit: pageSize }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.get_account_posts', {
+      sort: 'posts',
+      account: 'gtg',
+      start_author: '',
+      start_permlink: '',
+      limit: pageSize
     });
 
-    const apiPosts: { author: string; permlink: string }[] = (await response.json()).result;
+    const apiPosts: { author: string; permlink: string }[] = response.result;
     expect(apiPosts).toHaveLength(pageSize);
     const apiPostKeys = apiPosts.map((post) => `@${post.author}/${post.permlink}`);
 
@@ -104,21 +99,15 @@ test.describe('Profile page of @gtg', () => {
     const firstPageComments = profilePage.profileBlogPostsList.first().getByTestId('post-list-item');
     const commentsLenght = await firstPageComments.count();
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_account_posts',
-        params: { sort: 'comments', account: 'gtg', start_author: '', start_permlink: '', limit: 20 }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.get_account_posts', {
+      sort: 'comments',
+      account: 'gtg',
+      start_author: '',
+      start_permlink: '',
+      limit: 20
     });
 
-    const postAmount = (await response.json()).result;
+    const postAmount = response.result;
     const postAmountLenght = postAmount.length;
 
     console.log(postAmount.length);
@@ -239,21 +228,15 @@ test.describe('Profile page of @gtg', () => {
       await expect(profilePage.userHasNotStartedBloggingYetMsg).toHaveText('No pending payouts.');
 
     console.log(postLenght);
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_account_posts',
-        params: { sort: 'payout', account: 'gtg', start_author: '', start_permlink: '', limit: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.get_account_posts', {
+      sort: 'payout',
+      account: 'gtg',
+      start_author: '',
+      start_permlink: '',
+      limit: ''
     });
 
-    const postAmount = (await response.json()).result;
+    const postAmount = response.result;
     const postAmountLenght = postAmount.length;
 
     console.log(postAmountLenght);

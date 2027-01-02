@@ -4,6 +4,7 @@ import { ProfilePage } from '../support/pages/profilePage';
 import { PostPage } from '../support/pages/postPage';
 import { LoginForm } from '../support/pages/loginForm';
 import { locatorSelector } from '../support/locatorSelector';
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
 
 test.describe('Profile page of @gtg', () => {
   let homePage: HomePage;
@@ -32,24 +33,14 @@ test.describe('Profile page of @gtg', () => {
       'Joined June 2016'
     );
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
     // Compare profile api nickname with nickname displayed on the website
     // and number of posts
     // Use database_api.find_accounts instead of deprecated condenser_api.get_accounts
-    const responseGetAccounts = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'database_api.find_accounts',
-        params: { accounts: ['gtg'], delayed_votes_active: false }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const accountsData = await callHiveApi(request, 'database_api.find_accounts', {
+      accounts: ['gtg'],
+      delayed_votes_active: false
     });
 
-    const accountsData = await responseGetAccounts.json();
     const profileNameApi = accountsData.result.accounts[0].name;
 
     await page.waitForSelector(locatorSelector(profilePage.profileName));
@@ -64,19 +55,9 @@ test.describe('Profile page of @gtg', () => {
     expect(await profilePage.profileNumberOfPosts.textContent()).toContain(String(profilePostCountApi));
 
     // Compare follower and following number from api to the respondent on the website
-    const responseGetProfile = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_profile',
-        params: { account: 'gtg' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
-    });
+    const responseGetProfile = await callHiveApi(request, 'bridge.get_profile', { account: 'gtg' });
 
-    const profileResult = (await responseGetProfile.json()).result;
+    const profileResult = responseGetProfile.result;
     const followerCount = profileResult?.stats?.followers ?? 0;
     const followingCount = profileResult?.stats?.following ?? 0;
 
