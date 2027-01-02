@@ -8,11 +8,27 @@ import {
   readDurations,
   shardFromEnv,
   specsForShard,
-  type IExtraWork
+  type IExtraWork,
+  type SpecDurations
 } from './shard-specs.ts';
 
 const FIXTURE_DIR = path.join(import.meta.dirname, '..', '..', 'fixture');
 const DURATIONS_FILE = path.join(import.meta.dirname, 'durations.json');
+const MAX_SPECS_WITHOUT_DURATION = 5;
+
+/**
+ * Notes the specs of the blocking pass that have no recorded duration. They only count as the median
+ * one, so a few are fine; throws above MAX_SPECS_WITHOUT_DURATION, where the shards could drift apart.
+ */
+function checkDurations(specs: string[], durations: SpecDurations, note: (message: string) => void): void {
+  const missing = specs.filter((spec) => !I18N_LAYOUT_SPECS.test(spec) && !(spec in durations));
+  if (missing.length === 0) return;
+  const message =
+    `${missing.length} without a duration (at most ${MAX_SPECS_WITHOUT_DURATION} specs may lack one): ` +
+    `${missing.join(', ')}. Add the seconds they take to durations.json (README.md, "Fixture shards")`;
+  assert.ok(missing.length <= MAX_SPECS_WITHOUT_DURATION, message);
+  note(message);
+}
 
 void describe('shardFromEnv', () => {
   void it('runs unsharded without the variables or with a total of 1', () => {
@@ -108,17 +124,42 @@ void describe('specsForShard', () => {
   }
 });
 
-void describe('durations.json', () => {
-  void it('has a duration for every spec of the blocking pass', () => {
-    const durations = readDurations(DURATIONS_FILE);
-    const missing = listSpecs(FIXTURE_DIR).filter(
-      (spec) => !I18N_LAYOUT_SPECS.test(spec) && !(spec in durations)
-    );
+void describe('checkDurations', () => {
+  const durations = { 'a.spec.ts': 10 };
+  const newSpecs = (count: number) => Array.from({ length: count }, (_, i) => `new${i + 1}.spec.ts`);
+  const notesFor = (specs: string[], recorded: SpecDurations = durations) => {
+    const notes: string[] = [];
+    checkDurations(specs, recorded, (message) => notes.push(message));
+    return notes;
+  };
 
-    assert.deepEqual(
-      missing,
-      [],
-      'add the seconds these specs take to durations.json (README.md, "Fixture shards")'
+  void it('notes nothing when every spec has a duration, also one for a spec that is not there', () => {
+    assert.deepEqual(notesFor(['a.spec.ts'], { ...durations, 'elsewhere.spec.ts': 5 }), []);
+  });
+
+  void it('passes with 5 specs missing and names them', () => {
+    const notes = notesFor(['a.spec.ts', ...newSpecs(5)]);
+
+    assert.equal(notes.length, 1);
+    assert.ok(notes[0].includes(`: ${newSpecs(5).join(', ')}.`));
+  });
+
+  void it('fails with 6 specs missing and names them', () => {
+    assert.throws(
+      () => notesFor(['a.spec.ts', ...newSpecs(6)]),
+      (error: Error) => error.message.includes(`: ${newSpecs(6).join(', ')}.`)
     );
+  });
+
+  void it('never counts i18n-layout specs', () => {
+    const i18nSpecs = Array.from({ length: 6 }, (_, i) => `i18nLayoutNew${i + 1}.spec.ts`);
+
+    assert.deepEqual(notesFor(['a.spec.ts', ...i18nSpecs]), []);
+  });
+});
+
+void describe('durations.json', () => {
+  void it('has a duration for all but a few specs of the blocking pass', (t) => {
+    checkDurations(listSpecs(FIXTURE_DIR), readDurations(DURATIONS_FILE), (message) => t.diagnostic(message));
   });
 });

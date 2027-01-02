@@ -48,8 +48,9 @@ AIDEV's gate splits the suite the same way (`.aidev/run-fixture-e2e.sh`), but it
 makes the `@basepath` build and runs that pass and its last the i18n checks. The script gives the split their seconds in
 `DENSER_FIXTURE_FIRST_SHARD_EXTRA_S` and `DENSER_FIXTURE_LAST_SHARD_EXTRA_S`; CI sets neither.
 
-A new spec needs an entry in `durations.json`: the seconds its tests took in a local run will do. A unit
-test (`shard-specs.test.ts`) fails without it, as a missing spec counts only as the median one.
+Give a new spec an entry in `durations.json` when you can: the seconds its tests took in a local run will
+do. Without one it still runs, in exactly one shard, and counts as the median spec. A unit test
+(`shard-specs.test.ts`) names the specs without an entry, and fails when more than 5 lack one.
 `i18nLayout*.spec.ts` files need none: the shards' own pass has no test of theirs.
 
 When the shards' times drift apart, refresh the whole file from recent gate runs. Each host keeps
