@@ -100,8 +100,9 @@ test.describe('Profile page of @gtg', () => {
   test('Tab Posts - Comments - List', async ({ page, request }) => {
     await profilePage.gotoPostsCommentsProfilePage('@gtg');
     await expect(postPage.postListItemOnHomePage.first()).toBeVisible();
-    const comments = await postPage.postListItemOnHomePage.all();
-    const commentsLenght = await comments.length;
+    // Compare the first fetched page with the API's first page; the next one may already have loaded.
+    const firstPageComments = profilePage.profileBlogPostsList.first().getByTestId('post-list-item');
+    const commentsLenght = await firstPageComments.count();
 
     const url = process.env.REACT_APP_API_ENDPOINT;
 
