@@ -15,6 +15,8 @@ export class CommunitiesPage {
   readonly communityJoinedLeaveButton: Locator;
   readonly communityNewPostButton: Locator;
   readonly communityNewPostButtonMobilePage: Locator;
+  readonly communitySimpleDescription: Locator;
+  readonly communityPostRestrictionNoteMobilePage: Locator;
   readonly communityLeadership: Locator;
   readonly communityLeadershipHeader: Locator;
   readonly communityLeadershipList: Locator;
@@ -74,6 +76,10 @@ export class CommunitiesPage {
 
     this.communityNewPostButton = page.locator('[data-testid="community-info-sidebar"] [data-testid="community-new-post-button"]');
     this.communityNewPostButtonMobilePage = page.locator('[data-testid="community-simple-description-sidebar"] [data-testid="community-new-post-button"]');
+    this.communitySimpleDescription = page.getByTestId('community-simple-description-sidebar');
+    this.communityPostRestrictionNoteMobilePage = this.communitySimpleDescription.getByTestId(
+      'community-post-restriction-note'
+    );
 
     this.communityLeadership = page.locator('[data-testid="community-leadership"]');
     this.communityLeadershipHeader = this.communityLeadership.locator('h6');

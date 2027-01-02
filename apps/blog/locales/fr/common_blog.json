@@ -592,6 +592,8 @@
     "no_results": "Aucun résultat pour votre recherche",
     "latest_subscribers": "Derniers abonnés de {{username}}",
     "unmoderated_tag": "Tag non modéré",
+    "only_members_can_post": "Seuls les membres peuvent publier dans cette communauté",
+    "muted_cannot_post": "Vous êtes masqué dans cette communauté et ne pouvez donc pas y publier",
     "toasts": {
       "subscribed_title": "Abonné",
       "subscribed_description": "Vous êtes maintenant abonné à {{community}}.",

@@ -7,6 +7,8 @@ import { ActivityLogDialog } from '../../activity-log/dialog';
 import { useTranslation } from '@/blog/i18n/client';
 import SubscribeCommunity from '../../community-profile/subscribe-community';
 import NewPost from './new-post-button';
+import PostRestrictionNote from './post-restriction-note';
+import { getPostRestriction } from '../../community-profile/lib/post-permission';
 import { useEffect, useState } from 'react';
 import { Badge } from '@ui/components';
 import BasePathLink from '@/blog/components/base-path-link';
@@ -19,12 +21,15 @@ const CommunitySimpleDescription = ({
   subs,
   notificationData,
   username,
+  viewerRole,
   userSubscriptions
 }: {
   data: Community;
   subs: string[][] | null | undefined;
   notificationData: IAccountNotification[] | null | undefined;
   username: string;
+  /** The signed-in viewer's role in the community; null when signed out or not yet known */
+  viewerRole: string | null;
   userSubscriptions?: string[][] | null;
 }) => {
   const { t } = useTranslation('common_blog');
@@ -36,6 +41,7 @@ const CommunitySimpleDescription = ({
     () => Boolean(data.context.subscribed) || subscribedFromList
   );
   const { user } = useUserClient();
+  const postRestriction = getPostRestriction(data.type_id, viewerRole);
 
   useEffect(() => {
     setIsSubscribed(Boolean(data.context.subscribed) || subscribedFromList);
@@ -58,7 +64,7 @@ const CommunitySimpleDescription = ({
           <span data-testid="community-sidebar-title">{data.title}</span>
           {data.is_nsfw ? <Badge variant="red">NSFW</Badge> : null}
         </CardTitle>
-        <div className="flex shrink-0 gap-2 [&_button]:w-auto [&_button]:whitespace-nowrap">
+        <div className="flex shrink-0 gap-2 [&_a]:w-auto [&_a]:whitespace-nowrap [&_button]:w-auto [&_button]:whitespace-nowrap">
           <SubscribeCommunity
             user={user}
             community={data.name}
@@ -67,9 +73,10 @@ const CommunitySimpleDescription = ({
             communityTitle={data.title}
             temprary={data.context._temporary}
           />
-          <NewPost disabled={!isSubscribed} name={data.name} />
+          {postRestriction ? null : <NewPost name={data.name} />}
         </div>
       </div>
+      {postRestriction ? <PostRestrictionNote restriction={postRestriction} /> : null}
 
       {/* Stats Row */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs sm:text-sm">

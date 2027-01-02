@@ -592,6 +592,8 @@
     "no_results": "Nessun risultato per la tua ricerca",
     "latest_subscribers": "Ultimi iscritti a {{username}}",
     "unmoderated_tag": "Tag non moderato",
+    "only_members_can_post": "Solo i membri possono pubblicare in questa comunità",
+    "muted_cannot_post": "Sei silenziato in questa comunità, quindi non puoi pubblicare qui",
     "toasts": {
       "subscribed_title": "Iscritto",
       "subscribed_description": "Ti sei iscritto a {{community}}.",

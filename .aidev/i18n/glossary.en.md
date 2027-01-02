@@ -42,6 +42,7 @@ translate the terms below. Status values and how to use this file:
 | follow / mute / reblog | unreviewed | |
 | community | unreviewed | |
 | community subscribers | unreviewed | "{{value}} subscribers", plural keys `communities.subscribers_count_*` (#1717). |
+| member (community role) | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | unreviewed | |
 | log in / log out | unreviewed | Labels: "Login", "Logout". |
 | sign-in (noun) | unreviewed | The signed-in state, as in "Your sign-in changed" (`broadcast_error.sign_in_changed`). |

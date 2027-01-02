@@ -10,17 +10,12 @@ import {
 /**
  * §10 — COM-07 — Non-subscribed user can still open the editor from a community page.
  *
- * Negative-precondition smoke: verifies that the New Post button is NOT
- * gated by community subscription. The community-page sidebar in
- * `features/layouts/community/new-post-button.tsx` renders the link
- * unconditionally for any logged-in user, and the editor accepts any
- * `category` parameter regardless of subscription state — so a
- * non-subscribed user clicking through lands in the same editor as a
- * subscribed user (COM-06), with the community pre-filled in "Posting to".
- *
- * If product later decides to gate non-subscribed posting (subscribe
- * dialog interstitial, etc.), this spec will fail loudly — that's the
- * regression target.
+ * Negative-precondition smoke: verifies that the New Post link is NOT
+ * gated by community subscription. Who may post follows the community's
+ * `type_id` and the viewer's role (`getPostRestriction`), and hive-194913
+ * is type 1, open to everyone but muted users — so a non-subscribed user
+ * clicking through lands in the same editor as a subscribed user (COM-06),
+ * with the community pre-filled in "Posting to".
  *
  * Recorded against hive-194913 (Photography Lovers) where guest4test is
  * NOT subscribed, so the community-subscribe-button on the sidebar proves

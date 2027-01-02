@@ -44,6 +44,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | reblog | リブログ | unreviewed | |
 | community | コミュニティ | unreviewed | |
 | community subscribers | 購読者; "購読者 {{value}} 人" | unreviewed | #1717 |
+| member (community role) | メンバー | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | 投稿 / コメント / 返信 | unreviewed | |
 | wallet | ウォレット | unreviewed | |
 | log in / log out | ログイン / ログアウト | unreviewed | |

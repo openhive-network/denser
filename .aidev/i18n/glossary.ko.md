@@ -46,6 +46,7 @@ markup and plural keys, not their wording.
 | reblog | 리블로그 | unreviewed | |
 | community | 커뮤니티 | unreviewed | |
 | community subscribers | 구독자; "구독자 {{value}}명" | unreviewed | #1717 |
+| member (community role) | 멤버 | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | 게시물 / 댓글 / 답글 | unreviewed | |
 | wallet | 지갑 | unreviewed | |
 | log in / log out | 로그인 / 로그아웃 | unreviewed | |

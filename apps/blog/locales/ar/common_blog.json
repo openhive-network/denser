@@ -619,6 +619,8 @@
     "no_results": "لم يتم العثور على أي نتائج",
     "latest_subscribers": "أحدث المشتركين في {{username}}",
     "unmoderated_tag": "علامة غير معتمدة",
+    "only_members_can_post": "يمكن للأعضاء فقط النشر في هذا المجتمع",
+    "muted_cannot_post": "أنت مكتوم في هذا المجتمع، لذا لا يمكنك النشر هنا",
     "toasts": {
       "subscribed_title": "تم الاشتراك",
       "subscribed_description": "لقد اشتركت بنجاح في {{community}}.",

@@ -1,6 +1,7 @@
 import { useStorageWithTTL } from '@ui/hooks/useStorageWithTTL';
 import { StorageTTL } from '@ui/lib/storage-with-ttl';
-import { Button } from '@ui/components';
+import { buttonVariants } from '@ui/components/button';
+import { cn } from '@ui/lib/utils';
 import { Link } from '@hive/ui';
 import { DEFAULT_PREFERENCES, Preferences } from '@/blog/lib/utils';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
@@ -14,7 +15,7 @@ type AccountFormValues = {
   author: string;
   category: string;
 };
-const NewPost = ({ name, disabled }: { name: string; disabled: boolean }) => {
+const NewPost = ({ name }: { name: string }) => {
   const { user } = useUserClient();
   const { t } = useTranslation('common_blog');
   // User preferences are permanent (no TTL) - use empty key when not logged in
@@ -42,17 +43,17 @@ const NewPost = ({ name, disabled }: { name: string; disabled: boolean }) => {
     StorageTTL.DRAFT
   );
   return (
-    <Button
-      size="sm"
-      className="w-full bg-blue-600 p-0 text-center text-slate-50 hover:bg-blue-700"
+    <Link
+      className={cn(
+        buttonVariants({ size: 'sm' }),
+        'w-full bg-blue-600 px-2 text-center text-slate-50 hover:bg-blue-700'
+      )}
+      href={`/submit.html?category=${name}`}
       onClick={() => storePost({ ...storedPost, category: name })}
       data-testid="community-new-post-button"
-      disabled={(disabled && !name.includes('hive-1')) || name.includes('hive-2') || name.includes('hive-3')}
     >
-      <Link className="w-full p-2" href={`/submit.html?category=${name}`}>
-        {t('communities.buttons.new_post')}
-      </Link>
-    </Button>
+      {t('communities.buttons.new_post')}
+    </Link>
   );
 };
 export default NewPost;

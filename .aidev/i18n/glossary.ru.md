@@ -46,6 +46,7 @@ wallet, Ecency and PeakD; a native speaker may still refine them.
 | reblog | репост; button "Поделиться" | unreviewed | |
 | community | сообщество | unreviewed | |
 | community subscribers | подписчики; "1 подписчик", "3 подписчика", "5 подписчиков" | unreviewed | Plural keys `communities.subscribers_count_*` (#1717). |
+| member (community role) | участник, участники | unreviewed | A community role a moderator gives (`communities.member`), not a subscriber (#2127). |
 | post / comment / reply | пост / комментарий / ответ | unreviewed | "пост" in 92 of 114 strings. |
 | wallet | кошелёк | unreviewed | |
 | log in / log out | Войти / Выйти | unreviewed | |

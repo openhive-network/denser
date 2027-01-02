@@ -1,5 +1,5 @@
 import type { QueryClient } from '@tanstack/react-query';
-import { Community } from '@hive/common-hiveio-packages/wax';
+import type { Community } from '@hive/common-hiveio-packages/wax';
 
 export type SubscriptionParams = { community: string; username: string; communityTitle?: string };
 
@@ -38,12 +38,12 @@ export function applySubscription(
   const communityQueryEntry = queryClient
     .getQueriesData<Community>({ queryKey: ['community', community] })
     .find(([, data]) => !!data);
-  if (communityQueryEntry) {
-    const [communityQueryKey, prevCommunityData] = communityQueryEntry;
-    const role = subscribed ? 'guest' : '';
+  const [communityQueryKey, prevCommunityData] = communityQueryEntry ?? [];
+  if (communityQueryKey && prevCommunityData) {
     queryClient.setQueryData(communityQueryKey, {
       ...prevCommunityData,
-      context: { subscribed: subscribed, role, title: '', _temporary: true }
+      // Only a moderator sets the viewer's role and title; a subscription leaves them as they are
+      context: { ...prevCommunityData.context, subscribed, _temporary: true }
     });
   }
   patchCommunitiesListCache(queryClient, community, subscribed);
