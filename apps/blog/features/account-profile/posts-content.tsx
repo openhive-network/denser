@@ -4,6 +4,7 @@ import NoDataError from '@/blog/components/no-data-error';
 import LoadMoreError from '@/blog/components/load-more-error';
 import PostList from '@/blog/features/list-of-posts/posts-loader';
 import { loadCardEntries } from '@/blog/features/list-of-posts/lib/card-entry';
+import { useAutoFetchNextPage } from '@/blog/features/list-of-posts/hooks/use-auto-fetch-next-page';
 import { PER_PAGE } from '@/blog/features/search/lib/utils';
 import { useTranslation } from '@/blog/i18n/client';
 import { TRENDING_PATH } from '@/blog/lib/home-page';
@@ -18,7 +19,6 @@ import { Entry } from '@hive/common-hiveio-packages/wax';
 import { Link, PostListSkeleton } from '@hive/ui';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
 import { useParams } from 'next/navigation';
-import { useEffect } from 'react';
 import { useInView } from 'react-intersection-observer';
 import { useStorageWithTTL } from '@ui/hooks/useStorageWithTTL';
 import { StorageTTL } from '@ui/lib/storage-with-ttl';
@@ -82,17 +82,7 @@ const PostsContent = ({ query }: { query: QueryTypes }) => {
       staleTime: StaleTime.MEDIUM
     });
 
-  // Auto-fetch the next page when either the prefetch sentinel (1500px ahead)
-  // or the load-more button enters view. Guard on !isFetching so a single cycle
-  // can't fire while any fetch is in flight — otherwise empty/short pages keep
-  // the sentinel in view and we'd loop until exhausting the feed.
-  useEffect(() => {
-    // Skip auto-fetch while the query is in an error state — otherwise a failed
-    // fetchNextPage would loop forever as long as the sentinel stays in view.
-    if ((prefetchInView || inView) && hasNextPage && !isFetching && !isError) {
-      fetchNextPage();
-    }
-  }, [prefetchInView, inView, hasNextPage, isFetching, isError, fetchNextPage]);
+  useAutoFetchNextPage({ prefetchInView, inView, hasNextPage, isFetching, isError, fetchNextPage });
 
   // Calculate total posts to determine when to show prefetch trigger
   const totalPosts = data?.pages?.reduce((acc, page) => acc + (page?.length || 0), 0) || 0;
