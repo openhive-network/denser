@@ -3,12 +3,12 @@ import { HomePage } from '../support/pages/homePage';
 import {
   PAGINATION,
   TIMEOUTS,
-  getApiEndpoint,
   isApiEndpointConfigured,
   isProductionEnvironment
 } from '../support/constants';
 import { testFeedPagination, FEED_CONFIG, type FeedType } from '../support/feedTestHelpers';
 import { expectShownPayoutToMatch } from '../support/payout';
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
 
 // Production has known bugs: filter dropdown doesn't open, pagination doesn't work
 const PRODUCTION_FILTER_BUG = 'Production bug: filter dropdown not functional';
@@ -163,20 +163,15 @@ test.describe('Feed pages tests', () => {
     await page.goto('/payout');
     await page.waitForSelector('[data-testid="post-list-item"]', { timeout: TIMEOUTS.SEARCH_RESULTS });
 
-    const url = getApiEndpoint();
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_ranked_posts',
-        params: { sort: 'payout', start_author: '', start_permlink: '', limit: 20, tag: '', observer: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const apiData = await callHiveApi(request, 'bridge.get_ranked_posts', {
+      sort: 'payout',
+      start_author: '',
+      start_permlink: '',
+      limit: 20,
+      tag: '',
+      observer: ''
     });
 
-    const apiData = await response.json();
     const firstPostFromAPI = apiData.result[0];
 
     const firstPostAuthor = await homePage.getFirstPostAuthor.textContent();

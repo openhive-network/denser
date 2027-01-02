@@ -4,6 +4,7 @@ import { PostPage } from '../support/pages/postPage';
 import { ProfilePage } from '../support/pages/profilePage';
 import { CommentViewPage } from '../support/pages/commentViewPage';
 import { locatorSelector } from '../support/locatorSelector';
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
 
 test.describe('Muted posts tests', () => {
   let homePage: HomePage;
@@ -34,22 +35,17 @@ test.describe('Muted posts tests', () => {
   test('Check if posts in muted tab are display correctly', async ({ page, request }) => {
     await page.goto('/muted');
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_ranked_posts',
-        params: { sort: 'muted', start_author: '', start_permlink: '', limit: 20, tag: '', observer: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.get_ranked_posts', {
+      sort: 'muted',
+      start_author: '',
+      start_permlink: '',
+      limit: 20,
+      tag: '',
+      observer: ''
     });
 
-    const postAuthor = (await response.json()).result[0].author;
-    const postAuthorReputation = (await response.json()).result[0].author_reputation;
+    const postAuthor = response.result[0].author;
+    const postAuthorReputation = response.result[0].author_reputation;
     const postAuthorReputationRounded = Math.floor(postAuthorReputation);
 
     const firstPost = await homePage.getMainTimeLineOfPosts.first();
@@ -98,21 +94,16 @@ test.describe('Muted posts tests', () => {
   test('Check if muted posts are displayed correctly', async ({ page, request }) => {
     await page.goto('/muted');
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_ranked_posts',
-        params: { sort: 'muted', start_author: '', start_permlink: '', limit: 20, tag: '', observer: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.get_ranked_posts', {
+      sort: 'muted',
+      start_author: '',
+      start_permlink: '',
+      limit: 20,
+      tag: '',
+      observer: ''
     });
 
-    const postAuthor = (await response.json()).result[0].author;
+    const postAuthor = response.result[0].author;
     await postPage.firstPostTitleOnHomePage.click()
     
     const articleAuthor = postPage.articleAuthorName;

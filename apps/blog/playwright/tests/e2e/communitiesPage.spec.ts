@@ -8,6 +8,7 @@ import { LoginForm } from '../support/pages/loginForm';
 import { ApiHelper } from '../support/apiHelper';
 import { MakePostWarningPage } from '../support/pages/makePostWarningPage';
 import { locatorSelector } from '../support/locatorSelector';
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
 
 test.describe('Communities page tests', () => {
   let homePage: HomePage;
@@ -82,24 +83,15 @@ test.describe('Communities page tests', () => {
     await homePage.moveToLeoFinanceCommunities();
     await communitiesPage.validataCommunitiesPageIsLoaded('LeoFinance');
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const responseCommunity = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_community',
-        params: { name: 'hive-167922', observer: '' } //hive-167922 - LeoFinance community owner
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const responseCommunity = await callHiveApi(request, 'bridge.get_community', {
+      name: 'hive-167922', //hive-167922 - LeoFinance community owner
+      observer: ''
     });
 
-    const subscribers = (await responseCommunity.json()).result.subscribers;
-    const pendingRewards = (await responseCommunity.json()).result.sum_pending;
-    const activePosters = (await responseCommunity.json()).result.num_authors;
-    const leadership = (await responseCommunity.json()).result.team;
+    const subscribers = responseCommunity.result.subscribers;
+    const pendingRewards = responseCommunity.result.sum_pending;
+    const activePosters = responseCommunity.result.num_authors;
+    const leadership = responseCommunity.result.team;
 
     expect(await communitiesPage.commnnitySubscribers.textContent()).toBe(
       String(subscribers) + 'subscribers'
@@ -116,21 +108,12 @@ test.describe('Communities page tests', () => {
     await homePage.moveToLeoFinanceCommunities();
     await communitiesPage.validataCommunitiesPageIsLoaded('LeoFinance');
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const responseCommunity = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_community',
-        params: { name: 'hive-167922', observer: '' } //hive-167922 - LeoFinance community owner
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const responseCommunity = await callHiveApi(request, 'bridge.get_community', {
+      name: 'hive-167922', //hive-167922 - LeoFinance community owner
+      observer: ''
     });
 
-    const leadershipListApi = (await responseCommunity.json()).result.team;
+    const leadershipListApi = responseCommunity.result.team;
     const leadershipListFrontElements = await communitiesPage.communityLeadershipList.all();
 
     // start from 1 index because 0 index it is owner 'hive-167922'
@@ -399,21 +382,12 @@ test.describe('Communities page tests', () => {
     await homePage.moveToWorldmappinCommunities();
     await communitiesPage.validataCommunitiesPageIsLoaded('Worldmappin');
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const responseCommunity = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.get_community',
-        params: { name: 'hive-163772', observer: '' } //hive-163772 - Pinmapple community owner
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const responseCommunity = await callHiveApi(request, 'bridge.get_community', {
+      name: 'hive-163772', //hive-163772 - Pinmapple community owner
+      observer: ''
     });
 
-    const leadershipListApi = (await responseCommunity.json()).result.team;
+    const leadershipListApi = responseCommunity.result.team;
     const leadershipListFrontElements = await communitiesPage.communityLeadershipList.all();
 
     // start from 1 index because 0 index it is owner 'hive-163772'
@@ -611,22 +585,16 @@ test.describe('Communities page tests', () => {
 
     const communityChoosenLanguageText = await communitiesPage.communityChoosenLanguage.innerText();
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
-
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.list_communities',
-        params: { last: '', limit: 100, query: null, sort: 'rank', observer: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.list_communities', {
+      last: '',
+      limit: 100,
+      query: null,
+      sort: 'rank',
+      observer: ''
     });
 
-    // const languageApi = (await response.json()).result[0].lang;
-    const communities: { title: string; lang: string }[] = (await response.json()).result;
+    // const languageApi = response.result[0].lang;
+    const communities: { title: string; lang: string }[] = response.result;
     const languageApi = communities
       .map((item) => (item.title === 'LeoFinance' ? item : null))
       .find((item) => item !== null)?.lang;

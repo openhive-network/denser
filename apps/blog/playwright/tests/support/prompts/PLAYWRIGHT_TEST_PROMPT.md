@@ -164,26 +164,29 @@ await expect(page).toHaveScreenshot('snapshot-name.png', {
 ### API Interception (not mocking)
 
 ```typescript
-// Intercept the UI's API response
+import { readJsonBody } from '../../../../../playwright/support/json-rpc';
+
+// Intercept the UI's API response; readJsonBody names the HTTP status if it is an error page
 const responsePromise = page.waitForResponse(
   (resp) => resp.request().postDataJSON()?.method === 'bridge.get_ranked_posts'
 );
 await postPage.goto();
-const data = await (await responsePromise).json();
+const data = await readJsonBody(await responsePromise);
 ```
 
 ### Direct Hive API Request
 
+Use an `ApiHelper` method, or `callHiveApi` when none fits. Never call `request.post` and
+`response.json()` on the API yourself: the node answers a burst of requests with 429 and an HTML page,
+which `callHiveApi` waits out (up to 7 s per read).
+
 ```typescript
-const response = await page.request.post('https://api.hive.blog/', {
-  data: {
-    id: 0, jsonrpc: '2.0',
-    method: 'bridge.get_ranked_posts',
-    params: { sort: 'trending', limit: 20 }
-  }
-});
-const result = (await response.json()).result;
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
+
+const { result } = await callHiveApi(page.request, 'bridge.get_ranked_posts', { sort: 'trending', limit: 20 });
 ```
+
+It throws on a JSON-RPC error; `callHiveApiForReply` returns the `error` to a test that expects one.
 
 ### Waiting for Elements
 

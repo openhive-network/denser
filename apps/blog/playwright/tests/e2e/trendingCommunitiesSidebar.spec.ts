@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { HomePage } from '../support/pages/homePage';
 import { CommunitiesExplorePage } from '../support/pages/communitiesExplorerPage';
+import { callHiveApi } from '../../../../../playwright/support/json-rpc';
 
 test.describe('Home page tests - All posts', () => {
   let homePage: HomePage;
@@ -48,25 +49,20 @@ test.describe('Home page tests - All posts', () => {
   }) => {
     await homePage.goto();
 
-    const url = process.env.REACT_APP_API_ENDPOINT;
     const titleCommunitiesList: string[] = [];
 
-    const response = await request.post(`${url}/`, {
-      data: {
-        id: 0,
-        jsonrpc: '2.0',
-        method: 'bridge.list_communities',
-        params: { last: '', limit: 100, query: null, sort: 'rank', observer: '' }
-      },
-      headers: {
-        Accept: 'application/json, text/plain, */*'
-      }
+    const response = await callHiveApi(request, 'bridge.list_communities', {
+      last: '',
+      limit: 100,
+      query: null,
+      sort: 'rank',
+      observer: ''
     });
 
     // Twelve communities is displayed in Trending Communities sidebar
     for (let i = 0; i < 12; i++) {
-      // console.log((await response.json()).result[i].title)
-      titleCommunitiesList.push((await response.json()).result[i].title);
+      // console.log(response.result[i].title)
+      titleCommunitiesList.push(response.result[i].title);
     }
 
     expect((await homePage.getTrendingCommunitiesSideBarLinks.all()).length - 1).toBe(
