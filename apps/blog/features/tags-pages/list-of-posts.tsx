@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useInView } from 'react-intersection-observer';
 import { DATA_LIMIT, getPostsRanked } from '@transaction/lib/bridge-api';
@@ -14,6 +13,7 @@ import { StaleTime } from '@/blog/lib/react-query';
 import { useTranslation } from '@/blog/i18n/client';
 import PostList from '../list-of-posts/posts-loader';
 import { CardEntry, loadCardEntries } from '../list-of-posts/lib/card-entry';
+import { useAutoFetchNextPage } from '../list-of-posts/hooks/use-auto-fetch-next-page';
 import NoDataError from '@/blog/components/no-data-error';
 import LoadMoreError from '@/blog/components/load-more-error';
 import { isCommunity } from '@ui/lib/utils';
@@ -127,17 +127,7 @@ const SortedPagesPosts = ({ sort, tag = '' }: { sort: SortTypes; tag?: string })
     ...(isForYou && { retry: retryFypRead })
   });
 
-  // Auto-fetch the next page when either the prefetch sentinel (1500px ahead)
-  // or the load-more button enters view. Guard on !isFetching so a single cycle
-  // can't fire while any fetch is in flight — otherwise empty/short pages keep
-  // the sentinel in view and we'd loop until exhausting the feed.
-  useEffect(() => {
-    // Skip auto-fetch while the query is in an error state — otherwise a failed
-    // fetchNextPage would loop forever as long as the sentinel stays in view.
-    if ((prefetchInView || inView) && hasNextPage && !isFetching && !isError) {
-      fetchNextPage();
-    }
-  }, [prefetchInView, inView, hasNextPage, isFetching, isError, fetchNextPage]);
+  useAutoFetchNextPage({ prefetchInView, inView, hasNextPage, isFetching, isError, fetchNextPage });
 
   const retryForYou = () => {
     if (hiddenAuthors.isError) hiddenAuthors.refetch();

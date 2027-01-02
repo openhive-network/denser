@@ -132,6 +132,7 @@
   "loginPage.spec.ts": 0.1,
   "loginPageGoogleScript.spec.ts": 1.8,
   "missingAuthorityError.spec.ts": 2,
+  "nextPageNamespace.spec.ts": 25,
   "noFeedPrefetchPost.spec.ts": 1,
   "noFeedPrefetchProfile.spec.ts": 0.8,
   "notificationLinks.spec.ts": 1,
