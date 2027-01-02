@@ -21,6 +21,7 @@ const NotificationList = ({
         .map((notification: IAccountNotification, index: number) => (
           <NotificationListItem
             key={`${notification.id}-${notification.type}-${index}`}
+            id={notification.id}
             date={notification.date}
             msg={notification.msg}
             score={notification.score}

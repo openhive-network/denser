@@ -57,6 +57,7 @@ function getNotificationIcon(type: string) {
 }
 
 const NotificationListItem = ({
+  id,
   date,
   msg,
   score,
@@ -84,6 +85,7 @@ const NotificationListItem = ({
         isUnread && 'bg-destructive/5'
       )}
       data-testid="notification-list-item"
+      data-notification-id={id}
     >
       {/* Unread indicator */}
       {isUnread ? (

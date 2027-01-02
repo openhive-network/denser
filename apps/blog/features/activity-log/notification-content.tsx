@@ -29,7 +29,7 @@ import { TransactionNotConfirmedError } from '@transaction/lib/transaction-inclu
 import { useTranslation } from '@/blog/i18n/client';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import { Icons } from '@hive/ui/components/icons';
-import { mergeNewNotifications } from './lib/merge-notifications';
+import { appendOlderNotifications, replaceHeadNotifications } from './lib/merge-notifications';
 import { useLiteNotificationsAccount } from '@/blog/features/lite-account/use-lite-notifications';
 import { isLiteDid } from '@/blog/features/lite-account/lite-did';
 
@@ -65,6 +65,8 @@ const NotificationActivities = ({
   const [fetchAfterId, setFetchAfterId] = useState<number | string | null>(null);
   // Track if we've reached the end of available notifications
   const [hasMoreData, setHasMoreData] = useState(() => (data?.length ?? 0) >= NOTIFICATIONS_LIMIT);
+  // Whether "Load more" was pressed: the list then reaches past the head page (`data`)
+  const hasOlderPagesRef = useRef(false);
   const previousUnreadRef = useRef<number | undefined>(undefined);
   const { user } = useUserClient();
   const liteAccount = useLiteNotificationsAccount();
@@ -110,10 +112,11 @@ const NotificationActivities = ({
   // Show button if loading OR if we have more data available
   const showButton = isFetching || (hasMoreData && state && state.length > 0);
 
-  // Merge (never replace): a refetched head page must not wipe the pages
-  // appended via "Load more".
+  // A refetched head page must not wipe the pages appended via "Load more".
   useEffect(() => {
-    setState((prev) => mergeNewNotifications(prev, data));
+    const hasOlderPages = hasOlderPagesRef.current;
+    setState((prev) => replaceHeadNotifications(prev, data, hasOlderPages));
+    if (!hasOlderPages && data?.length) setHasMoreData(data.length >= NOTIFICATIONS_LIMIT);
   }, [data]);
 
   const unreadCount = unreadNotifications?.unread;
@@ -133,7 +136,7 @@ const NotificationActivities = ({
         setHasMoreData(false);
       } else {
         // Append new data and check if there might be more
-        setState((prev) => [...(prev ?? []), ...moreData]);
+        setState((prev) => appendOlderNotifications(prev, moreData));
         setHasMoreData(moreData.length >= NOTIFICATIONS_LIMIT);
         // Reset fetchAfterId to prevent re-fetching the same data
         setFetchAfterId(null);
@@ -170,6 +173,7 @@ const NotificationActivities = ({
       const lastId = state[state.length - 1].id;
       if (lastId !== undefined) {
         // Set the ID of the last notification to fetch more after it
+        hasOlderPagesRef.current = true;
         setFetchAfterId(lastId);
       }
     }
