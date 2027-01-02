@@ -167,7 +167,8 @@ const openLoginSession: NextApiHandler<User> = async (req, res) => {
     authenticateOnBackend: true,
     ...(await signInChat(username, strict)),
     strict,
-    ...(signInPublicKey && { signInPublicKey })
+    ...(signInPublicKey && { signInPublicKey }),
+    ...(!signInPublicKey && signature.signer === 'granted' && { grantedSignIn: true })
   };
   const session = await getIronSession<IronSessionData>(req, res, sessionOptions);
   // The same user signing in again keeps their Matrix devices, which Element in the drawer still uses

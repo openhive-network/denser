@@ -23,7 +23,7 @@ let forgottenOfAll = 0;
  * A token of the times `username`'s tab secrets were forgotten: taken before reading or asking for
  * a secret and compared before keeping it, it tells whether a sign-out or an account switch came in
  * between. A key replaced, one expired after its idle time, and WIF keys forgotten alone
- * (`forgetTabWifKeys`) leave it unchanged.
+ * (`forgetTabWif`, `forgetTabWifKeys`) leave it unchanged.
  */
 export function credentialEpoch(username: string): number {
   return forgottenOfAll + (forgottenOfAccount.get(username) ?? 0);
@@ -115,6 +115,11 @@ export function forgetDriveKeys(username: string): void {
   for (const entry of [...driveKeys.keys()]) {
     if (entry.startsWith(prefix)) forgetDriveKey(entry);
   }
+}
+
+/** Forget the `keyType` WIF key remembered for `username` in this tab; those of its other roles stay. */
+export function forgetTabWif(username: string, keyType: string): void {
+  wifKeys.delete(wifEntry(username, keyType));
 }
 
 /** Forget the WIF keys of every role remembered for `username` in this tab. */

@@ -28,8 +28,18 @@ interface Harness {
   session: TestSession;
   chatProvider: string;
   allowedUsers: string[];
+  /** The picture alice's Hive profile names */
+  picture: string;
+  /** Whether the account still has the key its session signed in with */
+  keyCurrent: boolean;
 }
-const harness: Harness = { session: { save: async () => {} }, chatProvider: 'matrix', allowedUsers: [] };
+const harness: Harness = {
+  session: { save: async () => {} },
+  chatProvider: 'matrix',
+  allowedUsers: [],
+  picture: '',
+  keyCurrent: true
+};
 Object.assign(globalThis, { oauthHandlersTestHarness: harness });
 
 function stub(source: string): string {
@@ -50,18 +60,21 @@ const STUBS: Record<string, string> = {
   ),
   // 'removed' stands for a login type the app does not offer
   '@smart-signer/lib/auth/known-login-type': stub('export const hasKnownLoginType = (user) => user.loginType !== "removed";'),
+  '@smart-signer/lib/auth/chat-access': new URL('../auth/chat-access.ts', import.meta.url).href,
   '@smart-signer/lib/auth/chat-eligibility': new URL('../auth/chat-eligibility.ts', import.meta.url).href,
+  '@smart-signer/lib/auth/sign-in-key': stub('export const isSignInKeyCurrent = async () => h.keyCurrent;'),
   '@smart-signer/lib/get-hive-user-profile': stub(
-    'export const getHiveUserProfile = async () => ({ name: "Alice <b>A.</b>", picture: "" });'
+    'export const getHiveUserProfile = async () => ({ name: "Alice <b>A.</b>", picture: h.picture });'
   ),
-  '@hive/ui/lib/logging': stub('export const getLogger = () => ({ info() {}, error() {} });'),
-  '@hive/ui/lib/proxify-images': stub('export const proxifyImageSrc = (src) => src;'),
+  '@hive/ui/lib/logging': stub('export const getLogger = () => ({ info() {}, warn() {}, error() {} });'),
+  '@hive/ui/lib/proxify-images': stub('export const proxifyImageSrc = (src) => `https://images.example.org/p/${encodeURIComponent(src)}`;'),
+  '@hive/ui/config/chat': new URL('../../../ui/config/chat.ts', import.meta.url).href,
   '@hive/ui/lib/site-url': stub('export const joinSiteUrl = (base, path) => new URL(path, base);'),
   '@smart-signer/lib/oauth/return-url': stub('export const buildOAuthReturnUrl = () => null;'),
   '@smart-signer/lib/auth/accounts': stub('export const setSessionUser = (session, user) => { session.user = user; };'),
   '@hive/ui/config/public-vars': stub('export const configuredImagesEndpoint = "https://images.example.org";')
 };
-const RELATIVE = new Set(['./config', './jwt-utils', './profile-text']);
+const RELATIVE = new Set(['./config', './jwt-utils', './profile-picture', './profile-text']);
 // handlers.ts imports the OAuthError interface as a value, which type stripping leaves in
 const VALIDATE_WITH_TYPES = `data:text/javascript,${encodeURIComponent(
   `export * from '${new URL('./validate.ts', import.meta.url).href}'; export const OAuthError = undefined;`
@@ -139,6 +152,12 @@ async function issuedCode(): Promise<string> {
   return code;
 }
 
+/** Alice's profile as Synapse reads it with the token of a fresh sign-in */
+async function userinfo(): Promise<Recorded> {
+  const accessToken = (await synapseToken(await issuedCode())).body?.access_token;
+  return call(handleUserInfo, { headers: { authorization: `Bearer ${accessToken}` } });
+}
+
 const ALICE = { isLoggedIn: true, username: 'alice', authenticateOnBackend: true, strict: true, loginType: 'keychain' };
 
 beforeEach(() => {
@@ -148,6 +167,8 @@ beforeEach(() => {
   };
   harness.chatProvider = 'matrix';
   harness.allowedUsers = [];
+  harness.picture = '';
+  harness.keyCurrent = true;
 });
 
 /** The OAuth error the redirect of a refused authorize names */
@@ -197,12 +218,21 @@ describe('the matrix client', () => {
   });
 
   it('userinfo names the Hive account as sub and preferred_username', async () => {
-    const accessToken = (await synapseToken(await issuedCode())).body?.access_token;
-    const { status, body } = await call(handleUserInfo, { headers: { authorization: `Bearer ${accessToken}` } });
+    const { status, body } = await userinfo();
     assert.equal(status, 200);
     assert.equal(body?.sub, 'alice');
     assert.equal(body?.preferred_username, 'alice');
     assert.equal(body?.name, 'Alice A.');
+  });
+
+  it('userinfo names only pictures on the images host, any other through its proxy', async () => {
+    const images = 'https://images.example.org';
+    harness.picture = `${images}/DQmHash/me.png`;
+    assert.equal((await userinfo()).body?.picture, harness.picture);
+    for (const picture of ['https://example.net/me.png', `${images}@10.0.0.1/me.png`, `${images}.example.net/me.png`]) {
+      harness.picture = picture;
+      assert.equal((await userinfo()).body?.picture, `${images}/p/${encodeURIComponent(picture)}`);
+    }
   });
 });
 
@@ -227,6 +257,14 @@ describe('who authorize issues a code to', () => {
     harness.session.user = { ...ALICE, strict: true };
     harness.allowedUsers = ['bob'];
     assert.equal(refusal((await synapseAuthorize()).location), 'access_denied');
+  });
+
+  it('refuses a session whose key the account no longer has', async () => {
+    harness.keyCurrent = false;
+    const { status, location } = await synapseAuthorize();
+    assert.equal(status, 302);
+    assert.equal(refusal(location), 'access_denied');
+    assert.equal(new URL(location ?? '').searchParams.get('code'), null);
   });
 
   it('serves the matrix client only while Matrix is the chat, and the denser client only while it is not', async () => {

@@ -87,7 +87,10 @@ interface IWorld {
   /** Whether the user signed out, or in as another account, since the broadcast */
   sessionOver: boolean;
   broadcasts: string[];
+  /** How often the session's signer signed */
   signatures: number;
+  /** The keys given to sign a transaction with, each time one did */
+  givenKeys: string[];
   statusLookups: number;
   /** The ids each status lookup asked about */
   lookedUpIds: (readonly string[])[];
@@ -105,6 +108,7 @@ function newWorld(): IWorld {
     sessionOver: false,
     broadcasts: [],
     signatures: 0,
+    givenKeys: [],
     statusLookups: 0,
     lookedUpIds: [],
     built: 0,
@@ -163,6 +167,15 @@ function loadPage(world: IWorld): ITransactionServiceUnderTest {
     '@hiveio/wax': { WaxPrivateKeyLeakDetectedException },
     '@hiveio/workerbee': { WorkerBeeError },
     '@smart-signer/lib/signer/get-signer': { getSigner: () => signer },
+    '@smart-signer/lib/signer/one-time-signer': {
+      oneTimeSigner: (wif: string) => ({
+        pack: 'hf26',
+        signTransaction: async () => {
+          world.givenKeys.push(wif);
+          return 'signature';
+        }
+      })
+    },
     '@smart-signer/lib/signer/signer': { isBroadcastingSigner: () => false },
     '@smart-signer/lib/signer/signed-in-check': { requireStillSignedInAs: () => undefined },
     '@smart-signer/lib/signer/same-session-check': {
@@ -299,6 +312,25 @@ describe('TransactionService resending a transaction that may still apply', () =
     expect(world.broadcasts).to.deep.equal(['hf26-1', 'hf26-1']);
     expect(world.signatures).to.equal(1);
     expect(world.statusLookups).to.equal(1);
+    expect(world.store.get('alice')).to.deep.equal([]);
+  });
+
+  it('resends one signed with a key given for it likewise, neither keeping the key nor asking the signer', async () => {
+    const world = newWorld();
+    world.broadcastAnswer = failing(new Error('Status: 502. Status Text: Bad Gateway'));
+    const page = loadPage(world);
+    await rejectionOf(page.processHiveAppOperation(transfer, { signingWif: '5Jentered' }));
+    expect(world.store.get('alice')?.map(({ transactionId }) => transactionId)).to.deep.equal(['hf26-1']);
+    expect(JSON.stringify(world.store.get('alice'))).not.to.include('5Jentered');
+
+    world.broadcastAnswer = async () => undefined;
+    expect(await page.processHiveAppOperation(transfer, { signingWif: '5Jentered' })).to.deep.equal({
+      transactionId: 'hf26-1'
+    });
+
+    expect(world.broadcasts).to.deep.equal(['hf26-1', 'hf26-1']);
+    expect(world.givenKeys).to.deep.equal(['5Jentered']);
+    expect(world.signatures).to.equal(0);
     expect(world.store.get('alice')).to.deep.equal([]);
   });
 

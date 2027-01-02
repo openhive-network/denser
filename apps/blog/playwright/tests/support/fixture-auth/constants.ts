@@ -35,6 +35,9 @@ export const FIXTURE_POSTING_WIF = '5Jp5Ei5K5Yg8BpALHRsS1bnfsWu7oLUAUk77CinpCbHD
 /** The public key of FIXTURE_POSTING_WIF */
 export const FIXTURE_POSTING_PUBLIC_KEY = 'STM8HD6C422sXmTgR7DsR8XFufQEYesNHYLGAZ2co6s1WtUSnafcM';
 
+/** A posting key of no account: saved as an account's, it is one the account has replaced meanwhile */
+export const STRANGER_WIF = '5JiSyXzJvAUH7y8uyrP1aWMMi19beTmLdZ9GBBfz3UzuTQw7ZBk';
+
 /**
  * Client secret of the `denser` OAuth client (openhive.chat), which the app
  * registers only when DENSER_SERVER_OAUTH_OPENHIVE_CHAT_SECRET is set. A test

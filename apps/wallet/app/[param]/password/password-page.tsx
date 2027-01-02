@@ -43,6 +43,7 @@ import {
   CredentialError,
   type CredentialErrorCode,
   currentPublicKeys,
+  ownerKeyOf,
   passwordChange,
   postingAccountsOf,
   roleAuthoritiesOf,
@@ -69,9 +70,12 @@ interface KeyDisplay {
 // The refusals of a credential that may be an owner key or password the account no longer has
 const OWNER_CHANGE_REFUSALS: readonly CredentialErrorCode[] = ['wrong_password', 'not_owner_key'];
 
-/** The replaced keys, proven by the current credential, and the accounts allowed to post, as read then */
+/** A change the current credential proved, and the accounts allowed to post, as read then */
 interface PendingChange {
+  /** The public keys it replaces */
   keys: Record<ChangedRole, string>;
+  /** The owner private key, which signs it */
+  ownerWif: string;
   postingAccounts: string[];
 }
 
@@ -116,7 +120,7 @@ function ChangePasswordForm({ username }: { username: string }) {
   const [isKeyGenerated, setIsKeyGenerated] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const changePasswordMutation = useChangePasswordMutation();
+  const { changePassword } = useChangePasswordMutation();
   const [generatedPassword, setGeneratedPassword] = useState<string>('');
   const [derivedKeys, setDerivedKeys] = useState<DerivedKeys | null>(null);
   const [securityAccepted, setSecurityAccepted] = useState(false);
@@ -181,6 +185,7 @@ function ChangePasswordForm({ username }: { username: string }) {
       const [derivation, account] = await Promise.all([waxDerivation(), getAccount(username)]);
       setPending({
         keys: currentPublicKeys(username, data.curr_password, roleAuthoritiesOf(account), derivation),
+        ownerWif: ownerKeyOf(username, data.curr_password, derivation),
         postingAccounts: postingAccountsOf(account)
       });
     } catch (error) {
@@ -199,12 +204,12 @@ function ChangePasswordForm({ username }: { username: string }) {
     }
   }
 
-  async function onConfirm({ keys, postingAccounts: dropped }: PendingChange, keepPosting: boolean) {
+  async function onConfirm({ keys, ownerWif, postingAccounts: dropped }: PendingChange, keepPosting: boolean) {
     setPending(null);
     setLoading(true);
     try {
       const change = passwordChange(username, keys, generatedPassword, await waxDerivation(), keepPosting);
-      await changePasswordMutation.mutateAsync({ ...change, droppedPostingAccounts: keepPosting ? [] : dropped });
+      await changePassword({ ...change, droppedPostingAccounts: keepPosting ? [] : dropped }, ownerWif);
       form.reset();
     } catch (error) {
       if (error instanceof PasswordChangeRefusedError) {

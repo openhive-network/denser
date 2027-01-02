@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import ts from 'typescript';
 import * as passwordChange from './password-change';
 import * as authorityThreshold from './authority-threshold';
+import * as signedOut from './signed-out';
 
 type TBuilderCallback = (builder: { pushOperation: (operation: unknown) => void }) => void;
 type TRole = 'owner' | 'active' | 'posting';
@@ -17,8 +18,15 @@ interface IAuthority {
 }
 
 interface ITransactionServiceUnderTest {
+  signerOptions: unknown;
   processHiveAppOperation: (cb: TBuilderCallback, transactionOptions?: unknown) => Promise<unknown>;
-  changeMasterPassword: (account: string, keys: TKeys, newMemoKey: string, options: unknown) => Promise<unknown>;
+  changeMasterPassword: (
+    account: string,
+    keys: TKeys,
+    newMemoKey: string,
+    ownerWif: string,
+    options: unknown
+  ) => Promise<unknown>;
   updateAuthority: (operation: unknown, options?: unknown) => Promise<unknown>;
 }
 
@@ -105,6 +113,7 @@ const STUBS: Record<string, unknown> = {
   '@hiveio/wax': { AccountAuthorityUpdateOperation: FakeAuthorityOperation },
   '@hiveio/workerbee': {},
   '@smart-signer/lib/signer/get-signer': {},
+  '@smart-signer/lib/signer/one-time-signer': {},
   '@smart-signer/lib/signer/signer': {},
   '@smart-signer/lib/signer/signed-in-check': {},
   '@smart-signer/lib/signer/same-session-check': {},
@@ -114,7 +123,7 @@ const STUBS: Record<string, unknown> = {
   './lib/publishing-app': {},
   './lib/post-category': {},
   './lib/signer-options': { subscribeToSignerOptions: () => undefined },
-  './lib/signed-out': {},
+  './lib/signed-out': signedOut,
   './lib/hive-api': {},
   './lib/profile-metadata': {},
   './lib/comment-metadata': {},
@@ -164,22 +173,28 @@ const ALL_KEYS: TKeys = {
   posting: { old: 'POSTING_old', new: 'POSTING_new' }
 };
 
-/** Runs `changeMasterPassword` against `answer`; returns the operations it signed (none when it threw). */
-async function changePassword(answer: typeof nodeAnswer, keys: TKeys = ALL_KEYS) {
+/**
+ * Runs `changeMasterPassword` of alice against `answer`, with `signedInUser` signed in; returns the operations it
+ * signed (none when it threw) and how.
+ */
+async function changePassword(answer: typeof nodeAnswer, keys: TKeys = ALL_KEYS, signedInUser = 'alice') {
   nodeAnswer = answer;
   const service = loadTransactionService();
+  service.signerOptions = { username: signedInUser, loginType: 'keychain' };
   const signed: unknown[] = [];
-  service.processHiveAppOperation = async (cb) => {
+  let options: unknown;
+  service.processHiveAppOperation = async (cb, transactionOptions) => {
     cb({ pushOperation: (operation) => signed.push(operation) });
+    options = transactionOptions;
     return { transactionId: 'f00d' };
   };
   let error: unknown;
   try {
-    await service.changeMasterPassword('alice', keys, 'MEMO_new', { observe: true });
+    await service.changeMasterPassword('alice', keys, 'MEMO_new', '5Jowner', { observe: true });
   } catch (thrown) {
     error = thrown;
   }
-  return { signed, error };
+  return { signed, options, error };
 }
 
 const refusal = (role: TRole, reason: passwordChange.PasswordChangeRefusalReason) => (error: unknown) =>
@@ -187,9 +202,10 @@ const refusal = (role: TRole, reason: passwordChange.PasswordChangeRefusalReason
 
 describe('TransactionService.changeMasterPassword', () => {
   it('signs exactly the new keys, drops the posting account entries and sets the new memo key', async () => {
-    const { signed, error } = await changePassword(MASTER_ACCOUNT);
+    const { signed, options, error } = await changePassword(MASTER_ACCOUNT);
 
     expect(error).to.equal(undefined);
+    expect(options).to.deep.equal({ observe: true, signingWif: '5Jowner' });
     const operation = onlySigned(signed);
     expect(operation.role('owner').value).to.deep.equal(single('OWNER_new'));
     expect(operation.role('active').value).to.deep.equal(single('ACTIVE_new'));
@@ -221,6 +237,51 @@ describe('TransactionService.changeMasterPassword', () => {
       expect(signed, JSON.stringify(answer)).to.have.length(0);
       expect(isExpected(error), String(error)).to.equal(true);
     }
+  });
+
+  it('signs nothing unless the account is the signed-in user', async () => {
+    for (const signedInUser of ['', 'bob']) {
+      const { signed, error } = await changePassword(MASTER_ACCOUNT, ALL_KEYS, signedInUser);
+      expect(signed).to.have.length(0);
+      expect(error).to.be.instanceOf(signedOut.SignedOutError);
+    }
+  });
+
+  it('signs nothing when another account got signed in while the node answered', async () => {
+    nodeAnswer = MASTER_ACCOUNT;
+    const service = loadTransactionService();
+    service.signerOptions = { username: 'alice' };
+    const signed: unknown[] = [];
+    service.processHiveAppOperation = async (cb) => {
+      service.signerOptions = { username: 'bob' };
+      cb({ pushOperation: (operation) => signed.push(operation) });
+      return {};
+    };
+    const error = await service
+      .changeMasterPassword('alice', ALL_KEYS, 'MEMO_new', '5Jowner', { observe: true })
+      .catch((thrown: unknown) => thrown);
+    expect(signed).to.have.length(0);
+    expect(error).to.be.instanceOf(signedOut.SignedOutError);
+  });
+
+  it('signs nothing when the account no longer has the key to replace', async () => {
+    const { signed, error } = await changePassword({ ...MASTER_ACCOUNT, active: single('ACTIVE_other') });
+    expect(signed).to.have.length(0);
+    expect(String(error)).to.include('Wrong master password');
+  });
+
+  it('tells why the change failed as the broadcast does', async () => {
+    nodeAnswer = MASTER_ACCOUNT;
+    const service = loadTransactionService();
+    service.signerOptions = { username: 'alice' };
+    const notConfirmed = new Error('Transaction f00d was not found in a block');
+    service.processHiveAppOperation = async () => {
+      throw notConfirmed;
+    };
+    const error = await service
+      .changeMasterPassword('alice', ALL_KEYS, 'MEMO_new', '5Jowner', { observe: true })
+      .catch((thrown: unknown) => thrown);
+    expect(error).to.equal(notConfirmed);
   });
 
   it('does not check a posting authority it keeps', async () => {

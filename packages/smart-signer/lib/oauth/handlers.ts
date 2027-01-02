@@ -17,15 +17,14 @@ import { IronSessionData, OAuthState } from '@smart-signer/types/common';
 import { siteConfig } from '@hive/ui/config/site';
 import { getHiveUserProfile } from '@smart-signer/lib/get-hive-user-profile';
 import { getLogger } from '@hive/ui/lib/logging';
-import { proxifyImageSrc } from '@hive/ui/lib/proxify-images';
 import { joinSiteUrl } from '@hive/ui/lib/site-url';
 import { buildOAuthReturnUrl } from '@smart-signer/lib/oauth/return-url';
 import { setSessionUser } from '@smart-signer/lib/auth/accounts';
 import { hasKnownLoginType } from '@smart-signer/lib/auth/known-login-type';
-import { chatEligibilityRules, isEligibleForChat } from '@smart-signer/lib/auth/chat-eligibility';
+import { mayOpenChat } from '@smart-signer/lib/auth/chat-access';
+import { oauthPicture } from './profile-picture';
 import { oauthDisplayName, sanitizeProfileText } from './profile-text';
 
-import { configuredImagesEndpoint } from '@hive/ui/config/public-vars';
 import {
   findClient,
   isClientServed,
@@ -48,9 +47,6 @@ import {
 } from './validate';
 
 const logger = getLogger('app');
-
-// Default avatar hash from images.hive.blog (used when user has no profile_image)
-const DEFAULT_AVATAR_HASH = 'DQmb2HNSGKN3pakguJ4ChCRjgkVuDN9WniFRPmrxoJ4sjR4';
 
 /**
  * GET /api/oauth/authorize
@@ -146,7 +142,8 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
     return;
   }
 
-  // The chat signs in only a session the server opened, with a method the app offers, for a user who may chat
+  // The chat signs in only a session the server opened, with a method the app offers, for a user who may chat,
+  // while the key that opened it is still the account's
   if (!user.authenticateOnBackend) {
     logger.error('OAuth authorize: user %s not authenticated on backend', user.username);
     res.redirect(302, buildErrorRedirect(
@@ -157,7 +154,7 @@ export const handleAuthorize: NextApiHandler = async (req, res) => {
     ));
     return;
   }
-  if (!hasKnownLoginType(user) || !isEligibleForChat(user, chatEligibilityRules(siteConfig))) {
+  if (!hasKnownLoginType(user) || !(await mayOpenChat(user))) {
     logger.error('OAuth authorize: user %s may not chat', user.username);
     res.redirect(302, buildErrorRedirect(redirectUri, OAUTH_ERRORS.ACCESS_DENIED, 'Not eligible for chat', state));
     return;
@@ -348,16 +345,6 @@ export const handleUserInfo: NextApiHandler = async (req, res) => {
   // Fetch user profile from Hive blockchain
   const hiveProfile = await getHiveUserProfile(username);
 
-  // Resolve picture URL through images.hive.blog proxy for consistent caching
-  // - External URLs get proxified to /p/{b58hash}
-  // - images.hive.blog URLs pass through unchanged
-  // - No profile_image falls back to default avatar hash
-  const pictureUrl = hiveProfile.picture
-    ? hiveProfile.picture.startsWith(configuredImagesEndpoint)
-      ? hiveProfile.picture // Already on images.hive.blog
-      : proxifyImageSrc(hiveProfile.picture) // External URL - proxify it
-    : `${configuredImagesEndpoint}/${DEFAULT_AVATAR_HASH}`; // Default avatar
-
   // Build userinfo response
   // Standard OIDC claims from Hive blockchain profile
   // Note: 'username' is included for Rocket.Chat compatibility (configured as username_field)
@@ -366,7 +353,7 @@ export const handleUserInfo: NextApiHandler = async (req, res) => {
     username: username,
     preferred_username: username,
     name: oauthDisplayName(hiveProfile, username),
-    picture: pictureUrl,
+    picture: oauthPicture(hiveProfile.picture),
   };
 
   // Add optional profile fields if available

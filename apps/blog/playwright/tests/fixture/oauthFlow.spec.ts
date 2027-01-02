@@ -1,7 +1,7 @@
 import type { APIRequestContext, APIResponse } from '@playwright/test';
 import { test, expect } from '../support/fixture-proxy-test';
 import { seedAuthCookie } from '../support/fixture-auth/seeder';
-import { FIXTURE_OAUTH_CLIENT_SECRET } from '../support/fixture-auth/constants';
+import { FIXTURE_OAUTH_CLIENT_SECRET, FIXTURE_POSTING_PUBLIC_KEY } from '../support/fixture-auth/constants';
 
 /**
  * The blog as an OAuth2 provider ("Sign in with Denser" for openhive.chat), end
@@ -17,7 +17,8 @@ import { FIXTURE_OAUTH_CLIENT_SECRET } from '../support/fixture-auth/constants';
  * pass), so a hop on the site is followed by its path on this server, and the
  * final redirect to openhive.chat is only read: nothing leaves localhost.
  *
- * The `login` recording answers the profile read behind userinfo.
+ * The `login` recording answers the profile read behind userinfo, and the account read behind
+ * authorize, whose posting keys hold the one the user signed in with while `servePostingKeyOf` serves it.
  */
 
 test.use({ fixtureTestName: 'login' });
@@ -27,6 +28,8 @@ const CLIENT_ID = 'denser';
 const REDIRECT_URI = 'https://openhive.chat/_oauth/denser';
 const STATE = 's1';
 const LOGIN_PAGE_MARKER = 'data-testid="login-page"';
+/** What a real sign-in with the fixture's posting key leaves in the session */
+const SIGNED_IN = { authenticateOnBackend: true, strict: true, signInPublicKey: FIXTURE_POSTING_PUBLIC_KEY };
 
 /** A site path under the base path the server is served at. */
 function withBase(path: string): string {
@@ -68,7 +71,8 @@ function exchangeCode(request: APIRequestContext, code: string, clientSecret: st
 
 test.describe('OAuth2 provider flow', { tag: '@basepath' }, () => {
   test('OAUTH-FLOW-01 — a signed-out user signs in and the client gets a code, a token and the profile', async ({
-    context
+    context,
+    fixtureProxy
   }) => {
     const request = context.request;
 
@@ -85,8 +89,9 @@ test.describe('OAuth2 provider flow', { tag: '@basepath' }, () => {
       const response = await request.get(loginPath, { maxRedirects: 0 });
       expect(response.status()).toBe(200);
       expect(await response.text()).toContain(LOGIN_PAGE_MARKER);
-      return seedAuthCookie(context, { authenticateOnBackend: true, strict: true });
+      return seedAuthCookie(context, SIGNED_IN);
     });
+    const restorePostingKey = fixtureProxy.servePostingKeyOf(user.username);
 
     const code = await test.step('/login resumes the request, and authorize redirects to the client with a code', async () => {
       const resumed = await request.get(loginPath, { maxRedirects: 0 });
@@ -131,6 +136,7 @@ test.describe('OAuth2 provider flow', { tag: '@basepath' }, () => {
       expect(body.sub).toBe(user.username);
       expect(body.username).toBe(user.username);
     });
+    restorePostingKey();
   });
 
   test('OAUTH-FLOW-02 — authorize refuses a redirect_uri the client did not register, without redirecting', async ({
@@ -142,5 +148,18 @@ test.describe('OAuth2 provider flow', { tag: '@basepath' }, () => {
     expect(response.status()).toBe(400);
     expect(response.headers()['location']).toBeUndefined();
     expect((await response.json()).error).toBe('invalid_request');
+  });
+
+  test('OAUTH-FLOW-03 — a user whose account no longer has the key they signed in with gets no code', async ({
+    context
+  }) => {
+    await seedAuthCookie(context, SIGNED_IN);
+
+    const response = await context.request.get(authorizePath(REDIRECT_URI), { maxRedirects: 0 });
+    expect(response.status()).toBe(302);
+    const callback = redirectLocation(response);
+    expect(`${callback.origin}${callback.pathname}`).toBe(REDIRECT_URI);
+    expect(callback.searchParams.get('error')).toBe('access_denied');
+    expect(callback.searchParams.get('code')).toBeNull();
   });
 });

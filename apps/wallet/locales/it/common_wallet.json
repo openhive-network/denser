@@ -515,6 +515,7 @@
     "confirm": {
       "title": "Cambiare la password?",
       "replaces_keys": "Le chiavi Owner, Active, Posting e Memo di questo account verranno sostituite con quelle derivate dalla nuova password.",
+      "keep_both_passwords": "Conserva sia la vecchia sia la nuova password finché non sai che quella nuova funziona.",
       "keep_posting_key": "Mantieni la mia chiave Posting attuale (cambia solo le chiavi Owner, Active e Memo)",
       "proceed": "Cambia password",
       "cancel": "Annulla"
@@ -1004,6 +1005,7 @@
       "update_google_drive": "Il tuo portafoglio Google Drive contiene le vecchie chiavi. Aggiornalo in Hive Bridge dopo la modifica, altrimenti l'accesso con Google smetterà di funzionare.",
       "passkey_lost": "La tua chiave Posting è derivata dalla tua passkey. Cambiare le chiavi la sostituisce e l'accesso con passkey smetterà di funzionare.",
       "safe_storage_replaced": "Le nuove chiavi sostituiranno quelle salvate nell'archivio sicuro di questo browser.",
+      "safe_storage_not_replaced": "L'archivio sicuro di questo browser potrebbe contenere ancora le tue vecchie chiavi. Se lo usi, accedi di nuovo e aggiungi quelle nuove.",
       "none": "Una chiave conservata da questa scheda viene sostituita con quella nuova; altrimenti inserisci la nuova chiave la prossima volta che firmi."
     }
   }

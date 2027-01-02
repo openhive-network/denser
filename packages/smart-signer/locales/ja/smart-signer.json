@@ -289,6 +289,8 @@
     "transaction_expired": "トランザクションは承認される前に期限切れになったため、何も送信されていません。もう一度お試しいただき、10分以内に承認してください。",
     "transaction_expiration_too_far_ahead": "ノードがトランザクションの有効期限を拒否したため、何も送信されていません。端末の時計が正しいことを確認して、もう一度お試しください。",
     "wrong_safe_storage_password": "安全なストレージのパスワードが正しくありません。安全なストレージに設定したパスワードを入力して、もう一度お試しください。",
+    "remembered_posting_key_not_authorized": "このブラウザが記憶している投稿用（posting）キーは、このアカウントでは使用できなくなりました。変更された可能性があります。現在の投稿用（posting）キーを入力してください。",
+    "remembered_active_key_not_authorized": "このブラウザが記憶しているアクティブ（active）キーは、このアカウントでは使用できなくなりました。変更された可能性があります。現在のアクティブ（active）キーを入力してください。",
     "safe_storage_posting_key_not_authorized": "安全なストレージに保存されている投稿用（posting）キーは、このアカウントでは使用できなくなりました。変更された可能性があります。現在の投稿用（posting）キーで再度サインインしてください。",
     "safe_storage_active_key_not_authorized": "安全なストレージに保存されているアクティブ（active）キーは、このアカウントでは使用できなくなりました。変更された可能性があります。現在のアクティブ（active）キーで再度サインインしてください。",
     "safe_storage_owner_key_not_authorized": "安全なストレージに保存されているオーナー（owner）キーは、このアカウントでは使用できなくなりました。変更された可能性があります。現在のオーナー（owner）キーで再度サインインしてください。",
@@ -400,7 +402,7 @@
   },
   "condenser_login": {
     "title": "<account>@{{username}}</account> として続行しますか？",
-    "description": "このサイトの以前のバージョンが、このデバイスにログイン情報を保存していました。続行するとその情報でログインします。この確認は再表示されません。",
+    "description": "このサイトの以前のバージョンが、このデバイスにログイン情報を保存していました。続行するとその情報でログインします。",
     "continue_button": "続行",
     "dismiss_button": "今はしない",
     "close_button": "閉じる",

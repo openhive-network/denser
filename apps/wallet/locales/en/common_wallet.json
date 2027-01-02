@@ -502,6 +502,7 @@
     "confirm": {
       "title": "Change the password?",
       "replaces_keys": "The owner, active, posting and memo keys of this account will be replaced with the ones the new password derives.",
+      "keep_both_passwords": "Keep both the old and the new password until you know that the new one works.",
       "keep_posting_key": "Keep my current posting key (change only the owner, active and memo keys)",
       "proceed": "Change password",
       "cancel": "Cancel"
@@ -988,6 +989,7 @@
       "update_google_drive": "Your Google Drive wallet holds the old keys. Update it in Hive Bridge after the change, or Google sign-in will stop working.",
       "passkey_lost": "Your posting key is derived from your passkey. Changing the keys replaces it, and passkey sign-in will stop working.",
       "safe_storage_replaced": "The new keys will replace the ones stored in Safe Storage in this browser.",
+      "safe_storage_not_replaced": "Safe Storage in this browser may still hold your old keys. If you use it, sign in again and add the new ones.",
       "none": "A key this tab keeps is replaced with the new one; otherwise, enter the new key the next time you sign."
     }
   }

@@ -11,6 +11,7 @@ type TBuilderCallback = (builder: { pushOperation: (operation: unknown) => void 
 interface ITransactionServiceUnderTest {
   signerOptions: unknown;
   processHiveAppOperation: (cb: TBuilderCallback, transactionOptions?: unknown) => Promise<Record<string, unknown>>;
+  broadcastTransaction: (txBuilder: unknown, transactionId: string) => Promise<Record<string, unknown>>;
 }
 
 class TransactionNotConfirmedError extends Error {
@@ -21,10 +22,11 @@ class TransactionNotConfirmedError extends Error {
 
 const VOTE = { vote_operation: { voter: 'alice', author: 'bob', permlink: 'post', weight: 10000 } };
 
-/** What the wallet of the stand-in broadcasting signer was asked to do, and what the node was asked */
+/** What the stand-in broadcasting signer's wallet was asked to do, what the node was asked, and what the page signed */
 interface Recorded {
   broadcasts: { transaction: unknown; requiredKeyType: unknown }[];
   polls: string[][];
+  signatures: string[];
 }
 
 /**
@@ -33,13 +35,14 @@ interface Recorded {
  * says about that transaction. The chain stand-in has no API, so a broadcast by the page fails.
  */
 function loadTransactionService(walletTransactionId: string, found: boolean) {
-  const recorded: Recorded = { broadcasts: [], polls: [] };
+  const recorded: Recorded = { broadcasts: [], polls: [], signatures: [] };
   const operations: unknown[] = [];
   const txBuilder = {
     transaction: { operations },
     sigDigest: 'digest',
     pushOperation: (operation: unknown) => operations.push(operation),
-    validate: () => undefined
+    validate: () => undefined,
+    addSignature: (signature: string) => recorded.signatures.push(signature)
   };
   const signer = {
     broadcastTransaction: async ({ transaction, requiredKeyType }: { transaction: unknown; requiredKeyType: unknown }) => {
@@ -51,10 +54,16 @@ function loadTransactionService(walletTransactionId: string, found: boolean) {
     '@hiveio/wax': {},
     '@hiveio/workerbee': {},
     '@smart-signer/lib/signer/get-signer': { getSigner: () => signer },
+    '@smart-signer/lib/signer/one-time-signer': {
+      oneTimeSigner: (wif: string) => ({
+        pack: 'hf26',
+        signTransaction: async ({ digest }: { digest: string }) => `${digest} signed with ${wif}`
+      })
+    },
     '@smart-signer/lib/signer/signer': {
       isBroadcastingSigner: (candidate: object) => 'broadcastTransaction' in candidate
     },
-    '@smart-signer/lib/signer/signed-in-check': {},
+    '@smart-signer/lib/signer/signed-in-check': { requireStillSignedInAs: () => undefined },
     '@smart-signer/lib/signer/same-session-check': {},
     '@hive/ui/lib/logging': { getLogger: () => ({}) },
     './lib/utils': {},
@@ -62,7 +71,7 @@ function loadTransactionService(walletTransactionId: string, found: boolean) {
     './lib/publishing-app': {},
     './lib/post-category': {},
     './lib/signer-options': { subscribeToSignerOptions: () => undefined },
-    './lib/signed-out': { requireSignedIn: () => undefined },
+    './lib/signed-out': { requireSignedIn: () => undefined, requireStillSignedInAs: () => undefined },
     './lib/hive-api': {},
     './lib/profile-metadata': {},
     './lib/comment-metadata': {},
@@ -75,6 +84,7 @@ function loadTransactionService(walletTransactionId: string, found: boolean) {
         recorded.polls.push(transactionIds);
         return found;
       },
+      recordedTransactionId: () => 'page-tx',
       TransactionNotConfirmedError
     },
     './lib/follow-list-reset': {},
@@ -143,6 +153,26 @@ describe('TransactionService with a signer whose wallet broadcasts (HiveAuth)', 
 
     expect(result.transactionId).to.equal('wallet-tx');
     expect(await result.included).to.equal(false);
+  });
+
+  it('signs with the key it is given and broadcasts from the page, asking the wallet for nothing', async () => {
+    const { service, recorded } = loadTransactionService('wallet-tx', true);
+    service.broadcastTransaction = async (_txBuilder, transactionId) => ({ transactionId });
+
+    expect(await service.processHiveAppOperation(vote, { signingWif: '5Jentered' })).to.deep.equal({
+      transactionId: 'page-tx'
+    });
+    expect(recorded.signatures).to.deep.equal(['digest signed with 5Jentered']);
+    expect(recorded.broadcasts).to.deep.equal([]);
+  });
+
+  it('does not ask the wallet in place of an empty key it is given', async () => {
+    const { service, recorded } = loadTransactionService('wallet-tx', true);
+    service.broadcastTransaction = async (_txBuilder, transactionId) => ({ transactionId });
+
+    await service.processHiveAppOperation(vote, { signingWif: '' });
+    expect(recorded.signatures).to.deep.equal(['digest signed with ']);
+    expect(recorded.broadcasts).to.deep.equal([]);
   });
 
   it('does not follow a transaction whose id the wallet did not name', async () => {

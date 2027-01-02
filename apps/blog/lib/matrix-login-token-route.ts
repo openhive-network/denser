@@ -3,15 +3,15 @@ import type { ChatProvider } from '@hive/ui/config/chat';
 import type { MatrixLoginTokenResult } from '@smart-signer/lib/auth/matrix-login-token';
 import type { User } from '@smart-signer/types/common';
 import { isSameOriginRequest } from '@smart-signer/lib/same-origin-request';
-import { isEligibleForChat, type ChatEligibilityRules } from '@smart-signer/lib/auth/chat-eligibility';
 
 export interface MatrixLoginTokenRouteSettings {
   provider: ChatProvider;
   /** Whether Synapse's admin API is configured (an admin token, homeserver and server name) */
   minting: boolean;
-  eligibility: ChatEligibilityRules;
   /** The signed-in user of the request's server session, if any */
   sessionUser: (req: NextApiRequest, res: NextApiResponse) => Promise<User | undefined>;
+  /** Whether the server may sign `user` in to the chat now, which includes a look at their sign-in key */
+  mayOpenChat: (user: User) => Promise<boolean>;
   /** Mints for `username`; `createAccount` lets it create the user's Matrix account first */
   mint: (username: string, createAccount: boolean) => Promise<MatrixLoginTokenResult>;
 }
@@ -54,7 +54,7 @@ export function matrixLoginTokenHandler(settings: MatrixLoginTokenRouteSettings)
       res.status(401).json({ error: 'Not signed in on the server' });
       return;
     }
-    if (!isEligibleForChat(user, settings.eligibility)) {
+    if (!(await settings.mayOpenChat(user))) {
       res.status(403).json({ error: 'Not eligible for chat' });
       return;
     }

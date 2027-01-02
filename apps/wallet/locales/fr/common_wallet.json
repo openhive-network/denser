@@ -515,6 +515,7 @@
     "confirm": {
       "title": "Changer le mot de passe ?",
       "replaces_keys": "Les clés propriétaire, active, de publication et mémo de ce compte seront remplacées par celles que dérive le nouveau mot de passe.",
+      "keep_both_passwords": "Conservez l'ancien et le nouveau mot de passe jusqu'à ce que vous sachiez que le nouveau fonctionne.",
       "keep_posting_key": "Conserver ma clé de publication actuelle (changer uniquement les clés propriétaire, active et mémo)",
       "proceed": "Changer le mot de passe",
       "cancel": "Annuler"
@@ -1004,6 +1005,7 @@
       "update_google_drive": "Votre portefeuille Google Drive contient les anciennes clés. Mettez-le à jour dans Hive Bridge après le changement, sinon la connexion avec Google ne fonctionnera plus.",
       "passkey_lost": "Votre clé de publication est dérivée de votre passkey. Changer les clés la remplace, et la connexion par passkey ne fonctionnera plus.",
       "safe_storage_replaced": "Les nouvelles clés remplaceront celles enregistrées dans le stockage sécurisé de ce navigateur.",
+      "safe_storage_not_replaced": "Le stockage sécurisé de ce navigateur contient peut-être encore vos anciennes clés. Si vous l'utilisez, reconnectez-vous et ajoutez les nouvelles.",
       "none": "Une clé conservée par cet onglet est remplacée par la nouvelle ; sinon, saisissez la nouvelle clé la prochaine fois que vous signez."
     }
   }

@@ -9,9 +9,10 @@ import { getLogger } from '@hive/ui/lib/logging';
 import { isUserCancelled } from '@hive/ui/lib/user-cancelled';
 import { KeyAuthorityType } from '@hiveio/hb-auth';
 import { getChain } from '@hive/common-hiveio-packages';
-import { verifyAuthorityOrThrow } from '@smart-signer/lib/signer/verify-authority';
+import { RefusedKeyError, verifyAuthorityOrThrow } from '@smart-signer/lib/signer/verify-authority';
 import { parseStoredWif, wifCredentialKey } from '@smart-signer/lib/signer/credential-storage';
 import { credentialEpoch, getTabWif, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
+import { forgetReplacedKey } from '@smart-signer/lib/signer/replaced-keys';
 import { notifyPlaintextKeyUsed, requestSafeStorageSession } from '@smart-signer/lib/signer/key-protection-signals';
 import { signDigestWithWif, warmEphemeralBeekeeper } from '@smart-signer/lib/ephemeral-beekeeper';
 import { MissingAuthorityError } from '@transaction/lib/missing-authority';
@@ -19,11 +20,34 @@ import { SignedOutError } from '@transaction/lib/signed-out';
 import { KeyType } from '@smart-signer/types/common';
 import { findSharedKeyTypes } from '@smart-signer/lib/auth/shared-key-types';
 import { notifySafeStorageKeysChanged } from '@smart-signer/lib/signer/safe-storage-keys';
-import { askWhileSignedIn, askWhileSignedInIfSo, requireStillSignedInAs } from '@smart-signer/lib/signer/signed-in-check';
+import {
+  askWhileSignedInIfSo,
+  requireStillSignedInAs,
+  signedInCheckIfSo
+} from '@smart-signer/lib/signer/signed-in-check';
 import { OperationSummary, summarizeOperations } from '@smart-signer/lib/signer/operation-summary';
 import { PendingPrompt } from '@smart-signer/lib/signer/pending-prompt';
 
 const logger = getLogger('app');
+
+/** Why the user is asked for a key though one is remembered: the account has replaced that one */
+const REPLACED_KEY_REASONS: Record<KeyType, string> = {
+  posting: 'broadcast_error.remembered_posting_key_not_authorized',
+  active: 'broadcast_error.remembered_active_key_not_authorized'
+};
+
+/**
+ * Whether `error` refuses a key remembered as `username`'s `keyType` key for being that key no longer. Not so for
+ * an operation that needs another authority, nor for a key the authority lists at too little a weight.
+ */
+function isReplacedKey(error: unknown, username: string, keyType: string): error is RefusedKeyError {
+  return (
+    error instanceof RefusedKeyError &&
+    error.account === username &&
+    error.role === keyType &&
+    !error.keyRoles.includes(error.role)
+  );
+}
 
 /**
  * Signs challenges (any strings or byte arrays) or Hive transactions
@@ -47,65 +71,104 @@ export class SignerWif extends SignerHbauth {
     warmEphemeralBeekeeper();
   }
 
+  /**
+   * Signs with the key remembered as the one the operation needs, else with the one the user enters for it. A
+   * remembered key the account has replaced meanwhile counts as none: the user is asked, once, and the key goes
+   * only when the one entered passed the check.
+   *
+   * @throws {MissingAuthorityError} when the operation needs a key that is neither the session's nor the active
+   *   one, and none that still signs is remembered: the node would reject it
+   * @throws {SignedOutError} when the user signed out, or switched account, meanwhile
+   */
   override async signTransaction({ digest, transaction, singleSignKeyType, requiredKeyType }: SignTransaction): Promise<string> {
+    const { username } = this;
     const signingKeyType = !singleSignKeyType && requiredKeyType ? requiredKeyType : this.keyType;
+    const isSessionKey = signingKeyType === this.keyType;
+    // A sign-in, before the user is stored, signs with the session's key
+    const requireSession = isSessionKey ? signedInCheckIfSo(username) : () => requireStillSignedInAs(username);
     const wax = await getChain();
-    const txBuilder = wax.createTransactionFromProto(transaction);
-    if (digest !== txBuilder.sigDigest) {
+    if (digest !== wax.createTransactionFromProto(transaction).sigDigest) {
       throw new Error('Digests do not match');
     }
 
-    const operation = summarizeOperations(transaction.operations);
-    const otherKey = signingKeyType === this.keyType ? null : await this.getOtherKey(signingKeyType, operation);
-    const signature = otherKey
-      ? await signDigestWithWif(digest, otherKey.wif)
-      : await this.signDigest(digest, '', singleSignKeyType, requiredKeyType, operation);
-    txBuilder.addSignature(signature);
+    /** `signature`, once its key is found to have the authority the operation needs */
+    const checked = async (signature: string) => {
+      // A builder of its own: the check weighs all the signatures of one together
+      const txBuilder = wax.createTransactionFromProto(transaction);
+      txBuilder.addSignature(signature);
+      await verifyAuthorityOrThrow(txBuilder, this.pack, 'WIF');
+      return signature;
+    };
 
-    await verifyAuthorityOrThrow(txBuilder, this.pack, 'WIF');
-    // Kept only once the key check took it as a key of the authority the operation needs, and for a user
-    // still signed in: the check awaited the node's account read, during which the user may have signed out
-    if (otherKey?.rememberKey) {
-      requireStillSignedInAs(this.username);
-      await this.rememberKey(signingKeyType, otherKey.wif, otherKey.rememberKey, operation);
+    const operation = summarizeOperations(transaction.operations);
+    const rememberedWif = this.getStoredWif(signingKeyType);
+    let refusal: RefusedKeyError | undefined;
+    if (rememberedWif) {
+      try {
+        return await checked(await signDigestWithWif(digest, rememberedWif));
+      } catch (error) {
+        if (!isReplacedKey(error, username, signingKeyType)) throw error;
+        refusal = error;
+      }
+      // The check awaited the node's account read, during which the user may have signed out
+      requireSession();
+    } else if (isSessionKey) {
+      return await checked(await this.signDigest(digest, '', singleSignKeyType, requiredKeyType, operation));
     }
 
+    const { wif, rememberKey } = await this.askForKey(signingKeyType, operation, refusal !== undefined);
+    requireSession();
+    const signature = await checked(await signDigestWithWif(digest, wif));
+    // One still a key of another role of the account stays: it may be the user's only copy
+    if (refusal?.keyRoles.length === 0 && wif !== rememberedWif) {
+      forgetReplacedKey(username, signingKeyType, rememberedWif);
+      notifySafeStorageKeysChanged();
+    }
+    // Kept only once the check took it, and for a user still signed in, as above
+    if (rememberKey) {
+      requireSession();
+      await this.rememberKey(signingKeyType, wif, rememberKey, operation);
+    }
     return signature;
   }
 
   /**
-   * The WIF key of `keyType`, another than the session's: the remembered one, or, for the active key,
-   * the one the user enters for `operation`, stated in the prompt, with how long to remember it. An operation
-   * needing another key the session lacks is refused instead of letting the node reject it.
+   * The `keyType` key the user enters for `operation`, stated in the prompt, with how long to remember it: the
+   * session's, or the active one. `isReplaced` says that one is remembered which the account has replaced.
    *
-   * @throws {MissingAuthorityError} when no key of `keyType` is remembered and it is not the active key
-   * @throws {SignedOutError} when the user signed out, or switched account, while asked for the key
+   * @throws {MissingAuthorityError} for a key of another type, which an operation can only use once remembered
    */
-  private async getOtherKey(
+  private async askForKey(
     keyType: KeyAuthorityType,
-    operation?: OperationSummary
+    operation?: OperationSummary,
+    isReplaced = false
   ): Promise<{ wif: string; rememberKey: RememberKey }> {
-    const storedWif = this.getStoredWif(keyType);
-    if (storedWif) return { wif: storedWif, rememberKey: '' };
-    if (keyType !== 'active') throw new MissingAuthorityError(keyType);
+    if (keyType !== this.keyType && keyType !== 'active') throw new MissingAuthorityError(keyType);
+    const askedKeyType = keyType === this.keyType ? this.keyType : KeyType.active;
+    const { password: wif, rememberKey = '' } = await this.getKeyFromUser(
+      this.keyPromptOptions(askedKeyType, operation, isReplaced ? REPLACED_KEY_REASONS[askedKeyType] : undefined)
+    );
+    return { wif, rememberKey };
+  }
+
+  /** The prompt for the `keyType` key, the session's or the active one; see `askForKey` */
+  private keyPromptOptions(keyType: KeyType, operation?: OperationSummary, reason?: string): PasswordFormOptions {
     const { username } = this;
-    const passwordFormOptions: PasswordFormOptions = {
+    return {
       mode: PasswordFormMode.WIF,
       showRememberKey: true,
-      keyAuthority: { username, keyType: KeyType.active },
-      savedAs: savedLoginName(username, 'active'),
+      keyAuthority: { username, keyType },
+      // The key the account signs in with: its bare name, as Condenser's login form has it saved
+      savedAs: keyType === this.keyType ? username : savedLoginName(username, keyType),
       i18nKeysForCaptions: {
         inputPasswordPlaceholder: typedKeyPlaceholder(keyType, 'login_form.private_key_placeholder'),
-        title: 'login_form.enter_key_title_active',
-        description: 'login_form.this_operation_requires_your_key_for_single_sign_active'
+        title: `login_form.enter_key_title_${keyType}`,
+        description: `login_form.this_operation_requires_your_key_for_single_sign_${keyType}`,
+        reason
       },
       i18nValues: { keyType },
       operation
     };
-    const { password: wif, rememberKey = '' } = await askWhileSignedIn(username, () =>
-      this.getKeyFromUser(passwordFormOptions)
-    );
-    return { wif, rememberKey };
   }
 
   /**
@@ -200,20 +263,7 @@ export class SignerWif extends SignerHbauth {
    */
   async getPasswordFromUser(operation?: OperationSummary): Promise<string> {
     const { username, keyType } = this;
-    const passwordFormOptions: PasswordFormOptions = {
-      mode: PasswordFormMode.WIF,
-      showRememberKey: true,
-      keyAuthority: { username, keyType },
-      // The key the account signs in with: its bare name, as Condenser's login form has it saved
-      savedAs: username,
-      i18nKeysForCaptions: {
-        inputPasswordPlaceholder: typedKeyPlaceholder(keyType, 'login_form.private_key_placeholder'),
-        title: `login_form.enter_key_title_${keyType}`,
-        description: `login_form.this_operation_requires_your_key_for_single_sign_${keyType}`
-      },
-      i18nValues: { keyType },
-      operation
-    };
+    const passwordFormOptions = this.keyPromptOptions(keyType, operation);
 
     try {
       return await this.keyPrompt.ask(async () => {

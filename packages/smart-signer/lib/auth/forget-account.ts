@@ -7,9 +7,8 @@ import { destroyAccountSigner } from '@smart-signer/lib/auth/destroy-signer';
 import { postAccountsChanged } from '@smart-signer/lib/auth/account-sync';
 
 /**
- * Stops offering `account`, ends its signer session (unlocked keys, tokens) and deletes its stored
- * keys, and names it to the other tabs, so the signers of the other apps on the origin end its
- * session too.
+ * Stops offering `account`, ends its signer session (unlocked keys, tokens; `destroyAccountSigner`), and
+ * names it to the other tabs, so the signers of the other apps on the origin end its session too.
  */
 export function forgetAccount(queryClient: QueryClient, account: User): void {
   setAccounts(queryClient, removeAccount(userLocalStorage.getAccounts(), account.username));

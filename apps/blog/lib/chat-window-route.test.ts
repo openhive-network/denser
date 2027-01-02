@@ -65,9 +65,9 @@ async function call({
   const handler = chatWindowHandler({
     enabled: true,
     chatUrl: 'https://chat.example.org',
-    eligibility: { allowNonStrictLogin: false, allowedUsers: [] },
     sessionUser: async () => user ?? undefined,
     hasKnownLoginType: ({ loginType }) => String(loginType) !== 'removed',
+    mayOpenChat: async () => true,
     createPass: (username) => {
       passes.push(username);
       return `pass-of-${username}`;
@@ -109,17 +109,24 @@ describe('chatWindowHandler', () => {
     assert.deepEqual(await call({ headers: {} }), REFUSED);
   });
 
-  it('gives no pass without a user the server signed in and who may chat', async () => {
+  it('gives no pass without a user the server signed in with a method the app still has', async () => {
     const users = [
       null,
-      signedIn({ isLoggedIn: false }),
       signedIn({ authenticateOnBackend: false }),
-      signedIn({ strict: false }),
       signedIn({ loginType: 'removed' as User['loginType'] })
     ];
-    for (const user of users) assert.deepEqual(await call({ user }), REFUSED, JSON.stringify(user));
-    const eligibility = { allowNonStrictLogin: false, allowedUsers: ['bob'] };
-    assert.deepEqual(await call({ eligibility }), REFUSED);
+    const mayOpenChat = async () => assert.fail('asked');
+    for (const user of users) assert.deepEqual(await call({ user, mayOpenChat }), REFUSED, JSON.stringify(user));
+  });
+
+  it('gives no pass to a user the server may not sign in to the chat', async () => {
+    const asked: string[] = [];
+    const mayOpenChat = async ({ username }: User) => {
+      asked.push(username);
+      return false;
+    };
+    assert.deepEqual(await call({ mayOpenChat }), REFUSED);
+    assert.deepEqual(asked, ['alice']);
   });
 
   it('is not there while the chat window is off', async () => {

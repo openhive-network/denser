@@ -36,6 +36,7 @@ async function openLoginDialog(page: Page): Promise<LoginForm> {
 function scrollBoxOf(page: Page) {
   return page.getByTestId('login-dialog').evaluate((dialog) => {
     const form = dialog.querySelector('[data-testid="sign-in-form-frame"]');
+    const actions = dialog.querySelector('[data-testid="sign-in-actions"]');
     const rect = dialog.getBoundingClientRect();
     return {
       top: rect.top,
@@ -43,7 +44,8 @@ function scrollBoxOf(page: Page) {
       height: rect.height,
       dialogScrolls: dialog.scrollHeight > dialog.clientHeight + 1,
       formScrolls: form ? form.scrollHeight > form.clientHeight + 1 : null,
-      formMaxHeight: form ? getComputedStyle(form).maxHeight : null
+      formMaxHeight: form ? getComputedStyle(form).maxHeight : null,
+      buttonsPosition: actions ? getComputedStyle(actions).position : null
     };
   });
 }
@@ -58,6 +60,7 @@ for (const viewport of LANDSCAPE_PHONES) {
 
     expect(box.formScrolls).toBe(false);
     expect(box.formMaxHeight).toBe('none');
+    expect(box.buttonsPosition).toBe('static');
     expect(box.top).toBeGreaterThanOrEqual(0);
     expect(box.bottom).toBeLessThanOrEqual(viewport.height);
     // The safe storage view is taller than a landscape phone: the dialog takes the height it is given
@@ -72,5 +75,6 @@ test('LOGIN-LANDSCAPE-02 [1280x800]: on a taller screen the form keeps its own c
   const box = await scrollBoxOf(page);
 
   expect(box.formMaxHeight).not.toBe('none');
+  expect(box.buttonsPosition).toBe('sticky');
   expect(box.dialogScrolls).toBe(false);
 });

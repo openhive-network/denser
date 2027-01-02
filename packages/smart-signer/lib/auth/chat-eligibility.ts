@@ -25,8 +25,8 @@ export function chatEligibilityRules(settings: ChatEligibilitySettings): ChatEli
 }
 
 /**
- * Whether `user` may chat, whichever chat server it uses: the widgets offer chat by it, and the
- * server mints chat tokens and issues OAuth codes by it.
+ * Whether `user` may chat, whichever chat server it uses: the widgets offer chat by it. The server
+ * asks `mayOpenChat`, which also looks at the sign-in key, before it signs a session's user in there.
  */
 export function isEligibleForChat(user: ChatCandidate, rules: ChatEligibilityRules): boolean {
   return (

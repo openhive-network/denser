@@ -21,7 +21,10 @@ async function removeAccountBackend(data: PostAccountSchema): Promise<User[]> {
   });
 }
 
-/** Forget an account other than the current user, signing it out of its signer and deleting its stored keys. */
+/**
+ * Forget an account other than the current user, signing it out of its signer. Keys saved in plaintext for
+ * it are to be settled with the user before (`useLeaveSavedKeys`).
+ */
 export function useRemoveAccount({ onError }: { onError?: (account: User) => void } = {}) {
   const queryClient = useQueryClient();
   return useMutation({

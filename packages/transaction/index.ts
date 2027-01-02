@@ -20,11 +20,13 @@ import {
   WaxPrivateKeyLeakDetectedException
 } from '@hiveio/wax';
 import { getSigner } from '@smart-signer/lib/signer/get-signer';
+import { oneTimeSigner } from '@smart-signer/lib/signer/one-time-signer';
 import {
   type BroadcastingSigner,
   isBroadcastingSigner,
   SignerOptions,
-  SignTransaction
+  SignTransaction,
+  type TransactionSigner
 } from '@smart-signer/lib/signer/signer';
 import { Beneficiarie, Preferences } from '@hive/common-hiveio-packages/wax';
 import WorkerBee, { IWorkerBee, WorkerBeeError } from '@hiveio/workerbee';
@@ -93,6 +95,11 @@ export interface TransactionOptions {
   confirmInBackground?: boolean;
   singleSignKeyType?: SignTransaction['singleSignKeyType'];
   requiredKeyType?: SignTransaction['requiredKeyType'];
+  /**
+   * A private key the user entered for this transaction: it signs in place of the signed-in user's signer, which
+   * is not asked, and is kept nowhere.
+   */
+  signingWif?: string;
 }
 
 export interface TransactionBroadcastResult {
@@ -190,8 +197,9 @@ export class TransactionService {
    * in blockchain, pass `options.observe` set to true. Then method
    * `TransactionService.broadcastAndObserveTransaction` will be run and
    * this resolves after applying transaction in blockchain. Unless the
-   * caller names a key in `transactionOptions`, the signer is asked for the
-   * key the transaction's operations require (`resolveRequiredKeyType`).
+   * caller names a key in `transactionOptions`, or gives the one to sign
+   * with (`signingWif`), the signer is asked for the key the transaction's
+   * operations require (`resolveRequiredKeyType`).
    * Rejects with `SignedOutError`, building nothing, when no user is
    * signed in. The transaction expires `TRANSACTION_EXPIRATION` after
    * the head block, the time the user has to approve it in the signer.
@@ -218,7 +226,7 @@ export class TransactionService {
     // Before `cb`, which may name the signed-in user in the operation
     requireSignedIn(this.signerOptions);
 
-    const { observe, confirmInBackground, singleSignKeyType, requiredKeyType } = {
+    const { observe, confirmInBackground, singleSignKeyType, requiredKeyType, signingWif } = {
       ...defaultTransactionOptions,
       ...transactionOptions
     };
@@ -241,12 +249,13 @@ export class TransactionService {
     }
 
     const keyType = resolveRequiredKeyType({ singleSignKeyType, requiredKeyType }, txBuilder.requiredAuthorities);
-    const signer = getSigner(this.signerOptions);
+    // An empty key signs nothing, rather than having the session's signer sign
+    const signer = signingWif === undefined ? getSigner(this.signerOptions) : oneTimeSigner(signingWif);
     if (isBroadcastingSigner(signer)) {
       return await this.broadcastThroughSigner(signer, txBuilder, keyType, { observe, confirmInBackground });
     }
 
-    const { signature, pack } = await this.signTransaction(txBuilder, singleSignKeyType, keyType);
+    const { signature, pack } = await this.signTransaction(txBuilder, singleSignKeyType, keyType, signer);
 
     // Add signature to transaction
     txBuilder.addSignature(signature);
@@ -297,7 +306,8 @@ export class TransactionService {
   }
 
   /**
-   * Sign transaction using smart-signer. Rejects with `SignedOutError`
+   * Sign transaction using smart-signer, with the signed-in user's signer
+   * unless another is given. Rejects with `SignedOutError`
    * when no user is signed in, or when the user signed out or switched
    * account while signing (a signer's dialog asking for a key was open),
    * here or in another tab. Resolves with the signature and the
@@ -311,11 +321,12 @@ export class TransactionService {
   async signTransaction(
     txBuilder: ITransaction,
     singleSignKeyType?: SignTransaction['singleSignKeyType'],
-    requiredKeyType?: SignTransaction['requiredKeyType']
+    requiredKeyType?: SignTransaction['requiredKeyType'],
+    givenSigner?: TransactionSigner
   ): Promise<{ signature: string; pack: TTransactionPackType }> {
     requireSignedIn(this.signerOptions);
     const { username } = this.signerOptions;
-    const signer = getSigner(this.signerOptions);
+    const signer = givenSigner ?? getSigner(this.signerOptions);
     const signature = await signer.signTransaction({
       digest: txBuilder.sigDigest,
       transaction: txBuilder.transaction,
@@ -1205,8 +1216,10 @@ export class TransactionService {
   /**
    * Replaces the owner, active and posting keys of `account`, each `old` key for its `new` one, and sets
    * `newMemoKey`. Without `keys.posting` the posting authority is left as it is; with it, the accounts
-   * (apps) allowed to post for `account` are dropped.
+   * (apps) allowed to post for `account` are dropped. Signed with `ownerWif`, the owner key being replaced, in
+   * every kind of session: none holds it, so the session's signer is not asked.
    *
+   * @throws {SignedOutError} before signing, when `account` is not the signed-in user
    * @throws {PasswordChangeRefusedError} before signing, when a replaced role would hold anything but its
    *   new key with weight 1 under a threshold of 1
    */
@@ -1214,65 +1227,61 @@ export class TransactionService {
     account: string,
     keys: Record<'owner' | 'active', { old: string; new: string }> & { posting?: { old: string; new: string } },
     newMemoKey: string,
+    ownerWif: string,
     transactionOptions: TransactionOptions
   ) {
-    try {
-      const accountAuthorityUpdateOp = await AccountAuthorityUpdateOperation.createFor(
-        await getChain(),
-        account
-      );
+    // The key signs for `account` whoever is signed in, as the session's signer would not
+    requireStillSignedInAs(this.signerOptions, account);
+    const accountAuthorityUpdateOp = await AccountAuthorityUpdateOperation.createFor(
+      await getChain(),
+      account
+    );
 
-      if (!keys.owner || !keys.active) {
-        throw new Error('Missing required keys for master password change');
-      }
-
-      const { owner, active, posting } = keys;
-
-      if (
-        !accountAuthorityUpdateOp.role('owner').has(owner.old) ||
-        !accountAuthorityUpdateOp.role('active').has(active.old) ||
-        (posting && !accountAuthorityUpdateOp.role('posting').has(posting.old))
-      ) {
-        throw new Error('Wrong master password');
-      }
-
-      accountAuthorityUpdateOp.role('owner').replace(owner.old, 1, owner.new);
-      accountAuthorityUpdateOp.role('active').replace(active.old, 1, active.new);
-      if (posting) {
-        const postingRole = accountAuthorityUpdateOp.role('posting');
-        postingRole.replace(posting.old, 1, posting.new);
-        for (const authorizedAccount of Object.keys(postingRole.value.account_auths)) {
-          postingRole.remove(authorizedAccount);
-        }
-      }
-
-      // Everything else in these authorities comes from the API node's answer, so none of it is signed
-      const replaced: Array<[PasswordChangeRole, string]> = [
-        ['owner', owner.new],
-        ['active', active.new]
-      ];
-      if (posting) replaced.push(['posting', posting.new]);
-      for (const [role, newKey] of replaced) {
-        const reason = passwordChangeRefusal(accountAuthorityUpdateOp.role(role).value, newKey);
-        if (reason) throw new PasswordChangeRefusedError(role, reason);
-      }
-
-      accountAuthorityUpdateOp.role('memo').set(newMemoKey);
-
-      return await this.processHiveAppOperation(async (builder) => {
-        builder.pushOperation(accountAuthorityUpdateOp);
-      }, transactionOptions);
-    } catch (error) {
-      if (error instanceof PasswordChangeRefusedError) throw error;
-
-      const isKeyError = error instanceof Error && error.message.includes('import key');
-
-      if (isKeyError) {
-        throw new Error('One time signing failed, invalid key.');
-      }
-
-      throw new Error(`One time signing failed: ${(error as Error)?.message || 'Unknown error'}`);
+    if (!keys.owner || !keys.active) {
+      throw new Error('Missing required keys for master password change');
     }
+
+    const { owner, active, posting } = keys;
+
+    if (
+      !accountAuthorityUpdateOp.role('owner').has(owner.old) ||
+      !accountAuthorityUpdateOp.role('active').has(active.old) ||
+      (posting && !accountAuthorityUpdateOp.role('posting').has(posting.old))
+    ) {
+      throw new Error('Wrong master password');
+    }
+
+    accountAuthorityUpdateOp.role('owner').replace(owner.old, 1, owner.new);
+    accountAuthorityUpdateOp.role('active').replace(active.old, 1, active.new);
+    if (posting) {
+      const postingRole = accountAuthorityUpdateOp.role('posting');
+      postingRole.replace(posting.old, 1, posting.new);
+      for (const authorizedAccount of Object.keys(postingRole.value.account_auths)) {
+        postingRole.remove(authorizedAccount);
+      }
+    }
+
+    // Everything else in these authorities comes from the API node's answer, so none of it is signed
+    const replaced: Array<[PasswordChangeRole, string]> = [
+      ['owner', owner.new],
+      ['active', active.new]
+    ];
+    if (posting) replaced.push(['posting', posting.new]);
+    for (const [role, newKey] of replaced) {
+      const reason = passwordChangeRefusal(accountAuthorityUpdateOp.role(role).value, newKey);
+      if (reason) throw new PasswordChangeRefusedError(role, reason);
+    }
+
+    accountAuthorityUpdateOp.role('memo').set(newMemoKey);
+
+    return await this.processHiveAppOperation(
+      (builder) => {
+        // Again: another account may have been signed in while the node answered
+        requireStillSignedInAs(this.signerOptions, account);
+        builder.pushOperation(accountAuthorityUpdateOp);
+      },
+      { ...transactionOptions, signingWif: ownerWif }
+    );
   }
 
   async createClaimedAccount(

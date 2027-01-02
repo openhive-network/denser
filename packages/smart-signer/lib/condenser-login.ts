@@ -1,32 +1,33 @@
 import { LoginType, KeyType } from '@smart-signer/types/common';
 import { getSigner } from '@smart-signer/lib/signer/get-signer';
-import { SignerWif } from '@smart-signer/lib/signer/signer-wif';
 import { getOperationForLogin } from '@smart-signer/lib/login-operation';
 import { fetchLoginChallenge } from '@smart-signer/lib/auth/login-challenge';
+import { awaitWalletExtensionAnswer } from '@smart-signer/lib/auth/wallet-extension-answer';
 import { getChain } from '@transaction/lib/chain';
 import { hasCompatibleKeychain } from '@smart-signer/lib/signer/keychain-presence';
-import { forgetTabCredentials, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
+import { adoptCondenserLogin, type CondenserLoginData } from '@smart-signer/lib/signer/credential-storage';
+import { forgetTabWif, getTabWif, rememberTabWif } from '@smart-signer/lib/signer/tab-credentials';
 import type { Signatures, PostLoginSchema } from '@smart-signer/lib/auth/utils';
-import type { RememberKey } from '@smart-signer/components/password-form';
 import { getLogger } from '@hive/ui/lib/logging';
-import type { CondenserLoginData } from './condenser-migration';
 import type { CondenserLoginType } from './condenser-login-type';
 
 const logger = getLogger('app');
 
 /**
- * Signs a user migrating from Condenser in, by Keychain or with the posting key Condenser stored,
- * which is kept afterwards as the user chose (`rememberKey`), as the key sign-in keeps an entered
- * key: not at all, in this tab's memory, or also in safe storage. Signs a login challenge with wax,
- * so it is loaded only once the user accepted.
+ * Signs the user of `login`, kept from Condenser, in by Keychain or with the posting key Condenser had
+ * saved. That key then stays saved for the session, in plaintext as Condenser had it, until the user
+ * moves it into safe storage or forgets it, which key protection (`useKeyProtection`) asks right away: a
+ * closed password prompt or a page left meanwhile must not cost them what may be their only copy. For one
+ * the account has replaced since, the signer asks for the new key, which goes on signing as the user chose
+ * in that prompt. Signs a login challenge with wax, so it is loaded only once the user accepted.
  *
  * @throws Error when the login is by Keychain and Keychain is not here; the failure of the challenge
- *   request, the signature or the sign-in; nothing is kept then
+ *   request, the signature or the sign-in, a closed key prompt among them. The login then stays kept for
+ *   another try, a refused key too: forgetting it is left to the user
  */
 export async function loginCondenserUser(
   { username, postingWif }: CondenserLoginData,
   loginType: CondenserLoginType,
-  rememberKey: RememberKey,
   signIn: (data: PostLoginSchema) => Promise<unknown>
 ): Promise<void> {
   if (loginType === LoginType.keychain && !hasCompatibleKeychain()) throw new Error('Hive Keychain is not available');
@@ -50,10 +51,11 @@ export async function loginCondenserUser(
       storageType: 'localStorage'
     });
 
-    const signature = await signer.signTransaction({
+    const signing = signer.signTransaction({
       digest: txBuilder.sigDigest,
       transaction: txBuilder.transaction
     });
+    const signature = await (loginType === LoginType.keychain ? awaitWalletExtensionAnswer(signing) : signing);
 
     txBuilder.addSignature(signature);
     const signatures: Signatures = { posting: signature, active: '' };
@@ -70,12 +72,12 @@ export async function loginCondenserUser(
     });
 
     logger.info('Condenser login: user %s signed in via %s', username, loginType);
-    if (signer instanceof SignerWif) {
-      if (rememberKey) await signer.rememberKey(KeyType.posting, postingWif, rememberKey);
-      else forgetTabCredentials(username);
+    adoptCondenserLogin(window.localStorage, username);
+  } finally {
+    // The saved key signs from here on, so that none does once it is moved or forgotten, in any tab; not so a
+    // key entered in its place, which the user chose to remember
+    if (loginType === LoginType.wif && getTabWif(username, KeyType.posting) === postingWif) {
+      forgetTabWif(username, KeyType.posting);
     }
-  } catch (error) {
-    if (loginType === LoginType.wif) forgetTabCredentials(username);
-    throw error;
   }
 }

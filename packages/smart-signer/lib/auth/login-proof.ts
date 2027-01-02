@@ -8,6 +8,9 @@ const TRANSACTION_KEYS = new Set(['ref_block_num', 'ref_block_prefix', 'expirati
 const OPERATION_KEYS = new Set(['type', 'value']);
 const CUSTOM_JSON_KEYS = new Set(['required_auths', 'required_posting_auths', 'id', 'json']);
 
+const MAX_UINT16 = 0xffff;
+const MAX_UINT32 = 0xffffffff;
+
 // A chain time: UTC, without a zone
 const CHAIN_TIME_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
@@ -51,19 +54,13 @@ function loneCustomJson(tx: unknown): JsonRecord | undefined {
   return hasOnlyKeys(operation.value, CUSTOM_JSON_KEYS) ? operation.value : undefined;
 }
 
-/** The challenge of a `json` that is an object whose only key is `challenge`, a string */
-function signedChallenge(json: unknown): string | undefined {
-  if (typeof json !== 'string') return undefined;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch (error) {
-    if (error instanceof SyntaxError) return undefined;
-    throw error;
-  }
-  if (!isRecord(parsed) || Object.keys(parsed).length !== 1 || typeof parsed.challenge !== 'string') return undefined;
-  return parsed.challenge;
-}
+/**
+ * Whether `value` is an unsigned integer of at most `max`. An API node and wax may read another number
+ * differently (of one that is too large a node keeps the low bits, wax takes the largest that fits):
+ * the node would verify the signature while wax reads keys from it that did not sign.
+ */
+const isUnsigned = (value: unknown, max: number): boolean =>
+  typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= max;
 
 /** Whether the account is the only authority of the key type signed with, and no authority of the other kind is named */
 function authoritiesMatch(customJson: JsonRecord, { username, keyType }: ILoginClaim): boolean {
@@ -85,14 +82,16 @@ function expirationOf(tx: JsonRecord): number | undefined {
 /**
  * Why `tx` (a parsed `txJSON`) does not prove `claim` at `now`, or undefined when it does: exactly
  * one `custom_json_operation` with id `denser_<loginType>`, the account as the only authority of the
- * key type and none of the other kind, and `json` an object whose only key is `challenge`, equal to
- * the issued one; and an expiration within 24 hours of `now`. Its signature is not checked here.
+ * key type and none of the other kind, and `json` the issued challenge as `getOperationForLogin`
+ * writes it; a reference block in numbers that fit their fields; and an expiration within 24 hours
+ * of `now`. Its signature is not checked here.
  */
 export function loginTransactionRefusal(tx: unknown, claim: ILoginClaim, now = Date.now()): LoginTransactionRefusal | undefined {
   const customJson = loneCustomJson(tx);
   if (!customJson || !isRecord(tx)) return 'shape';
+  if (!isUnsigned(tx.ref_block_num, MAX_UINT16) || !isUnsigned(tx.ref_block_prefix, MAX_UINT32)) return 'shape';
   if (customJson.id !== `denser_${claim.loginType}` || !authoritiesMatch(customJson, claim)) return 'shape';
-  if (signedChallenge(customJson.json) !== claim.challenge) return 'shape';
+  if (customJson.json !== JSON.stringify({ challenge: claim.challenge })) return 'shape';
   const expiration = expirationOf(tx);
   if (expiration === undefined) return 'shape';
   return Math.abs(expiration - now) > MAX_EXPIRATION_DISTANCE_MS ? 'clock' : undefined;

@@ -5,6 +5,7 @@ import {
   forgetAllTabCredentials,
   forgetDriveKeys,
   forgetTabCredentials,
+  forgetTabWif,
   forgetTabWifKeys,
   getDriveKey,
   getTabWif,
@@ -174,6 +175,19 @@ describe('forgetting', () => {
     assert.equal(getTabWif('alice', 'active'), null);
     assert.equal(getDriveKey('alice', 'posting'), 'alice-drive');
     assert.equal(getTabWif('alice2', 'posting'), 'alice2-key');
+  });
+
+  it('forgets the WIF key of one role alone, as no sign-out', () => {
+    rememberTabWif('alice', ['posting', 'active'], 'alice-key');
+    rememberTabWif('alice2', ['posting'], 'alice2-key');
+    const epoch = credentialEpoch('alice');
+
+    forgetTabWif('alice', 'posting');
+
+    assert.equal(getTabWif('alice', 'posting'), null);
+    assert.equal(getTabWif('alice', 'active'), 'alice-key');
+    assert.equal(getTabWif('alice2', 'posting'), 'alice2-key');
+    assert.equal(credentialEpoch('alice'), epoch);
   });
 
   it('forgets the Drive keys of one account alone, or everything of every account', () => {

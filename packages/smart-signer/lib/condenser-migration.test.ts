@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 
 // The pino logger does not load under node's type stripping: stand in a silent one.
-const SILENT_LOGGER_MODULE =
-  'data:text/javascript,const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop });';
+const MODULES: Record<string, string> = {
+  '@hive/ui/lib/logging':
+    'data:text/javascript,const noop = () => {}; export const getLogger = () => ({ error: noop, warn: noop, info: noop });',
+  '@smart-signer/lib/signer/credential-storage': new URL('./signer/credential-storage.ts', import.meta.url).href
+};
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier !== '@hive/ui/lib/logging') return nextResolve(specifier, context);
-    return { url: SILENT_LOGGER_MODULE, shortCircuit: true };
+    const module = MODULES[specifier];
+    if (module === undefined) return nextResolve(specifier, context);
+    return { url: module, shortCircuit: true };
   }
 });
 
@@ -51,6 +55,11 @@ describe('parseAutopost2', () => {
   it('decodes the username, posting key and Keychain flag', () => {
     storage.setItem('autopost2', toHex(['alice', '5Kwif', 'memo', 'STMpub', 'true'].join('\t')));
     assert.deepEqual(parseAutopost2(), { username: 'alice', postingWif: '5Kwif', loginWithKeychain: true });
+  });
+
+  it('reads a login without a posting key, which Condenser wrote as none', () => {
+    storage.setItem('autopost2', toHex(['alice', 'none', '', '', 'true'].join('\t')));
+    assert.deepEqual(parseAutopost2(), { username: 'alice', postingWif: '', loginWithKeychain: true });
   });
 
   it('rejects an invalid account name', () => {
@@ -119,51 +128,78 @@ describe('takeOverCondenserLogin', () => {
     }
   };
   const ALICE_ENTRY = toHex(['alice', '5Kwif', '5Kmemo', 'STMpub', '', '', '', 'hivesigner-token'].join('\t'));
+  const keep = ({ username, postingWif }: { username: string; postingWif: string }) => {
+    assert.notEqual(storage.getItem('autopost2'), null);
+    steps.push(`keep ${username} ${postingWif}`);
+  };
 
   beforeEach(() => {
     steps.length = 0;
   });
 
-  it('returns the login and removes the entry, its keys and tokens with it, at once', () => {
+  it('has the login kept, then removes the entry, its keys and tokens with it, at once', () => {
     storage.setItem('autopost2', ALICE_ENTRY);
     storage.setItem('saveLogin', 'yes');
 
-    assert.deepEqual(takeOverCondenserLogin(profile), { username: 'alice', postingWif: '5Kwif', loginWithKeychain: false });
+    takeOverCondenserLogin(profile, keep);
 
-    assert.deepEqual(steps, ['settings', 'data alice', 'cleanup alice']);
+    assert.deepEqual(steps, ['settings', 'keep alice 5Kwif', 'data alice', 'cleanup alice']);
     assert.deepEqual(storage.keys(), ['condenser-test-migrated']);
+  });
+
+  it('leaves everything for the next page load when the login cannot be kept', () => {
+    storage.setItem('autopost2', ALICE_ENTRY);
+    const storageFull = new Error('QuotaExceededError');
+
+    assert.throws(
+      () =>
+        takeOverCondenserLogin(profile, () => {
+          throw storageFull;
+        }),
+      storageFull
+    );
+
+    assert.deepEqual(steps, ['settings']);
+    assert.deepEqual(storage.keys(), ['autopost2']);
+    steps.length = 0;
+    takeOverCondenserLogin(profile, keep);
+    assert.deepEqual(steps, ['settings', 'keep alice 5Kwif', 'data alice', 'cleanup alice']);
   });
 
   it('finds nothing to take over on the next page load', () => {
     storage.setItem('autopost2', ALICE_ENTRY);
-    takeOverCondenserLogin(profile);
+    takeOverCondenserLogin(profile, keep);
     steps.length = 0;
 
-    assert.equal(takeOverCondenserLogin(profile), null);
+    takeOverCondenserLogin(profile, keep);
+
     assert.deepEqual(steps, []);
   });
 
   it('takes over a Condenser login appearing again after the migration', () => {
     storage.setItem('autopost2', ALICE_ENTRY);
-    takeOverCondenserLogin(profile);
+    takeOverCondenserLogin(profile, keep);
+    steps.length = 0;
     storage.setItem('autopost2', toHex(['bob', '5Kbob'].join('\t')));
 
-    assert.equal(takeOverCondenserLogin(profile)?.username, 'bob');
+    takeOverCondenserLogin(profile, keep);
+
+    assert.deepEqual(steps, ['settings', 'keep bob 5Kbob', 'data bob', 'cleanup bob']);
     assert.equal(storage.getItem('autopost2'), null);
   });
 
   it('cleans up an unreadable entry without a login', () => {
     storage.setItem('autopost2', toHex(['Alice!', '5Kwif'].join('\t')));
 
-    assert.equal(takeOverCondenserLogin(profile), null);
+    takeOverCondenserLogin(profile, keep);
 
     assert.deepEqual(steps, ['settings', 'cleanup without login']);
     assert.deepEqual(storage.keys(), ['condenser-test-migrated']);
   });
 
   it('migrates the settings once when there is no Condenser login', () => {
-    assert.equal(takeOverCondenserLogin(profile), null);
-    assert.equal(takeOverCondenserLogin(profile), null);
+    takeOverCondenserLogin(profile, keep);
+    takeOverCondenserLogin(profile, keep);
 
     assert.deepEqual(steps, ['settings', 'cleanup without login']);
   });

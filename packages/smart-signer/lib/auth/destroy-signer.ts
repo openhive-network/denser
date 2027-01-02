@@ -1,7 +1,7 @@
 import { User } from '@smart-signer/types/common';
 import { isStorageAvailable } from '@smart-signer/lib/utils';
 import {
-  clearAccountCredentials,
+  clearAccountTokens,
   clearAllCredentials,
   clearStoredDriveEncryptionKeys
 } from '@smart-signer/lib/signer/credential-storage';
@@ -15,9 +15,11 @@ import { forgetRetryValuesOf } from '@hive/ui/lib/retry-value-store';
 const logger = getLogger('app');
 
 /**
- * Delete the credentials stored for `user`, the keys this tab keeps for it, the key types recorded of
- * its safe storage and the values kept for its operations' retries, then end the signer session (unlocked keys, tokens) it signed in with. Failures
- * to end the session are logged.
+ * Delete the tokens stored for `user`, the keys this tab keeps for it, the key types recorded of its safe
+ * storage and the values kept for its operations' retries, then end the signer session (unlocked keys,
+ * tokens) it signed in with. Failures to end the session are logged. Its WIF keys saved in plaintext, maybe
+ * the user's only copy, stay: they go as the user says, whom signing out and removing the account ask first
+ * (`useLeaveSavedKeys`). A session that ends by itself asks nobody.
  */
 export async function destroyAccountSigner(user: User): Promise<void> {
   const { username, loginType, keyType } = user;
@@ -25,7 +27,7 @@ export async function destroyAccountSigner(user: User): Promise<void> {
   forgetRetryValuesOf(username);
   forgetRememberedSafeStorageKeyTypes(username);
   if (isStorageAvailable('localStorage')) {
-    clearAccountCredentials(window.localStorage, username);
+    clearAccountTokens(window.localStorage, username);
   }
   try {
     const { getSigner } = await import('@smart-signer/lib/signer/get-signer');

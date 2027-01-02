@@ -515,6 +515,7 @@
     "confirm": {
       "title": "¿Cambiar la contraseña?",
       "replaces_keys": "Las claves de propietario, activa, de publicación y de memo de esta cuenta se reemplazarán por las que deriva la nueva contraseña.",
+      "keep_both_passwords": "Conserva la contraseña antigua y la nueva hasta que sepas que la nueva funciona.",
       "keep_posting_key": "Conservar mi clave de publicación actual (cambiar solo las claves de propietario, activa y de memo)",
       "proceed": "Cambiar contraseña",
       "cancel": "Cancelar"
@@ -1004,6 +1005,7 @@
       "update_google_drive": "Tu billetera de Google Drive guarda las claves antiguas. Actualízala en Hive Bridge después del cambio, o el inicio de sesión con Google dejará de funcionar.",
       "passkey_lost": "Tu clave de publicación se deriva de tu passkey. Cambiar las claves la reemplaza y el inicio de sesión con passkey dejará de funcionar.",
       "safe_storage_replaced": "Las nuevas claves reemplazarán las guardadas en el almacenamiento seguro de este navegador.",
+      "safe_storage_not_replaced": "El almacenamiento seguro de este navegador puede conservar todavía tus claves antiguas. Si lo usas, vuelve a iniciar sesión y añade las nuevas.",
       "none": "Una clave que guarda esta pestaña se reemplaza por la nueva; si no, introduce la nueva clave la próxima vez que firmes."
     }
   }

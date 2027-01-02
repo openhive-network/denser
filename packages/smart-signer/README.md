@@ -116,6 +116,16 @@ To allow this you need to turn on non-strict login for Oauth client
 `openhive_chat` (see above), and set value of environment variable
 `REACT_APP_OPENHIVE_CHAT_ALLOW_NON_STRICT_LOGIN` to `"yes"`.
 
+The chat window, the Matrix chat, the iframe integration and the OAuth
+server behind `/api/oauth` sign a user in to the chat only while their
+account still has the key they signed in with, which the server reads from an
+API node each time ([chat-access.ts](./lib/auth/chat-access.ts)). After
+changing that key they sign in to your application again first. A non-strict
+login with the key of an account the user's authority is granted to is not
+checked again, and neither is the Rocket.Chat token the iframe integration keeps
+in the session since the sign-in. The OIDC server with its clients above checks
+only whether the login was strict.
+
 
 ## Safe storage idle lock
 

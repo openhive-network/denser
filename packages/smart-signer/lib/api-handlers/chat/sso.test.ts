@@ -8,9 +8,11 @@ interface Harness {
   integrationEnabled: boolean;
   allowedUsers: string[];
   user?: Partial<User>;
+  /** Whether the account still has the key its session signed in with */
+  keyCurrent: boolean;
   tokenRequests: string[];
 }
-const harness: Harness = { integrationEnabled: true, allowedUsers: [], tokenRequests: [] };
+const harness: Harness = { integrationEnabled: true, allowedUsers: [], keyCurrent: true, tokenRequests: [] };
 Object.assign(globalThis, { chatSsoTestHarness: harness });
 
 function stub(source: string): string {
@@ -34,7 +36,9 @@ const STUBS: Record<string, string> = {
       return { success: true, data: { authToken: 'rc-token' } };
     };`
   ),
-  '@smart-signer/lib/auth/chat-eligibility': new URL('../../auth/chat-eligibility.ts', import.meta.url).href
+  '@smart-signer/lib/auth/chat-access': new URL('../../auth/chat-access.ts', import.meta.url).href,
+  '@smart-signer/lib/auth/chat-eligibility': new URL('../../auth/chat-eligibility.ts', import.meta.url).href,
+  '@smart-signer/lib/auth/sign-in-key': stub('export const isSignInKeyCurrent = async () => h.keyCurrent;')
 };
 
 // Under node's type stripping the `@smart-signer/` alias does not resolve
@@ -70,6 +74,7 @@ describe('chatSso', () => {
     harness.integrationEnabled = true;
     harness.allowedUsers = [];
     harness.user = { isLoggedIn: true, username: 'alice', strict: true };
+    harness.keyCurrent = true;
     harness.tokenRequests = [];
   });
 
@@ -99,6 +104,15 @@ describe('chatSso', () => {
 
   it('answers 401 and mints no token for a sign-in that is not strict', async () => {
     harness.user = { isLoggedIn: true, username: 'alice', strict: false };
+
+    const { status } = await callSso();
+
+    assert.equal(status, 401);
+    assert.deepEqual(harness.tokenRequests, []);
+  });
+
+  it('answers 401 and mints no token once the account no longer has the key of the sign-in', async () => {
+    harness.keyCurrent = false;
 
     const { status } = await callSso();
 

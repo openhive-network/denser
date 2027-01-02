@@ -16,7 +16,21 @@ import { formatSessionTime, sessionTimeCaption } from '@smart-signer/lib/session
 export const SignInFormFrame: FC<{ children: ReactNode }> = ({ children }) => (
   <div
     data-testid="sign-in-form-frame"
-    className="short-screen:max-h-none short-screen:overflow-visible flex max-h-[calc(100dvh-10rem)] overflow-y-auto pb-4"
+    className="short-screen:max-h-none short-screen:overflow-visible flex max-h-[calc(100dvh-var(--sign-in-frame-margins,10rem))] scroll-pb-40 overflow-y-auto pb-4"
+  >
+    {children}
+  </div>
+);
+
+/**
+ * The buttons at the end of a step's form. Most phones and many laptops are too low for the whole form:
+ * the buttons stay at the bottom of the frame and the fields scroll under them, fading out. On a short
+ * screen, where the frame does not scroll, they come after the fields.
+ */
+export const SignInActions: FC<{ children: ReactNode }> = ({ children }) => (
+  <div
+    data-testid="sign-in-actions"
+    className="short-screen:static short-screen:before:hidden sticky -bottom-4 -mx-6 -mt-2 -mb-4 rounded-b-md bg-[color:var(--sign-in-surface,hsl(var(--background)))] px-6 pt-2 pb-4 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-4 before:bg-linear-to-t before:from-[color:var(--sign-in-surface,hsl(var(--background)))] before:to-transparent"
   >
     {children}
   </div>
@@ -24,7 +38,7 @@ export const SignInFormFrame: FC<{ children: ReactNode }> = ({ children }) => (
 
 /** The class of the dialog the sign-in form opens in: on a short screen it takes nearly the full height and scrolls */
 export const SIGN_IN_DIALOG_CLASS =
-  'mt-32 max-w-[380px] rounded-md p-0 sm:mt-auto sm:max-w-[450px] sm:px-0 short-screen:mt-2 short-screen:max-h-[calc(100dvh-1rem)] short-screen:overflow-y-auto';
+  'mt-16 max-w-[380px] rounded-md p-0 [--sign-in-frame-margins:6rem] sm:mt-auto sm:max-w-[450px] sm:px-0 short-screen:mt-2 short-screen:max-h-[calc(100dvh-1rem)] short-screen:overflow-y-auto';
 
 export interface SignInFormShellProps {
   /** The app's translations of the smart-signer namespace */
@@ -132,16 +146,18 @@ const SignInFormShell: FC<SignInFormShellProps> = ({ t, locale }) => {
               {sessionTimeCaption(t, configuredSessionTime.deployment, locale, false)}
             </p>
           </div>
-          <div className="flex select-none">
-            <Button className="w-full flex-1 bg-red-600 text-white hover:bg-red-500" disabled>
-              {t('login_form.signin_safe_storage.button_save')}
+          <SignInActions>
+            <div className="flex select-none">
+              <Button className="w-full flex-1 bg-red-600 text-white hover:bg-red-500" disabled>
+                {t('login_form.signin_safe_storage.button_save')}
+              </Button>
+            </div>
+            <div className="bg-border my-4 h-px w-full shrink-0" />
+            <Button className="w-full" variant="secondary" tabIndex={-1}>
+              <Icons.keyRound className="me-2 h-4 w-4" />
+              {t('login_form.other_signin_options')}
             </Button>
-          </div>
-          <div className="bg-border my-4 h-px w-full shrink-0" />
-          <Button className="w-full" variant="secondary" tabIndex={-1}>
-            <Icons.keyRound className="me-2 h-4 w-4" />
-            {t('login_form.other_signin_options')}
-          </Button>
+          </SignInActions>
         </div>
       </CardContent>
     </Card>

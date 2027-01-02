@@ -5,10 +5,13 @@ import { Button, Card, Separator } from '@ui/components';
 import type { User } from '@smart-signer/types/common';
 import { useStoredKeyTypes } from '@smart-signer/lib/auth/use-login-authority';
 import { useAddSafeStorageKey } from '@smart-signer/lib/auth/use-add-safe-storage-key';
+import { useHasSavedKeys } from '@smart-signer/lib/auth/use-has-saved-keys';
+import { SMART_SIGNER_NAMESPACE } from '@smart-signer/lib/i18n';
 import { passkeyBindingOf } from '@smart-signer/lib/passkey/passkey-binding';
 import { HIVE_BRIDGE_URL } from '@smart-signer/lib/google-drive-urls';
 import type { KeyAuthorityType } from '@smart-signer/lib/utils';
 import { handleError } from '@ui/lib/handle-error';
+import { useSharedTranslation } from '@ui/lib/i18n-client';
 import { loginMethodOf } from '@/wallet/lib/account-keys';
 import { isSafeStorageKeyType, removeSafeStorageKeys } from '@/wallet/lib/remove-safe-storage-keys';
 import { useTranslation } from '@/wallet/i18n/client';
@@ -63,11 +66,18 @@ const SafeStorageKeys = ({ user }: { user: User }) => {
   );
 };
 
+/** Says, as the account menu does, that the private key signed in with is saved unprotected in this browser */
+const SavedKeyNotice = () => {
+  const { t, ready } = useSharedTranslation(SMART_SIGNER_NAMESPACE, { useSuspense: false });
+  return ready ? <p>{t('key_protection.menu_notice', { ns: 'smart-signer' })}</p> : null;
+};
+
 const SigningMethodNotice = ({ user }: { user: User }) => {
   const { t } = useTranslation('common_wallet');
+  const hasSavedKeys = useHasSavedKeys(user.username);
   switch (loginMethodOf(user.loginType)) {
     case 'wif':
-      return <p>{t('permissions.how_you_sign.wif')}</p>;
+      return hasSavedKeys ? <SavedKeyNotice /> : <p>{t('permissions.how_you_sign.wif')}</p>;
     case 'safe_storage':
       return <SafeStorageKeys user={user} />;
     case 'external_wallet':

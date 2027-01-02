@@ -1,4 +1,5 @@
 import { getLogger } from '@hive/ui/lib/logging';
+import { CONDENSER_LOGIN_KEYS, type CondenserLoginData } from '@smart-signer/lib/signer/credential-storage';
 
 // Direct localStorage access is intentional: we read/write Condenser's legacy
 // keys which have no TTL structure, plus one-time migration flags.
@@ -9,17 +10,14 @@ const logger = getLogger('app');
 // Hive account names: 3-16 chars, start with letter, only lowercase + digits + dots + hyphens.
 const ACCOUNT_NAME_REGEX = /^[a-z][a-z0-9.-]{2,15}$/;
 
+/** What Condenser stored as the key of a login that has none */
+const NO_KEY = 'none';
+
 /** Condenser's login markers: their absence means there is no Condenser login to migrate. */
-export const CONDENSER_LOGIN_KEYS = ['autopost2', 'autopost', 'saveLogin'];
+export { CONDENSER_LOGIN_KEYS };
 
 const COMMON_CONDENSER_KEYS = [...CONDENSER_LOGIN_KEYS, 'bump', 'language'];
 const COMMON_CONDENSER_KEY_PATTERNS = [/_previous_owner_authority_last_valid_time$/];
-
-export interface CondenserLoginData {
-  username: string;
-  postingWif: string;
-  loginWithKeychain: boolean;
-}
 
 /**
  * What differs between the apps migrating from their Condenser counterpart. Every step is
@@ -34,7 +32,7 @@ export interface CondenserMigrationProfile {
   migrateSettings: () => void;
   /**
    * Migrates the user's data, before `cleanup` removes it; must be idempotent, as a Condenser login
-   * appearing again (after a rollback) is taken over again.
+   * appearing again is taken over again.
    */
   migrateUserData?: (username: string) => void;
   /** Cleans up when there is no readable Condenser login; removes its login keys at least. */
@@ -76,7 +74,7 @@ export function parseAutopost2(): CondenserLoginData | null {
 
     return {
       username,
-      postingWif: fields[1] || '',
+      postingWif: fields[1] && fields[1] !== NO_KEY ? fields[1] : '',
       loginWithKeychain: fields[4] === 'true'
     };
   } catch (error) {
@@ -139,24 +137,26 @@ function markMigrated({ migratedFlagKey }: CondenserMigrationProfile): void {
 const hasCondenserLogin = () => CONDENSER_LOGIN_KEYS.some((key) => localStorage.getItem(key) !== null);
 
 /**
- * Migrates Condenser's settings and data as `profile` says and removes Condenser's saved login with
- * them, its keys and tokens included, before anything else can happen: whatever becomes of the
- * sign-in, the next page load finds nothing to take over. Runs on the first page load and whenever a
- * Condenser login is found again (after a rollback), the migrated flag notwithstanding.
- *
- * Returns the login read from the entry, kept only by the caller, or null when there is none.
+ * Migrates Condenser's settings and data as `profile` says and removes them, its saved login with the keys
+ * and tokens in it included. `keepLogin` gets that login first, to keep what its user, whose only copy of
+ * their posting key it may hold, still needs; when it throws, Condenser's entries stay for the next page
+ * load. Runs on the first page load and whenever a Condenser login is found again, the migrated flag
+ * notwithstanding.
  */
-export function takeOverCondenserLogin(profile: CondenserMigrationProfile): CondenserLoginData | null {
-  if (isAlreadyMigrated(profile) && !hasCondenserLogin()) return null;
+export function takeOverCondenserLogin(
+  profile: CondenserMigrationProfile,
+  keepLogin: (login: CondenserLoginData) => void
+): void {
+  if (isAlreadyMigrated(profile) && !hasCondenserLogin()) return;
 
   profile.migrateSettings();
   const login = parseAutopost2();
   if (login) {
+    keepLogin(login);
     profile.migrateUserData?.(login.username);
     profile.cleanup(login.username);
   } else {
     profile.cleanupWithoutLogin();
   }
   markMigrated(profile);
-  return login;
 }

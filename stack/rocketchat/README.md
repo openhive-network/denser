@@ -7,7 +7,9 @@ current user. Neither denser's page nor its server ever holds the chat login:
    Rocket.Chat creates the account of a user who has none.
 2. The drawer's iframe starts at denser's `/api/chat/window`, which answers only a frame of denser's own pages. It
    sends the frame on to the session page on Rocket.Chat's origin with an access token of denser's OAuth server in the
-   address's fragment, valid for one minute.
+   address's fragment, valid for one minute. It gives the token only while the account still has the key the user signed
+   in with, which it reads from an API node each time (not for a login with the key of an account the user's authority
+   is granted to, which only `REACT_APP_OPENHIVE_CHAT_ALLOW_NON_STRICT_LOGIN=yes` lets chat).
 3. The session page (`denser-session.html`) signs in with that token at Rocket.Chat's REST API, stores the login where
    Rocket.Chat's client looks for it, and continues into Rocket.Chat. It keeps a login the user has there already.
 4. When the user signs out of denser or switches to another account, the same page ends their chat login.

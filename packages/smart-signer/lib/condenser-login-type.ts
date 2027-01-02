@@ -1,7 +1,7 @@
 import { LoginType } from '@smart-signer/types/common';
 import { isLoginTypeOffered } from '@smart-signer/lib/auth/known-login-type';
 import { hasCompatibleKeychain } from '@smart-signer/lib/signer/keychain-presence';
-import type { CondenserLoginData } from './condenser-migration';
+import type { CondenserLoginData } from '@smart-signer/lib/signer/credential-storage';
 
 /** The sign-in methods a Condenser login is taken over with. */
 export type CondenserLoginType = LoginType.keychain | LoginType.wif;
@@ -15,7 +15,7 @@ export type CondenserLoginType = LoginType.keychain | LoginType.wif;
  */
 export function chooseCondenserLoginType({ postingWif, loginWithKeychain }: CondenserLoginData): CondenserLoginType | null {
   const keychainOffered = loginWithKeychain && isLoginTypeOffered(LoginType.keychain);
-  const wifOffered = !!postingWif && postingWif !== 'none' && isLoginTypeOffered(LoginType.wif);
+  const wifOffered = !!postingWif && isLoginTypeOffered(LoginType.wif);
   if (keychainOffered && (hasCompatibleKeychain() || !wifOffered)) return LoginType.keychain;
   if (wifOffered) return LoginType.wif;
   return null;

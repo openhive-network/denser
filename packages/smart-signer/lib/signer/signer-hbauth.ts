@@ -457,6 +457,19 @@ export class SignerHbauth extends Signer {
   }
 
   /**
+   * Unlocks safe storage with the passkey or the password, as signing does, unless it is unlocked: it takes
+   * another key for the account only then.
+   *
+   * @throws {AuthStorageMissingError} when safe storage does not know the account
+   */
+  async unlockStorage(): Promise<void> {
+    await hbauthService.withOnlineClient(async (authClient) => {
+      if (await this.checkAuth(authClient, this.username, this.keyType)) return;
+      await this.unlock(authClient, '', this.keyType);
+    });
+  }
+
+  /**
    * Asks for the `keyType` key and keeps it in safe storage next to the session's key, so later
    * operations needing it sign without asking. Does nothing when safe storage already holds it.
    *

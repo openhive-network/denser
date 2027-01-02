@@ -52,6 +52,7 @@ const ChangePasswordConfirmDialog = ({
           <AlertDialogDescription asChild>
             <div className="flex flex-col gap-2">
               <p>{t('change_password_page.confirm.replaces_keys')}</p>
+              <p>{t('change_password_page.confirm.keep_both_passwords')}</p>
               {postingAccounts.length > 0 && !(passkey && keepPosting) ? (
                 <p className="break-words font-semibold" data-testid="change-password-confirm-posting-accounts">
                   {t('change_password_page.posting_accounts_lose_permission', {

@@ -53,7 +53,7 @@ export default function LoginForm({ oauthReturn, shell }: LoginFormProps) {
   return (
     <div className="flex justify-center">
       <div
-        className="mt-16 w-full max-w-[380px] rounded-md p-4 sm:mt-32 sm:max-w-[450px]"
+        className="mt-4 w-full max-w-[380px] rounded-md p-4 [--sign-in-frame-margins:7rem] [--sign-in-surface:hsl(var(--background-secondary))] sm:mt-16 sm:max-w-[450px] sm:[--sign-in-frame-margins:10rem] dark:[--sign-in-surface:hsl(var(--background))]"
         data-testid="login-page"
       >
         {hydrated ? (

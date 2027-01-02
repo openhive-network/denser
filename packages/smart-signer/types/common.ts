@@ -32,6 +32,8 @@ export type User = {
     strict: boolean;
     /** The public key the sign-in was signed with, when known; never a private key */
     signInPublicKey?: string;
+    /** Whether the sign-in was signed with the key of an account this one's authority is granted to, with no key of its own */
+    grantedSignIn?: boolean;
 }
 
 export interface OAuthState {

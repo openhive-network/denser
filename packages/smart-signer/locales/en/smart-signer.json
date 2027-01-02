@@ -289,6 +289,8 @@
     "transaction_expired": "Your transaction expired before it was approved, so nothing was sent. Please try again and approve it within 10 minutes.",
     "transaction_expiration_too_far_ahead": "The node rejected your transaction's expiration time, so nothing was sent. Check that your device's clock is correct and try again.",
     "wrong_safe_storage_password": "Wrong safe storage password. Enter the password you set for safe storage and try again.",
+    "remembered_posting_key_not_authorized": "The posting key this browser remembers no longer works for your account; it may have been changed. Enter your current posting key.",
+    "remembered_active_key_not_authorized": "The active key this browser remembers no longer works for your account; it may have been changed. Enter your current active key.",
     "safe_storage_posting_key_not_authorized": "The posting key kept in safe storage no longer works for your account; it may have been changed. Sign in again with your current posting key.",
     "safe_storage_active_key_not_authorized": "The active key kept in safe storage no longer works for your account; it may have been changed. Sign in again with your current active key.",
     "safe_storage_owner_key_not_authorized": "The owner key kept in safe storage no longer works for your account; it may have been changed. Sign in again with your current owner key.",
@@ -400,7 +402,7 @@
   },
   "condenser_login": {
     "title": "Continue as <account>@{{username}}</account>?",
-    "description": "The previous version of this site saved your login on this device. Continue to sign in with it. You will not be asked again.",
+    "description": "The previous version of this site saved your login on this device. Continue to sign in with it.",
     "continue_button": "Continue",
     "dismiss_button": "Not now",
     "close_button": "Close",

@@ -29,6 +29,7 @@ export class LoginForm {
   readonly closeDialog: Locator;
 
   readonly headerEnterYourKey: Locator;
+  readonly keyPromptReason: Locator;
   readonly postingPrivateKeyInput: Locator;
   readonly rememberKeyForTabCheckbox: Locator;
   readonly rememberKeyOnDeviceCheckbox: Locator;
@@ -78,6 +79,7 @@ export class LoginForm {
     this.goBackButton = page.getByTestId('go-back-button');
 
     this.headerEnterYourKey = page.getByText(/^Enter your (posting|active) key$/);
+    this.keyPromptReason = page.getByTestId('password-form-reason');
     this.postingPrivateKeyInput = page.getByTestId('posting-private-key-input');
     this.rememberKeyForTabCheckbox = page.getByTestId('remember-key-tab');
     this.rememberKeyOnDeviceCheckbox = page.getByTestId('remember-key-device');

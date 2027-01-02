@@ -223,6 +223,14 @@ describe('HtmlDOMParser', () => {
             expect(res).to.include('src="https://proxy.example/https://example.com/b.png"');
         });
 
+        it('proxies and hides an image written as <image>', () => {
+            const body = '<p><image src="https://example.com/a.png"></image></p>';
+            expect(render(body, proxying)).to.include('src="https://proxy.example/https://example.com/a.png"');
+            const hidden = render(body, {...proxying, hideImages: true});
+            expect(hidden).to.include('<pre class="image-url-only">https://example.com/a.png</pre>');
+            expect(hidden).to.not.include('<image');
+        });
+
         it('sees links and images written inside a processing instruction', () => {
             const res = render('<?x > <a href="https://steewit.com/signup">sign up</a> <img src="https://example.com/a.png"> ?> tail', proxying);
             expect(res).to.include(phishy);

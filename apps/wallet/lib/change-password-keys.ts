@@ -70,19 +70,29 @@ export function credentialKind(credential: string, derivation: Pick<KeyDerivatio
   }
 }
 
+/**
+ * The owner private key of `username` that `credential` is, or derives as the master password: it signs the change.
+ * Without the white space around a private key, which wax reads over and the signer does not.
+ */
+export function ownerKeyOf(username: string, credential: string, derivation: KeyDerivation): string {
+  return credentialKind(credential, derivation) === 'owner_key'
+    ? credential.trim()
+    : derivation.keyFromPassword(username, 'owner', credential).wifPrivateKey;
+}
+
 function roleKeys(authorities: readonly RoleAuthority[], role: ChangedRole): string[] {
   return authorities.find(({ level }) => level === role)?.key_auths.map(({ keyOrAccount }) => keyOrAccount) ?? [];
 }
 
 /**
- * The public keys of the owner, active and posting roles a password change replaces, proven by
- * `credential`: those `credential` derives as the master password, each held by its role; or, for
- * the owner private key, its public key, held by the owner role, and the only key of the active and
- * posting roles, which the owner key may replace whatever they are.
+ * The public keys of the owner, active and posting roles a password change replaces. `credential`, the
+ * master password or the owner private key, has to prove the owner key only, which may replace the active
+ * and posting keys whatever they are: the ones the master password derives, or else the only key of the role.
  *
- * @throws {CredentialError} `wrong_password` when a derived key is not its role's,
- *   `not_owner_key` when the private key is not the owner role's, `role_not_single_key` when the
- *   active or posting role holds other than one key, so which one to replace is unknown
+ * @throws {CredentialError} `wrong_password` when the master password derives another owner key,
+ *   `not_owner_key` when the private key is not the owner role's. When the active or posting role holds
+ *   other than one key, so which one to replace is unknown: `role_not_single_key` for the owner private key,
+ *   `wrong_password` for a master password that derives none of them
  */
 export function currentPublicKeys(
   username: string,
@@ -90,23 +100,21 @@ export function currentPublicKeys(
   authorities: readonly RoleAuthority[],
   derivation: KeyDerivation
 ): Record<ChangedRole, string> {
-  if (credentialKind(credential, derivation) === 'master_password') {
-    const derived = (role: ChangedRole) => {
-      const key = derivation.keyFromPassword(username, role, credential).associatedPublicKey;
-      if (!roleKeys(authorities, role).includes(key)) throw new CredentialError('wrong_password', role);
-      return key;
-    };
-    return { owner: derived('owner'), active: derived('active'), posting: derived('posting') };
+  const isPassword = credentialKind(credential, derivation) === 'master_password';
+  const derivedKey = (role: ChangedRole) => derivation.keyFromPassword(username, role, credential).associatedPublicKey;
+
+  const owner = isPassword ? derivedKey('owner') : derivation.publicKeyOf(credential);
+  if (!roleKeys(authorities, 'owner').includes(owner)) {
+    throw new CredentialError(isPassword ? 'wrong_password' : 'not_owner_key', 'owner');
   }
 
-  const owner = derivation.publicKeyOf(credential);
-  if (!roleKeys(authorities, 'owner').includes(owner)) throw new CredentialError('not_owner_key', 'owner');
-  const onlyKey = (role: ChangedRole) => {
+  const currentKey = (role: ChangedRole) => {
     const keys = roleKeys(authorities, role);
-    if (keys.length !== 1) throw new CredentialError('role_not_single_key', role);
+    if (isPassword && keys.includes(derivedKey(role))) return derivedKey(role);
+    if (keys.length !== 1) throw new CredentialError(isPassword ? 'wrong_password' : 'role_not_single_key', role);
     return keys[0];
   };
-  return { owner, active: onlyKey('active'), posting: onlyKey('posting') };
+  return { owner, active: currentKey('active'), posting: currentKey('posting') };
 }
 
 type KeyReplacement = { old: string; new: string };
