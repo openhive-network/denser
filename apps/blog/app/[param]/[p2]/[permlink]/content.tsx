@@ -45,6 +45,7 @@ import AnimatedList from '@/blog/features/suggestions-posts/animated-tab';
 import SuggestionsList from '@/blog/features/suggestions-posts/list';
 import { Trans, useTranslation } from '@/blog/i18n/client';
 import { postContainerClasses } from '@/blog/lib/post-layout-classes';
+import { shownPostTags } from '@/blog/lib/shown-post-tags';
 import { sitePath } from '@/blog/lib/site-path';
 import { useEffectiveObserver } from '@/blog/components/hooks/use-effective-observer';
 import { getBasePath } from '@ui/lib/path-utils';
@@ -686,20 +687,17 @@ const PostContent = () => {
                 <div className="clear-both mt-6 border-t border-border pt-5">
                   {!commentSite ? (
                     <ul className="flex flex-wrap gap-2" data-testid="hashtags-post">
-                      {Array.isArray(postData.json_metadata?.tags) &&
-                        postData.json_metadata.tags
-                          .filter((e) => e !== postData.category && e !== '' && e !== postData.community)
-                          .map((tag: string) => (
-                            <li key={tag}>
-                              <Link
-                                href={`/trending/${tag}`}
-                                dir="auto"
-                                className="inline-block rounded-full border border-border bg-background-secondary px-3 py-1 text-sm font-medium text-muted-foreground transition-all hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
-                              >
-                                #{tag}
-                              </Link>
-                            </li>
-                          ))}
+                      {shownPostTags(postData).map((tag) => (
+                        <li key={tag}>
+                          <Link
+                            href={`/trending/${tag}`}
+                            dir="auto"
+                            className="inline-block rounded-full border border-border bg-background-secondary px-3 py-1 text-sm font-medium text-muted-foreground transition-all hover:border-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            #{tag}
+                          </Link>
+                        </li>
+                      ))}
                     </ul>
                   ) : null}
                 </div>
