@@ -6,6 +6,7 @@ import PostList from '@/blog/features/list-of-posts/posts-loader';
 import { loadCardEntries } from '@/blog/features/list-of-posts/lib/card-entry';
 import { PER_PAGE } from '@/blog/features/search/lib/utils';
 import { useTranslation } from '@/blog/i18n/client';
+import { TRENDING_PATH } from '@/blog/lib/home-page';
 import { DEFAULT_PREFERENCES, Preferences } from '@/blog/lib/utils';
 import { StaleTime } from '@/blog/lib/react-query';
 import { useSSREffectiveObserver, useInitialPosts } from '@/blog/components/observer-provider';
@@ -14,7 +15,7 @@ import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { getAccountPosts } from '@transaction/lib/bridge-api';
 import { Entry } from '@hive/common-hiveio-packages/wax';
-import { PostListSkeleton } from '@hive/ui';
+import { Link, PostListSkeleton } from '@hive/ui';
 import userIllegalContent from '@ui/config/lists/user-illegal-content';
 import { useParams } from 'next/navigation';
 import { useEffect } from 'react';
@@ -143,6 +144,11 @@ const PostsContent = ({ query }: { query: QueryTypes }) => {
               data-testid="user-has-not-started-blogging-yet"
             >
               {getNoContentMessage()}
+              {query === 'feed' ? (
+                <Link href={TRENDING_PATH} className="mt-4 block w-fit text-destructive hover:underline">
+                  {t('for_you_feed.go_to_trending')}
+                </Link>
+              ) : null}
             </div>
           )}
           <div>

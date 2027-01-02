@@ -123,6 +123,9 @@ test.describe('§4 Post Display & Views — My feeds (logged-in observer)', () =
       timeout: TIMEOUTS.HYDRATION
     });
     await expect(page.getByText(EMPTY_FRIENDS_FEED_TEXT)).toBeVisible();
+    await expect(
+      page.getByTestId('user-has-not-started-blogging-yet').getByRole('link', { name: 'See Trending posts' })
+    ).toHaveAttribute('href', '/trending');
 
     await expect(page).toHaveURL(new RegExp(`/@${OBSERVER}/feed$`));
   });

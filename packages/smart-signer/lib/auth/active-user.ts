@@ -5,6 +5,7 @@ import * as userLocalStorage from '@smart-signer/lib/auth/user-localstore';
 import { observerListsApi } from '@transaction/lib/bridge-api';
 import { ownListsQueryKey, refreshOwnLists } from '@transaction/lib/observer-lists';
 import { replaceAccount } from '@smart-signer/lib/auth/accounts';
+import { writeObserverCookie } from '@smart-signer/lib/auth/observer-cookie';
 import { forgetTabCredentials } from '@smart-signer/lib/signer/tab-credentials';
 
 /** Store the remembered accounts where `useAccounts` reads them. */
@@ -26,8 +27,7 @@ export function setActiveUser(queryClient: QueryClient, user: User): void {
 
   // Set observer cookie for SSR personalization
   if (user.username) {
-    const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-    document.cookie = `observer=${user.username}; path=/; SameSite=Lax${secure}`;
+    writeObserverCookie(user.username);
     // Decides whether feed and post reads may send the default observer instead
     queryClient.prefetchQuery({
       queryKey: ownListsQueryKey(user.username),

@@ -24,8 +24,10 @@ export interface MiddlewareConfig {
    * the URL stays / and the browser receives the SSR response directly, avoiding
    * the extra round-trip a 302 would cost.
    * Example: '/trending' serves the trending feed at /.
+   * A function picks the path per request; it must give a request without personalizing cookies
+   * the same one always, as shared caches store that answer.
    */
-  rootRewrite?: string;
+  rootRewrite?: string | ((request: NextRequest) => string);
 
   /**
    * CSP configuration for runtime evaluation
@@ -114,6 +116,11 @@ function adapterLocation(request: NextRequest, location: string): string | null 
   return new URL(location, request.nextUrl.origin).toString();
 }
 
+/** The path `rootRewrite` serves at / for the request. */
+function rootRewritePath(request: NextRequest, rootRewrite: MiddlewareConfig['rootRewrite']): string | undefined {
+  return typeof rootRewrite === 'function' ? rootRewrite(request) : rootRewrite;
+}
+
 /** `isPublicCacheableRequest` for a request the middleware sees, rendered with `cookies`. */
 function isPublicCacheable(request: NextRequest, basePath: string, cookies: readonly RequestCookie[]): boolean {
   return isPublicCacheableRequest({
@@ -166,10 +173,10 @@ export function createMiddleware(config: MiddlewareConfig = {}) {
       renderCookies.push({ name: LOCALE_COOKIE, value: detectedLocale });
     }
     const forward = { request: { headers: requestHeaders } };
-    const res =
-      config.rootRewrite && isRootPath
-        ? NextResponse.rewrite(new URL(`${basePath}${config.rootRewrite}`, request.url), forward)
-        : NextResponse.next(forward);
+    const rootPath = isRootPath ? rootRewritePath(request, config.rootRewrite) : undefined;
+    const res = rootPath
+      ? NextResponse.rewrite(new URL(`${basePath}${rootPath}`, request.url), forward)
+      : NextResponse.next(forward);
 
     if (detectedLocale) {
       res.cookies.set(LOCALE_COOKIE, detectedLocale, {

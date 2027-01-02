@@ -66,7 +66,7 @@ const MainPageLayout = ({
                     {renderListName()}
                   </span>
                   <span className="md:hidden">
-                    <CommunitiesSelect title={t('navigation.communities_nav.all_posts')} />
+                    <CommunitiesSelect title={renderListName()} />
                   </span>
                 </div>
                 {tag !== 'feed' && 

@@ -10,6 +10,7 @@ import ClientEffects from '../features/layouts/site-header/client-effects';
 import { Providers } from '../features/layouts/providers';
 import { StorageCleanup } from '@ui/components/storage-cleanup';
 import CondenserMigration from '../components/condenser-migration';
+import { HomePageSync } from '../components/home-page-sync';
 import { getEnvVersion } from '@ui/lib/env-version';
 import { ImagesHostHints } from '@ui/components/images-host-hints';
 import { ApiSetsBootstrap } from '@ui/components/api-sets-bootstrap';
@@ -109,6 +110,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <>
                 <StorageCleanup />
                 <CondenserMigration />
+                <HomePageSync />
                 <MainBar />
                 {/* Next after the header in the Tab order, wherever it shows, not after every post */}
                 <ChatWidget />

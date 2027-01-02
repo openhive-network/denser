@@ -1,15 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { usePathname } from 'next/navigation';
 import { useUserClient } from '@smart-signer/lib/auth/use-user-client';
 import { configuredFypApiUrl } from '@ui/config/public-vars';
 import { getLogger } from '@ui/lib/logging';
 import { useIdleAfterLoad } from '@/blog/components/hooks/use-idle-after-load';
-import { FOR_YOU_SORT } from '@/blog/lib/utils';
+import { useShownPath } from '@/blog/components/hooks/use-shown-path';
+import { FOR_YOU_PATH } from '@/blog/lib/home-page';
 
 const logger = getLogger('app');
-const FOR_YOU_PATH = `/${FOR_YOU_SORT}`;
 
 function logWarmUpFailure(error: unknown): void {
   logger.debug(error, 'For You warm-up failed');
@@ -22,7 +21,7 @@ function logWarmUpFailure(error: unknown): void {
 export function FypWarmUp() {
   const { user } = useUserClient();
   const isIdle = useIdleAfterLoad();
-  const pathname = usePathname();
+  const pathname = useShownPath();
   // Read when the warm-up is due, not a reason to send it again on each navigation
   const pathnameRef = useRef(pathname);
   const account = user.isLoggedIn ? user.username : undefined;

@@ -13,6 +13,7 @@ export interface Preferences {
   blog_rewards: '0%' | '50%' | '100%';
   comment_rewards: '0%' | '50%' | '100%';
   referral_system: 'enabled' | 'disabled';
+  home_page?: 'my-friends' | 'trending' | 'for-you';
 }
 
 /**

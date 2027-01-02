@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { LOGOUT_ANSWER_TIMEOUT_MS, whenLogoutDone } from '@smart-signer/lib/auth/logout-done';
-import { TRENDING_PATH, endSignOutLeave, isLeavingOnSignOut, showSignOutLeave } from './sign-out-leave';
+import { TRENDING_PATH } from '@/blog/lib/home-page';
+import { endSignOutLeave, isLeavingOnSignOut, showSignOutLeave } from './sign-out-leave';
 
 interface SignOut {
   /** When this page saw the signed-out user, so a logout answer announced before it is not taken for this one */
@@ -13,7 +14,8 @@ interface SignOut {
 }
 
 /**
- * Takes the reader to Trending when they sign out while on a signed-in-only list (For You), so the
+ * Takes the reader to Trending when they sign out while on a signed-in-only list (For You, or the
+ * feed they chose for `/`), so the
  * URL, the title, the sort selector and the list agree. The header's sign-out navigates there itself
  * once the server has ended the session (startSignOutLeave), so this only covers a sign-out from
  * elsewhere, such as another tab, waiting for that tab's logout answer (up to

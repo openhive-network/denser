@@ -30,8 +30,7 @@ import { useLoginAuthorityLabels } from './use-login-authority-labels';
 import { useKeyProtection } from '@smart-signer/lib/auth/use-key-protection';
 import { useSignInAgainRequests } from '@smart-signer/lib/auth/sign-in-again';
 import KeyProtectionMenuItem from '@smart-signer/components/key-protection-menu-item';
-import { usePathname } from 'next/navigation';
-import { startSignOutLeave } from '@/blog/features/tags-pages/sign-out-leave';
+import { startSignOutLeave, useIsSignedInOnlyPage } from '@/blog/features/tags-pages/sign-out-leave';
 import { useLocale } from '@ui/components/locale-context';
 import { formatNumber } from '@ui/lib/locale-format';
 
@@ -56,7 +55,7 @@ const UserMenu = ({
   const onLogout = useLogout();
   useSafeStorageLockNotice(user);
   const keyProtection = useKeyProtection(user);
-  const pathname = usePathname();
+  const isSignedInOnlyPage = useIsSignedInOnlyPage();
   const walletHost = env('WALLET_ENDPOINT');
   const { t } = useTranslation('common_blog');
   const { locale } = useLocale();
@@ -201,7 +200,7 @@ const UserMenu = ({
                 href=""
                 onClick={async (e) => {
                   e.preventDefault();
-                  await onLogout(() => startSignOutLeave(pathname));
+                  await onLogout(() => startSignOutLeave(isSignedInOnlyPage));
                 }}
                 className="flex w-full items-center"
                 data-testid="user-profile-menu-logout-link"

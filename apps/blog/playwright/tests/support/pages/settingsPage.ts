@@ -7,7 +7,7 @@ import { TIMEOUTS } from '../constants';
  * Backs the §8 spec (`loggedInUserSettings.spec.ts`). Splits the page in two:
  *   - Public profile settings — text inputs that, on save, trigger an
  *     `account_update2_operation` broadcast (TX-10).
- *   - Preferences — four Radix `<Select>` controls bound to a per-user
+ *   - Preferences — five Radix `<Select>` controls bound to a per-user
  *     localStorage entry (`user-preferences-{username}`), no broadcast.
  *
  * The Preferences selectors target the `data-testid` wrappers from
@@ -42,6 +42,7 @@ export class SettingsPage {
   readonly blogRewardsSelectTrigger: Locator;
   readonly commentRewardsSelectTrigger: Locator;
   readonly referralSelectTrigger: Locator;
+  readonly homePageSelectTrigger: Locator;
 
   // Post-save toast (SET-01..04) — Radix renders the description into both
   // a visible <div> and an `aria-live` <span>, hence `exact: true`.
@@ -78,6 +79,8 @@ export class SettingsPage {
     this.referralSelectTrigger = page
       .getByTestId('referral-system')
       .getByRole('combobox');
+
+    this.homePageSelectTrigger = page.getByTestId('home-page').getByRole('combobox');
 
     this.changesSavedToast = page.getByText('Changes saved', { exact: true });
   }

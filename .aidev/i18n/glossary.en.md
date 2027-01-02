@@ -61,6 +61,7 @@ translate the terms below. Status values and how to use this file:
 | content | unreviewed | A post or reply body shown on a page, as in the "cannot be displayed" and "too long to be displayed" notices. |
 | author (of a post) | unreviewed | The account that wrote a post, as in the search-mode descriptions (#2128). |
 | gateway | unreviewed | The lite account gateway that relays lite accounts' posts and account changes; not "relay" or "server" in user text (#1912). |
+| home page | unreviewed | What `/` shows; label in Settings (`settings_page.home_page`). |
 
 ## Register
 

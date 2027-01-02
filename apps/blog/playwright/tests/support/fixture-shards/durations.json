@@ -71,6 +71,7 @@
   "hivemindRestDiscussion.spec.ts": 2.5,
   "hivemindRestLists.spec.ts": 0.4,
   "homeMainFeeds.spec.ts": 9,
+  "homePagePreference.spec.ts": 12,
   "homepage.spec.ts": 1.4,
   "imageUploadSignInChange.spec.ts": 6.9,
   "initialChunks.spec.ts": 0.1,

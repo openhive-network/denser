@@ -72,6 +72,7 @@ No native speaker has reviewed the Japanese strings yet, so every term is
 | posting authority (of a lite account) | 投稿権限 | unreviewed | The gateway's `auth_failed` on an edit or delete (#1777). |
 | Balance API | 残高 API | unreviewed | API-set title (#1747). Bridge, Hivemind REST, HAfAH and HiveSense are API names, not translated. |
 | For You feed | おすすめフィード | unreviewed | As in the For You feed strings; API-set title (#1747). |
+| home page | ホーム | unreviewed | What `/` shows; label in Settings (`settings_page.home_page`). |
 | API node / API set panel | ノード; API ファミリー | unreviewed | /healthchecker (#1725): 「API ファミリー別の API サーバー」, node states 「利用可能」「非対応」「ダウン」「不明」「性能低下」; 「自動選択」「デフォルト」「使用中」. List separator 「、」. |
 | no backend; health check (reason beside a node, /healthchecker) | API を提供するサーバーがありません; ヘルスチェックで予期しない応答がありました | unreviewed | #2096: `api_sets.reasons`. A reason stands beside the node's state, so it is a fragment without a final full stop; "HTTP 404" and paths stay as they are. |
 | flagged account | 要注意アカウント | unreviewed | The hand-kept compromised list and @hive.blog's on-chain blacklist (#1793, #1885); phishing フィッシング. |

@@ -16,6 +16,7 @@ import {
 } from './lib/utils';
 import SocialLinksFields from './social-links-fields';
 import ImageUrlField from './image-url-field';
+import HomePageSelect from './home-page-select';
 import { type ImageField, useImageFieldUpload } from './hooks/use-image-field-upload';
 import { SOCIAL_KEYS, type SocialKey } from '@/blog/features/layouts/user-profile/lib/social-links';
 import { Button } from '@ui/components/button';
@@ -250,6 +251,11 @@ const SettingsForm = ({ username }: { username: string }) => {
         <h2 className="py-4 text-lg font-semibold leading-5">{t('settings_page.preferences')}</h2>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          <HomePageSelect
+            value={preferences.home_page}
+            onChange={(homePage) => setPreferences((prev) => ({ ...prev, home_page: homePage }))}
+          />
+
           <div data-testid="not-safe-for-work-content">
             <Label htmlFor="not-safe-for-work-content">
               {t('settings_page.not_safe_for_work_nsfw_content')}

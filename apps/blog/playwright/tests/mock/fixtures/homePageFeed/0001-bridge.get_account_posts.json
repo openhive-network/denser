@@ -1,0 +1,384 @@
+{
+  "httpMethod": "POST",
+  "requestPath": "/",
+  "requestBody": {
+    "jsonrpc": "2.0",
+    "method": "bridge.get_account_posts",
+    "params": {
+      "sort": "feed",
+      "account": "guest4test",
+      "start_author": "",
+      "start_permlink": "",
+      "limit": 20,
+      "observer": "guest4test"
+    },
+    "id": 1
+  },
+  "requestHash": "08a40897382eff79",
+  "method": "bridge.get_account_posts",
+  "params": {
+    "sort": "feed",
+    "account": "guest4test",
+    "start_author": "",
+    "start_permlink": "",
+    "limit": 20,
+    "observer": "guest4test"
+  },
+  "response": {
+    "jsonrpc": "2.0",
+    "result": [
+      {
+        "url": "/hive-132248/@harveyword/mould-on-signs",
+        "body": "\n![Mould on Arrow.jpg](https://files.peakd.com/file/peakd-hive/harveyword/23tvAaKdCXXvrm3ujvkmcuBg6eubgNemiXyyXu8KUSSCozJ5bfz8XL1iN6iSNHD9ZCNaC.jpg)\n\n\nOkay I know this is weird, why would any even slightly normal human being find this sort of thing interesting, but, and hear me out here....this is beautiful, sure it's a product of moisture and not enough sunlight,, and it may be harbouring any number of diseases, but, the colours, the shapes, the organic nature of the blooms, trust me when I say this is amazing. \n\nI mean imagine these 10 feet high in an art gallery - you would be amazed. \n\n\n![Mould on 46.jpg](https://files.peakd.com/file/peakd-hive/harveyword/AJmr5eDi2vTVLqygDBAa3wo9MRRzGbdiyXMLtzrDVhwGLer5wnUHxT4qNDwxjff.jpg)\n",
+        "depth": 0,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 2
+        },
+        "title": "Mould on Signs",
+        "author": "harveyword",
+        "payout": 0.021,
+        "created": "2026-05-19T07:13:00",
+        "reblogs": 1,
+        "replies": [],
+        "updated": "2026-05-19T07:13:00",
+        "category": "hive-132248",
+        "children": 0,
+        "permlink": "mould-on-signs",
+        "community": "hive-132248",
+        "payout_at": "2026-05-26T07:13:00",
+        "blacklists": [],
+        "is_paidout": false,
+        "author_role": "guest",
+        "net_rshares": 280970029199,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "scooter77",
+            "rshares": 280563015104
+          },
+          {
+            "voter": "x-tech",
+            "rshares": 407014095
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2026.5.2",
+          "tags": [
+            "visualshots",
+            "photography",
+            "mould",
+            "mold",
+            "weird",
+            "art",
+            "signs",
+            "colour",
+            "nature",
+            "curate"
+          ],
+          "image": [
+            "https://files.peakd.com/file/peakd-hive/harveyword/23tvAaKdCXXvrm3ujvkmcuBg6eubgNemiXyyXu8KUSSCozJ5bfz8XL1iN6iSNHD9ZCNaC.jpg",
+            "https://files.peakd.com/file/peakd-hive/harveyword/AJmr5eDi2vTVLqygDBAa3wo9MRRzGbdiyXMLtzrDVhwGLer5wnUHxT4qNDwxjff.jpg"
+          ],
+          "users": [],
+          "format": "markdown"
+        },
+        "community_title": "Visual Shots",
+        "author_reputation": 75.11,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.021 HBD"
+      },
+      {
+        "url": "/hive-162880/@dreamrona/fresh-farm-recipes-easy-homegrown-vegetable-meals-for-breakfast-lunch-and-dinner",
+        "body": "\n![Blue and Green Scenic Nature Photo Collage.png](https://files.peakd.com/file/peakd-hive/dreamrona/23tbsLssdGQHVyzHZEeXdLzM7jMjG9VEnfA18G4v1H3cALgiTCarUz7wKHeRqQJjxDf4C.jpg)\n\nHello everyone! I hope you’re all doing well. Living here on the farm taught me many lessons about simple living, hard work to plant, and being thankful for what we have. Honestly, life is not always easy because we live far from the market, but one thing I appreciate the most is that we always have something to cook because of our backyard garden and vegetables planted around the farm. Because of this, we only buy meat or fish, while most of our daily food comes from what we plant ourselves.\n\n![IMG_20260129_074734.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23tbnc9FeHbWaoQ3hcyzsLiUwknxaxq3Ut21wf8UwXceegFqCbkTYAarS6E79DJ7c3dCj.jpg)\n\n\n![IMG_20260129_081229.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23w2jGL8chrNufYsKAEwM25nnKuiE9TsCh8NnZ8PKqot76q51bFLju6B4fUhXUJUjvjN8.jpg)\nEvery morning, our usual breakfast is laswa, a simple vegetable soup made from whatever vegetables are available around us. Sometimes I pick squash, okra, alugbati, eggplant, and sitaw early in the morning before cooking. I realized that food does not need to be expensive to be delicious and healthy. My daughter especially loves the soup and always looks for string beans. Seeing her enjoy vegetables at a young age makes me happy because many children nowadays prefer processed food over fresh vegetables. Sometimes, if I’m so busy I already prepared it during evening so that in morning it’s already prepared. \n\n\n![IMG_20260126_180842.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23xeg3QgBfw3Lzaq82zoBNrK6Xm4cUuMmUgerpV86uibpsbPVjwG2P13jpHV2KSuZ7Yvg.jpg)\n\n![IMG_20260126_181734.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23wqdyorUmHfNNgG3JpD4d2dtATFasC7aug4dykim4kyTTkkRh2vneUXMbqTnbxpw94EL.jpg)\n\n![IMG_20260126_192222.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23vhyWLhAsm1DcW2LxUUdDgnZ5N2yRo6vfyfmKkPHs7VQ9erRwt5EVYwhZjqLMMLb6WFm.jpg)\n\nFor lunch, we usually cook pinakbet with a little meat. Since we live on a farm, fresh vegetables are always available. One thing that is also common here is paihaw. Because the market is far from us, people selling meat/food sometimes deliver directly to our house. There are even funny moments when I suddenly see meat delivered outside without knowing someone already ordered it. Usually, payment can be made after one week or bi-monthly sometimes during harvest, which is very convenient for families living in remote areas like ours.\n\n![IMG_20260126_183415.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23u65Q186nWCv7GaxZNHYv8CXAQk1wqVUmkq3K2orTc4aUK3uyWW23eTeDb3dbEDLCpbz.jpg)\n\n\n\nAt dinner, vegetables are still our main dish, but I try different recipes so we do not get tired of eating the same food every day. Through this experience, I learned that if you are hardworking and know how to plant, there will always be food on your table. Farming may not make us rich, but it helps us survive while eating healthier meals.\n\n![IMG_20260109_114724.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23wWnsrZBF4poQxcN8YYFnPPicXPLZnXhkQbZ4U1FdWiJR3PpiimvepuNc12yqcmJw74W.jpg)\n\n![IMG_20260109_114720.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23vsQXzfuAv2Uty4AKmR8XrCsJYsGVxyagb5kn8V34iLLKZiPuDSqAjc8mAwWycfTApAy.jpg)\n\n![IMG_20260109_121130.jpg](https://files.peakd.com/file/peakd-hive/dreamrona/23wWnJ1Pd2nAWAeCBwdaGrX2uAyuYWziubzFcc29GM8rFsprtKzmXe6QvEmBg7ukvK2cd.jpg)\n\nSometimes our vegetables are not perfect in size or appearance, but I know they are organic and safe for my family. This simple farm life taught me to appreciate small blessings, become resourceful, and value the importance of growing our own food.\n\nThank you for reading my story. This is my owned picture, edited in Canva. Have a nice day! \n",
+        "depth": 0,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 4
+        },
+        "title": "Fresh Farm Recipes: Easy Homegrown Vegetable Meals for Breakfast, Lunch, and Dinner",
+        "author": "dreamrona",
+        "payout": 0.001,
+        "created": "2026-05-19T07:12:21",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2026-05-19T07:12:21",
+        "category": "hive-162880",
+        "children": 0,
+        "permlink": "fresh-farm-recipes-easy-homegrown-vegetable-meals-for-breakfast-lunch-and-dinner",
+        "community": "hive-162880",
+        "payout_at": "2026-05-26T07:12:21",
+        "blacklists": [],
+        "is_paidout": false,
+        "author_role": "guest",
+        "net_rshares": 25334843456,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "fumegi",
+            "rshares": 3201196560
+          },
+          {
+            "voter": "isnochys",
+            "rshares": 15731274990
+          },
+          {
+            "voter": "microbot",
+            "rshares": 3201199180
+          },
+          {
+            "voter": "frasier",
+            "rshares": 3201172726
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2026.5.3",
+          "tags": [
+            "bayanihive",
+            "food",
+            "homegrownvegetable",
+            "curangel",
+            "proofofbrain",
+            "discovery-it",
+            "palnet",
+            "archon",
+            "appreciator",
+            "hive-engine"
+          ],
+          "image": [
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23tbsLssdGQHVyzHZEeXdLzM7jMjG9VEnfA18G4v1H3cALgiTCarUz7wKHeRqQJjxDf4C.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23tbnc9FeHbWaoQ3hcyzsLiUwknxaxq3Ut21wf8UwXceegFqCbkTYAarS6E79DJ7c3dCj.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23w2jGL8chrNufYsKAEwM25nnKuiE9TsCh8NnZ8PKqot76q51bFLju6B4fUhXUJUjvjN8.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23xeg3QgBfw3Lzaq82zoBNrK6Xm4cUuMmUgerpV86uibpsbPVjwG2P13jpHV2KSuZ7Yvg.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23wqdyorUmHfNNgG3JpD4d2dtATFasC7aug4dykim4kyTTkkRh2vneUXMbqTnbxpw94EL.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23vhyWLhAsm1DcW2LxUUdDgnZ5N2yRo6vfyfmKkPHs7VQ9erRwt5EVYwhZjqLMMLb6WFm.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23u65Q186nWCv7GaxZNHYv8CXAQk1wqVUmkq3K2orTc4aUK3uyWW23eTeDb3dbEDLCpbz.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23wWnsrZBF4poQxcN8YYFnPPicXPLZnXhkQbZ4U1FdWiJR3PpiimvepuNc12yqcmJw74W.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23vsQXzfuAv2Uty4AKmR8XrCsJYsGVxyagb5kn8V34iLLKZiPuDSqAjc8mAwWycfTApAy.jpg",
+            "https://files.peakd.com/file/peakd-hive/dreamrona/23wWnJ1Pd2nAWAeCBwdaGrX2uAyuYWziubzFcc29GM8rFsprtKzmXe6QvEmBg7ukvK2cd.jpg"
+          ],
+          "users": [],
+          "format": "markdown"
+        },
+        "community_title": "BayaniHive",
+        "author_reputation": 72.53,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.001 HBD"
+      },
+      {
+        "url": "/hive-193084/@yagus/k9xyu3e3hcszh10u3dadqx",
+        "body": "\n\n\n<center>![image](https://pixabay.com/get/g5afa9e3e8749fcdaae50b0c56b2ad0d6d503d6b1029abd05c656c98513e0cb9e2d231f72fc5b5d7bcd0d304ab4eb7371cddb16fb72d82c8ac8eeaced7631b83c_640.jpg)</center>\n\n***\n\n¡Claro! Aquí tienes algunas ideas para publicaciones al estilo Twitter sobre viajes:\n\n1. 🌍✈️ \"La aventura comienza donde termina la zona de confort. ¿Listos para explorar? #Viajes #Aventura\"\n   \n2. 🏖️☀️ \"No hay nada como el sonido de las olas y el calor del sol. ¡Escapada a la playa, aquí voy! #Playa #Relax\"\n\n3. 🗺️🍽️ \"Descubrir el mundo a través de su comida es la mejor forma de viajar. ¿Cuál es tu plato favorito? #Gastronomía #Viajes\"\n\n4. 🏞️🚶‍♂️ \"Los mejores recuerdos se crean en la naturaleza. ¡Aventuras al aire libre, aquí vamos! #Senderismo #Naturaleza\"\n\n5. 🏙️🌆 \"Cada ciudad tiene una historia que contar. ¿Cuál es la tuya? #Ciudades #Cultura\"\n\n6. 🌌✨ \"Las estrellas brillan más en la montaña. ¡Noche de camping, aquí vamos! #Camping #Naturaleza\"\n\n7. 🚂🌍 \"Viajar en tren: la forma más romántica de ver el mundo. ¿Cuál es tu ruta soñada? #Tren #Viajes\"\n\n8. 🏰🌟 \"Explorando castillos y leyendas en cada rincón del mundo. ¡La historia nos espera! #Castillos #Historia\"\n\n9. 🏕️🔥 \"La mejor compañía es la que se comparte alrededor de una fogata. ¡A disfrutar de la naturaleza! #Camping #Aventura\"\n\n10. 🌄📸 \"Capturando momentos, creando recuerdos. ¡La fotografía de viajes es mi pasión! #Fotografía #Viajes\"\n\n¡Espero que te sirvan!\n\n***\n\n",
+        "depth": 0,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "Claro, aquí tienes algunos títulos breves y llamativos que podrías usar para publicaciones en Twitter sobre",
+        "author": "yagus",
+        "payout": 0,
+        "created": "2026-05-19T07:10:18",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2026-05-19T07:10:18",
+        "category": "hive-193084",
+        "children": 0,
+        "permlink": "k9xyu3e3hcszh10u3dadqx",
+        "community": "hive-193084",
+        "payout_at": "2026-05-26T07:10:18",
+        "blacklists": [],
+        "is_paidout": false,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "dBuzz/v3.0.0",
+          "tags": [
+            "trip",
+            "life",
+            "nature",
+            "kr",
+            "waivio",
+            "neoxian",
+            "leo",
+            "inleo",
+            "cent",
+            "oneup",
+            "pob",
+            "proofofbrain",
+            "hustler",
+            "pal",
+            "pimp"
+          ],
+          "shortForm": "true"
+        },
+        "community_title": "DBuzz",
+        "author_reputation": 6.6,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      },
+      {
+        "url": "/hive-180164/@merit.ahama/one-book-at-a-time-to-fix-my-money-mindset-g4u",
+        "body": "<div  class=text-justify>\n\nI've shared in my last post here in the community about my reading ability development, or whatever you'd call that. The point is, reading has become a part of my everyday routine. I think I've had only two days when I didn't read and they were both busy days but I thought of the books I was on at that point while I went about the day.\n\nWhat I'm saying is, I am beginning to not see a day when I won't read at least a chapter of a book and I'm loving the experience, especially the knowledge I'm gaining and mindset growth I'm experiencing. It's amazing to think that I can gather so much wisdom from people I may never meet, just by reading a few pages of their words.\n\n![file_000000000074720aa831204da7310d22.png](https://files.peakd.com/file/peakd-hive/merit.ahama/48etbRd5wUfQTTvGzsEFGXo8UQoAXM6FYtRv3k62Hdj2f2gFjZaaCXcyi9dUHt6N8a.png)\n\nPresently, I'm reading a book on the skill I'm trying to grow on. I love the writer so much but I'm keeping the review of his books that I've read for the best time to share them. For now, I just want to make sure I'm getting as much knowledge from him as I need to, no distractions.\n\nOn my quest to finish 5 books in this month of May, I have 3 left to read for the goal to be accomplished and a thought came to mind yesterday. I was seeing a video of a 29 year old guy who became a millionaire at 24 from micro habits that I had never thought of to grow money.\n\nHe said something that made me realize just why I had never thought of those... I don't learn about money. Like a skill, like a project, like a new job, one is supposed to study and learn about money for it to work for you as it should. He suggested a good number of books and he mentioned two books I've heard about countless times before.\n\n***\"The Richest Man in Babylon\"*** by **George S. Clason** and ***\"The Psychology of Money\"*** by **Morgan Housel**. I ran a quick search and they are on the list of best financial books of all time. They are definitely a must read for anyone who wants to grow their money mindset and make money work as a tool but it's all talk for me now.\n\n<div  class=text-center>\n\n![PDF-EPUB-The-Psychology-of-Money-by-Morgan-Housel-Download.jpg](https://files.peakd.com/file/peakd-hive/merit.ahama/23xpTSB69K5v5h54v8MuzyzXN5Zgx3L59r3JS5asTwzAGAkekJWfrt5h3x3Y3MiwPjLW3.jpg)\n\n</div>\n\n---\n\nI'm deciding to read one of these two books in this month, and I'm thinking I'll choose **\"The Psychology of Money\"** and that's because I have read the other book before, like 10 years ago lol. Yeah, I know I don't remember a lot from what I read back then so I'll have to read it again but reading one I've never read before is a great start.\n\nI'm off to have it downloaded and start reading tonight, I'll come back to share what I've learned from it. This is like holding myself accountable by this blog, I really need to improve my money mindset and there's no better way to start than to learn from people who have lived it and shared their wisdom. I'm excited for what I'll find in it.\n\nTell me, *which of the two books have you read?*</div>\n\n<sub>**First Image is AI generated.\nSecond image is from [here](https://oceanofpdf.com/genres/money/pdf-epub-the-psychology-of-money-download/)**</sub>\n\nPosted Using [INLEO](https://inleo.io/@merit.ahama/one-book-at-a-time-to-fix-my-money-mindset-g4u)",
+        "depth": 0,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 41
+        },
+        "title": "One Book at a Time to Fix My Money Mindset",
+        "author": "merit.ahama",
+        "payout": 0.261,
+        "created": "2026-05-19T07:09:54",
+        "reblogs": 0,
+        "replies": [],
+        "updated": "2026-05-19T07:09:54",
+        "category": "hive-180164",
+        "children": 0,
+        "permlink": "one-book-at-a-time-to-fix-my-money-mindset-g4u",
+        "community": "hive-180164",
+        "payout_at": "2026-05-26T07:09:54",
+        "blacklists": [],
+        "is_paidout": false,
+        "author_role": "guest",
+        "net_rshares": 3442087202432,
+        "percent_hbd": 10000,
+        "active_votes": [
+          {
+            "voter": "dreemsteem",
+            "rshares": 16137539802
+          },
+          {
+            "voter": "lebah",
+            "rshares": 406961307
+          },
+          {
+            "voter": "joeyarnoldvn",
+            "rshares": 940071409
+          },
+          {
+            "voter": "grocko",
+            "rshares": 1558280511
+          },
+          {
+            "voter": "tobias-g",
+            "rshares": 9739741512
+          }
+        ],
+        "author_title": "",
+        "beneficiaries": [
+          {
+            "weight": 1000,
+            "account": "mhizsmiler.leo"
+          }
+        ],
+        "json_metadata": {
+          "app": "leothreads/0.3",
+          "tags": [
+            "hive-180164",
+            "money",
+            "book",
+            "psychology",
+            "habit",
+            "neoxian",
+            "tribes",
+            "waivio",
+            "proofofbrain"
+          ],
+          "links": [
+            "https://files.peakd.com/file/peakd-hive/merit.ahama/48etbRd5wUfQTTvGzsEFGXo8UQoAXM6FYtRv3k62Hdj2f2gFjZaaCXcyi9dUHt6N8a.png)",
+            "https://files.peakd.com/file/peakd-hive/merit.ahama/23xpTSB69K5v5h54v8MuzyzXN5Zgx3L59r3JS5asTwzAGAkekJWfrt5h3x3Y3MiwPjLW3.jpg)",
+            "https://oceanofpdf.com/genres/money/pdf-epub-the-psychology-of-money-download/)**</sub>",
+            "https://inleo.io/@merit.ahama/one-book-at-a-time-to-fix-my-money-mindset-g4u)"
+          ],
+          "format": "markdown",
+          "images": [],
+          "isPoll": false,
+          "dimensions": {},
+          "canonical_url": "https://inleo.io/@merit.ahama/one-book-at-a-time-to-fix-my-money-mindset-g4u"
+        },
+        "community_title": "Hive Book Club",
+        "author_reputation": 77.71,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.261 HBD"
+      },
+      {
+        "url": "/hive-178437/@anzaya26/hive-reachout-weekly-prompt-100the-influence-of-social-media-on-charity",
+        "body": "Social media has changed many things in our world today, and charity is one of them. In the past, helping people was not always easy because many givers did not know who truly needed help or how to reach them. Today, with just a simple post, someone in need can be seen by thousands of people within minutes. This has made it easier for help to reach people quickly, sometimes even faster than expected. Many individuals have received support for medical treatment, school fees, feeding, and other urgent needs through platforms like Facebook, WhatsApp, and Instagram. \n\n![file_00000000ad2072468b86acce5920a695.png](https://files.peakd.com/file/peakd-hive/anzaya26/23x1B6R2MHf9No4da1KbxSFi1qmCYMKaDuzzYBUxPTPpEtYvtmW5FeCoxPUHnbcamb89i.png)\n*Picture generated in chatgpt*\n\nIt has also created a strong sense of connection among people, as strangers from different locations can come together to support a common cause. Beyond financial help, social media has increased awareness about serious issues like poverty, illness, and disasters, making more people sensitive and willing to act. It has given a voice to those who might not have been heard before and created opportunities for compassion to spread across different communities.\n\nDespite these benefits, social media also comes with challenges when it comes to charity. Some people no longer give from a place of genuine concern but instead focus on recognition and public approval. They record videos or take pictures while helping others and share them online just to gain attention. This behavior can make the person receiving help feel exposed, embarrassed, or even disrespected, as their situation is turned into content for others to see. Charity is meant to restore dignity, not reduce it. Another serious issue is the rise of scams. There are individuals who create false stories or exaggerate situations just to collect money from people who truly want to help. This has made many people cautious and sometimes unwilling to support even genuine cases. Trust, which is very important in charity, is gradually being affected, and this makes it harder for real people in need to receive assistance.\n\nUsing social media for charity in the right way requires a change in mindset and responsibility from users. Helping others should come from a sincere heart, not from a desire to be praised or noticed. When there is a need to share acts of kindness online, it should be done with respect, ensuring that the dignity and privacy of the person being helped are protected. People also need to be more careful by confirming the authenticity of any request before offering support, so that their kindness is not taken advantage of. Social media platforms and users alike should encourage honesty and discourage misuse of charitable acts for selfish gain. When used properly, social media remains a powerful tool that can continue to impact lives positively, bringing hope, support, and real change to those who truly need it.\n\n*Thank you for rapt attention!*",
+        "depth": 0,
+        "stats": {
+          "gray": false,
+          "hide": false,
+          "flag_weight": 0,
+          "total_votes": 0
+        },
+        "title": "Hive-Reachout Weekly Prompt 100>>\"‎‎‎The Influence Of Social Media On Charity\"",
+        "author": "anzaya26",
+        "payout": 0,
+        "created": "2026-05-19T07:06:00",
+        "reblogs": 1,
+        "replies": [],
+        "updated": "2026-05-19T07:06:00",
+        "category": "hive-178437",
+        "children": 0,
+        "permlink": "hive-reachout-weekly-prompt-100the-influence-of-social-media-on-charity",
+        "community": "hive-178437",
+        "payout_at": "2026-05-26T07:06:00",
+        "blacklists": [],
+        "is_paidout": false,
+        "author_role": "guest",
+        "net_rshares": 0,
+        "percent_hbd": 10000,
+        "active_votes": [],
+        "author_title": "",
+        "beneficiaries": [],
+        "json_metadata": {
+          "app": "peakd/2026.5.3",
+          "tags": [
+            "hive-reachout",
+            "love",
+            "hive-promotion",
+            "bandit",
+            "support",
+            "charity"
+          ],
+          "image": [
+            "https://files.peakd.com/file/peakd-hive/anzaya26/23x1B6R2MHf9No4da1KbxSFi1qmCYMKaDuzzYBUxPTPpEtYvtmW5FeCoxPUHnbcamb89i.png"
+          ],
+          "users": [],
+          "format": "markdown"
+        },
+        "community_title": "Hive Reachout",
+        "author_reputation": 47.22,
+        "author_payout_value": "0.000 HBD",
+        "max_accepted_payout": "1000000.000 HBD",
+        "curator_payout_value": "0.000 HBD",
+        "pending_payout_value": "0.000 HBD"
+      }
+    ],
+    "id": 1
+  },
+  "responseStatus": 200,
+  "responseContentType": "application/json"
+}

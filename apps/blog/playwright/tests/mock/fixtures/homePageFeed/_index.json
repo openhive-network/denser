@@ -1,0 +1,6 @@
+{
+  "testName": "homePageFeed",
+  "base": "forYouSignOut",
+  "additive": true,
+  "note": "The logged-in and anonymous feeds (base), plus guest4test's following feed (bridge.get_account_posts sort=feed), which was empty when recorded (loggedInMyFeeds 0015): it answers the first five posts of the created feed (loggedInHomeFeeds 0011) instead. The settings page's condenser_api.get_following reads are copied from loggedInUserProfile (0008, 0011)."
+}
