@@ -1,24 +1,11 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { HomePage } from '../support/pages/homePage';
 import { ProfilePage } from '../support/pages/profilePage';
 import { ApiHelper } from '../support/apiHelper';
 import { PostPage } from '../support/pages/postPage';
 import { CommentViewPage } from '../support/pages/commentViewPage';
 import { locatorSelector } from '../support/locatorSelector';
-import { readJsonBody } from '../../../../../playwright/support/json-rpc';
-
-// The page reads `lite.account_notifications` when its lite API set has a node serving it (the
-// default node list includes one), else `bridge.account_notifications`; both answer in one shape.
-const NOTIFICATIONS_METHODS = ['bridge.account_notifications', 'lite.account_notifications'];
-
-const waitForUiNotifications = (page: Page, account: string) =>
-  page.waitForResponse(
-    (response) => {
-      const postData = response.request().postDataJSON?.();
-      return NOTIFICATIONS_METHODS.includes(postData?.method) && postData?.params?.account === account;
-    },
-    { timeout: 30000 }
-  );
+import { NotificationAnswers } from '../support/notificationAnswers';
 
 test.describe('Notifications Tab in Profile page of @gtg', () => {
   let homePage: HomePage;
@@ -39,18 +26,13 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
   test('Compare UI notifications list amount with API notification list amount in All tab', async ({
     page
   }) => {
-    // Intercept the account_notifications response the UI itself fetches
-    // to eliminate race conditions from separate API calls.
-    const notificationsPromise = waitForUiNotifications(page, 'gtg');
+    const answers = new NotificationAnswers(page, 'gtg');
 
     await profilePage.gotoNotificationsProfilePage('@gtg');
     await profilePage.profileNotificationsTabIsSelected();
 
-    const notificationsResponse = await notificationsPromise;
-    const notifications: unknown[] = (await readJsonBody(notificationsResponse)).result;
-
-    const notificationListItemInAllArray = await profilePage.notificationListItemInAll.all();
-    expect(notificationListItemInAllArray.length).toBe(notifications.length);
+    const notifications = await answers.expectRenderedIn(profilePage.notificationListItemInAll);
+    await expect(profilePage.notificationListItemInAll).toHaveCount(notifications.length);
   });
 
   test('Move to the profile page of authors the first notification in All tab', async ({ page }) => {
@@ -133,15 +115,12 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
   });
 
   test('Validate the filter of notifications', async ({ page }) => {
-    // Intercept the account_notifications response the UI itself fetches
-    // to eliminate race conditions from separate API calls.
-    const notificationsPromise = waitForUiNotifications(page, 'gtg');
+    const answers = new NotificationAnswers(page, 'gtg');
 
     await profilePage.gotoNotificationsProfilePage('@gtg');
     await profilePage.profileNotificationsTabIsSelected();
 
-    const notificationsResponse = await notificationsPromise;
-    const notifications: { type: string }[] = (await readJsonBody(notificationsResponse)).result;
+    const notifications = await answers.expectRenderedIn(profilePage.notificationListItemInAll);
 
     // type: reblog - open post page
     // type: reply - open comment view page
@@ -234,11 +213,11 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
   test('Validate the notifications styles in light mode', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Automatic test works well on chromium');
 
+    const answers = new NotificationAnswers(page, 'gtg');
     await profilePage.gotoNotificationsProfilePage('@gtg');
     await profilePage.profileNotificationsTabIsSelected();
 
-    // Get list of notifications by the api request
-    const notificationsAPI = await apiHelper.getAccountNotificationsAPI('gtg');
+    const notifications = await answers.expectRenderedIn(profilePage.notificationListItemInAll);
 
     // Get first notification list item
     const firstNotificationItem = profilePage.notificationsMenuAllContent.locator('[data-testid="notification-list-item"]').first();
@@ -254,7 +233,7 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
     // Validate score badge exists and shows score
     const firstScoreBadge = firstNotificationItem.locator('[data-testid="notification-score-badge"]');
     await expect(firstScoreBadge).toBeVisible();
-    await expect(firstScoreBadge).toHaveText(String(notificationsAPI.result[0].score));
+    await expect(firstScoreBadge).toHaveText(String(notifications[0].score));
 
     // Second Notification
     const secondNotificationItem = profilePage.notificationsMenuAllContent.locator('[data-testid="notification-list-item"]').nth(1);
@@ -265,21 +244,21 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
     // Validate score badge exists and shows score
     const secondScoreBadge = secondNotificationItem.locator('[data-testid="notification-score-badge"]');
     await expect(secondScoreBadge).toBeVisible();
-    await expect(secondScoreBadge).toHaveText(String(notificationsAPI.result[1].score));
+    await expect(secondScoreBadge).toHaveText(String(notifications[1].score));
   });
 
   test('Validate the notifications styles in dark mode', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Automatic test works well on chromium');
     test.skip(browserName === 'firefox', 'Automatic test works well on chromium');
 
+    const answers = new NotificationAnswers(page, 'gtg');
     await profilePage.gotoNotificationsProfilePage('@gtg');
     await profilePage.profileNotificationsTabIsSelected();
 
     await homePage.changeThemeMode('Dark');
     await homePage.validateDarkModeByClass();
 
-    // Get list of notifications by the api request
-    const notificationsAPI = await apiHelper.getAccountNotificationsAPI('gtg');
+    const notifications = await answers.expectRenderedIn(profilePage.notificationListItemInAll);
 
     // Get first notification list item
     const firstNotificationItem = profilePage.notificationsMenuAllContent.locator('[data-testid="notification-list-item"]').first();
@@ -295,7 +274,7 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
     // Validate score badge exists and shows score
     const firstScoreBadge = firstNotificationItem.locator('[data-testid="notification-score-badge"]');
     await expect(firstScoreBadge).toBeVisible();
-    await expect(firstScoreBadge).toHaveText(String(notificationsAPI.result[0].score));
+    await expect(firstScoreBadge).toHaveText(String(notifications[0].score));
 
     // Second Notification
     const secondNotificationItem = profilePage.notificationsMenuAllContent.locator('[data-testid="notification-list-item"]').nth(1);
@@ -306,7 +285,7 @@ test.describe('Notifications Tab in Profile page of @gtg', () => {
     // Validate score badge exists and shows score
     const secondScoreBadge = secondNotificationItem.locator('[data-testid="notification-score-badge"]');
     await expect(secondScoreBadge).toBeVisible();
-    await expect(secondScoreBadge).toHaveText(String(notificationsAPI.result[1].score));
+    await expect(secondScoreBadge).toHaveText(String(notifications[1].score));
   });
 
   // Temporary skipped it works localy but there are some problems in CI

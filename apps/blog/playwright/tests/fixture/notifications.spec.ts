@@ -272,6 +272,51 @@ test.describe('§14 Notifications', () => {
     expect(calls.headCalls).toBe(headCallsBefore + 1);
   });
 
+  // NOTIF-08 — The browser's own read may lack a row the server rendered and so reach one row further
+  // back. The page shows the browser's answer, not that older row on top of the server's list.
+  test('NOTIF-08 the list is the answer the browser received, in its order', async ({ page }) => {
+    const olderRow = notification('1004', 'fixture-tail', '2026-02-04T10:00:00');
+    let answeredIds: string[] = [];
+    let loadMoreAfter: unknown;
+    await page.route(
+      (url) => url.hostname === 'localhost' && url.port === String(FIXTURE_PROXY_PORT),
+      async (route) => {
+        const body: { method?: string; params?: { last_id?: unknown }; id?: unknown } | null =
+          route.request().method() === 'POST' ? route.request().postDataJSON() : null;
+        if (body?.method !== 'bridge.account_notifications') return route.continue();
+        let result = OLDER_PAGE;
+        if (body.params?.last_id === undefined) {
+          const recorded: { result: RawNotification[] } = await (await route.fetch()).json();
+          result = [...recorded.result.filter((_, index) => index !== 5), olderRow];
+          answeredIds = result.map(({ id }) => String(id));
+        } else {
+          loadMoreAfter = body.params.last_id;
+        }
+        return route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({ jsonrpc: '2.0', id: body.id ?? 1, result })
+        });
+      }
+    );
+    const shownIds = () =>
+      notifications.notificationItems.evaluateAll((rows) =>
+        rows.map((row) => row.getAttribute('data-notification-id'))
+      );
+
+    await notifications.gotoLoggedIn(OWNER);
+    await expect(notifications.notificationItems.last()).toContainText('@fixture-tail', {
+      timeout: TIMEOUTS.HYDRATION
+    });
+    expect(answeredIds).toHaveLength(50);
+    expect(await shownIds()).toEqual(answeredIds);
+
+    await page.getByRole('button', { name: 'Load more' }).click();
+    await expect(notifications.notificationItems).toHaveCount(53);
+    expect(await shownIds()).toEqual([...answeredIds, ...OLDER_PAGE.map(({ id }) => id)]);
+    expect(loadMoreAfter).toBe(olderRow.id);
+  });
+
   // NOTIF-07 — A moderator's flag_post shows even when the flagged post's author is a compromised
   // account; a notification the compromised account caused itself stays hidden.
   test('NOTIF-07 a flag of a compromised account post shows, its own mention does not', async ({ page }) => {
